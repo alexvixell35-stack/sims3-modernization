@@ -270895,10 +270895,10 @@
   },
   {
     "id": "botshopprice-force",
-    "bug": "The last price point of the bot shop is 400 after 2500, so dearer goods sell worse (docs/12352)",
+    "bug": "The last price point of the bot shop is 400 instead of 4000, so goods around 400 sell best and dearer ones up to 1,250 worse (docs/12352)",
     "fix": "ts3fixes TuneSlips.cs: botshopprice (default on), docs/12352: bot shop consignment: the price part of the sale chance uses the sibling registers' points (4000, not 400)",
     "save": "Baseline-BP-Spring (any world with grown-up Sims)",
-    "note": "EA's daily sale routine runs with nothing on consignment, then EA's own GetChanceOfSale is asked for one object priced 2,000 (control, before the wrong point), 4,000 and 10,000. The chance is read, nothing is rolled or sold.",
+    "note": "EA's daily sale routine runs with nothing on consignment, then EA's own GetChanceOfSale is asked for one object priced 400, 1,250 and 2,000 (1,250 to 2,000 is the control). The chance is read, nothing is rolled or sold.",
     "expect": "off: 'verdict: BROKEN', would 118054 up. on: 'verdict: FIXED', fixed 118055 up. errors 118056 = 0. A 'setup:' text is no verdict.",
     "switches": [
       "botshopprice"
@@ -271056,20 +271056,20 @@
       },
       "botshopprice force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
         "match": [
-          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 400: 0.6, 1,250: 0.54, 2,000: 0.558; dearer changes it by -0.06 and 0.018; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 400: 0.5, 1,250: 0.54, 2,000: 0.558; dearer changes it by 0.04 and 0.018; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 400: 0.6, 1,250: 0.54, 2,000: 0.558; dearer changes it by -0.06 and 0.018; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "botshopprice force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
         "match": [
-          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 400: 0.5, 1,250: 0.54, 2,000: 0.558; dearer changes it by 0.04 and 0.018; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 400: 0.6, 1,250: 0.54, 2,000: 0.558; dearer changes it by -0.06 and 0.018; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 400: 0.5, 1,250: 0.54, 2,000: 0.558; dearer changes it by 0.04 and 0.018; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"botshopprice\":false": {

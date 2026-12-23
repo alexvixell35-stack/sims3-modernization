@@ -9,7 +9,7 @@
 | Switch | Shipped value | What happens | Used instead | Evidence |
 |---|---|---|---|---|
 | `conjureapplecrit` | `ConjureApple.kChanceToCriticalFailConjuring` 0.33, 0.1, 0.9, 0.8 ... 0.1 (levels 0-10) | a failed apple is a critical failure in 10 % at Spellcasting level 1 and 90 % at level 2; it is poisoned unless the witch is Evil | a tenth for levels 2-10: 0.09 ... 0.01 | 0.33, 0.1, 0.09, 0.08 ... falls evenly; EA's code default has the same slip |
-| `botshopprice` | `BotShopRegister.kSaleProbabilityValueXValues` 50, 1250, 2500, 400 | goods above 2,500 sell worse the dearer they are | 50, 1250, 2500, 4000 | both sibling registers ship that list with the same Y values |
+| `botshopprice` | `BotShopRegister.kSaleProbabilityValueXValues` 50, 1250, 2500, 400 | EA's `Curve` sorts its points, so goods worth about 400 get the best price part of all, dearer ones up to 1,250 a worse one, and above 2,500 the chance rises too fast | 50, 1250, 2500, 4000 | both sibling registers ship that list with the same Y values |
 | `surftopskill` | `SurfArea.kChanceToFail` ... 0.15, 0.1, 0.5 (percent per loop) | the best surfer falls five times as often as at level 9 | the value of level 9 (0.1) | the list falls at every other step |
 | `gradgnomestudy` | `GraduationGnome.kInventoryStudyMultiplier` / `kNearbyStudyMultiplier` 3 | light study at a computer or phone counts 3.5 instead of 0.5, normal 4 instead of 1, hard 5 instead of 2 | `AcademicCourse`'s 0.25 (pocket) / 0.5 (near) | same names, comments and code default (0.2) in both classes |
 | `feelingbluemusic` | `BuffFeelingBlue.kSkillGainModifierFeelingBlue` 1.25 | musical skills grow 2.25 times as fast: the multiplier is added to a sum that starts at 1 | 1.25 times | nearly every other caller adds "multiplier - 1", such as `BuffProCerebralBoost` with its 1.25 |
@@ -46,7 +46,7 @@ Each fix acts only while the slip is there, on the loaded values:
 Queue `tuneslips-1223`; each switch off, then on.
 
 - `conjureapplecrit-force`: EA's `Run`, 100 failures at level 1 (control) and 100 at level 2. It stops after the rolls; no apple is made, so the poisoned apple itself is not shown.
-- `botshopprice-force`: EA's daily routine with nothing on consignment, then EA's sale chance at 2,000 (control), 4,000 and 10,000. Read, not rolled.
+- `botshopprice-force`: EA's daily routine with nothing on consignment, then EA's sale chance at 400, 1,250 and 2,000 (1,250 to 2,000: control). Read, not rolled. A first run (12-23) showed that dearer goods above 2,500 do not sell worse, as this page said before: EA's curve sorts the points.
 - `surftopskill-force`: EA's `Run` without a surf area, then the list its loop reads. Numbers only; nobody surfs. Works without the Store object.
 - `gradgnomestudy-force`: EA's function and the tones of a phone study order, without (control) and with a gnome in the pocket. The gnome standing near is not tested.
 - `feelingbluemusic-force`: EA's moodlet on a Sim; Guitar and Painting (control) before, with and after.

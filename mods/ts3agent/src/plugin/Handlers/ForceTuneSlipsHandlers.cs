@@ -169,7 +169,7 @@ namespace Ts3Agent
                 if (sFtsThing == null) throw new McpException("setup: no test object");
                 object entry = item.GetConstructor(kFtsAll, null, new Type[] { typeof(IGameObject) }, null).Invoke(new object[] { sFtsThing });
                 FtsField(item, "mAge").SetValue(entry, 1);
-                int[] price = { 2000, 4000, 10000 };
+                int[] price = { 400, 1250, 2000 };
                 float[] c = new float[3];
                 for (int i = 0; i < 3; i++)
                 {
@@ -178,10 +178,11 @@ namespace Ts3Agent
                     if (Math.Abs(sFtsThing.Value - price[i]) > 1) throw new McpException("setup: the test object is worth " + sFtsThing.Value + ", not " + price[i]);
                     c[i] = (float)chance.Invoke(null, new object[] { sFtsSim, entry });   // not hooked
                 }
-                // 2,000 is before the wrong point: value part 0.79 x 0.2 in both arms; the rest of the chance is the same for all three
-                float b = c[1] - c[0], d = c[2] - c[0];
-                sFtsText = "chance of sale per day at 2,000: " + Fts(c[0]) + ", 4,000: " + Fts(c[1]) + ", 10,000: " + Fts(c[2]) + "; dearer changes it by " + Fts(b) + " and " + Fts(d);
-                sFtsVerdict = b < 0f && d < b ? "BROKEN" : FtsNear(b, 0.042f) && FtsNear(d, 0.162f) ? "FIXED" : "NOBUG";
+                // EA's Curve sorts its points, so EA's last one (400) gives cheap goods the best value part and 1,250 a worse one.
+                // From 1,250 to 2,000 both arms are the same (control); the rest of the chance is the same for all three.
+                float b = c[1] - c[0], d = c[2] - c[1];
+                sFtsText = "chance of sale per day at 400: " + Fts(c[0]) + ", 1,250: " + Fts(c[1]) + ", 2,000: " + Fts(c[2]) + "; dearer changes it by " + Fts(b) + " and " + Fts(d);
+                sFtsVerdict = d <= 0f ? "NOBUG" : b < 0f ? "BROKEN" : b > 0f ? "FIXED" : "NOBUG";
             }
             finally { goods.SetValue(null, keepGoods); tries.SetValue(null, keepTries); }
         }
