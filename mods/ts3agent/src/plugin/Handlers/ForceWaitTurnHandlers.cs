@@ -8,6 +8,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Appliances;
@@ -58,6 +59,12 @@ namespace Ts3Agent
         static readonly List<GameObject> sFwtqHeld = new List<GameObject>();
         static bool sFwtqBug, sFwtqDone, sFwtqReleased;
         static string sFwtqWhat;
+        static Sim sFwtqKeepSim, sFwtqKeepHolder;
+        static GameObject sFwtqKeepObj;
+        static Vector3 sFwtqFrom, sFwtqFromSim;
+        static bool sFwtqMoved;
+        static float? sFwtqHygiene;
+        static int sFwtqTries, sFwtqPolls;
         static long sFwtqSince, sFwtqBegan;
 
         static InteractionInstance FwtqMake(Type t, IGameObject target, Sim actor)
@@ -79,28 +86,68 @@ namespace Ts3Agent
             if (s.LotCurrent != o.LotCurrent || (s.Position - o.Position).Length() > 6f) s.SetPosition(FwtqSpot(o.PositionOnFloor));
         }
 
-        // A pan with an easy dish in the state in which a cook who was stopped leaves it, beside the Sim.
-        static FryingPan FwtqPan(Sim s, GameObject stove)
+        // The cook gets the skill of the test dish: only the level, without EA's level-up, so no wish, moodlet or recipe comes of it.
+        // Undo puts level, points and known recipes back, or takes the skill away again when he had none.
+        static Sim sFwtqCook;
+        static bool sFwtqSkillNew;
+        static int sFwtqLevel;
+        static float sFwtqPoints;
+        static List<string> sFwtqKnown;
+
+        static void FwtqSkill(Sim s, int level)
         {
-            foreach (Recipe rc in Recipe.Recipes)
+            Sims3.Gameplay.Skills.Cooking k = s.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+            if (k != null && k.SkillLevel >= level) return;
+            sFwtqSkillNew = k == null;
+            sFwtqCook = s;
+            if (k == null) k = s.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.Cooking) as Sims3.Gameplay.Skills.Cooking;
+            if (k == null) throw new McpException("setup: the cook could not get the cooking skill");
+            sFwtqLevel = k.SkillLevel; sFwtqPoints = k.SkillPoints; sFwtqKnown = k.KnownRecipes == null ? null : new List<string>(k.KnownRecipes);
+            if (k.SkillLevel < level) k.SkillLevel = level;
+        }
+
+        static void FwtqSkillBack()
+        {
+            if (sFwtqCook != null && !sFwtqCook.HasBeenDestroyed)
             {
-                if (rc == null || rc.IsSnack || rc.CookingSkillLevelRequired > 0 || rc.CookingProcessData == null || !rc.CookingProcessData.UsesAStove) continue;
-                foreach (CookingStepsAndTargetPair pair in rc.CookingProcessData.OrderOfStepsList)
-                {
-                    int i = pair.Steps.IndexOf(CookingStep.PutInFryingPan);
-                    if (i < 0 || i + 2 >= pair.Steps.Count || pair.Steps[i + 1] != CookingStep.CookOnStove) continue;
-                    FryingPan pan = GlobalFunctions.CreateObjectOutOfWorld("FryingPan") as FryingPan;
-                    if (pan == null) throw new McpException("no frying pan");
-                    pan.CookingProcess = new CookingProcess(rc, null, stove, s.LotHome, Recipe.MealDestination.SurfaceOrEat, Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], pan, s);
-                    pan.CookingProcess.CurrentStep = pair.Steps[i + 2];
-                    pan.CookingProcess.RemainingCookingProcess = i + 3 < pair.Steps.Count ? pair.Steps.GetRange(i + 3, pair.Steps.Count - i - 3) : null;
-                    pan.InitFoodProp();
-                    pan.SetPosition(FwtqSpot(s.PositionOnFloor));
-                    pan.AddToWorld();
-                    return pan;
-                }
+                Sims3.Gameplay.Skills.Cooking k = sFwtqCook.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+                if (sFwtqSkillNew) sFwtqCook.SkillManager.RemoveElement(Sims3.Gameplay.Skills.SkillNames.Cooking);
+                else if (k != null) { k.SkillLevel = sFwtqLevel; k.SkillPoints = sFwtqPoints; k.KnownRecipes = sFwtqKnown; }
             }
-            throw new McpException("no easy recipe for the frying pan");
+            sFwtqCook = null; sFwtqSkillNew = false; sFwtqKnown = null;
+        }
+
+        // A frying pan dish: "put in the pan" and then "on the stove", as every one of them ends in EA's list ("Fry", "Mix, Fry", both also with "/Broil").
+        static bool FwtqFries(Recipe rc)
+        {
+            if (rc == null || rc.IsSnack || rc.IsPetFood || rc.CookingProcessData == null || !rc.CookingProcessData.UsesAStove) return false;
+            foreach (CookingStepsAndTargetPair pair in rc.CookingProcessData.OrderOfStepsList)
+            {
+                int i = pair.Steps.IndexOf(CookingStep.PutInFryingPan);
+                if (i >= 0 && i + 1 < pair.Steps.Count && (pair.Steps[i + 1] == CookingStep.CookOnStove || pair.Steps[i + 1] == CookingStep.CookOnStoveWithChanceOfOven)) return true;
+            }
+            return false;
+        }
+
+        // A pan with the easiest frying pan dish in the state in which a cook who was stopped leaves it, beside the Sim.
+        static FryingPan FwtqPan(Sim s, GameObject stove, Dictionary<string, object> r)
+        {
+            Recipe rc = null;
+            foreach (Recipe x in Recipe.Recipes) if (FwtqFries(x) && (rc == null || x.CookingSkillLevelRequired < rc.CookingSkillLevelRequired)) rc = x;
+            if (rc == null) throw new McpException("setup: no recipe for the frying pan among " + Recipe.Recipes.Count);
+            Sims3.Gameplay.Skills.Cooking had = s.SkillManager.GetSkill<Sims3.Gameplay.Skills.Cooking>(Sims3.Gameplay.Skills.SkillNames.Cooking);
+            r["recipe"] = rc.Key; r["level"] = rc.CookingSkillLevelRequired; r["cookHad"] = had == null ? -1 : had.SkillLevel;
+            FwtqSkill(s, rc.CookingSkillLevelRequired);
+            FryingPan pan = GlobalFunctions.CreateObjectOutOfWorld("FryingPan") as FryingPan;
+            if (pan == null) throw new McpException("no frying pan");
+            sFwtqPan = pan;  // removed by undo, also when a later line fails
+            pan.CookingProcess = new CookingProcess(rc, null, stove, s.LotHome, Recipe.MealDestination.SurfaceOrEat, Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], pan, s);
+            pan.CookingProcess.CurrentStep = CookingStep.Done;  // as MoveToNextStep leaves it before the pan goes to the stove
+            pan.CookingProcess.RemainingCookingProcess = null;
+            pan.InitFoodProp();
+            pan.SetPosition(FwtqSpot(s.PositionOnFloor));
+            pan.AddToWorld();
+            return pan;
         }
 
         // A second stove like the first one, for the test only.
@@ -125,17 +172,61 @@ namespace Ts3Agent
             if (sFwtqFirst != null) sFwtqHolder.AddExitReason(ExitReason.UserCanceled);
         }
 
+        // The shower test's first Sim: he has to stand still, then he is put in front of the shower and ordered in. An order that
+        // ends before he is in is given again, four times at most; then the step says what ended it.
+        static void FwtqFirst(Dictionary<string, object> r)
+        {
+            Sim h = sFwtqHolder;
+            bool queued = sFwtqFirst != null && h.InteractionQueue.HasInteraction(sFwtqFirst);
+            string state = h.FullName + (h.IsSelectable ? " (family)" : " (townsperson)") + ": order " + (sFwtqFirst == null ? "not given yet" : queued ? "in the queue" : "gone") + ", does " + (h.CurrentInteraction == null ? "nothing" : h.CurrentInteraction.GetType().Name)
+                + ", posture " + (h.Posture == null ? "none" : h.Posture.GetType().Name) + ", exit reason " + h.ExitReason + ", in the line " + sFwtqObj.SimLine.MemberCount() + ", shower in use " + sFwtqObj.InUse + ", orders given " + sFwtqTries;
+            r["why"] = state;
+            if (queued) return;
+            if (sFwtqTries >= 4) throw new McpException("setup: the first Sim never got into the shower: " + state);
+            sFwtqFirst = null;
+            if (h.CurrentInteraction != null || h.Posture != h.Standing)
+            {
+                h.InteractionQueue.CancelAllInteractions();
+                if (++sFwtqPolls == 25) h.SetObjectToReset();
+                return;
+            }
+            h.ClearExitReasons();
+            h.SetPosition(sFwtqObj.GetPositionOfSlot(Slot.RoutingSlot_0));
+            sFwtqFirst = FwtqMake(typeof(Shower.TakeShower), sFwtqObj, h);
+            sFwtqTries++;
+            if (!h.InteractionQueue.Add(sFwtqFirst)) sFwtqFirst = null;
+        }
+
+        // Out of the bathroom: he would stand in the way there, and in the first Sim's privacy.
+        static void FwtqOutside(Sim s)
+        {
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.LotCurrent == sFwtqLot && s.RoomId != sFwtqObj.RoomId) return;
+            Vector3 pos, fwd;
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(sFwtqLot.EntryPoint());
+            if (!GlobalFunctions.FindGoodLocation(s, p, out pos, out fwd)) throw new McpException("setup: no room for the second Sim at the lot's entry");
+            s.SetPosition(pos);
+        }
+
         // Asked once a second: "ready" when the first Sim is in the shower (first), or when the order has come to its end (end).
         // Three game minutes after the order began the busy object is let go; for cookotherstove it stays busy.
         static object FwtqDo(string what, Dictionary<string, object> r)
         {
-            if (what == "first") { r["ready"] = sFwtqFirst == null || object.ReferenceEquals(sFwtqObj.SimLine.FirstSim, sFwtqHolder) && sFwtqObj.InUse; return r; }
+            if (what == "first")
+            {
+                bool inside = object.ReferenceEquals(sFwtqObj.SimLine.FirstSim, sFwtqHolder) && sFwtqObj.InUse;
+                if (!inside) FwtqFirst(r);
+                r["ready"] = inside;
+                return r;
+            }
             bool cook = sFwtqPan != null, there;
             long minute = SimClock.ConvertToTicks(1f, TimeUnit.Minutes);
             if (cook) there = !sFwtqPan.HasBeenDestroyed && sFwtqPan.Parent is Stove;
             else there = object.ReferenceEquals(sFwtqObj.SimLine.FirstSim, sFwtqSim);
             bool gone = !sFwtqSim.InteractionQueue.HasInteraction(sFwtqOrder);
-            if (sFwtqBegan == 0 && sFwtqSim.CurrentInteraction == sFwtqOrder && (sFwtqSim.Position - sFwtqObj.Position).Length() < 5f) sFwtqBegan = SimClock.CurrentTicks;
+            // the shower: he stands in the line and has stopped walking, wherever EA lets him wait
+            if (!cook) { if (sFwtqSim.IsRouting || sFwtqObj.SimLine.MemberCount() < 2) sFwtqBegan = 0; else if (sFwtqBegan == 0) sFwtqBegan = SimClock.CurrentTicks; }
+            else if (sFwtqBegan == 0 && sFwtqSim.CurrentInteraction == sFwtqOrder && (sFwtqSim.Position - sFwtqObj.Position).Length() < 5f) sFwtqBegan = SimClock.CurrentTicks;
             if (sFwtqFree == null && !sFwtqReleased && sFwtqBegan != 0 && SimClock.CurrentTicks - sFwtqBegan > 5 * minute) FwtqRelease();
             if (!sFwtqDone && (there || gone))
             {
@@ -145,6 +236,7 @@ namespace Ts3Agent
                 sFwtqWhat = cook ? "a cook with a pan is sent to a busy stove" + (sFwtqFree != null ? ", another one is free" : "") + ": pan on a stove " + there + ", on the other one " + (sFwtqFree != null && object.ReferenceEquals(sFwtqPan.Parent, sFwtqFree)) + ", after " + (int)min + " minutes"
                     : "a second Sim is ordered to a busy shower: got his turn " + there + ", after " + (int)min + " minutes";
             }
+            if (!sFwtqDone) r["why"] = "the second Sim does " + (sFwtqSim.CurrentInteraction == null ? "nothing" : sFwtqSim.CurrentInteraction.GetType().Name) + ", walks " + sFwtqSim.IsRouting + ", " + (int)(sFwtqSim.Position - sFwtqObj.Position).Length() + " m away";
             r["ready"] = sFwtqDone; r["released"] = sFwtqReleased; r["there"] = there; r["gone"] = gone;
             return r;
         }
@@ -184,15 +276,27 @@ namespace Ts3Agent
                     sFwtqSim = Sim.ActiveActor;
                     if (sFwtqSim == null || sFwtqSim.LotHome == null || !sFwtqSim.SimDescription.TeenOrAbove) throw new McpException("no active teen or adult with a home");
                     sFwtqLot = sFwtqSim.LotHome;
-                    foreach (Shower o in sFwtqLot.GetObjects<Shower>()) if (!o.InUse && (o.Repairable == null || !o.Repairable.Broken)) { sFwtqObj = o; break; }
-                    if (sFwtqObj == null) throw new McpException("no free shower at home");
-                    foreach (Sim s in sFwtqSim.Household.Sims) if (s != sFwtqSim && s.IsHuman && s.SimDescription.TeenOrAbove && s.LotCurrent == sFwtqLot && !s.IsSleeping) { sFwtqHolder = s; break; }
+                    if (sFwtqKeepSim != sFwtqSim || sFwtqKeepHolder == null || sFwtqKeepHolder.HasBeenDestroyed || sFwtqKeepObj == null || sFwtqKeepObj.HasBeenDestroyed) { sFwtqKeepHolder = null; sFwtqKeepObj = null; }
+                    int showers = 0, inUse = 0, broken = 0, shut = 0;
+                    foreach (Shower o in sFwtqLot.GetObjects<Shower>())
+                    {
+                        showers++;
+                        if (o.InUse || o.SimLine.HasMembers()) inUse++;
+                        else if (o.Repairable != null && o.Repairable.Broken) broken++;
+                        else if (!sFwtqSim.IsAllowedInRoom(sFwtqLot.LotId, o.RoomId) || sFwtqLot.GetRoomPrivacySituations(o.RoomId).Count > 0) shut++;
+                        else if (sFwtqObj == null || object.ReferenceEquals(o, sFwtqKeepObj)) sFwtqObj = o;
+                    }
+                    if (sFwtqObj == null) throw new McpException("setup: no free shower at home: " + showers + " there, in use " + inUse + ", broken " + broken + ", room closed " + shut);
+                    sFwtqHolder = sFwtqKeepHolder;  // the same two Sims in both arms
+                    if (sFwtqHolder == null) foreach (Sim s in sFwtqSim.Household.Sims) if (s != sFwtqSim && s.IsHuman && s.SimDescription.TeenOrAbove && s.LotCurrent == sFwtqLot && !s.IsSleeping) { sFwtqHolder = s; break; }
                     if (sFwtqHolder == null) sFwtqHolder = FwtqPick(sFwtqSim);
+                    sFwtqKeepSim = sFwtqSim; sFwtqKeepHolder = sFwtqHolder; sFwtqKeepObj = sFwtqObj;
+                    sFwtqFrom = sFwtqHolder.Position; sFwtqFromSim = sFwtqSim.Position; sFwtqMoved = true;
+                    // dirty enough that he is still in there when the second one comes; put back by undo
+                    if (sFwtqHolder.Motives.HasMotive(CommodityKind.Hygiene)) { sFwtqHygiene = sFwtqHolder.Motives.GetValue(CommodityKind.Hygiene); sFwtqHolder.Motives.SetValue(CommodityKind.Hygiene, -50f); }
                     sFwtqHolder.InteractionQueue.CancelAllInteractions();
-                    FwtqNear(sFwtqHolder, sFwtqObj);
-                    sFwtqFirst = FwtqMake(typeof(Shower.TakeShower), sFwtqObj, sFwtqHolder);
-                    if (!sFwtqHolder.InteractionQueue.Add(sFwtqFirst)) throw new McpException("the first Sim refused the shower");
-                    FwtqNear(sFwtqSim, sFwtqObj);
+                    FwtqOutside(sFwtqSim);
+                    r["showers"] = showers; r["first"] = sFwtqHolder.FullName; r["family"] = sFwtqHolder.IsSelectable;
                     break;
                 }
                 case "cookwait":
@@ -206,7 +310,7 @@ namespace Ts3Agent
 
                     sFwtqHolder = FwtqPick(sFwtqSim);
                     FwtqNear(sFwtqSim, sFwtqObj);
-                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj);
+                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
                     foreach (Stove o in all) if (!object.ReferenceEquals(o, sFwtqFree) && !o.InUse) { o.AddToUseList(sFwtqHolder); sFwtqHeld.Add(o); }
                     r["stoves"] = all.Count; r["held"] = sFwtqHeld.Count;
                     break;
@@ -223,7 +327,7 @@ namespace Ts3Agent
                     all = new List<Stove>(sFwtqLot.GetObjects<Stove>());
                     sFwtqHolder = FwtqPick(sFwtqSim);
                     FwtqNear(sFwtqSim, sFwtqObj);
-                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj);
+                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
                     foreach (Stove o in all) if (!object.ReferenceEquals(o, sFwtqFree) && !o.InUse) { o.AddToUseList(sFwtqHolder); sFwtqHeld.Add(o); }
                     r["stoves"] = all.Count; r["held"] = sFwtqHeld.Count;
                     break;
@@ -272,6 +376,14 @@ namespace Ts3Agent
             if (sFwtqSim != null && sFwtqOrder != null) sFwtqSim.InteractionQueue.CancelAllInteractions();
             if (sFwtqPan != null && !sFwtqPan.HasBeenDestroyed) sFwtqPan.Destroy();
             if (sFwtqFree != null && !sFwtqFree.HasBeenDestroyed) sFwtqFree.Destroy();
+            FwtqSkillBack();
+            if (sFwtqHygiene != null && sFwtqHolder != null && !sFwtqHolder.HasBeenDestroyed) sFwtqHolder.Motives.SetValue(CommodityKind.Hygiene, sFwtqHygiene.Value);
+            if (sFwtqMoved)
+            {
+                if (sFwtqHolder != null && !sFwtqHolder.HasBeenDestroyed) { sFwtqHolder.SetObjectToReset(); sFwtqHolder.SetPosition(sFwtqFrom); }
+                if (sFwtqSim != null && !sFwtqSim.HasBeenDestroyed) { sFwtqSim.SetObjectToReset(); sFwtqSim.SetPosition(sFwtqFromSim); }
+            }
+            sFwtqMoved = false; sFwtqHygiene = null; sFwtqTries = 0; sFwtqPolls = 0;
             sFwtqSim = null; sFwtqHolder = null; sFwtqLot = null; sFwtqObj = null; sFwtqFree = null; sFwtqPan = null; sFwtqOrder = null; sFwtqFirst = null;
             sFwtqBug = false; sFwtqDone = false; sFwtqReleased = false; sFwtqWhat = null; sFwtqSince = 0; sFwtqBegan = 0;
             sFwtqSet = false; sFwtqBase = null;
