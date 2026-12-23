@@ -61,6 +61,7 @@ namespace Ts3Agent
             foreach (InteractionInstance h in sMgfHosts) try { ((MgfVoid)MgfBind(typeof(MgfVoid), h, "Cleanup"))(); } catch (Exception e) { sAsyncLog.Add("mealguest undo: " + e.Message); }
             for (int i = 0; i < sMgfOrders.Count; i++) if (!sMgfGuests[i].HasBeenDestroyed) sMgfGuests[i].InteractionQueue.CancelInteraction(sMgfOrders[i].Id, ExitReason.CanceledByScript);
             foreach (IGameObject o in sMgfMade) try { if (o != null && !o.HasBeenDestroyed) o.Destroy(); } catch (Exception e) { sAsyncLog.Add("mealguest undo: " + e.Message); }
+            TstgBack();
             sMgfHosts.Clear(); sMgfOrders.Clear(); sMgfGuests.Clear(); sMgfMade.Clear(); sMgfSim = null; sMgfCake = null;
             return MgfLine("undone");
         }
@@ -116,11 +117,12 @@ namespace Ts3Agent
             if (sMgfOrders.Count != 2) throw new McpException("setup: op start first");
             if (op == "stop")
             {
+                // Out of the player's sight a trip takes no time: whoever is inside already is asked once more, and the host is called off at once.
+                if (sMgfOrders[0].StandardEntryCalled || sMgfOrders[1].StandardEntryCalled) { Dictionary<string, object> again = Util.Obj(); again["op"] = "start"; MgfMeal(new Args(again)); }
                 for (int i = 0; i < 2; i++)
                 {
                     if (sMgfOrders[i].StandardEntryCalled) throw new McpException("setup: guest " + i + " is inside already, " + (int)(sMgfGuests[i].Position - sMgfHosts[i].Target.Position).Length() + " m from the restaurant");
                     if (!sMgfGuests[i].InteractionQueue.HasInteraction(sMgfOrders[i])) throw new McpException("setup: guest " + i + " has lost his order");
-                    if (sMgfGuests[i].CurrentInteraction != sMgfOrders[i]) throw new McpException("setup: guest " + i + " has not set out yet (" + (sMgfGuests[i].CurrentInteraction == null ? "nothing" : sMgfGuests[i].CurrentInteraction.GetType().Name) + ")");
                 }
                 bool open = sMgfOrders[1].CancellableByPlayer;
                 ((MgfVoid)MgfBind(typeof(MgfVoid), sMgfHosts[1], "DisallowCancel"))();  // EA's alarm at 75 %
@@ -179,6 +181,28 @@ namespace Ts3Agent
                         put = sMgfCake.ParentToSlot(t, at0);
                     }
                     if (put) break;
+                }
+                if (!put && sMgfSim.LotHome != null)
+                {
+                    // no table with room: one of our own in the open at his home, and he beside it
+                    foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
+                    {
+                        string kind = (p.ObjectInstanceName ?? "").ToLowerInvariant();
+                        if (kind.IndexOf("table") < 0 || kind.IndexOf("dining") < 0) continue;
+                        GameObject o = null;
+                        try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                        if (o == null) continue;
+                        Sims3.Gameplay.Objects.TableDining t = o as Sims3.Gameplay.Objects.TableDining;
+                        if (t == null || t.CenterContainmentSlots == null) { o.Destroy(); continue; }
+                        TstgPlace(t, sMgfSim.LotHome); t.AddToWorld(); tables++;
+                        if (sMgfCake == null) { sMgfCake = MgfNewCake(t.Position); sMgfCake.AddToWorld(); }
+                        foreach (Slot at0 in t.CenterContainmentSlots) if (!put && t.GetContainedObject(at0) == null) put = sMgfCake.ParentToSlot(t, at0);
+                        if (!put) { t.Destroy(); continue; }
+                        sMgfMade.Add(t);  // after the cake: it goes first
+                        TstgHold(sMgfSim, false);
+                        TstgBeside(sMgfSim, t, 5f);
+                        break;
+                    }
                 }
                 if (!put) throw new McpException("setup: the cake goes onto none of the " + tables + " dining tables on the lot");
                 MgfMark(118864);
