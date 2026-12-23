@@ -293,7 +293,7 @@ namespace Ts3Agent
             }
             {
             }
-            if (c.Length > 116286) { r["loadleftovers_would"] = c[116283]; r["loadleftovers_fixed"] = c[116284]; r["loadleftovers_errors"] = c[116285]; r["loadleftovers_quits"] = c[116286]; } // LoadLeftovers.cs
+            if (c.Length > 116287) { r["loadleftovers_would"] = c[116283]; r["loadleftovers_fixed"] = c[116284]; r["loadleftovers_errors"] = c[116285]; r["loadleftovers_quits"] = c[116286]; r["loadleftovers_notes"] = c[116287]; } // LoadLeftovers.cs
             if (c.Length > 5499) // docs/909 [5490-5499]: outfitwaitsavedcache (hpOwcVerifyMissed is information, docs/909 §8), hourlyspread, partnerpullidle, alarmquitremove
             {
                 string[] hpn = { "hpOwcCached", "hpOwcWalks", "hpOwcVerifySeen", "hpOwcVerifyMissed", "hpSpreadRuns", "hpSpreadBusy", "hpPpIdled", "hpPpIdleScans", "hpAqrRemoved", "hpAqrQuits" };
