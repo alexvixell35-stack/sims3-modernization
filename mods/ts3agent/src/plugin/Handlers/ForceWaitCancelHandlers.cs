@@ -621,8 +621,11 @@ namespace Ts3Agent
             foreach (string w in WcfUntil("the Sim cleans the first puddle", 60f, delegate { return first.InteractionStartedAt.Ticks != 0 && WcfUses(one, a); })) yield return w;
             WcfMark();
             WcfAddCancel(a, delegate { return WcfOrder(def, two, a); });
-            bool stays = !two.HasBeenDestroyed;
             WcfTake();
+            // the game takes a destroyed object away a little later: asked at once it was still there with the switch off, too. 2 real seconds: our number
+            int t0 = System.Environment.TickCount;
+            while (!two.HasBeenDestroyed && unchecked(System.Environment.TickCount - t0) < 2000) yield return "is the second puddle still there";
+            bool stays = !two.HasBeenDestroyed;
             WcfMark();
             a.InteractionQueue.CancelInteraction(first.Id);
             foreach (string w in WcfUntil("the running clean-up ends", 60f, delegate { return !WcfQueued(a, first); })) yield return w;
