@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "sarcwoohoobaby-force",
+    "bug": "Sarcophagus.WooHoo.Run returns true when StartSync has failed, and TryForBaby.Run rolls then (docs/7601)",
+    "fix": "ts3fixes MummyFixes.cs: sarcwoohoobaby (default on, EA bug fix), docs/7601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartSync returns false once the partner's linked interaction is gone. The initiator waits, exits and returns true. ShouldImpregnate follows directly. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65020 up). on: 'verdict: FIXED' (fixed 65021 up). errors 65022 = 0.",
+    "switches": [
+      "sarcwoohoobaby"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sarcwoohoobaby": false
+        },
+        "mustMatch": "\"sarcwoohoobaby\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a couple and a sarcophagus next to them"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: starts Try for Baby and calls the partner off on the way"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SarcWooHooBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sarcwoohoobaby": true
+        },
+        "mustMatch": "\"sarcwoohoobaby\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a couple and a sarcophagus next to them"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: starts Try for Baby and calls the partner off on the way"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SarcWooHooBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sarcwoohoobaby": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sarcwoohoobaby": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sarcwoohoobaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sarcwoohoobaby\":false": {
+        "match": [
+          "{\"sarcwoohoobaby\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sarcwoohoobaby\":true}"
+        ]
+      },
+      "\"sarcwoohoobaby\":true": {
+        "match": [
+          "{\"sarcwoohoobaby\":true}"
+        ],
+        "noMatch": [
+          "{\"sarcwoohoobaby\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0"
+        ],
+        "noMatch": [
+          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0",
+          "sarcwoohoobaby result (switch off): would 65020=0, fixed 65021=0, errors 65022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0"
+        ],
+        "noMatch": [
+          "sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0",
+          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=2",
+          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=0, errors 65022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cursedvisibletrait-force",
+    "bug": "SarcophagusOfTheKingsCursed.PostSleepBehavior removes TraitManager.GetRandomElement(), hidden traits included (docs/7601)",
+    "fix": "ts3fixes MummyFixes.cs: cursedvisibletrait (default on, EA bug fix), docs/7601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The branch needs the curse and a Sim who cannot become a mummy (a witch). The hidden witch trait is one of about six, so 40 nights hit it with 99.9%. Each night's change is undone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65023 up). on: 'verdict: FIXED' (fixed 65024 up). errors 65025 = 0.",
+    "switches": [
+      "cursedvisibletrait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursedvisibletrait": false
+        },
+        "mustMatch": "\"cursedvisibletrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC witch with the mummy's curse"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets her wake up in the cursed sarcophagus, up to 40 times"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CursedVisibleTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursedvisibletrait": true
+        },
+        "mustMatch": "\"cursedvisibletrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC witch with the mummy's curse"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets her wake up in the cursed sarcophagus, up to 40 times"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CursedVisibleTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursedvisibletrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cursedvisibletrait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cursedvisibletrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cursedvisibletrait\":false": {
+        "match": [
+          "{\"cursedvisibletrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cursedvisibletrait\":true}"
+        ]
+      },
+      "\"cursedvisibletrait\":true": {
+        "match": [
+          "{\"cursedvisibletrait\":true}"
+        ],
+        "noMatch": [
+          "{\"cursedvisibletrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0"
+        ],
+        "noMatch": [
+          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0",
+          "cursedvisibletrait result (switch off): would 65023=0, fixed 65024=0, errors 65025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0"
+        ],
+        "noMatch": [
+          "cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0",
+          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=2",
+          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=0, errors 65025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pleadsound-force",
+    "bug": "Sphinx.Plead starts the loop on the actor and Cleanup stops it on the target (docs/7601)",
+    "fix": "ts3fixes MummyFixes.cs: pleadsound (default on, EA bug fix), docs/7601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnStartSound uses Actor.ObjectId, OnStopSound too; Cleanup uses Target.ObjectId. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65026 up). on: 'verdict: FIXED' (fixed 65027 up). errors 65028 = 0.",
+    "switches": [
+      "pleadsound"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pleadsound": false
+        },
+        "mustMatch": "\"pleadsound\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a plead while its loop plays on the Sim"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PleadSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pleadsound": true
+        },
+        "mustMatch": "\"pleadsound\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a plead while its loop plays on the Sim"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PleadSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pleadsound": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pleadsound": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pleadsound_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pleadsound\":false": {
+        "match": [
+          "{\"pleadsound\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pleadsound\":true}"
+        ]
+      },
+      "\"pleadsound\":true": {
+        "match": [
+          "{\"pleadsound\":true}"
+        ],
+        "noMatch": [
+          "{\"pleadsound\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pleadsound result (switch off): would 65026=1, fixed 65027=0, errors 65028=0"
+        ],
+        "noMatch": [
+          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=0",
+          "pleadsound result (switch off): would 65026=0, fixed 65027=0, errors 65028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=0"
+        ],
+        "noMatch": [
+          "pleadsound result (switch off): would 65026=1, fixed 65027=0, errors 65028=0",
+          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=2",
+          "pleadsound result (switch on): would 65026=1, fixed 65027=0, errors 65028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cursestagetime-force",
+    "bug": "Sphinx.Plead adds 240 minutes to the curse and leaves the stage alarm where it was (docs/7601)",
+    "fix": "ts3fixes MummyFixes.cs: cursestagetime (default on, EA bug fix), docs/7601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnAddition and MummyCurseCallback set the alarm once per stage from the limits; nothing moves it when mTimeoutCount grows. EA's code after a trip computes it from TimeoutCount. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65029 up). on: 'verdict: FIXED' (fixed 65030 up). errors 65031 = 0.",
+    "switches": [
+      "cursestagetime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursestagetime": false
+        },
+        "mustMatch": "\"cursestagetime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the mummy's curse"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the stage alarm go off four hours before the stage is due"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurseStageTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursestagetime": true
+        },
+        "mustMatch": "\"cursestagetime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the mummy's curse"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the stage alarm go off four hours before the stage is due"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurseStageTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cursestagetime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cursestagetime": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cursestagetime_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cursestagetime\":false": {
+        "match": [
+          "{\"cursestagetime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cursestagetime\":true}"
+        ]
+      },
+      "\"cursestagetime\":true": {
+        "match": [
+          "{\"cursestagetime\":true}"
+        ],
+        "noMatch": [
+          "{\"cursestagetime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0"
+        ],
+        "noMatch": [
+          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0",
+          "cursestagetime result (switch off): would 65029=0, fixed 65030=0, errors 65031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0"
+        ],
+        "noMatch": [
+          "cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0",
+          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=2",
+          "cursestagetime result (switch on): would 65029=1, fixed 65030=0, errors 65031=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mummylosesaway-force",
+    "bug": "SocialCallback.AfterTombMummyAttack uses the sarcophagus without a null test when the mummy has lost (docs/7601)",
+    "fix": "ts3fixes MummyFixes.cs: mummylosesaway (default on, EA bug fix), docs/7601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The search covers the mummy's room only. The branch for a mummy that has won returns on null, the other one calls TombMummyPushDisintegrate on it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65032 up). on: 'verdict: FIXED' (fixed 65033 up). errors 65034 = 0.",
+    "switches": [
+      "mummylosesaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummylosesaway": false
+        },
+        "mustMatch": "\"mummylosesaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC next to a new sarcophagus"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes a tomb mummy to another room and runs EA's code after a lost fight"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MummyLosesAwayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummylosesaway": true
+        },
+        "mustMatch": "\"mummylosesaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC next to a new sarcophagus"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes a tomb mummy to another room and runs EA's code after a lost fight"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MummyLosesAwayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummylosesaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mummylosesaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mummylosesaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mummylosesaway\":false": {
+        "match": [
+          "{\"mummylosesaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mummylosesaway\":true}"
+        ]
+      },
+      "\"mummylosesaway\":true": {
+        "match": [
+          "{\"mummylosesaway\":true}"
+        ],
+        "noMatch": [
+          "{\"mummylosesaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mummylosesaway result (switch off): would 65032=1, fixed 65033=0, errors 65034=0"
+        ],
+        "noMatch": [
+          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=0",
+          "mummylosesaway result (switch off): would 65032=0, fixed 65033=0, errors 65034=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=0"
+        ],
+        "noMatch": [
+          "mummylosesaway result (switch off): would 65032=1, fixed 65033=0, errors 65034=0",
+          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=2",
+          "mummylosesaway result (switch on): would 65032=1, fixed 65033=0, errors 65034=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "sarcwoohoobaby-force",
-    "bug": "Sarcophagus.WooHoo.Run returns true when StartSync has failed, and TryForBaby.Run rolls then (docs/7601)",
-    "fix": "ts3fixes MummyFixes.cs: sarcwoohoobaby (default on, EA bug fix), docs/7601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: StartSync returns false once the partner's linked interaction is gone. The initiator waits, exits and returns true. ShouldImpregnate follows directly. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65020 up). on: 'verdict: FIXED' (fixed 65021 up). errors 65022 = 0.",
-    "switches": [
-      "sarcwoohoobaby"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sarcwoohoobaby": false
-        },
-        "mustMatch": "\"sarcwoohoobaby\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a couple and a sarcophagus next to them"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: starts Try for Baby and calls the partner off on the way"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SarcWooHooBabyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sarcwoohoobaby": true
-        },
-        "mustMatch": "\"sarcwoohoobaby\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a couple and a sarcophagus next to them"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: starts Try for Baby and calls the partner off on the way"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SarcWooHooBabyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sarcwoohoobaby": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sarcwoohoobaby": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sarcwoohoobaby_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sarcwoohoobaby force (switch off): Try for Baby without the partner goes on to the pregnancy roll True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sarcwoohoobaby force (switch on): Try for Baby without the partner goes on to the pregnancy roll True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sarcwoohoobaby\":false": {
-        "match": [
-          "{\"sarcwoohoobaby\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sarcwoohoobaby\":true}"
-        ]
-      },
-      "\"sarcwoohoobaby\":true": {
-        "match": [
-          "{\"sarcwoohoobaby\":true}"
-        ],
-        "noMatch": [
-          "{\"sarcwoohoobaby\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0"
-        ],
-        "noMatch": [
-          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0",
-          "sarcwoohoobaby result (switch off): would 65020=0, fixed 65021=0, errors 65022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0"
-        ],
-        "noMatch": [
-          "sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0",
-          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=2",
-          "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=0, errors 65022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cursedvisibletrait-force",
-    "bug": "SarcophagusOfTheKingsCursed.PostSleepBehavior removes TraitManager.GetRandomElement(), hidden traits included (docs/7601)",
-    "fix": "ts3fixes MummyFixes.cs: cursedvisibletrait (default on, EA bug fix), docs/7601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The branch needs the curse and a Sim who cannot become a mummy (a witch). The hidden witch trait is one of about six, so 40 nights hit it with 99.9%. Each night's change is undone. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65023 up). on: 'verdict: FIXED' (fixed 65024 up). errors 65025 = 0.",
-    "switches": [
-      "cursedvisibletrait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursedvisibletrait": false
-        },
-        "mustMatch": "\"cursedvisibletrait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC witch with the mummy's curse"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets her wake up in the cursed sarcophagus, up to 40 times"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CursedVisibleTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursedvisibletrait": true
-        },
-        "mustMatch": "\"cursedvisibletrait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC witch with the mummy's curse"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets her wake up in the cursed sarcophagus, up to 40 times"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CursedVisibleTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursedvisibletrait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cursedvisibletrait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cursedvisibletrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cursedvisibletrait force (switch off): cursed sleeper lost a hidden trait True (4 nights); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cursedvisibletrait force (switch on): cursed sleeper lost a hidden trait True (4 nights); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cursedvisibletrait\":false": {
-        "match": [
-          "{\"cursedvisibletrait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cursedvisibletrait\":true}"
-        ]
-      },
-      "\"cursedvisibletrait\":true": {
-        "match": [
-          "{\"cursedvisibletrait\":true}"
-        ],
-        "noMatch": [
-          "{\"cursedvisibletrait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0"
-        ],
-        "noMatch": [
-          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0",
-          "cursedvisibletrait result (switch off): would 65023=0, fixed 65024=0, errors 65025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0"
-        ],
-        "noMatch": [
-          "cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0",
-          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=2",
-          "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=0, errors 65025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "pleadsound-force",
-    "bug": "Sphinx.Plead starts the loop on the actor and Cleanup stops it on the target (docs/7601)",
-    "fix": "ts3fixes MummyFixes.cs: pleadsound (default on, EA bug fix), docs/7601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnStartSound uses Actor.ObjectId, OnStopSound too; Cleanup uses Target.ObjectId. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65026 up). on: 'verdict: FIXED' (fixed 65027 up). errors 65028 = 0.",
-    "switches": [
-      "pleadsound"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pleadsound": false
-        },
-        "mustMatch": "\"pleadsound\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a plead while its loop plays on the Sim"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PleadSoundCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pleadsound": true
-        },
-        "mustMatch": "\"pleadsound\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a plead while its loop plays on the Sim"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PleadSoundCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pleadsound": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pleadsound": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pleadsound_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pleadsound force (switch off): meditation sound of the Sim left on after the plead True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pleadsound force (switch on): meditation sound of the Sim left on after the plead True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pleadsound\":false": {
-        "match": [
-          "{\"pleadsound\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pleadsound\":true}"
-        ]
-      },
-      "\"pleadsound\":true": {
-        "match": [
-          "{\"pleadsound\":true}"
-        ],
-        "noMatch": [
-          "{\"pleadsound\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pleadsound result (switch off): would 65026=1, fixed 65027=0, errors 65028=0"
-        ],
-        "noMatch": [
-          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=0",
-          "pleadsound result (switch off): would 65026=0, fixed 65027=0, errors 65028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=0"
-        ],
-        "noMatch": [
-          "pleadsound result (switch off): would 65026=1, fixed 65027=0, errors 65028=0",
-          "pleadsound result (switch on): would 65026=1, fixed 65027=1, errors 65028=2",
-          "pleadsound result (switch on): would 65026=1, fixed 65027=0, errors 65028=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cursestagetime-force",
-    "bug": "Sphinx.Plead adds 240 minutes to the curse and leaves the stage alarm where it was (docs/7601)",
-    "fix": "ts3fixes MummyFixes.cs: cursestagetime (default on, EA bug fix), docs/7601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnAddition and MummyCurseCallback set the alarm once per stage from the limits; nothing moves it when mTimeoutCount grows. EA's code after a trip computes it from TimeoutCount. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65029 up). on: 'verdict: FIXED' (fixed 65030 up). errors 65031 = 0.",
-    "switches": [
-      "cursestagetime"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursestagetime": false
-        },
-        "mustMatch": "\"cursestagetime\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with the mummy's curse"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the stage alarm go off four hours before the stage is due"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CurseStageTimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursestagetime": true
-        },
-        "mustMatch": "\"cursestagetime\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with the mummy's curse"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the stage alarm go off four hours before the stage is due"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CurseStageTimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cursestagetime": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cursestagetime": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cursestagetime_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cursestagetime force (switch off): curse stage with four hours left before it is due: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cursestagetime force (switch on): curse stage with four hours left before it is due: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cursestagetime\":false": {
-        "match": [
-          "{\"cursestagetime\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cursestagetime\":true}"
-        ]
-      },
-      "\"cursestagetime\":true": {
-        "match": [
-          "{\"cursestagetime\":true}"
-        ],
-        "noMatch": [
-          "{\"cursestagetime\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0"
-        ],
-        "noMatch": [
-          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0",
-          "cursestagetime result (switch off): would 65029=0, fixed 65030=0, errors 65031=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0"
-        ],
-        "noMatch": [
-          "cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0",
-          "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=2",
-          "cursestagetime result (switch on): would 65029=1, fixed 65030=0, errors 65031=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mummylosesaway-force",
-    "bug": "SocialCallback.AfterTombMummyAttack uses the sarcophagus without a null test when the mummy has lost (docs/7601)",
-    "fix": "ts3fixes MummyFixes.cs: mummylosesaway (default on, EA bug fix), docs/7601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The search covers the mummy's room only. The branch for a mummy that has won returns on null, the other one calls TombMummyPushDisintegrate on it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65032 up). on: 'verdict: FIXED' (fixed 65033 up). errors 65034 = 0.",
-    "switches": [
-      "mummylosesaway"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mummylosesaway": false
-        },
-        "mustMatch": "\"mummylosesaway\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC next to a new sarcophagus"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: takes a tomb mummy to another room and runs EA's code after a lost fight"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MummyLosesAwayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mummylosesaway": true
-        },
-        "mustMatch": "\"mummylosesaway\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC next to a new sarcophagus"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: takes a tomb mummy to another room and runs EA's code after a lost fight"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MummyLosesAwayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mummylosesaway": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mummylosesaway": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mummylosesaway_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mummylosesaway force (switch off): a mummy that loses outside its room ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mummylosesaway force (switch on): a mummy that loses outside its room ends in a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mummylosesaway\":false": {
-        "match": [
-          "{\"mummylosesaway\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mummylosesaway\":true}"
-        ]
-      },
-      "\"mummylosesaway\":true": {
-        "match": [
-          "{\"mummylosesaway\":true}"
-        ],
-        "noMatch": [
-          "{\"mummylosesaway\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mummylosesaway result (switch off): would 65032=1, fixed 65033=0, errors 65034=0"
-        ],
-        "noMatch": [
-          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=0",
-          "mummylosesaway result (switch off): would 65032=0, fixed 65033=0, errors 65034=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=0"
-        ],
-        "noMatch": [
-          "mummylosesaway result (switch off): would 65032=1, fixed 65033=0, errors 65034=0",
-          "mummylosesaway result (switch on): would 65032=1, fixed 65033=1, errors 65034=2",
-          "mummylosesaway result (switch on): would 65032=1, fixed 65033=0, errors 65034=0"
-        ]
-      }
-    }
   }
 ]
