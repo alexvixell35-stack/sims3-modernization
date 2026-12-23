@@ -54,7 +54,7 @@ What goes into the save:
 ## Overlap
 
 - simler90's core mod replaces none of the methods swapped here. It changes `PromSituation.HasNoDateOrDateIsNotPartner`, which asks `GetPromDate` and so gets the corrected answer.
-- `partybuffstay` (branch `fix/dateparty1223`) deals with the moodlets of a party that is cut short. No hook is shared: this branch hooks only `BachelorParty.CleanUp`.
+- `partybuffstay` (branch `fix/dateparty1223`) deals with the moodlets of a party that is cut short. No hook is shared: this branch hooks `BachelorParty.CleanUp` and `NpcParty.CleanUp`, that one hooks `HostedSituation.CleanUp`, which EA runs as the last step of both.
 - `ghostalive` hooks `PromSituation.GetPromDate` too (ghosts as dates), and `npcpartystatic` (#1389) and `kegleftover` (#1296) hook `NpcParty.CleanUp`. Each calls the body it found, so they chain in any order. `npcpartystatic` keeps the request only when the party that ends is not the linked one.
 - `promsteal` (#1301) hooks another step of the same prom event. `hostleftscore` (#1298) sends guests home when all hosts leave; then this branch finds none left.
 
