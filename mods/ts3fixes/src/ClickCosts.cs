@@ -122,9 +122,10 @@ namespace Ts3Fixes
 
         static bool ClkWorks(IGameObject o, ref float score)
         {
-            GameObject g = o as GameObject;
-            return g != null && (g.Repairable == null || !g.Repairable.Broken);
+            return ClkSound(o as GameObject);
         }
+
+        static bool ClkSound(GameObject g) { return g != null && (g.Repairable == null || !g.Repairable.Broken); }
 
         // The station to use instead of EA's first one, or null.
         static T ClkChoose<T>(Sim a) where T : class, IGameObject
@@ -133,6 +134,13 @@ namespace Ts3Fixes
             T[] all = Sims3.Gameplay.Queries.GetObjects<T>(a.LotCurrent);
             if (all.Length < 2) return null;
             T t = ClkNearest<T>(a, all);
+            // None is free and EA's first one is broken: a busy one that works. Without a route test, the Sim who uses it may stand in the way.
+            if (t == null && !ClkSound(all[0] as GameObject))
+                foreach (T b in all)
+                {
+                    GameObject g = b as GameObject;
+                    if (ClkSound(g) && g.InUse) { t = b; break; }
+                }
             return t == null || (object)t == (object)all[0] || !ClkTry("nearstation", kClkStation) ? null : t;
         }
 

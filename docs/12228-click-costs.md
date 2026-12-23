@@ -8,7 +8,7 @@ otherwise.
 
 **Boxes.** The box is caught in EA's `SimpleMessageDialog.Show`, only while one of EA's refusal methods runs, only under that order's title and only with one of its refusal texts. Any other box that opens in that time, another Sim's too, is shown as before.
 
-**What the repros do not cover.** `nearstation-force` runs the herb experiment only. The other three experiments use the same code through a hook of their own; samples and the gem cutting machine have no repro. `swipetell-force` runs the step after the walk, not the walk. `phonerefusenote-force` runs a single invitation; the group calls, the late refusals and the text message have none.
+**What the repros do not cover.** `nearstation-force` runs the herb experiment only. The other three experiments use the same code through a hook of their own; samples, the gem cutting machine and the case "first one broken, all others busy" have no repro. `swipetell-force` runs the step after the walk, not the walk. `phonerefusenote-force` runs a single invitation; the group calls, the late refusals and the text message have none.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -23,7 +23,7 @@ otherwise.
 
 - Cause: an order from the bag takes the first station or gem cutting machine on the list of the lot. For the science orders EA makes a second list of the stations that work, asks only whether it is empty, and then takes the first of all stations. In use and distance are not looked at in any of them.
 - When: Two stations on the lot, the first one taken, broken or at the other end: the Sim walks there and gives up, or uses the broken one, beside a good one.
-- Fix: when an order from the bag has no station yet, the nearest one is taken that is free, works and can be walked to. The search is EA's own for "the closest object" (same room first, other floors count as further away). When none is left, or EA's first one is already the best, nothing changes. An order that was given on a station keeps it. The four experiments (herb, insect, plant, seed) get their station at EA's last test before the start, because the method that picks it is generic and cannot be swapped; samples and gems get it when they start. Repairing or waiting is not added.
+- Fix: when an order from the bag has no station yet, the nearest one is taken that is free, works and can be walked to. The search is EA's own for "the closest object" (same room first, other floors count as further away). When none is left and EA's first one is broken, a busy one that works is taken, so that the Sim does not go to the broken one. In every other case without a free one, or when EA's first one is already the best, nothing changes. An order that was given on a station keeps it. The four experiments (herb, insect, plant, seed) get their station at EA's last test before the start, because the method that picks it is generic and cannot be swapped; samples and gems get it when they start. Repairing or waiting is not added.
 
 ## phonerefusenote
 
@@ -45,7 +45,7 @@ otherwise.
 
 ## Overlap
 
-- `samplestation` (fix/uniscience1222) corrects the two sample orders with the first working free station on the list. Both can be merged in any order: whichever runs first sets the station, and the other one leaves it alone. This branch adds the distance and covers the experiments and the gem cutter, which that branch names as open.
+- `samplenobody` (#1737) hooks `CloneFromSample.RunFromInventory` too and ends the order when the Sim of the sample no longer exists. Both work together in any order.
 - #1884 (`gemcutempty`) decides which gems the machine offers and changes the import of a gem. It does not hook the cut or the choice of the machine. No method in common.
 - `invusereturn` (Gem.CutWithMachine.RunFromInventory) returns gems after a cut that broke off. The two hooks stack.
 - `groupinvitedialog` leaves out repeated "too late" boxes in one group call. The two hooks stack; what is left there becomes a notice here.
