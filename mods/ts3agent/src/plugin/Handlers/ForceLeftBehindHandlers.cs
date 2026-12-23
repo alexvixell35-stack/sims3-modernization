@@ -367,10 +367,19 @@ namespace Ts3Agent
 
         static IEnumerable<string> LbhfKidRun()
         {
-            Sim me = LbhfPlayed(delegate (Sim s) { return s.Occupation == null; }), child = LbhfSchoolChild(me);
+            Sim me = LbhfPlayed(null), child = LbhfSchoolChild(me);
             Vector3 was = child.Position;
             Vector3 gate = me.LotHome.EntryPoint();
             sLbhfBack.Add(delegate { if (!child.HasBeenDestroyed) child.SetPosition(was); });
+            // his own job waits outside for the test, untouched, and comes back after the daycare is gone (undo runs the newest first)
+            FieldInfo job = typeof(CareerManager).GetField("mJob", kLbhfAll);
+            Occupation own = me.Occupation;
+            if (own != null)
+            {
+                if (job == null) throw new McpException("setup: the career manager has no field for the job");
+                job.SetValue(me.CareerManager, null);
+                sLbhfBack.Add(delegate { if (!me.HasBeenDestroyed) job.SetValue(me.CareerManager, own); });
+            }
             if (!me.SimDescription.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.Daycare, false, false))) throw new McpException("setup: no Daycare career (Generations missing?)");
             Daycare d = me.Occupation as Daycare;
             sLbhfBack.Add(delegate { if (me.Occupation is Daycare) me.Occupation.LeaveJob(false, Career.LeaveJobReason.kDebug); });
