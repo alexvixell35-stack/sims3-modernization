@@ -27,31 +27,31 @@ namespace Ts3Agent
     {
         static void RegisterForcePunisherBot() { Dispatcher.Register("punisherbot_force", ForcePunisherBot); }
 
-        static readonly int[] kFpbSlots = { 28412, 28410, 28411, 28413 };
-        static readonly string[] kFpbNames = { "would", "fixed", "none_left", "errors" };
-        static int[] sFpbBase;
-        static Sim sFpbBot, sFpbPicked;
-        static bool sFpbMade, sFpbTriggered;
+        static readonly int[] kFpbwSlots = { 28412, 28410, 28411, 28413 };
+        static readonly string[] kFpbwNames = { "would", "fixed", "none_left", "errors" };
+        static int[] sFpbwBase;
+        static Sim sFpbwBot, sFpbwPicked;
+        static bool sFpbwMade, sFpbwTriggered;
 
-        static int[] FpbCounters()
+        static int[] FpbwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            int[] r = new int[kFpbSlots.Length];
-            for (int i = 0; i < r.Length; i++) r[i] = c != null && c.Length > kFpbSlots[i] ? c[kFpbSlots[i]] : 0;
+            int[] r = new int[kFpbwSlots.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = c != null && c.Length > kFpbwSlots[i] ? c[kFpbwSlots[i]] : 0;
             return r;
         }
 
-        static bool FpbCase(Sim s)
+        static bool FpbwCase(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsEP11Bot && s.TraitManager != null
                 && !s.TraitManager.HasElement(TraitNames.RoboNannyChip) && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && Punishment.IsSimValidPunisher(s);
         }
 
-        static void FpbUndo()
+        static void FpbwUndo()
         {
-            Sim b = sFpbBot;
-            bool made = sFpbMade;
-            sFpbBot = null; sFpbPicked = null; sFpbMade = false; sFpbTriggered = false;
+            Sim b = sFpbwBot;
+            bool made = sFpbwMade;
+            sFpbwBot = null; sFpbwPicked = null; sFpbwMade = false; sFpbwTriggered = false;
             if (!made || b == null) return;
             SimDescription d = b.SimDescription;
             if (!b.HasBeenDestroyed) b.Destroy();
@@ -62,19 +62,19 @@ namespace Ts3Agent
             }
         }
 
-        delegate Sim FpbPunisherFn();
+        delegate Sim FpbwPunisherFn();
         static object ForcePunisherBot(Args a)
         {
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { bool had = sFpbMade; FpbUndo(); r["removed_bot"] = had; return r; }
+            if (op == "undo") { bool had = sFpbwMade; FpbwUndo(); r["removed_bot"] = had; return r; }
             if (op == "setup")
             {
-                if (sFpbBot != null && !FpbCase(sFpbBot)) FpbUndo();
-                if (sFpbBot == null)
+                if (sFpbwBot != null && !FpbwCase(sFpbwBot)) FpbwUndo();
+                if (sFpbwBot == null)
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (FpbCase(s)) { sFpbBot = s; break; }
-                if (sFpbBot == null)
+                        if (FpbwCase(s)) { sFpbwBot = s; break; }
+                if (sFpbwBot == null)
                 {
                     Household home = Household.ActiveHousehold;
                     Sim sel = Sim.ActiveActor;
@@ -87,43 +87,43 @@ namespace Ts3Agent
                     d.IsNeverSelectable = false;
                     Sim b = d.Instantiate(sel.Position);
                     if (b == null) { home.Remove(d); d.Dispose(); throw new McpException("punisherbot_force: the bot did not instantiate"); }
-                    sFpbBot = b; sFpbMade = true;
-                    if (!FpbCase(b)) { FpbUndo(); throw new McpException("punisherbot_force: the new bot is not a punisher EA accepts (asleep, not selectable or off the lot)"); }
+                    sFpbwBot = b; sFpbwMade = true;
+                    if (!FpbwCase(b)) { FpbwUndo(); throw new McpException("punisherbot_force: the new bot is not a punisher EA accepts (asleep, not selectable or off the lot)"); }
                 }
-                sFpbTriggered = false; sFpbPicked = null;
-                sFpbBase = FpbCounters();
-                r["bot"] = sFpbBot.FullName; r["made"] = sFpbMade;
+                sFpbwTriggered = false; sFpbwPicked = null;
+                sFpbwBase = FpbwCounters();
+                r["bot"] = sFpbwBot.FullName; r["made"] = sFpbwMade;
                 return r;
             }
-            if (sFpbBot == null || sFpbBase == null) throw new McpException("punisherbot_force: run op setup first");
+            if (sFpbwBot == null || sFpbwBase == null) throw new McpException("punisherbot_force: run op setup first");
             if (op == "trigger")
             {
-                if (!FpbCase(sFpbBot)) throw new McpException("punisherbot_force: the bot is no longer a punisher EA accepts (asleep, chipped or gone)");
+                if (!FpbwCase(sFpbwBot)) throw new McpException("punisherbot_force: the bot is no longer a punisher EA accepts (asleep, chipped or gone)");
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
                 FieldInfo fo = typeof(Punishment).GetField("mOwner", all);
                 MethodInfo m = typeof(Punishment).GetMethod("GetValidPunisher", all);
                 if (fo == null || m == null) throw new McpException("punisherbot_force: Punishment.mOwner / GetValidPunisher not found");
                 object p = FormatterServices.GetUninitializedObject(typeof(Punishment));
-                fo.SetValue(p, sFpbBot);
-                sFpbPicked = ((FpbPunisherFn)Delegate.CreateDelegate(typeof(FpbPunisherFn), p, m))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
-                sFpbTriggered = true;
-                r["picked"] = sFpbPicked == null ? null : sFpbPicked.FullName;
+                fo.SetValue(p, sFpbwBot);
+                sFpbwPicked = ((FpbwPunisherFn)Delegate.CreateDelegate(typeof(FpbwPunisherFn), p, m))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                sFpbwTriggered = true;
+                r["picked"] = sFpbwPicked == null ? null : sFpbwPicked.FullName;
                 return r;
             }
             if (op != "read") throw new McpException("punisherbot_force: op setup|trigger|read|undo");
             bool? on = ModOn("punisherbot");
-            int[] now = FpbCounters();
+            int[] now = FpbwCounters();
             string deltas = "";
             for (int i = 0; i < now.Length; i++)
             {
-                int dv = now[i] - sFpbBase[i];
-                r[kFpbNames[i] + "_delta"] = dv;
-                deltas += (i > 0 ? ", " : "") + kFpbNames[i] + " " + kFpbSlots[i] + " +" + dv;
+                int dv = now[i] - sFpbwBase[i];
+                r[kFpbwNames[i] + "_delta"] = dv;
+                deltas += (i > 0 ? ", " : "") + kFpbwNames[i] + " " + kFpbwSlots[i] + " +" + dv;
             }
-            string verdict = !sFpbTriggered ? "NOBUG" : sFpbPicked == sFpbBot ? "BROKEN" : "FIXED";
-            r["line"] = "punisherbot force (switch " + (on == true ? "on" : "off") + "): " + sFpbBot.FullName + " (Plumbot, no RoboNanny chip"
-                + (sFpbMade ? ", made for the test" : "") + ") nearest; GetValidPunisher picked "
-                + (sFpbPicked == null ? "nobody" : sFpbPicked == sFpbBot ? "the bot" : sFpbPicked.FullName) + "; " + deltas + "; verdict: " + verdict;
+            string verdict = !sFpbwTriggered ? "NOBUG" : sFpbwPicked == sFpbwBot ? "BROKEN" : "FIXED";
+            r["line"] = "punisherbot force (switch " + (on == true ? "on" : "off") + "): " + sFpbwBot.FullName + " (Plumbot, no RoboNanny chip"
+                + (sFpbwMade ? ", made for the test" : "") + ") nearest; GetValidPunisher picked "
+                + (sFpbwPicked == null ? "nobody" : sFpbwPicked == sFpbwBot ? "the bot" : sFpbwPicked.FullName) + "; " + deltas + "; verdict: " + verdict;
             return r;
         }
     }
