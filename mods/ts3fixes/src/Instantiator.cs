@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSerenadenoise = true;  // ON by default (EA bug fix); serenadenoise (docs/12211): a serenade that is cut off stops its noise, also in saves that have such a noise
+        [Tunable] public static bool kBarcounters = true;  // ON by default (EA bug fix); barcounters (docs/12211): counters that belong to a bar are used for ordering
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

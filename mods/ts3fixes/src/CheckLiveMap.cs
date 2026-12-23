@@ -55,6 +55,7 @@ namespace Ts3Fixes
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
+                case "barcounters": return EpJoin(EpLive(typeof(SbrBarHook), 0), EpLive(typeof(SbrSerenadeHook), 0, "sSbrTool", sSbrTool, null));
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
@@ -782,6 +783,7 @@ namespace Ts3Fixes
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sentiencename": return EpLive(typeof(SentienceNameHook), 0, "sScName", sScName, null);
+                case "serenadenoise": return EpLive(typeof(SbrSerenadeHook), 0, "sSbrTool", sSbrTool, null);
                 case "serviceassignexit": return EpLive(typeof(BSeHook), 1);
                 case "servicechurnlog": return EpLive(typeof(ServiceWarmHook), 1);
                 case "servicefadewalk": return EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null);
