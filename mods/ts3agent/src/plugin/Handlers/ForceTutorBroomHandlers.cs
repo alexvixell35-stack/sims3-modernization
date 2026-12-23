@@ -104,6 +104,8 @@ namespace Ts3Agent
                 busy |= pupil.CurrentInteraction == sFtubBusy;
                 if (busy && !sFtubDid[1] && sFtubLost == "" && pupil.CurrentInteraction != sFtubBusy)
                     sFtubLost = "second pupil lost the test's order after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min, exit reason " + pupil.ExitReason + ", second tutor there " + FtubTutors(1) + ", ";
+                // looked at from the tick on in which the tutor has gone: EA's pupil begins the lesson nobody gives at once and has done with it before the five minutes are over
+                if (sFtubDid[1] && !FtubTutors(1)) sFtubLesson |= FtubLesson(1) != null;
                 for (int k = 0; k < 2; k++)
                 {
                     if (!sFtubDid[k] && FtubRealTutor(k) && (k == 0 || pupil.CurrentInteraction == sFtubBusy))
@@ -117,7 +119,7 @@ namespace Ts3Agent
                         if (k == 0 && first == "" && tutor.ExitReason != ExitReason.None) first = tutor.ExitReason + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, at[0]) + " sim-min";
                         if (SimClock.ElapsedTime(TimeUnit.Minutes, at[k]) < 5f) continue;
                         if (k == 0) sFtubWaits = FtubTutors(0);
-                        else { sFtubCut = pupil.CurrentInteraction != sFtubBusy; sFtubLesson = FtubLesson(1) != null; }
+                        else sFtubCut = pupil.CurrentInteraction != sFtubBusy;
                         sFtubNoted[k] = true;
                     }
                 }
@@ -282,7 +284,7 @@ namespace Ts3Agent
             Array.Clear(sFtubSims, 0, 4); Array.Clear(sFtubT, 0, 2);
             sFtubBusy = null; sFtubArena = null; sFtubRider = null; sFtubChance = null; sFtubEnded = sFtubLeft = sFtubMoney = false;
             sFtubSet = false; sFtubBase = null;
-            sFtubSeen = null; sFtubLost = "";
+            sFtubSeen = null; sFtubLost = ""; sFtubWaits = sFtubCut = sFtubLesson = false;
             Array.Clear(sFtubDid, 0, 2); Array.Clear(sFtubNoted, 0, 2);
         }
     }
