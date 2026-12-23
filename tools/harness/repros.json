@@ -270681,7 +270681,7 @@
   {
     "id": "vacimportdefer-check",
     "bug": "docs/2078: EA cancels a travel opportunity whose Sim target of the destination is not instantiated yet when TravelFixup runs",
-    "fix": "ts3fixes EaVacation.cs: vacimportfix (default off) defers that import until the Sim is instantiated or 30 sim-minutes, then imports it by description",
+    "fix": "ts3fixes EaVacation.cs: vacimportfix (default on) defers that import until the Sim is instantiated or 30 sim-minutes, then imports it by description",
     "save": "any world (arm and status check)",
     "note": "Arms the switch and reads the hook, waiting imports and counters back. The live case needs a trip to a destination where an accepted opportunity's Sim target lives and is not loaded on arrival.",
     "expect": "status lines: hooks=1/1 errors=0; switch=0 then switch=1. 0 script errors.",
@@ -270728,17 +270728,18 @@
       {
         "cmd": "patches",
         "args": {
-          "vacimportfix": false
-        }
+          "vacimportfix": true
+        },
+        "note": "switch back to the default"
       }
     ]
   },
   {
     "id": "vacimportdefer-force",
     "bug": "docs/2078: at travel, TravelFixup's AddOpportunityFromTravel drops an opportunity whose Sim target of this world is not instantiated yet (its exported object id finds nothing): mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget, 'one of the targets is no longer available'",
-    "fix": "ts3fixes EaVacation.cs vacimportfix (kVacImportFix, default off): the import call is held until that Sim is instantiated (kSimInstantiated) or a final try after 30 sim-minutes imports it by description",
-    "save": "Baseline-BP-Spring (any world with a living Sim description that has no Sim yet)",
-    "note": "Case trace: TravelFixup builds the target propagate info from MiniSimDescription.Find(TargetSimDescriptionId) and calls AddOpportunityFromTravel; with OriginalTarget.ObjectId valid and of this world EA takes ConvertGuidToObject (null for a Sim not instantiated), so it skips the propagate-info branch and SetupTargets (target is not null), and with TargetData set it adds the opportunity to mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget and returns false; no later fallback. The force calls that EA method for the active Sim with the same export info (target id that finds nothing, target description alive with no Sim, source = the Sim's own id so SetupSource is not needed), on opportunities in categories the Sim does not hold (EA's same-category cancel never runs). Off: EA drops it (removed list +1, taken off again: no notice), would 25120 up. On: deferred (9905 up, one entry waiting), then undo takes the entry and its alarm off (no import later). Built 2026-12-21 from code, not yet run in game.",
+    "fix": "ts3fixes EaVacation.cs vacimportfix (kVacImportFix, default on): the import call is held until that Sim is instantiated (kSimInstantiated) or a final try after 30 sim-minutes imports it by description",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: TravelFixup builds the target propagate info from MiniSimDescription.Find(TargetSimDescriptionId) and calls AddOpportunityFromTravel; with OriginalTarget.ObjectId valid and of this world EA takes ConvertGuidToObject (null for a Sim not instantiated), so it skips the propagate-info branch and SetupTargets (target is not null), and with TargetData set it adds the opportunity to mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget and returns false; no later fallback. The force calls that EA method for the active Sim with the same export info (target id that finds nothing, target description alive with no Sim, source = the Sim's own id so SetupSource is not needed), on opportunities in categories the Sim does not hold (EA's same-category cancel never runs). Off: EA drops it (removed list +1, taken off again: no notice), would 25120 up. On: deferred (9905 up, one entry waiting), then the made Sim is placed: the held import runs and the active Sim must hold the opportunity (it is cancelled at once). The setup makes the Sim description itself (NPC household, no Sim) and undo removes it. Never save afterwards. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 25120 up; on fixed 9905 up; errors 9909 = 0.",
     "switches": [
       "vacimportfix"
@@ -270773,7 +270774,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: the active Sim, a living Sim description of this world with no Sim, opportunities in categories the Sim does not hold",
+        "note": "off arm: the active Sim, a Sim description made here, with no Sim, opportunities in categories the Sim does not hold",
         "mustMatch": "\"candidates\":[1-9]"
       },
       {
@@ -270806,6 +270807,14 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the made Sim removed"
+      },
+      {
         "cmd": "patches",
         "args": {
           "vacimportfix": true
@@ -270820,7 +270829,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: the active Sim, a living Sim description of this world with no Sim, opportunities in categories the Sim does not hold",
+        "note": "on arm: the active Sim, a Sim description made here, with no Sim, opportunities in categories the Sim does not hold",
         "mustMatch": "\"candidates\":[1-9]"
       },
       {
@@ -270831,6 +270840,16 @@
         "waitS": 1,
         "note": "on arm: EA AddOpportunityFromTravel with the export info TravelFixup would see (target id finds nothing, target description alive)",
         "mustMatch": "\"tried\":[1-9]"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "arrive"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"held\":\\d",
+        "note": "on arm: the made Sim is placed, the held import runs"
       },
       {
         "cmd": "vacimportfix_force",
@@ -270859,12 +270878,12 @@
         },
         "waitS": 1,
         "note": "the deferred test import off the wait list, its alarm removed (no import later)",
-        "mustMatch": "\"undone\":1}"
+        "mustMatch": "\"undone\":\\d+"
       },
       {
         "cmd": "patches",
         "args": {
-          "vacimportfix": false
+          "vacimportfix": true
         },
         "waitS": 1,
         "note": "switch back to the default"
@@ -270882,7 +270901,7 @@
       {
         "cmd": "patches",
         "args": {
-          "vacimportfix": false
+          "vacimportfix": true
         },
         "waitS": 1,
         "note": "switch back to the default"
@@ -270918,7 +270937,7 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "vacimportfix force (switch on): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 1 tries; EA dropped as a missing target 0, would 0, deferred 1, waiting 1, errors 0; verdict: FIXED"
+          "vacimportfix force (switch on): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 1 tries; EA dropped as a missing target 0, would 0, deferred 1, waiting 1, the Sim came: opportunity there, errors 0; verdict: FIXED"
         ],
         "noMatch": [
           "vacimportfix force (switch off): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 2 tries; EA dropped as a missing target 1, would 2, deferred 0, waiting 0, errors 0; verdict: BROKEN",
@@ -270944,15 +270963,6 @@
           "vacimportfix result (switch on): would 25120=3, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
         ]
       },
-      "\"undone\":1}": {
-        "match": [
-          "{\"undone\":1}"
-        ],
-        "noMatch": [
-          "{\"undone\":0}",
-          "{\"undone\":12}"
-        ]
-      },
       "\"vacimportfix\":false": {
         "match": [
           "{\"vacimportfix\":false,\"x\":true}"
@@ -270967,6 +270977,22 @@
         ],
         "noMatch": [
           "{\"vacimportfix\":false}"
+        ]
+      },
+      "\"undone\":\\d+": {
+        "match": [
+          "{\"undone\":0}"
+        ],
+        "noMatch": [
+          "{\"error\":\"no\"}"
+        ]
+      },
+      "\"held\":\\d": {
+        "match": [
+          "{\"held\":1}"
+        ],
+        "noMatch": [
+          "{\"error\":\"setup: the made Sim could not be placed\"}"
         ]
       }
     }

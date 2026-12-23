@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro vacimportdefer-force (2026-12-21): runtime switch off then on, package built with kVacImportFix on. Built from code, not yet run in game.",
+  "note": "Forced repro vacimportdefer-force: runtime switch off then on, plain build (kVacImportFix is ON by default). Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-vacimportdefer",
-      "note": "[est 6 min] vacimportfix off then on: EA AddOpportunityFromTravel for the active Sim with a Sim target of this world not instantiated yet; off = dropped as a missing target (would 25120), on = deferred (fixed 9905).",
+      "note": "[est 6 min] vacimportfix off then on: EA AddOpportunityFromTravel for the active Sim with a target Sim made here and not placed; off = dropped as a missing target (would 25120), on = held (fixed 9905) and there once the Sim is placed.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -13,8 +13,6 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
-      "fixesPackage": "build/ts3fixes-on-kVacImportFix.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kVacImportFix (hook installs only when on at load)",
       "run": {
         "repro": "vacimportdefer-force"
       },

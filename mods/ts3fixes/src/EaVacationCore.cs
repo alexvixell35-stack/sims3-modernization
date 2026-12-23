@@ -58,6 +58,9 @@ namespace Ts3Fixes
         // "expired" check must not apply (the opportunity's own timeout listener ends the rest).
         public static bool ExpiryApplies(long exportedTicks) { return exportedTicks != 0; }
 
+        // A held import (docs/2078): it had not expired when it was held, so EA's check must not fail it for the wait.
+        public static bool HeldNotExpired(long exportedTicks, long heldAt) { return exportedTicks != 0 && exportedTicks >= heldAt; }
+
         // vaclistenerpad: the import reads ListenerStates[n] once per listener it makes (at most one per tuned event); the
         // stored array is a fixed 3. Length to pad to, or -1 when the array already covers every event.
         public static int PadLength(int have, int events) { return events > have ? events : -1; }

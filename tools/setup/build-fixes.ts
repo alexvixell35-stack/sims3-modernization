@@ -505,7 +505,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVacTeenDelete value="False" />
     <kVacExitReturn value="False" />
     <kVacListenerNull value="False" />
-    <kVacImportFix value="False" />
+    <kVacImportFix value="True" />
     <kVacListenerPad value="False" />
     <kSpawnCapCount value="False" />
     <kMenuMaven value="True" />

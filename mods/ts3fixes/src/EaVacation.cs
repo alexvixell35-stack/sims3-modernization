@@ -416,10 +416,12 @@ namespace Ts3Fixes
             public OpportunityManager Mgr; public OpportunityHistory.OpportunityExportInfo Info; public OpportunityNames Guid;
             public OpportunityManager.OpportunityPropagateInfo Src, Tgt; public List<OpportunityNames> Chain; public bool AllowReject;
             public ulong TargetDesc, SourceDesc; public AlarmHandle Alarm = AlarmHandle.kInvalidHandle;
+            public long At;  // sim time of the first hold
         }
         static readonly List<VacDeferred> sVacDefer = new List<VacDeferred>();
         static EventListener sVacDeferListener;
         static bool sVacFinal;  // set around the final try's import call
+        static long sVacHeldAt = -1;  // set around a held import's call: when it was held first
 
         static int VacDeferOf(Opportunity.SourceOrTargetInfo info, ulong descId)
         {
@@ -449,6 +451,7 @@ namespace Ts3Fixes
                 VacDeferred v = new VacDeferred();
                 v.Mgr = mgr; v.Info = info; v.Guid = guid; v.Src = src; v.Tgt = tgt; v.AllowReject = allowReject;
                 v.Chain = chain != null ? new List<OpportunityNames>(chain) : null;
+                v.At = sVacHeldAt >= 0 ? sVacHeldAt : SimClock.CurrentTime().Ticks;
                 v.TargetDesc = info.TargetSimDescriptionId; v.SourceDesc = info.SourceSimDescriptionId;
                 v.Alarm = AlarmManager.Global.AddAlarm(kVacDeferMin, TimeUnit.Minutes, delegate { VacDeferRun(v, true); },
                     "ts3fixes vacimportfix defer", AlarmType.NeverPersisted, mgr.Actor);  // our code: never in a save
@@ -493,11 +496,18 @@ namespace Ts3Fixes
             if (v.Mgr == null || v.Mgr.Actor == null || v.Mgr.Actor.HasBeenDestroyed || sVacQuitting) return;
             if (final) PatchCounters()[9907]++;
             bool was = sVacFinal;
+            long wasAt = sVacHeldAt;
+            // The travel export does not carry ExpirationTime: an imported entry has the time it was read at. Held for a while it
+            // would look expired, and EA fails the opportunity. So what had not expired when it was held does not expire by our wait.
+            DateAndTime ends = v.Info.ExpirationTime;
+            bool lift = EaVacationCore.HeldNotExpired(ends.Ticks, v.At);
             sVacFinal = final;
+            sVacHeldAt = v.At;
+            if (lift) v.Info.ExpirationTime = new DateAndTime(long.MaxValue);
             try { v.Mgr.AddOpportunityFromTravel(v.Info, v.Guid, v.Src, v.Tgt, v.Chain, v.AllowReject); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[9909]++; }
-            finally { sVacFinal = was; }
+            finally { sVacFinal = was; sVacHeldAt = wasAt; if (lift) v.Info.ExpirationTime = ends; }
         }
 
         // Agent check (repro vacimportdefer-check): the switch, the deferred imports waiting now and the counters.
