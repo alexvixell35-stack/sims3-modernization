@@ -270679,6 +270679,219 @@
     ]
   },
   {
+    "id": "resortstaffimmediate-force",
+    "bug": "Resort staff hired as Immediate (ResortWorker always, resort maintenance from HourlyCheck) get the flag only after the situation constructor already ran RouteToLot -> DoRouteToLot, which queued the waiting ResortTower.ExitTower (10 sim-min DoTimedLoop plus the tower's NPC exit stagger) instead of EA's SkipWait exit (docs/2803)",
+    "fix": "ts3fixes ResortStaffImmediate.cs: resortstaffimmediate (default on, restores EA intent), docs/2803",
+    "save": "Baseline-IP-Spring (Isla Paradiso: needs a lot with a resort tower)",
+    "note": "Case trace: Service.FindAssignmentOnLot (ResortMaintenance) calls CreateSituation -> new ResortMaintenanceSituation -> GoofTest -> SetState(RouteToLot) -> Init -> DoRouteToLot while Immediate is still false: IsResortWorker(Worker) and the lot has IResortTower, so ForceSituationSpecificInteraction queues GetExitTowerDefinition() (the waiting one); only then `situation.Immediate = immediate` (true from the bImmediate request). The force step makes EA's own request (MakeServiceRequest(lot, active, invalid, bImmediate: true, 1), as ResortManager.HourlyCheck does) and runs EA's protected Service.CheckForAssignment at once, so the next ExitTower.Run of that worker is the case. The hook counts at ExitTower.Run's start: off = would (EA's wait kept), on = fixed (EA's SkipWait body). No other fallback: the waiting branch is the only one for a queued non-SkipWait ExitTower.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30130 up; on fixed 30131 up; errors 30132 = 0.",
+    "switches": [
+      "resortstaffimmediate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffimmediate": false
+        },
+        "mustMatch": "\"resortstaffimmediate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lot with a resort tower and EA's ResortMaintenanceHigh service"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"immediate\":true",
+        "waitS": 20,
+        "note": "off arm: EA's bImmediate maintenance request and CheckForAssignment; the worker's queued tower exit starts within the wait"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffImmediateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "end the worker's situation (EA's Exit)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffimmediate": true
+        },
+        "mustMatch": "\"resortstaffimmediate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lot with a resort tower and EA's ResortMaintenanceHigh service"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"immediate\":true",
+        "waitS": 20,
+        "note": "on arm: EA's bImmediate maintenance request and CheckForAssignment; the worker's queued tower exit starts within the wait"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffImmediateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "end the worker's situation (EA's Exit)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffimmediate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffimmediate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortstaffimmediate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "end the worker's situation if one is left"
+      }
+    ],
+    "regexCases": {
+      "\"resortstaffimmediate\":false": {
+        "match": [
+          "{\"resortstaffimmediate\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"resortstaffimmediate\":true}"
+        ]
+      },
+      "\"resortstaffimmediate\":true": {
+        "match": [
+          "{\"resortstaffimmediate\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstaffimmediate\":false}"
+        ]
+      },
+      "\"immediate\":true": {
+        "match": [
+          "{\"worker\":\"A B\",\"immediate\":true}"
+        ],
+        "noMatch": [
+          "{\"worker\":\"A B\",\"immediate\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 1, skipped 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 1, errors 0; verdict: FIXED",
+          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 1, skipped 0, errors 0; verdict: BROKEN",
+          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortstaffimmediate result (switch off): would 30130=1, fixed 30131=0, errors 30132=0"
+        ],
+        "noMatch": [
+          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=1, errors 30132=0",
+          "resortstaffimmediate result (switch off): would 30130=0, fixed 30131=0, errors 30132=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]": {
+        "match": [
+          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=1, errors 30132=0"
+        ],
+        "noMatch": [
+          "resortstaffimmediate result (switch off): would 30130=1, fixed 30131=0, errors 30132=0",
+          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=0, errors 30132=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,218 +274076,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortstaffimmediate-force",
-    "bug": "Resort staff hired as Immediate (ResortWorker always, resort maintenance from HourlyCheck) get the flag only after the situation constructor already ran RouteToLot -> DoRouteToLot, which queued the waiting ResortTower.ExitTower (10 sim-min DoTimedLoop plus the tower's NPC exit stagger) instead of EA's SkipWait exit (docs/2803)",
-    "fix": "ts3fixes ResortStaffImmediate.cs: resortstaffimmediate (default on, restores EA intent), docs/2803",
-    "save": "Baseline-IP-Spring (Isla Paradiso: needs a lot with a resort tower)",
-    "note": "Case trace: Service.FindAssignmentOnLot (ResortMaintenance) calls CreateSituation -> new ResortMaintenanceSituation -> GoofTest -> SetState(RouteToLot) -> Init -> DoRouteToLot while Immediate is still false: IsResortWorker(Worker) and the lot has IResortTower, so ForceSituationSpecificInteraction queues GetExitTowerDefinition() (the waiting one); only then `situation.Immediate = immediate` (true from the bImmediate request). The force step makes EA's own request (MakeServiceRequest(lot, active, invalid, bImmediate: true, 1), as ResortManager.HourlyCheck does) and runs EA's protected Service.CheckForAssignment at once, so the next ExitTower.Run of that worker is the case. The hook counts at ExitTower.Run's start: off = would (EA's wait kept), on = fixed (EA's SkipWait body). No other fallback: the waiting branch is the only one for a queued non-SkipWait ExitTower.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30130 up; on fixed 30131 up; errors 30132 = 0.",
-    "switches": [
-      "resortstaffimmediate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffimmediate": false
-        },
-        "mustMatch": "\"resortstaffimmediate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a lot with a resort tower and EA's ResortMaintenanceHigh service"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"immediate\":true",
-        "waitS": 20,
-        "note": "off arm: EA's bImmediate maintenance request and CheckForAssignment; the worker's queued tower exit starts within the wait"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortStaffImmediateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "end the worker's situation (EA's Exit)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffimmediate": true
-        },
-        "mustMatch": "\"resortstaffimmediate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a lot with a resort tower and EA's ResortMaintenanceHigh service"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"immediate\":true",
-        "waitS": 20,
-        "note": "on arm: EA's bImmediate maintenance request and CheckForAssignment; the worker's queued tower exit starts within the wait"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortStaffImmediateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "end the worker's situation (EA's Exit)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffimmediate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffimmediate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortstaffimmediate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "end the worker's situation if one is left"
-      }
-    ],
-    "regexCases": {
-      "\"resortstaffimmediate\":false": {
-        "match": [
-          "{\"resortstaffimmediate\":false,\"x\":1}"
-        ],
-        "noMatch": [
-          "{\"resortstaffimmediate\":true}"
-        ]
-      },
-      "\"resortstaffimmediate\":true": {
-        "match": [
-          "{\"resortstaffimmediate\":true}"
-        ],
-        "noMatch": [
-          "{\"resortstaffimmediate\":false}"
-        ]
-      },
-      "\"immediate\":true": {
-        "match": [
-          "{\"worker\":\"A B\",\"immediate\":true}"
-        ],
-        "noMatch": [
-          "{\"worker\":\"A B\",\"immediate\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 1, skipped 0, errors 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 1, errors 0; verdict: FIXED",
-          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 0, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 1, errors 0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "resortstaffimmediate force (switch off): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 1, skipped 0, errors 0; verdict: BROKEN",
-          "resortstaffimmediate force (switch on): maintenance worker A B on Lot, Immediate True, 0.4 sim-min since the hire, now running ExitTower; waiting exits kept 0, skipped 0, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortstaffimmediate result (switch off): would 30130=1, fixed 30131=0, errors 30132=0"
-        ],
-        "noMatch": [
-          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=1, errors 30132=0",
-          "resortstaffimmediate result (switch off): would 30130=0, fixed 30131=0, errors 30132=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9]": {
-        "match": [
-          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=1, errors 30132=0"
-        ],
-        "noMatch": [
-          "resortstaffimmediate result (switch off): would 30130=1, fixed 30131=0, errors 30132=0",
-          "resortstaffimmediate result (switch on): would 30130=1, fixed 30131=0, errors 30132=0"
-        ]
-      }
-    }
   }
 ]
