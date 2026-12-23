@@ -23,6 +23,27 @@ namespace Ts3Fixes
             {
                 Sim me = (Sim)(object)this;
                 RwIdleBefore(me);
+                DssBefore(me, false);  // doorstopstep (DoorStopStep.cs, docs/2009): a Sim whose walk stopped in a door's portal steps out of it
+                if (!NpIdleBefore(me))
+                {
+                    if (me.BridgeOrigin != null) BgLoopIdle(me, ShortcutOn("bridgeguard"));  // BridgeGuard.cs, before the bridge is read
+                    PiIdleBefore(me);  // petidlerearm (PetIdle.cs): a pet's standing machine fixed before the idle asks for its clip
+                    BridgeOrigin bo = me.BridgeOrigin;  // read after the steps above, as the bridge hook did
+                    if (bo == null) IdleOrig();
+                    else
+                    {
+                        try { IdleOrig(); }
+                        catch (SacsErrorException e) { if (!LiDropped(me, bo, e)) throw; }
+                    }
+                }
+                QwIdleAfter(me);
+            }
+
+            // IdleHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void IdleHook_v036()
+            {
+                Sim me = (Sim)(object)this;
+                RwIdleBefore(me);
                 if (!NpIdleBefore(me))
                 {
                     if (me.BridgeOrigin != null) BgLoopIdle(me, ShortcutOn("bridgeguard"));  // BridgeGuard.cs, before the bridge is read
