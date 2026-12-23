@@ -33,6 +33,10 @@ story about one Sim while another subject is left. The order now asks at its sta
 - a new story or police report: the picked Sim is no longer on EA's list for that kind;
 - review: this one is at 100 %.
 
+This needs a computer that stands in the world when the second order is given: a desk computer, or a laptop already on a desk. With the
+laptop still in the pocket EA drops the second order by itself: the first one puts the laptop on the desk, and an order whose target has
+changed its inventory is no longer valid (`InteractionInstance.IsTargetValid`).
+
 Two different reports ordered one after the other are both written and paid: the stakeout number is still 1 when the second begins,
 the second Sim is still on the list, the second review is an entry of its own.
 
@@ -83,11 +87,15 @@ Not run in game. Each switch has a repro `<switch>-force` (off, then on), a queu
 | Repro | Off (BROKEN) | On (FIXED) |
 |---|---|---|
 | `overclockcancel-force` | broken True | broken False |
-| `reportonce-force` | paid 500, waiting now -1 | paid 250, waiting now 0 |
+| `reportonce-force` | waiting now -1 (paid twice) | waiting now 0 (paid once) |
 | `reportcount-force` | after the load pass -1 | 0 |
 | `talkcastghost-force` | talk circles still on 1 | 0 |
 | `penplayown-force` | the other toddler still plays False | True |
 | `laptopmouse-force` | the hook's count only | the hook's count only |
+
+The computer tests bring their own desk, chair and laptop (run r22-new8p: `reportonce` gave no bug, because its laptop came from the
+pocket). `talkcastghost-force` puts EA's playpen class on a toy xylophone. `penplayown-force` and the save test need the real Store
+playpen: without its animations EA's play order ends at once.
 
 Numbers of our own, only in the tests: the waits (2 to 120 s) are estimates; overclocking and playing take 300 minutes and the chance
 to break is 100 % during a test (undo puts EA's values back). In the fixes: Sims are looked for within 3 m (babbling) and 8 m (playing,

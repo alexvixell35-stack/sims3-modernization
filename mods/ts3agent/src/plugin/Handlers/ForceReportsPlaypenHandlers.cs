@@ -23,7 +23,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12278 (one agent step per switch; ops setup|trigger|stop|read|undo, for the save test census; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims join the household and carry a test laptop; undo takes both away. The playpen comes from the repro's buy_object step.
+    // Test Sims join the household and get a laptop on a desk of their own; undo takes all of it away. penplayown needs the Store's playpen
+    // (its buy_object step), talkcastghost makes do with EA's class on a base game object.
     public static partial class Handlers
     {
         static void RegisterForceReportsPlaypen()
@@ -46,6 +47,7 @@ namespace Ts3Agent
         static int sRpwfFunds;
         static readonly List<Sim> sRpwfSims = new List<Sim>();
         static ComputerLaptop sRpwfPc;
+        static readonly List<GameObject> sRpwfMade = new List<GameObject>();  // desk and chair
         static PlaypenClassic sRpwfPen;
         static readonly List<KeyValuePair<FieldInfo, object>> sRpwfOld = new List<KeyValuePair<FieldInfo, object>>();  // tuning values changed for the test
 
@@ -85,7 +87,7 @@ namespace Ts3Agent
         static void RpwfGive(InteractionDefinition d, IGameObject target, Sim s)
         {
             InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: " + s.FirstName + " does not take the order " + d.GetType().FullName);
+            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: " + s.FirstName + " does not take the order " + d.GetType().FullName + (i == null ? "" : FrspWhy(i, s)));
         }
 
         static InteractionDefinition RpwfDef(Type interaction, Type[] types, params object[] args)
@@ -138,6 +140,14 @@ namespace Ts3Agent
             if (part == 3 || part == 4)
             {
                 foreach (PlaypenClassic p in home.GetObjects<PlaypenClassic>()) if (p.InWorld && !p.HasBeenDestroyed && p.ActorsUsingMe.Count == 0) { sRpwfPen = p; break; }
+                if (sRpwfPen == null && part == 3)
+                {
+                    // Store content, no installed pack holds it: EA's class on the body of the base game's xylophone. The circle needs no animation.
+                    sRpwfPen = RpwfMake(0x593UL, typeof(PlaypenClassic).FullName) as PlaypenClassic;
+                    if (sRpwfPen == null) throw new McpException("setup: the game makes no object with the class PlaypenClassic");
+                    FrspPlace(sRpwfPen, home.EntryPoint(), false);
+                    sRpwfPen.AddToWorld();
+                }
                 if (sRpwfPen == null) throw new McpException("setup: no free playpen on the home lot (the repro's buy_object step buys one)");
                 if (part == 3) return;
                 if (!Household.ActiveHousehold.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 4, true)) throw new McpException("setup: the household has no room for four more Sims");
@@ -155,10 +165,7 @@ namespace Ts3Agent
                 if (!s.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.PrivateEye, false, true)) || !(s.Occupation is PrivateEye)) throw new McpException("setup: the game refused the career (Ambitions missing?)");
                 if (part == 2) return;
             }
-            sRpwfPc = GlobalFunctions.CreateObjectOutOfWorld("ComputerLaptop") as ComputerLaptop;
-            if (sRpwfPc == null) throw new McpException("setup: no laptop was made");
-            s.Inventory.TryToAddTemporary(sRpwfPc);
-            if (!s.Inventory.Contains(sRpwfPc)) throw new McpException("setup: the laptop does not go into the pocket");
+            RpwfDesk(s, home);
             if (part == 0)
             {
                 s.TraitManager.AddElement(TraitNames.ComputerWhiz);
@@ -166,6 +173,28 @@ namespace Ts3Agent
                 RpwfTune(typeof(Computer.Overclock), "kInteractionTime", 300f);
                 RpwfTune(typeof(Computer.Overclock), "kChanceToBreak", 1f);  // one throw is enough to see whether it is thrown
             }
+        }
+
+        static GameObject RpwfMake(ulong key, string cls) { return GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(key, 0x319E4F1Du, 0u), cls, null) as GameObject; }
+
+        // A desk, a chair in its slot and the laptop on top (base game, by their keys in the pack), the Sim beside it. Not from the pocket: a free desk of
+        // the house may be missing, and EA drops a second order given while the laptop was still in the pocket (InteractionInstance.IsTargetValid).
+        static void RpwfDesk(Sim s, Lot home)
+        {
+            GameObject desk = RpwfMake(0x5A3UL, null), chair = RpwfMake(0x598UL, null);
+            if (desk != null) sRpwfMade.Add(desk);
+            if (chair != null) sRpwfMade.Add(chair);
+            sRpwfPc = RpwfMake(0x40FUL, null) as ComputerLaptop;
+            if (desk == null || chair == null || sRpwfPc == null) throw new McpException("setup: no desk, chair or laptop was made");
+            FrspPlace(desk, home.EntryPoint(), false);
+            desk.AddToWorld();
+            chair.AddToWorld();
+            sRpwfPc.AddToWorld();
+            if (!chair.ParentToSlot(desk, (Slot)ResourceUtils.HashString32("ContainmentSlotChair"))) throw new McpException("setup: the chair does not go to the desk");
+            if (!sRpwfPc.ParentToSlot(desk, (Slot)ResourceUtils.HashString32("ContainmentSlotComputer"))) throw new McpException("setup: the laptop does not go on the desk");
+            if (!sRpwfPc.IsObjectInFrontOfMe(chair)) sRpwfPc.SetForward(chair.Position - sRpwfPc.Position);
+            FrspStand(s, desk.Position);
+            if (!sRpwfPc.IsComputerUsable(s, true, false, false)) throw new McpException("setup: EA says the laptop on the desk can't be used (broken " + sRpwfPc.Repairable.Broken + ", chair in front " + sRpwfPc.IsObjectInFrontOfMe(chair) + ")");
         }
 
         static void RpwfTrigger(int part)
@@ -246,7 +275,7 @@ namespace Ts3Agent
                 int paid = s.Household.FamilyFunds - sRpwfFunds;
                 if (eye.ReportsToWrite == 1) throw new McpException("setup: no report was written");
                 sRpwfBug = eye.ReportsToWrite < 0;
-                sRpwfWhat = "one report waiting, ordered twice: paid " + paid + ", waiting now " + eye.ReportsToWrite + ", laptop back in the pocket " + s.Inventory.Contains(sRpwfPc);
+                sRpwfWhat = "one report waiting, ordered twice: paid " + paid + ", waiting now " + eye.ReportsToWrite + ", laptop still on the desk " + (sRpwfPc.Parent != null);
             }
             else if (part == 2)
             {
@@ -325,6 +354,9 @@ namespace Ts3Agent
             sRpwfSims.Clear();
             if (playpen) sRpwfPen.Destroy();  // with it go its marks; the next arm buys a new one
             if (sRpwfPc != null && !sRpwfPc.HasBeenDestroyed) sRpwfPc.Destroy();
+            foreach (GameObject o in sRpwfMade) if (!o.HasBeenDestroyed) o.Destroy();
+            sRpwfMade.Clear();
+            FrspBack();
             sRpwfPen = null; sRpwfPc = null;
             sRpwfSet = false; sRpwfBug = false; sRpwfStopped = false; sRpwfBase = null; sRpwfWhat = null;
         }

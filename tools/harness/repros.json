@@ -270683,7 +270683,7 @@
     "bug": "\"Overclock\" throws the dice without asking whether the hour is over: a cancelled order still upgrades or breaks the computer (docs/12278)",
     "fix": "ts3fixes ReportsPlaypen.cs: overclockcancel (default on, EA bug fix), docs/12278",
     "save": "Baseline-BP-Spring",
-    "note": "A Computer Whiz with a laptop in the pocket is ordered to overclock and cancelled at work. For the test the work takes 300 minutes and the chance to break is 100 %, so one throw shows whether it is thrown; undo puts both back. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "note": "A Computer Whiz beside a desk with a laptop is ordered to overclock and cancelled at work. For the test the work takes 300 minutes and the chance to break is 100 %, so one throw shows whether it is thrown; undo puts both back. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 115973 up). on: 'verdict: FIXED' (fixed 115974 up). errors 115975 = 0.",
     "switches": [
       "overclockcancel"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: a Computer Whiz with a laptop in the pocket",
+        "note": "off arm: a Computer Whiz beside a desk with a laptop",
         "timeoutS": 90
       },
       {
@@ -270774,7 +270774,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: a Computer Whiz with a laptop in the pocket",
+        "note": "on arm: a Computer Whiz beside a desk with a laptop",
         "timeoutS": 90
       },
       {
@@ -271053,20 +271053,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop still on the desk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop still on the desk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop still on the desk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop still on the desk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop still on the desk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop still on the desk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"reportonce\":false": {
@@ -271317,7 +271317,7 @@
     "bug": "\"Watch him talk\" circles of a playpen whose toddler no longer babbles stay on, also through a save (docs/12278)",
     "fix": "ts3fixes ReportsPlaypen.cs: talkcastghost (default on, EA bug fix), docs/12278",
     "save": "Baseline-BP-Spring",
-    "note": "EA's own circle is made and the playpen forgets it, as happens with two toddlers in EA's code; then the load pass is run by hand. The way through a real save is reportsplaypen-save. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "note": "The playpen is EA's class on the body of a toy xylophone (Store content is not needed). EA's own circle is made and the playpen forgets it, as happens with two toddlers in EA's code; then the load pass is run by hand. The way through a real save is reportsplaypen-save. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 115982 up). on: 'verdict: FIXED' (fixed 115983 up). errors 115984 = 0.",
     "switches": [
       "talkcastghost"
@@ -271340,20 +271340,6 @@
         "mustMatch": "\"talkcastghost\":false",
         "waitS": 1,
         "note": "arm off"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "name": "playpenclassic",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "note": "off arm: a playpen on the home lot (undo takes it away)"
       },
       {
         "cmd": "talkcastghost_force",
@@ -271407,20 +271393,6 @@
         "mustMatch": "\"talkcastghost\":true",
         "waitS": 1,
         "note": "arm on"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "name": "playpenclassic",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "note": "on arm: a playpen on the home lot (undo takes it away)"
       },
       {
         "cmd": "talkcastghost_force",
@@ -271801,7 +271773,7 @@
     "bug": "After \"Upgrade Graphics\" the mouse stays beside the laptop; the other five orders of that kind put it back (docs/12278)",
     "fix": "ts3fixes ReportsPlaypen.cs: laptopmouse (default on, EA bug fix), docs/12278",
     "save": "Baseline-BP-Spring",
-    "note": "EA's Upgrade Graphics on a laptop from the pocket, cancelled at work. The game has no way to read the shape of the laptop, so the verdict is the hook's own count; whether the mouse is gone has to be looked at. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "note": "EA's Upgrade Graphics on a laptop on a desk, cancelled at work. The game has no way to read the shape of the laptop, so the verdict is the hook's own count; whether the mouse is gone has to be looked at. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 115988 up). on: 'verdict: FIXED' (fixed 115989 up). errors 115990 = 0.",
     "switches": [
       "laptopmouse"
@@ -271831,7 +271803,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: a Sim with a laptop in the pocket",
+        "note": "off arm: a Sim beside a desk with a laptop",
         "timeoutS": 90
       },
       {
@@ -271892,7 +271864,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: a Sim with a laptop in the pocket",
+        "note": "on arm: a Sim beside a desk with a laptop",
         "timeoutS": 90
       },
       {
