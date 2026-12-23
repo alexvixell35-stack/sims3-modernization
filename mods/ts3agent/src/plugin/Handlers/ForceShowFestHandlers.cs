@@ -164,11 +164,27 @@ namespace Ts3Agent
                     if (!lead.TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");  // the leader has free entry
                     Type t = typeof(ShowVenue).GetNestedType("AttendShowWithGroup", kFsfwAll);
                     Sims3.Gameplay.Situations.GroupingSituation g = new Sims3.Gameplay.Situations.GroupingSituation(lead, other, false);
-                    string name = ((FsfwNameFn)Delegate.CreateDelegate(typeof(FsfwNameFn), t.GetMethod("GetInteractionNameShared", kFsfwAll)))(lead, sFsfwVenue, null);  // bind-ok: static
-                    g.Exit();
-                    lead.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
-                    sFsfwBug = name.IndexOf(sFsfwVenue.CalculateShowPrice(other).ToString()) < 0;
-                    sFsfwWhat = "a leader with free entry takes the other one in for nothing " + sFsfwBug;
+                    FsfwNameFn ask = (FsfwNameFn)Delegate.CreateDelegate(typeof(FsfwNameFn), t.GetMethod("GetInteractionNameShared", kFsfwAll));  // bind-ok: static
+                    string name, free, paid;
+                    try
+                    {
+                        name = ask(lead, sFsfwVenue, null);
+                        // what EA calls the order when both are free, and when both pay (the fix has nothing to do in either)
+                        if (!other.TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");
+                        free = ask(lead, sFsfwVenue, null);
+                        other.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
+                        lead.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
+                        paid = ask(lead, sFsfwVenue, null);
+                    }
+                    finally
+                    {
+                        other.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
+                        lead.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
+                        g.Exit();
+                    }
+                    if (free == paid) throw new McpException("setup: the order's name does not show whether it is free: " + free);
+                    sFsfwBug = name == free;
+                    sFsfwWhat = "a leader with free entry takes the other one in for nothing " + sFsfwBug + " (\"" + name + "\", both free \"" + free + "\", both pay \"" + paid + "\")";
                     break;
                 }
                 case "simfestcrowd":
