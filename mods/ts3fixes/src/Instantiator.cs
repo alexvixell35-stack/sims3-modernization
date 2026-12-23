@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTripgrowwish = true;  // ON by default (EA bug fix); tripgrowwish (docs/12248): promised wishes survive when a Sim changed age on a trip or joined the family there
+        [Tunable] public static bool kTripgrowpreg = true;  // ON by default (EA bug fix); tripgrowpreg (docs/12248): a pregnancy survives when the Sim changed age on the trip
+        [Tunable] public static bool kTripgrowbed = true;  // ON by default (EA bug fix); tripgrowbed (docs/12248): the bed of a Sim who changed age on a trip is still his
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
