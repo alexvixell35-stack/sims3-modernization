@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCareeroutfitindex = true;  // ON by default (EA bug fix); careeroutfitindex (docs/12215): a career outfit number outside the list is set back to the first outfit
+        [Tunable] public static bool kChipsbodygone = true;  // ON by default (EA bug fix); chipsbodygone (docs/12215): a Plumbot keeps its trait chips when only its body is removed
+        [Tunable] public static bool kAuditioncrowd = true;  // ON by default (EA bug fix); auditioncrowd (docs/12215): an audition or movie promotion calls no replacements while its owner is not there
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
