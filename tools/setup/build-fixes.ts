@@ -28,6 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kMagichomework value="True" />
+    <kMagichomeworkreset value="True" />
     <kSchoolmovekeep value="True" />
     <kHomeworkbed value="True" />
     <kHomeworkwithcount value="True" />

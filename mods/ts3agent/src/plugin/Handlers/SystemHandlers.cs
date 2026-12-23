@@ -27,7 +27,7 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceSchoolDays(); // ForceSchoolDaysHandlers.cs, repros schoolmovekeep-force, homeworkbed-force, homeworkwithcount-force, schoolstaylate-force, schoolclubdone-force, schoolresetday-force (docs/9702)
-            RegisterForceMagicHomework(); // ForceMagicHomeworkHandlers.cs, repros magichomework-force (docs/10402)
+            RegisterForceMagicHomework(); // ForceMagicHomeworkHandlers.cs, repros magichomework-force, magichomeworkreset-force (docs/10402)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

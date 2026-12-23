@@ -26,10 +26,11 @@ namespace Ts3Agent
         static void RegisterForceMagicHomework()
         {
             Dispatcher.Register("magichomework_force", delegate (Args a) { return FmgRun(a, 0); });
+            Dispatcher.Register("magichomeworkreset_force", delegate (Args a) { return FmgRun(a, 1); });
         }
 
-        static readonly string[] kFmgSwitch = { "magichomework" };
-        static readonly int[] kFmgWould = { 91120 };
+        static readonly string[] kFmgSwitch = { "magichomework", "magichomeworkreset" };
+        static readonly int[] kFmgWould = { 91120, 115490 };
         const BindingFlags kFmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFmgBase;
         static bool sFmgSet;
@@ -72,6 +73,7 @@ namespace Ts3Agent
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         static Sim sFmgPupil;
+        static float sFmgOld;  // progress of his homework before the setup
         static EventListener sFmgListen;
         static int sFmgCount;
         static bool sFmgBug;
@@ -86,7 +88,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFmgSet; FmgUndo(); return r; }
             if (!sFmgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 91122) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kFmgWould[part] + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFmgBase = (int[])c.Clone(); FmgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFmgBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -107,6 +109,7 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "magichomework":
+                case "magichomeworkreset":
                 {
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && !s.School.IsAtWork && s.RabbitHoleCurrent == null) { sFmgPupil = s; break; }
@@ -114,6 +117,7 @@ namespace Ts3Agent
                     sFmgPupil.InteractionQueue.CancelAllInteractions();
                     sFmgPupil.School.AddHomeworkToStudent(false);
                     Homework h = sFmgPupil.School.OwnersHomework;
+                    sFmgOld = h.PercentComplete;
                     h.PercentComplete = 60f;
                     FmgSet(h, typeof(Homework), "MagicallyComplete", true);  // what EA sets when the magic works
                     sFmgListen = EventTracker.AddListener(EventTypeId.kFinishedHomework, delegate (Event e) { if (e.Actor == sFmgPupil) sFmgCount++; return ListenerAction.Keep; });
@@ -133,10 +137,29 @@ namespace Ts3Agent
                     h.UpdateProgress(sFmgPupil, 1f, 0.01f);  // EA's call at the end of the magic
                     if (!h.IsComplete()) throw new McpException("magichomework_force: the homework is not finished");
                     if (sFmgCount > 1) throw new McpException("magichomework_force: reported " + sFmgCount + " times");
+                    FmgSet(h, typeof(Homework), "MagicallyComplete", true);  // magichomeworkreset may have taken it off
                     h.UpdateProgress(sFmgPupil, 1f, 0.01f);
                     if (sFmgCount > 1) throw new McpException("magichomework_force: reported again");
                     sFmgBug = sFmgCount == 0;
                     sFmgWhat = "homework finished by magic was not reported as finished " + sFmgBug;
+                    break;
+                }
+                case "magichomeworkreset":
+                {
+                    Homework h = sFmgPupil.School.OwnersHomework;
+                    h.UpdateProgress(sFmgPupil, 1f, 0.01f);  // EA's call at the end of the magic
+                    if (!h.IsComplete()) throw new McpException("magichomeworkreset_force: control: the magic did not finish the homework it was cast on");
+                    h.PercentComplete = 0f;  // what EA does at the bell
+                    h.UpdateProgress(sFmgPupil, 1f, 1f);
+                    float next = h.PercentComplete;
+                    h.PercentComplete = 0f;
+                    FmgSet(h, typeof(Homework), "MagicallyComplete", true);  // a save from before the fix
+                    h.UpdateProgress(sFmgPupil, 1f, 1f);
+                    float old = h.PercentComplete;
+                    bool a = next >= 100f, b = old >= 100f;
+                    if (a != b) throw new McpException("magichomeworkreset_force: only one of two was finished at once: next homework " + next + ", homework with an old mark " + old);
+                    sFmgBug = a;
+                    sFmgWhat = "progress after one minute: next homework " + next + ", homework with an old mark " + old;
                     break;
                 }
             }
@@ -151,7 +174,11 @@ namespace Ts3Agent
         static void FmgUndo()
         {
             if (sFmgListen != null) EventTracker.RemoveListener(sFmgListen);
-            if (sFmgPupil != null && !sFmgPupil.HasBeenDestroyed && sFmgPupil.School != null && sFmgPupil.School.OwnersHomework != null) FmgSet(sFmgPupil.School.OwnersHomework, typeof(Homework), "MagicallyComplete", false);
+            if (sFmgPupil != null && !sFmgPupil.HasBeenDestroyed && sFmgPupil.School != null && sFmgPupil.School.OwnersHomework != null)
+            {
+                FmgSet(sFmgPupil.School.OwnersHomework, typeof(Homework), "MagicallyComplete", false);
+                sFmgPupil.School.OwnersHomework.PercentComplete = sFmgOld;
+            }
             sFmgPupil = null; sFmgListen = null; sFmgCount = 0; sFmgWhat = null; sFmgBug = false;
             sFmgSet = false; sFmgBase = null;
         }

@@ -11,6 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMagichomework = true;  // ON by default (EA bug fix); magichomework (docs/10402): homework that a witch teen finishes by magic counts as finished
+        [Tunable] public static bool kMagichomeworkreset = true;  // ON by default (EA bug fix); magichomeworkreset (docs/10402): what a homework finished by magic leaves behind no longer finishes the next one at once
         [Tunable] public static bool kSchoolmovekeep = true;  // ON by default (EA bug fix); schoolmovekeep (docs/9702): a new school building keeps the grades, the honour roll days and the after-school activities of its pupils
         [Tunable] public static bool kHomeworkbed = true;  // ON by default (improvement: EA's own homework, once an evening, by free will only); homeworkbed (docs/9702): a child or teen who goes to bed by free will does the homework first
         [Tunable] public static bool kHomeworkwithcount = true;  // ON by default (EA bug fix); homeworkwithcount (docs/9702): homework done with others or with help counts like homework done alone
