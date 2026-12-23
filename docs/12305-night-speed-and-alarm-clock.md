@@ -16,6 +16,7 @@ installed and read their switch per call. No tuning value changes. All code clai
 - Cause: the flag doesn't know whose it is. After a switch from a sleeping family to one that is awake, the speed the player picks there drops to 1 at the next change of sleep in town. If the new family goes to bed before that, its own night never speeds up.
 - Fix, at the change of the family (`PlumbBob.CheckForChangeInActiveHousehold`), only when the flag is set and somebody of the new family is awake: the flag is cleared. If speed 3 is still EA's raise, it ends at once with speed 1, as EA does it when somebody wakes. A speed the player chose stays.
 - "The player chose it": he pressed 1, 2, 3 or skip after the raise, or it was 3 before the family slept. EA's own windows that put the speed back after closing count as the player's choice too. In doubt the speed stays.
+- Which speed 3 is EA's raise: `SetGameSpeed` with 3 from the game itself, flag clear, the whole family asleep. Other code of EA that puts a speed back doesn't count.
 - Pause stays pause: in pause, or while a window holds the clock, only the speed that follows changes from 3 to 1.
 - New family asleep too: nothing changes. The flag is theirs from now on, and a speed the player had lowered stays until one of them wakes, as in any night.
 
@@ -27,11 +28,13 @@ installed and read their switch per call. No tuning value changes. All code clai
 | Load | the selected Sim comes from the save, the hooked method isn't called. See below |
 
 Load (`LotManager.PostWorldLoad`): the flag is neither saved nor cleared at a load. That it survives from one save to the next in the same
-session is [inferred] from how other statics behave. The fix clears it. EA then calls `SetAutoGameSpeed` before the saved speed is put back
-(`InWorldState`), and a raise or a drop there overwrites the saved speed: a save made in pause with everybody asleep starts at speed 3.
-The fix puts the saved speed back. After a load it isn't known whose choice speed 3 was, so a switch then leaves it alone.
+session is [inferred] from how other statics behave. EA then calls `SetAutoGameSpeed` before the saved speed is put back (`InWorldState`).
+With a flag left over, a family that is awake starts at speed 1 whatever was saved, pause included, and a family that is asleep gets no fast night.
+The fix clears the flag before that call and changes nothing else. So a family that sleeps in the save starts at speed 3, even if it was
+saved in pause: EA's own way, with or without the fix. Speed 3 that was saved counts as the player's at a later switch, because whose choice it was isn't known.
 
 Not changed: with the flag clear, a family that already sleeps when it is chosen is sped up at the next change of sleep in town, as EA does.
+That also holds for a switch away from a sleeping family and straight back.
 
 ## alarmpartner
 

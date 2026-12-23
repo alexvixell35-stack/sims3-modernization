@@ -33,6 +33,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sNgtSim = sNgtWakeUp == null ? null : sNgtWakeUp.GetField("mSim", kNgtAll);
 
         static bool sNgtRaised;       // the speed is 3 because EA raised it, and the player has not chosen a speed since; cleared at world load
+        static string sNgtLoad;       // what the last load with a leftover flag did, for the check; null: none was left over
         static ObjectGuid sNgtRinger; // the Sim whose alarm rang last; an id, no reference; cleared at world load
 
         static Type NgtWakeUp()
@@ -60,13 +61,18 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
-        // Is the speed EA's raise? User: the player chose it, except for Pause, which only stops and goes on.
-        internal static bool NgtRaised(bool was, bool user, GameSpeed asked, GameSpeed before, GameSpeed after)
+        // Is the speed EA's raise? raise: this call is the raise. User: the player chose it, except for Pause, which only stops and goes on.
+        internal static bool NgtRaised(bool was, bool user, bool raise, GameSpeed asked, GameSpeed after)
         {
             if (user && asked != GameSpeed.Pause) return false;
             if (after == GameSpeed.Pause) return was;
-            if (after != GameSpeed.Triple) return false;
-            return was || !user && asked == GameSpeed.Triple && before != GameSpeed.Triple;
+            return after == GameSpeed.Triple && (was || raise);
+        }
+
+        // Can this call be the raise? Other code asks for speed 3 only to put it back. Out of a pause at speed 3 it is the speed from before.
+        internal static bool NgtRaises(bool gameplay, bool flag, GameSpeed asked, GameSpeed before, GameSpeed resume)
+        {
+            return gameplay && !flag && asked == GameSpeed.Triple && before != GameSpeed.Triple && !(before == GameSpeed.Pause && resume == GameSpeed.Triple);
         }
 
         // The flag of the family before is left over when somebody of the new one is awake.
@@ -102,13 +108,26 @@ namespace Ts3Fixes
             else if (now == GameSpeed.Triple) Gameflow.SetGameSpeed(GameSpeed.Normal, Gameflow.SetGameSpeedContext.Gameplay);  // as EA when somebody wakes
         }
 
+        // LotManager.SetAutoGameSpeed asks for speed 3 with the whole family asleep, before it sets the flag.
+        static bool NgtIsRaise(GameSpeed asked, Gameflow.SetGameSpeedContext context)
+        {
+            if (asked != GameSpeed.Triple || context != Gameflow.SetGameSpeedContext.Gameplay) return false;
+            try
+            {
+                if (!NgtRaises(true, (bool)sNgtFlag.GetValue(null), asked, Gameflow.CurrentGameSpeed, (GameSpeed)sNgtResume.GetValue(null))) return false;
+                Sim s = PlumbBob.SelectedActor;
+                return s != null && s.Household != null && NgtAllAsleep(s.Household);
+            }
+            catch (Exception) { PatchCounters()[kNgtSpeed + 2]++; return false; }
+        }
+
         public class NgtSpeedHook
         {
             public static void SpeedHook(GameSpeed requestedSpeed, Gameflow.SetGameSpeedContext setGameSpeedContext)
             {
-                GameSpeed before = Gameflow.CurrentGameSpeed;
+                bool raise = NgtIsRaise(requestedSpeed, setGameSpeedContext);
                 SpeedOrig(requestedSpeed, setGameSpeedContext);
-                sNgtRaised = NgtRaised(sNgtRaised, setGameSpeedContext == Gameflow.SetGameSpeedContext.User, requestedSpeed, before, Gameflow.CurrentGameSpeed);
+                sNgtRaised = NgtRaised(sNgtRaised, setGameSpeedContext == Gameflow.SetGameSpeedContext.User, raise, requestedSpeed, Gameflow.CurrentGameSpeed);
             }
             public static void SpeedOrig(GameSpeed requestedSpeed, Gameflow.SetGameSpeedContext setGameSpeedContext) { }
         }
@@ -134,28 +153,29 @@ namespace Ts3Fixes
             public static void FamilyOrig(Household newHousehold, bool bForce) { }
         }
 
-        // The flag is not saved and not cleared, so the family of the save loaded before would leave it to this one. And EA's raise for a
-        // family that sleeps comes before the saved speed is set, and overwrites it: a save made in pause would run at speed 3.
+        // The flag is not saved and not cleared, so the family of the save loaded before would leave it to this one: awake, EA would put the
+        // saved speed to 1; asleep, its night would not speed up. Only the flag is cleared, the rest is EA's.
         public class NgtLoadHook
         {
             public static void LoadHook()
             {
                 sNgtRaised = false;
                 sNgtRinger = ObjectGuid.InvalidObjectGuid;
-                bool ready = sNgtFlag != null, stale = false;
+                sNgtLoad = null;
+                bool stale = false, on = ShortcutOn("autospeedswitch");
                 GameSpeed saved = Gameflow.sPersistedGameSpeed;
                 try
                 {
-                    stale = ready && (bool)sNgtFlag.GetValue(null);
-                    if (stale && ShortcutOn("autospeedswitch")) sNgtFlag.SetValue(null, false);
+                    stale = sNgtFlag != null && (bool)sNgtFlag.GetValue(null);
+                    if (stale && on) sNgtFlag.SetValue(null, false);
+                    if (stale) PatchCounters()[on ? kNgtSpeed + 1 : kNgtSpeed]++;
                 }
                 catch (Exception) { PatchCounters()[kNgtSpeed + 2]++; }
                 LoadOrig();
-                sNgtRaised = false;  // the saved speed follows: whose choice it was is not known
-                if (!ready || !stale && Gameflow.sPersistedGameSpeed == saved) return;
-                if (!ShortcutOn("autospeedswitch")) { PatchCounters()[kNgtSpeed]++; return; }
-                Gameflow.sPersistedGameSpeed = saved;
-                PatchCounters()[kNgtSpeed + 1]++;
+                if (saved == GameSpeed.Triple) sNgtRaised = false;  // speed 3 was saved: whose choice it was is not known
+                if (!stale) return;
+                sNgtLoad = NgtLoadLine(on, saved, Gameflow.sPersistedGameSpeed);
+                DiagLine(sNgtLoad);
             }
             public static void LoadOrig() { }
         }

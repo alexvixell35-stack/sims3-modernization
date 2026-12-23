@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+autospeedswitch_force,ForceNightSpeedHandlers,Live,none: plays another family for a moment and marks Sims asleep; all put back in the same call (docs/12305 repro),stress,,handler,none
+alarmpartner_force,ForceNightSpeedHandlers,Live,none: a cheap alarm clock beside an NPC marked asleep; put back by undo (docs/12305 repro),stress,,handler,none
