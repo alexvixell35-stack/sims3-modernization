@@ -63,3 +63,9 @@ namespace Ts3Fixes
         public static bool TravelSkip(bool storingThisManager, bool applies) { return storingThisManager && applies; }
     }
 }
+// mutant: ["hh gate open to household Sims", "return on && (hhOn || !player);", "return on;"]
+// mutant: ["zero mood set over the caller's own value", "if (moodValue != int.MaxValue || dataValue != 0 || eaValue <= 0) return moodValue;", "if (dataValue != 0 || eaValue <= 0) return moodValue;"]
+// mutant: ["perma moodlet picked", "return !perma && negative && listed;", "return negative && listed;"]
+// mutant: ["service Sim reacts twice", "return !self && sameRoom && childOrAbove && human && !service;", "return !self && sameRoom && childOrAbove && human;"]
+// mutant: ["normal removal skipped", "return storingThisManager && applies;", "return applies;"]
+// mutant: ["switch off still skips on travel", "return storingThisManager && applies;", "return storingThisManager;"]

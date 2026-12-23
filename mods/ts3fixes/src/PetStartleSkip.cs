@@ -38,7 +38,7 @@ namespace Ts3Fixes
             if (sPssLogged++ < 10) DiagLine("petstartleskip: " + s);
         }
 
-        static bool PssExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+        static bool PssExempt(Sim s) { return false; }  // docs/1024: a memo applies to every Sim
 
         // from RflPlan (RouteFailLog.cs), failed plans of a Sim follower only
         static void PssPlan(Sim sim, RoutePlanResult res)

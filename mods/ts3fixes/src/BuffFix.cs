@@ -25,16 +25,16 @@ namespace Ts3Fixes
     // sources, EA's Mental pick empty, Cozy Fire counted, the store of this manager); singedreact scans the witnesses on
     // every Singed add (a rare add, one radius query).
     //
-    // 1. fulfilledaxis (on/on): MoodManager keeps 6 axes, but UpdateMoodLerp sums axes 0 to 4, so a buff on the
+    // 1. fulfilledaxis (on/off): MoodManager keeps 6 axes, but UpdateMoodLerp sums axes 0 to 4, so a buff on the
     //    Fulfilled axis (SharedGreatIdea, WastedGreatIdea, FeelingImportant, SatisfyingAndSlimy, RareDelicacy) shows its
     //    value and never moves the mood. The add hands EA's AddBuff the Happy axis (EA's own axisEffected argument), the
     //    travel re-add and the load fixup move a Fulfilled instance to Happy before EA adds its effect. Lives in
     //    WriterMemos.cs's BuffAddHook (both AddBuff overloads are swapped there) and BfxLoadHook.
-    // 2. zeromoodbuffs (on/on): four callers add a buff whose data has no EffectValue with the data default, so the
+    // 2. zeromoodbuffs (on/off): four callers add a buff whose data has no EffectValue with the data default, so the
     //    moodlet is worth 0: Jukebox and portable MP3 player Enjoying Music, the science test subject's Rejuvenated, the
     //    pet bed's Comfy. The add gets EA's own value for that source (BuffEnjoyingMusic.IncreasedMoodScore, DaySpa's
     //    smallest treatment boost, PetHouse.kComfyScore). Also in BuffAddHook.
-    // 3. meditatementalcat (off/off): Meditate removes a random negative Mental moodlet every 15 minutes, but no buff
+    // 3. meditatementalcat (on/on): Meditate removes a random negative Mental moodlet every 15 minutes, but no buff
     //    row has a Category, so EA's pick is always null. When EA finds none, our list of mental moodlets is used.
     // 4. cozyfirerestore (on/on): BuffWarmed.OnAddition removes Cozy Fire with the ref counts cleared, so the fireplace's
     //    source is lost; OnRemoval re-adds it with the data default (0). The entry is kept and the removal re-adds with
@@ -42,10 +42,12 @@ namespace Ts3Fixes
     // 5. singedreact (on/off): BuffSinged.OnAddition makes only service Sims run over and react (Service != null). After
     //    EA's method the other human witnesses react. hh off: household Sims would get routed reactions (A/B first).
     // 6. travelbuffsideeffects (on/on): StoreBuffsForTravel removes every buff, which runs each OnRemoval: Power Nap
-    //    maxes six motives, Depleted Magic resets MagicFatigue, Botinitus queues Become Plant Sim on the leaving Sim.
-    //    Those three are skipped while the manager is being stored.
+    //    maxes six motives, Botinitus queues Become Plant Sim on the leaving Sim. Those two are skipped while the manager
+    //    is being stored. Depleted Magic's reset of the witch's magic value stays EA's: the moodlet does not travel, and
+    //    it is not proven that the value comes back without it (docs/2041).
     public static partial class Fixes
     {
+        static int sBfxErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sBfxSpaBoosts = typeof(DaySpa).GetField("kTreatmentMoodBoosts", kStaticAll);
         static readonly FieldInfo sBfxSingedDist = typeof(BuffSinged).GetField("kDistanceForOtherSimsToReact", kStaticAll);
         static readonly Type sBfxListType = typeof(BuffManager).GetNestedType("BuffSourcesList", BindingFlags.NonPublic);
@@ -87,7 +89,6 @@ namespace Ts3Fixes
             Patch(typeof(BuffSinged), "OnAddition", bmbit, typeof(BfxSingedHook), "AddHook", "AddOrig");
             Patch(typeof(BuffManager), "StoreBuffsForTravel", new Type[] { typeof(SimDescription) }, typeof(BfxStoreHook), "StoreHook", "StoreOrig");
             Patch(typeof(BuffPowerNap), "OnRemoval", bmbi, typeof(BfxNapHook), "RemHook", "RemOrig");
-            Patch(typeof(BuffDepletedMagic), "OnRemoval", bmbi, typeof(BfxMagicHook), "RemHook", "RemOrig");
             Patch(typeof(BuffBotinitusMinorous), "OnRemoval", bmbi, typeof(BfxPlantHook), "RemHook", "RemOrig");
         }
 
@@ -131,6 +132,18 @@ namespace Ts3Fixes
                 }
                 catch (Sims3.SimIFace.ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBfxAxisErr]++; }
+                LoadOrig();
+            }
+
+            // LoadHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LoadHook_v036()
+            {
+                try
+                {
+                    BuffManager bm = (BuffManager)(object)this;
+                    foreach (BuffInstance bi in bm.List) if (bi != null && bi.mAxisEffected == MoodAxis.Fulfilled) BfxAxisInstance(bm, bi, true);
+                }
+                catch (Exception) { sBfxErrors++; }
                 LoadOrig();
             }
             public void LoadOrig() { } // receives BuffManager.OnLoadFixup's original header
@@ -183,6 +196,14 @@ namespace Ts3Fixes
                 try { return BfxMental((BuffManager)(object)this); }
                 catch (Sims3.SimIFace.ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBfxMentalErr]++; return null; }
+            }
+
+            // PickHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public BuffInstance PickHook_v036(BuffCategory category, BuffPolarity polarity)
+            {
+                BuffInstance ea = PickOrig(category, polarity);
+                if (ea != null || category != BuffCategory.Mental || polarity != BuffPolarity.Negative) return ea;
+                try { return BfxMental((BuffManager)(object)this); } catch (Exception) { sBfxErrors++; return null; }
             }
             public BuffInstance PickOrig(BuffCategory category, BuffPolarity polarity) { return null; } // receives BuffManager.GetRandomBuffOfGivenCategoryAndPolarity's original header
         }
@@ -278,6 +299,13 @@ namespace Ts3Fixes
                 catch (Sims3.SimIFace.ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBfxSingedErr]++; }
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(BuffManager bm, BuffInstance bi, bool travelReaddition)
+            {
+                AddOrig(bm, bi, travelReaddition);
+                try { BfxSingedWitnesses(bm); } catch (Exception) { sBfxErrors++; }
+            }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffSinged.OnAddition's original header
         }
 
@@ -313,12 +341,6 @@ namespace Ts3Fixes
             public void RemOrig(BuffManager bm, BuffInstance bi) { } // receives BuffPowerNap.OnRemoval's original header (six motives to max)
         }
 
-        public class BfxMagicHook
-        {
-            public void RemHook(BuffManager bm, BuffInstance bi) { if (!BfxTravelSkip(bm)) RemOrig(bm, bi); }
-            public void RemOrig(BuffManager bm, BuffInstance bi) { } // receives BuffDepletedMagic.OnRemoval's original header (MagicFatigue reset)
-        }
-
         public class BfxPlantHook
         {
             public void RemHook(BuffManager bm, BuffInstance bi) { if (!BfxTravelSkip(bm)) RemOrig(bm, bi); }
@@ -347,7 +369,7 @@ namespace Ts3Fixes
 
         static readonly string[] kBfxSwitches = { "fulfilledaxis", "zeromoodbuffs", "meditatementalcat", "cozyfirerestore", "singedreact", "travelbuffsideeffects" };
 
-        // 'status': hooks in place (11 on a full install: 2 AddBuff swaps of WriterMemos.cs plus 9 here) and, per fix,
+        // 'status': hooks in place (10 on a full install: 2 AddBuff swaps of WriterMemos.cs plus 8 here) and, per fix,
         // how often it acted this session. 'result' (all six switches) or 'result <switch>': the counter lines, also
         // written to ts3native.log.
         public static string BuffFixCheck(string op)
@@ -368,11 +390,11 @@ namespace Ts3Fixes
             }
             if (op != "status") return "bufffix <status|result [switch]>";
             int hooks = EpSwapCount(typeof(BuffAddHook)) + EpSwapCount(typeof(BfxLoadHook)) + EpSwapCount(typeof(BfxMentalHook)) + EpSwapCount(typeof(BfxWarmedHook))
-                + EpSwapCount(typeof(BfxSingedHook)) + EpSwapCount(typeof(BfxStoreHook)) + EpSwapCount(typeof(BfxNapHook)) + EpSwapCount(typeof(BfxMagicHook)) + EpSwapCount(typeof(BfxPlantHook));
+                + EpSwapCount(typeof(BfxSingedHook)) + EpSwapCount(typeof(BfxStoreHook)) + EpSwapCount(typeof(BfxNapHook)) + EpSwapCount(typeof(BfxPlantHook));
             string missing = (sBfxSpaBoosts == null ? " DaySpa.kTreatmentMoodBoosts" : "") + (sBfxSingedDist == null ? " BuffSinged.kDistanceForOtherSimsToReact" : "")
                 + (BfxCozyReady() ? "" : " BuffManager.BuffSourcesList");
             int errors = c[kBfxAxisErr] + c[kBfxZeroErr] + c[kBfxMentalErr] + c[kBfxCozyErr] + c[kBfxSingedErr] + c[kBfxTravelErr];
-            return "bufffix: status hooks=" + hooks + "/11 fulfilledaxis=" + c[kBfxAxisAdd] + " fulfilled-loaded=" + c[kBfxAxisLoad] + " zeromoodbuffs=" + c[kBfxZero]
+            return "bufffix: status hooks=" + hooks + "/10 fulfilledaxis=" + c[kBfxAxisAdd] + " fulfilled-loaded=" + c[kBfxAxisLoad] + " zeromoodbuffs=" + c[kBfxZero]
                 + " meditatementalcat=" + c[kBfxMentalFixed] + " cozyfire-kept=" + c[kBfxCozyKept] + " cozyfirerestore=" + c[kBfxCozyRestored] + " cozyfire-travel=" + c[kBfxCozyDropped]
                 + " singedreact=" + c[kBfxSinged] + " travelbuffsideeffects=" + c[kBfxTravel] + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + BfxSw("fulfilledaxis") + BfxSw("zeromoodbuffs") + BfxSw("meditatementalcat") + BfxSw("cozyfirerestore") + BfxSw("singedreact") + BfxSw("travelbuffsideeffects");

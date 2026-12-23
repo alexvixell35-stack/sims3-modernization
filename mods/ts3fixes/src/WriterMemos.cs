@@ -117,6 +117,15 @@ namespace Ts3Fixes
                 try { return AddOrig(bi); }
                 finally { sBuffAddGen++; PatchCounters()[1063]++; }  // a decay check made inside the body (OnAddition) must not stay
             }
+
+            // BuffAddHook.AddHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool AddHook_v034(BuffInstance bi)
+            {
+                sBuffAddGen++;
+                try { return AddOrig(bi); }
+                finally { sBuffAddGen++; PatchCounters()[1063]++; }  // a decay check made inside the body (OnAddition) must not stay
+            }
             public bool AddOrig(BuffInstance bi) { return false; } // receives BuffManager.AddBuff(BuffInstance)'s original header
 
             public bool AddFullHook(BuffInstance newBuff, BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer, bool travelReaddition)
@@ -128,6 +137,15 @@ namespace Ts3Fixes
                     if (moodValue == int.MaxValue && newBuff.mEffectValue == 0 && (guid == BuffNames.EnjoyingMusic || guid == BuffNames.Rejuvinated || guid == BuffNames.Comfy))
                         moodValue = BfxZeroMood((BuffManager)(object)this, guid, origin, moodValue, newBuff.mEffectValue);
                 }
+                sBuffAddGen++;
+                try { return AddFullOrig(newBuff, guid, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer, travelReaddition); }
+                finally { sBuffAddGen++; PatchCounters()[1063]++; }
+            }
+
+            // BuffAddHook.AddFullHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool AddFullHook_v034(BuffInstance newBuff, BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer, bool travelReaddition)
+            {
                 sBuffAddGen++;
                 try { return AddFullOrig(newBuff, guid, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer, travelReaddition); }
                 finally { sBuffAddGen++; PatchCounters()[1063]++; }
