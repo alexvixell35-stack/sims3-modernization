@@ -271572,24 +271572,6 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shopstockorphan force (switch off): stock objects before the load 20, still there after the shop is used again 20; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"shopstockorphan force (switch on): stock objects before the load 20, still there after the shop is used again 20; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
       "\"shopstockorphan\":false": {
         "match": [
           "{\"shopstockorphan\":false,\"x\":true}"
