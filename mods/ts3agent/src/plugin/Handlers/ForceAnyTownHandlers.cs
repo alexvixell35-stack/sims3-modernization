@@ -166,10 +166,34 @@ namespace Ts3Agent
                     ((AtfVoid)AtfOurs(typeof(AtfVoid), "AtwGnomes"))();
                     int n = ((AtfInt)AtfOurs(typeof(AtfInt), "AtwGnomesRun"))();
                     if (n != 0 && n != 2) throw new McpException("only one of the two alarms is set");
+                    AtfForeignAlarm();
                     sAtfBug = n == 0;
                     sAtfWhat = "the start after a load in Bridgeport: alarms for the cat and dog gnomes " + n;
                     break;
                 }
+            }
+        }
+
+        // The load of another save: the handles kept from the save before are those of somebody else's alarm there. It must stay.
+        static void AtfForeignAlarm()
+        {
+            AlarmManager a = AlarmManager.Global;
+            FieldInfo cat = AtfFixes().GetField("sAtwCat", kAtfAll), dog = AtfFixes().GetField("sAtwDog", kAtfAll), owner = AtfFixes().GetField("sAtwOwner", kAtfAll);
+            if (cat == null || dog == null || owner == null) throw new McpException("this build does not know whose alarms it keeps");
+            AlarmHandle oldCat = (AlarmHandle)cat.GetValue(null), oldDog = (AlarmHandle)dog.GetValue(null);
+            AlarmHandle other = a.AddAlarm(12f, TimeUnit.Hours, delegate { }, "Ts3Agent.ForeignAlarm", AlarmType.NeverPersisted, null);
+            try
+            {
+                cat.SetValue(null, other);
+                owner.SetValue(null, null);
+                ((AtfVoid)AtfOurs(typeof(AtfVoid), "AtwGnomes"))();
+                if (a.GetTimeLeft(other, TimeUnit.Hours) <= 0f) throw new McpException("the start after a load removed somebody else's alarm");
+            }
+            finally
+            {
+                a.RemoveAlarm(other);
+                a.RemoveAlarm(oldCat);
+                a.RemoveAlarm(oldDog);
             }
         }
 
