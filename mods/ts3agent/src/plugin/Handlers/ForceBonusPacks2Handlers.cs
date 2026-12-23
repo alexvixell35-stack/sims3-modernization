@@ -273,9 +273,19 @@ namespace Ts3Agent
         static float sBpkfRate;
         static bool sBpkfLoses;
 
+        // Puts a Sim next to a thing, so that no walk across the town comes first.
+        static void BpkfNear(Sim s, GameObject o)
+        {
+            Vector3 p = o.Position + new Vector3(2f, 0f, 0f), fwd = Vector3.UnitZ;
+            p.y = World.GetTerrainHeight(p.x, p.z);
+            if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != o.LotCurrent) throw new McpException("setup: no place next to the object");
+            s.SetPosition(p);
+        }
+
         // One order; end: 0 it ends by itself, 1 a cancel, 2 a reset. Nothing of its fun may be left afterwards.
         static IEnumerable<string> BpkfClean(Sim s, GameObject o, string type, int end)
         {
+            BpkfNear(s, o);
             Type t = o.GetType().GetNestedType(type, kBpkfAll);
             InteractionInstance i = BpkfOrder((InteractionDefinition)t.GetField("Singleton", kBpkfAll).GetValue(null), o, s);
             foreach (string w in BpkfUntil(s.Name + " starts " + type, 120f, delegate
@@ -342,6 +352,7 @@ namespace Ts3Agent
             if (!m.Repairable.Broken) m.Repairable.BreakObject();
             if (!m.Repairable.Broken) throw new McpException("setup: the machine does not break");
             BpkfField(m.Repairable, typeof(RepairableComponent), "mRepairPercentageRemaining", left);
+            BpkfNear(s, m);
             InteractionInstance i = BpkfOrder(RoutineMachine.Repair.Singleton, m, s);
             foreach (string w in BpkfUntil(s.Name + " starts the repair", 120f, delegate { return i.StandardEntryCalled || !BpkfQueued(s, i); })) yield return w;
             if (!i.StandardEntryCalled) throw new McpException("setup: the repair did not begin");
