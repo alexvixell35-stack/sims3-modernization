@@ -99707,8 +99707,35 @@
         },
         "waitS": 2,
         "note": "wait until the Reaper has left",
-        "until": "verdict: (FIXED|BROKEN)",
-        "timeoutS": 600
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (FIXED|BROKEN)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "note": "the verdict",
+        "mustMatch": "verdict: FIXED"
       }
     ]
   },

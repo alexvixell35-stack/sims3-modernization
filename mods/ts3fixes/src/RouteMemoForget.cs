@@ -16,6 +16,7 @@ namespace Ts3Fixes
     //    nothing is kept.
     // 2. Doors: poolfailmemo and objfailmemo keep the version of the target's lot (RmStamp: build/buy exit, a door placed, moved,
     //    locked or unlocked, a room restriction). Another version: all answers about that target go.
+    //    backoff has the version of the destination's lot in its key (BackoffKey).
     // 3. World quit: everything goes (versions start again and ids can come back).
     // Not followed: a loose object that is picked up or removed in live mode. EA counts no version for it.
     public static partial class Fixes
@@ -40,6 +41,13 @@ namespace Ts3Fixes
             if (sRouteMemoEpoch == sBbEpoch && !LotManager.sIsBuildBuyModeOn) return;
             sRouteMemoEpoch = sBbEpoch;
             RouteMemoForgetAll();
+        }
+
+        // the door version of the lot at p, for BackoffKey; -1 = no lot
+        static int RouteMemoDoors(Vector3 p)
+        {
+            Lot lot = LotManager.GetLotAtPoint(p);
+            return lot != null ? lot.GetObjectCacheVersion<IPortalConnectionObject>() : -1;
         }
 
         // true: the way to t may have changed since the last call for t; the answers about t are gone. Keeps the new version.
@@ -106,14 +114,14 @@ namespace Ts3Fixes
                 sPfm.Moved = moved;
                 bool pool1 = sPfm.Live(sim, id, now), obj1 = !RouteMemoMoved(t) && sOfm.Test(sim, id, true, false, now) == ObjFailMemoCore.kRefuse;
                 RouteMemoSync();
-                bool back1 = sBackoff.ContainsKey(bk);
+                bool back1 = sBackoff.ContainsKey(new BackoffKey(sim, t.Position));  // the key as the game builds it now
                 long s1 = RmStamp(lot, 0);
                 bool reach1 = RmLookup(rk, t, s1, s1, 30f, out rt);
                 sPfm.ForgetPool(id); sOfm.ForgetObject(id); sBackoff.Remove(bk); sRm.Remove(rk);
                 string r = "routememo " + what + ": the memos alone, as released, still refuse " + alone + "\n"
-                    + RouteMemoVerdict("pool", pool0 && alone, pool1) + "\n" + RouteMemoVerdict("object", obj0 && alone, obj1) + "\n" + RouteMemoVerdict("reach", reach0, reach1);
-                // a door does not clear the backoff (its entries name a spot, not a lot): only build/buy is judged
-                return what == "build" ? r + "\n" + RouteMemoVerdict("backoff", back0, back1) : r;
+                    + RouteMemoVerdict("pool", pool0 && alone, pool1) + "\n" + RouteMemoVerdict("object", obj0 && alone, obj1) + "\n"
+                    + RouteMemoVerdict("reach", reach0, reach1) + "\n" + RouteMemoVerdict("backoff", back0, back1);
+                return r;
             }
             catch (Exception e) { return "routememo " + what + ": error " + e.GetType().Name + " " + e.Message + " verdict: SETUP"; }
         }

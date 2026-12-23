@@ -15,6 +15,9 @@ unknown scope (they count as household), are exempt **only** from:
 Throttles, caps, deadlines, skips, relaxed or unseen routing, cached or worker-computed answers, go-live paths and EA
 bug fixes apply to all Sims. The old rule came from the first routing fixes, when confidence was low.
 
+Exception since 2026-12-23 (docs/12249): `paparazzicooldown` leaves a celebrity of the active household to EA again. A refused
+follow takes celebrity points and In The Limelight away, so it is more than a throttle.
+
 Gone-Sim and born-urn ownership rules still decide who counts as household where an exemption remains.
 
 `[Experimental] HouseholdToo` (docs/271) lifted the exemption only on realistic sites (cached or worker answers, the

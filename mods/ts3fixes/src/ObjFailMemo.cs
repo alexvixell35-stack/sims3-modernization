@@ -93,8 +93,8 @@ namespace Ts3Fixes
                 long window = SimClock.ConvertToTicks(OfmHours(Instantiator.kObjFailMemoWindowHours, 2f), TimeUnit.Hours);
                 long block = SimClock.ConvertToTicks(hours, TimeUnit.Hours);
                 int k = Instantiator.kObjFailMemoFails >= 1 && Instantiator.kObjFailMemoFails <= 100 ? Instantiator.kObjFailMemoFails : 2;
-                int fails;
                 RouteMemoMoved(t);
+                int fails;
                 int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, RuntimeHelpers.GetHashCode(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
                 if (r == ObjFailMemoCore.kExempt) { c[4123]++; return; }

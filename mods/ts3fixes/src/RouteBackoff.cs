@@ -984,7 +984,8 @@ namespace Ts3Fixes
         struct FailEntry { public int Tick, Ms; public Vector3 Start; public RoutePlanResult Result; }
         static readonly Dictionary<BackoffKey, FailEntry> sFailRepeat = new Dictionary<BackoffKey, FailEntry>(new BackoffKeyComparer());
 
-        // Follower object id plus the destination's 1 m cell (x, height, z).
+        // Follower object id plus the destination's 1 m cell (x, height, z). The door version of the destination's lot is mixed
+        // into Y (docs/12249): a door locked or unlocked there makes the old entries unfindable, they run out by time.
         struct BackoffKey
         {
             public readonly ulong Sim;
@@ -992,7 +993,7 @@ namespace Ts3Fixes
             public BackoffKey(ulong sim, Vector3 p)
             {
                 Sim = sim;
-                X = (int)Math.Floor(p.x); Y = (int)Math.Floor(p.y); Z = (int)Math.Floor(p.z);
+                X = (int)Math.Floor(p.x); Y = unchecked((int)Math.Floor(p.y) + (RouteMemoDoors(p) << 12)); Z = (int)Math.Floor(p.z);
             }
         }
 
