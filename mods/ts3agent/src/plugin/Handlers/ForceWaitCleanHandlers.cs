@@ -170,7 +170,7 @@ namespace Ts3Agent
                 FwlcPlace(other, a.Position);
                 return;
             }
-            GameObject st = GlobalFunctions.CreateObjectOutOfWorld("scienceResearchStation", ProductVersion.EP9) as ScienceResearchStation;
+            GameObject st = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB1F, 0x319E4F1D, 0x88000000)) as ScienceResearchStation;
             if (st == null) throw new McpException("no research station (University Life missing?)");
             sFwlcMade.Add(st);
             FwlcPlace(st, a.Position);
