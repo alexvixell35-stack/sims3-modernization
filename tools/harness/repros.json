@@ -284131,6 +284131,14 @@
     ],
     "steps": [
       {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-gradstuck-base"
+        },
+        "waitS": 30,
+        "note": "local test merge: the start state, loaded again for the on arm"
+      },
+      {
         "cmd": "patches",
         "args": {
           "gradstuckbatch": false
@@ -284215,7 +284223,7 @@
       {
         "cmd": "load_save",
         "args": {
-          "file": "Baseline-BP-Spring.sims3",
+          "file": "LongSaves-gradstuck-base.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -319936,6 +319944,14 @@
     ],
     "steps": [
       {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-all-base"
+        },
+        "waitS": 30,
+        "note": "local test merge: the start state, loaded again for the on arm"
+      },
+      {
         "cmd": "game_state",
         "until": {
           "cmd": "game_state",
@@ -320065,7 +320081,7 @@
       {
         "cmd": "load_save",
         "args": {
-          "file": "Baseline-BP-Spring.sims3",
+          "file": "LongSaves-all-base.sims3",
           "reload": true
         },
         "waitS": 10,
