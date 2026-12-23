@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro petputupfree-force (2026-12-23): petputupfree off then on (runtime switch, default on): the adoption visit ends after the social worker has taken hold of the dog; the dog is given back its interactions, autonomy and selection. off = BROKEN, on = FIXED. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petputupfree",
+      "note": "[est 12 min] petputupfree off then on (runtime switch, default on): the adoption visit ends after the social worker has taken hold of the dog; the dog is given back its interactions, autonomy and selection. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petputupfree-force"
+      },
+      "timeoutMin": 36,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetPutUpFree(, |$)": 1,
+        "^ts3fixes: petputupfree result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petputupfree result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetPutUpFree(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetPutUpFree, kZzz",
+            "ts3fixes: settings on: kPetPutUpFree"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetPutUpFreeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petputupfree result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petputupfree result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupfree result (switch off): would 1=0, fixed 2=0, errors 3=0",
+            "ts3fixes: petputupfree result (switch on): would 1=1, fixed 2=1, errors 3=0",
+            "petputupfree result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^ts3fixes: petputupfree result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: petputupfree result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupfree result (switch on): would 1=1, fixed 2=0, errors 3=0",
+            "ts3fixes: petputupfree result (switch off): would 1=1, fixed 2=0, errors 3=0",
+            "petputupfree result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ]
+        },
+        "^ts3fixes: petputupfree result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petputupfree result (switch on): would 1=0, fixed 2=1, errors 3=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petputupfree result (switch on): would 1=0, fixed 2=1, errors 3=0",
+            "ts3fixes: petputupfree result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

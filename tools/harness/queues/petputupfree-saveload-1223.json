@@ -1,0 +1,37 @@
+{
+  "note": "petputupfree-saveload (2026-12-23): save test of petputupfree, the scratch save is deleted. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "petputupfree-saveload",
+      "note": "[est 25 min] Save test of petputupfree: a dog is left frozen with the switch off, saved, loaded with it off and then on; the scratch save is deleted. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petputupfree-saveload"
+      },
+      "timeoutMin": 60,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
