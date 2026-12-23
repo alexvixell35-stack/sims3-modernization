@@ -31,6 +31,7 @@ namespace Ts3Agent
         static int[] sRdfBase;
         const int kRdfDone = 13180, kRdfNotHandy = 13181, kRdfErr = 13184, kRdfWould = 14010;
         const BindingFlags kRdfAny = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate void RdfRepairedFn(Sims3.Gameplay.Interfaces.IActor actor);
 
         static int[] RdfCounters()
         {
@@ -119,7 +120,7 @@ namespace Ts3Agent
                 if (sRdfObj != null && sRdfObj.Repairable != null && sRdfObj.Repairable.Broken)
                 {
                     MethodInfo m = typeof(RepairableComponent).GetMethod("ObjectRepaired", kRdfAny);
-                    if (m != null) m.Invoke(sRdfObj.Repairable, new object[] { null });
+                    if (m != null) ((RdfRepairedFn)Delegate.CreateDelegate(typeof(RdfRepairedFn), sRdfObj.Repairable, m))(null);  // bind-ok: a plain method with a body; #1899 hooks it, Invoke would refuse the target
                 }
                 sRdfObj = null;
             }
