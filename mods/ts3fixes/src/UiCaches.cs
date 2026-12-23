@@ -227,6 +227,42 @@ namespace Ts3Fixes
                 }
                 sSnapGrid = grid;
             }
+
+            // BuffGridHook.PopulateHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void PopulateHook_v034(SimInfo info)
+            {
+                if (!sBuffGridReady || !ShortcutOn("buffgrid"))
+                {
+                    sSnapGrid = null;
+                    sSnap.Clear();
+                    PopulateOrig(info);
+                    return;
+                }
+                int[] c = PatchCounters();
+                ItemGrid grid = sGrid.GetValue(this) as ItemGrid;
+                List<ItemGridCellItem> items = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 ? grid.Items : null;
+                if (items != null && Same(items, info.mBuffs))
+                {
+                    c[76]++;
+                    TimeoutsOrig();
+                    return;
+                }
+                c[77]++;
+                sSnapGrid = null;
+                sSnap.Clear();
+                PopulateOrig(info);
+                if (grid == null || info == null || info.mBuffs.Count == 0) return;
+                foreach (ItemGridCellItem it in grid.Items)
+                {
+                    IBuff b = it.mTag as IBuff;
+                    if (b == null) { sSnap.Clear(); return; } // not a grid the game's rebuild made: no snapshot
+                    BuffCell cell;
+                    cell.Buff = b; cell.Polarity = b.UIBuffPolarity; cell.Thumb = b.ThumbKey;
+                    sSnap.Add(cell);
+                }
+                sSnapGrid = grid;
+            }
             public void PopulateOrig(SimInfo info) { } // receives SimDisplay.PopulateBuffGrid's original header
             public void TimeoutsOrig() { } // receives SimDisplay.UpdateMoodletTimeouts' header (not replaced)
 
