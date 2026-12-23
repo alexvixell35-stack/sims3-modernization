@@ -17,7 +17,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSwingwatchkeep = true;  // ON by default (EA bug fix); swingwatchkeep (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
         [Tunable] public static bool kDollkeep = true;  // ON by default (EA bug fix); dollkeep (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others
         [Tunable] public static bool kFlirtykeep = true;  // ON by default (EA bug fix); flirtykeep (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
-        [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
+        [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, scarecrow, cat jungle gym, jungle gym, pool table and tablet
         [Tunable] public static bool kPoolkeep = true;  // ON by default (EA bug fix); poolkeep (docs/12324): cancelling a player's second pool order no longer takes him out of the running game, a waiting one no longer takes the props of trick shots
         [Tunable] public static bool kSparkeep = true;  // ON by default (EA bug fix); sparkeep (docs/12324): cancelling a waiting spar order no longer stops the Athletic and Martial Arts gain of either Sim
         [Tunable] public static bool kPingpongkeep = true;  // ON by default (EA bug fix); pingpongkeep (docs/12324): cancelling a waiting ping pong order no longer frees the place of a player or ends the score display
