@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "celeblimoworld-force",
+    "bug": "Sim.GetVehicle (player path) gives a Sim with no vehicle of its own a limo with a driver from kMinCelebrityLevelForLimo up, without asking Vehicle.WorldHasSpecialCarRules; only Vehicle.CreateTaxi (the branch below limo level) applies the world rule, and the NPC path asks the world rule first. A household Sim of limo level rides a limo in China, Egypt, France and at University, where EA lets nobody else use a car (docs/2740)",
+    "fix": "ts3fixes CelebLimoWorld.cs: celeblimoworld (default ON), docs/2740",
+    "save": "Baseline-BP (the repro travels to France; travel saves go to the travel slot, the Baseline is hash-checked by queue.ts)",
+    "note": "Case trace: GetVehicle's order is the interaction's vehicle, then GetOwnedAndUsableVehicle (skipped with something in the right hand), then taxi or limo by celebrity level; a null or destroyed result repeats the taxi-or-limo choice once. The step clears the queue, refuses a Sim that carries something or has a vehicle of its own here (EA would pick it first, no fallback past that), raises the celebrity level field to EA's limo level for the one call (no level-up events) and calls EA's real sim.GetVehicle(lot, false); the vehicle and a limo's driver are destroyed again. Travel steps as travel-roundtrip-bp. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (GetVehicle gave a car). on: 'verdict: FIXED' (the world's taxi scooter). errors 0. Counters: off would 29901 up; on fixed 29900 up; errors 29902 = 0.",
+    "switches": [
+      "celeblimoworld"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2
+        },
+        "setup": true,
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "to France: a world with special car rules (taxi scooter)"
+      },
+      {
+        "cmd": "game_state",
+        "setup": true,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "waitS": 10,
+        "note": "live mode in France"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celeblimoworld": false
+        },
+        "mustMatch": "\"celeblimoworld\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "celeblimo_force",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 2,
+        "note": "off arm: EA's GetVehicle at limo level gives a car"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebLimoWorldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celeblimoworld": true
+        },
+        "mustMatch": "\"celeblimoworld\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "celeblimo_force",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 2,
+        "note": "on arm: the same call gives the world's taxi"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebLimoWorldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celeblimoworld": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29901\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29901\":1}",
+          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29901\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29901\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29901\":1}",
+          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29901\":1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
+        ],
+        "noMatch": [
+          "celeblimoworld result (switch off): would 29901=0, fixed 29900=0, seen 29903=1, errors 29902=0",
+          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
+        ],
+        "noMatch": [
+          "celeblimoworld result (switch on): would 29901=1, fixed 29900=0, seen 29903=2, errors 29902=0",
+          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=2",
+          "celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
+        ]
+      },
+      "\"celeblimoworld\":false": {
+        "match": [
+          "{\"celeblimoworld\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"celeblimoworld\":true}",
+          "{\"celeblimoworldx\":false}"
+        ]
+      },
+      "\"celeblimoworld\":true": {
+        "match": [
+          "{\"celeblimoworld\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"celeblimoworld\":false}",
+          "{\"celeblimoworldx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "celeblimoworld-force",
-    "bug": "Sim.GetVehicle (player path) gives a Sim with no vehicle of its own a limo with a driver from kMinCelebrityLevelForLimo up, without asking Vehicle.WorldHasSpecialCarRules; only Vehicle.CreateTaxi (the branch below limo level) applies the world rule, and the NPC path asks the world rule first. A household Sim of limo level rides a limo in China, Egypt, France and at University, where EA lets nobody else use a car (docs/2740)",
-    "fix": "ts3fixes CelebLimoWorld.cs: celeblimoworld (default ON), docs/2740",
-    "save": "Baseline-BP (the repro travels to France; travel saves go to the travel slot, the Baseline is hash-checked by queue.ts)",
-    "note": "Case trace: GetVehicle's order is the interaction's vehicle, then GetOwnedAndUsableVehicle (skipped with something in the right hand), then taxi or limo by celebrity level; a null or destroyed result repeats the taxi-or-limo choice once. The step clears the queue, refuses a Sim that carries something or has a vehicle of its own here (EA would pick it first, no fallback past that), raises the celebrity level field to EA's limo level for the one call (no level-up events) and calls EA's real sim.GetVehicle(lot, false); the vehicle and a limo's driver are destroyed again. Travel steps as travel-roundtrip-bp. Built from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (GetVehicle gave a car). on: 'verdict: FIXED' (the world's taxi scooter). errors 0. Counters: off would 29901 up; on fixed 29900 up; errors 29902 = 0.",
-    "switches": [
-      "celeblimoworld"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 2
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2
-        },
-        "setup": true,
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "to France: a world with special car rules (taxi scooter)"
-      },
-      {
-        "cmd": "game_state",
-        "setup": true,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 120
-        },
-        "waitS": 10,
-        "note": "live mode in France"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "celeblimoworld": false
-        },
-        "mustMatch": "\"celeblimoworld\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "celeblimo_force",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 2,
-        "note": "off arm: EA's GetVehicle at limo level gives a car"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CelebLimoWorldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "celeblimoworld": true
-        },
-        "mustMatch": "\"celeblimoworld\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "celeblimo_force",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 2,
-        "note": "on arm: the same call gives the world's taxi"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CelebLimoWorldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "celeblimoworld": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29901\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29901\":1}",
-          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29901\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave ScooterTaxi; seen 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29901\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"celeblimoworld force (switch off): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29901\":1}",
-          "{\"line\":\"celeblimoworld force (switch on): Ann Lee, world France, celebrity level 4 for the call (limo from 4, own level 0), GetVehicle gave CarLimo (a car); seen 1, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29901\":1}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
-        ],
-        "noMatch": [
-          "celeblimoworld result (switch off): would 29901=0, fixed 29900=0, seen 29903=1, errors 29902=0",
-          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=0"
-        ],
-        "noMatch": [
-          "celeblimoworld result (switch on): would 29901=1, fixed 29900=0, seen 29903=2, errors 29902=0",
-          "celeblimoworld result (switch on): would 29901=1, fixed 29900=1, seen 29903=2, errors 29902=2",
-          "celeblimoworld result (switch off): would 29901=1, fixed 29900=0, seen 29903=1, errors 29902=0"
-        ]
-      },
-      "\"celeblimoworld\":false": {
-        "match": [
-          "{\"celeblimoworld\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"celeblimoworld\":true}",
-          "{\"celeblimoworldx\":false}"
-        ]
-      },
-      "\"celeblimoworld\":true": {
-        "match": [
-          "{\"celeblimoworld\":true,\"other\":false}"
-        ],
-        "noMatch": [
-          "{\"celeblimoworld\":false}",
-          "{\"celeblimoworldx\":true}"
-        ]
-      }
-    }
   }
 ]
