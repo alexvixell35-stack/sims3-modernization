@@ -175,6 +175,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhonerefusenote value="True" />
     <kFreegamenote value="True" />
     <kSwipetell value="True" />
+    <kBinsplitpockets value="True" />
+    <kMergeproperties value="True" />
+    <kMergeguard value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

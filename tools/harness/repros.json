@@ -310161,5 +310161,981 @@
         ]
       }
     }
+  },
+  {
+    "id": "binsplitpockets-force",
+    "bug": "a household in the clipboard has one stored pocket per Sim, in member order. While it is split or merged the game takes each Sim off the member list, but takes his pocket off the other list only when something is in it. After the first empty pocket every later Sim gets the pocket of the one before him, and the rest is deleted (docs/11600)",
+    "fix": "ts3fixes EditTownMoves.cs: binsplitpockets (default on, EA bug fix), docs/11600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103000 up). on: 'verdict: FIXED' (fixed 103001 up). errors 103002 = 0.",
+    "switches": [
+      "binsplitpockets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binsplitpockets": false
+        },
+        "mustMatch": "\"binsplitpockets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a family of three in the clipboard: the first Sim carries nothing, the others two and three apples"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: the first Sim is split off with EA's own window model"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BinsplitpocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binsplitpockets": true
+        },
+        "mustMatch": "\"binsplitpockets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a family of three in the clipboard: the first Sim carries nothing, the others two and three apples"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: the first Sim is split off with EA's own window model"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BinsplitpocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binsplitpockets": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "binsplitpockets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "binsplitpockets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"binsplitpockets force (switch off): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"binsplitpockets force (switch on): the Sim with the empty pocket moved out; the three carry 0/0/2 of 0/2/3; something is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"binsplitpockets\":false": {
+        "match": [
+          "{\"binsplitpockets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"binsplitpockets\":true}"
+        ]
+      },
+      "\"binsplitpockets\":true": {
+        "match": [
+          "{\"binsplitpockets\":true}"
+        ],
+        "noMatch": [
+          "{\"binsplitpockets\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "binsplitpockets result (switch off): would 103000=1, fixed 103001=0, errors 103002=0"
+        ],
+        "noMatch": [
+          "binsplitpockets result (switch on): would 103000=1, fixed 103001=1, errors 103002=0",
+          "binsplitpockets result (switch off): would 103000=0, fixed 103001=0, errors 103002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "binsplitpockets result (switch on): would 103000=1, fixed 103001=1, errors 103002=0"
+        ],
+        "noMatch": [
+          "binsplitpockets result (switch off): would 103000=1, fixed 103001=0, errors 103002=0",
+          "binsplitpockets result (switch on): would 103000=1, fixed 103001=1, errors 103002=2",
+          "binsplitpockets result (switch on): would 103000=1, fixed 103001=0, errors 103002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mergeproperties-force",
+    "bug": "the game merges the wardrobe, the fridge and the family inventory of a household that empties, and forgets the properties. The household is destroyed and they go with it, with the money that waits in them (docs/11600)",
+    "fix": "ts3fixes EditTownMoves.cs: mergeproperties (default on, EA bug fix), docs/11600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A merge in Edit Town, the player marries and everybody moves in with the spouse, or any other move that leaves a household empty. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103003 up). on: 'verdict: FIXED' (fixed 103004 up). errors 103005 = 0.",
+    "switches": [
+      "mergeproperties"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeproperties": false
+        },
+        "mustMatch": "\"mergeproperties\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a family in the clipboard with two partnerships, one of them also held by a family in town"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: the whole family is merged into the household in town"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergepropertiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeproperties": true
+        },
+        "mustMatch": "\"mergeproperties\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a family in the clipboard with two partnerships, one of them also held by a family in town"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: the whole family is merged into the household in town"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergepropertiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeproperties": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeproperties": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mergeproperties force (switch off): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeproperties force (switch on): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mergeproperties force (switch off): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mergeproperties force (switch on): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeproperties force (switch off): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mergeproperties force (switch on): the family moved in with the host; the properties are worth 5033 of 15110; something is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mergeproperties\":false": {
+        "match": [
+          "{\"mergeproperties\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mergeproperties\":true}"
+        ]
+      },
+      "\"mergeproperties\":true": {
+        "match": [
+          "{\"mergeproperties\":true}"
+        ],
+        "noMatch": [
+          "{\"mergeproperties\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0"
+        ],
+        "noMatch": [
+          "mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0",
+          "mergeproperties result (switch off): would 103003=0, fixed 103004=0, errors 103005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0"
+        ],
+        "noMatch": [
+          "mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0",
+          "mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=2",
+          "mergeproperties result (switch on): would 103003=1, fixed 103004=0, errors 103005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mergeguard-force",
+    "bug": "the move first selects nobody, then moves the Sims one by one, and ends in a catch that swallows every error. After an error nobody is selected, and money, names and the lists of Edit Town are not set (docs/11600)",
+    "fix": "ts3fixes EditTownMoves.cs: mergeguard (default on, EA bug fix), docs/11600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any error inside a split or merge, for example from a mod. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103006 up). on: 'verdict: FIXED' (fixed 103007 up). errors 103008 = 0.",
+    "switches": [
+      "mergeguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeguard": false
+        },
+        "mustMatch": "\"mergeguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household in town"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: one Sim is split off and the move is made to fail in the middle"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergeguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeguard": true
+        },
+        "mustMatch": "\"mergeguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household in town"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: one Sim is split off and the move is made to fail in the middle"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MergeguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mergeguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mergeguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mergeguard force (switch off): a move in Edit Town broke off; nobody is selected any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeguard force (switch on): a move in Edit Town broke off; nobody is selected any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mergeguard force (switch off): a move in Edit Town broke off; nobody is selected any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mergeguard force (switch on): a move in Edit Town broke off; nobody is selected any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergeguard force (switch off): a move in Edit Town broke off; nobody is selected any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mergeguard force (switch on): a move in Edit Town broke off; nobody is selected any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mergeguard\":false": {
+        "match": [
+          "{\"mergeguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mergeguard\":true}"
+        ]
+      },
+      "\"mergeguard\":true": {
+        "match": [
+          "{\"mergeguard\":true}"
+        ],
+        "noMatch": [
+          "{\"mergeguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0"
+        ],
+        "noMatch": [
+          "mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0",
+          "mergeguard result (switch off): would 103006=0, fixed 103007=0, errors 103008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=0"
+        ],
+        "noMatch": [
+          "mergeguard result (switch off): would 103006=1, fixed 103007=0, errors 103008=0",
+          "mergeguard result (switch on): would 103006=1, fixed 103007=1, errors 103008=2",
+          "mergeguard result (switch on): would 103006=1, fixed 103007=0, errors 103008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "edittown-savetest",
+    "bug": "items and properties are lost for good when a household from the clipboard is split or merged (docs/11600)",
+    "fix": "ts3fixes EditTownMoves.cs: binsplitpockets, mergeproperties, mergeguard (default on), docs/11600",
+    "save": "Baseline-BP-Spring",
+    "note": "Counts every apple per Sim, in the fridges and the family inventories, and the worth of all partnerships: before, after a split, after a save and a load, after a merge, after another save and load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "every count says 'verdict: ALL THERE' (nothing lost, nothing doubled)",
+    "switches": [
+      "binsplitpockets",
+      "mergeproperties",
+      "mergeguard"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binsplitpockets": true,
+          "mergeproperties": true,
+          "mergeguard": true
+        },
+        "waitS": 1,
+        "note": "as shipped"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "make"
+        },
+        "waitS": 5,
+        "note": "a family of three in the clipboard: 0, 2 and 3 apples, one in the fridge, one in the family inventory, two partnerships"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 2,
+        "mustMatch": "ledger: .*verdict: ALL THERE",
+        "max": 400,
+        "note": "before"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "split"
+        },
+        "waitS": 8,
+        "note": "the Sim with the empty pocket is split off"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 2,
+        "mustMatch": "ledger: .*verdict: ALL THERE",
+        "max": 400,
+        "note": "after the split"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-edittown-split"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-edittown-split.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-edittown-split.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-edittown-split.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "and loaded again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "and nobody else answers dialogs again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 2,
+        "mustMatch": "ledger: .*verdict: ALL THERE",
+        "max": 400,
+        "note": "after the split, a save and a load"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "merge"
+        },
+        "waitS": 8,
+        "note": "the others move in with a household in town that holds one of the partnerships too"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 2,
+        "mustMatch": "ledger: .*verdict: ALL THERE",
+        "max": 400,
+        "note": "after the merge"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-edittown-merge"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-edittown-merge.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-edittown-merge.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-edittown-merge.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "and loaded again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "and nobody else answers dialogs again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 2,
+        "mustMatch": "ledger: .*verdict: ALL THERE",
+        "max": 400,
+        "note": "after the merge, a save and a load"
+      },
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 1,
+        "note": "the last reading for the log"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-edittown-split",
+            "Repro-h1222-edittown-merge"
+          ]
+        },
+        "note": "the scratch saves go; after a failed count they stay for a look",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "mergeproperties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "only in memory; the scratch saves are not used again"
+      }
+    ],
+    "regexCases": {
+      "ledger: .*verdict: ALL THERE": {
+        "match": [
+          "{\"line\": \"ledger: pockets 0/2/3 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together False; verdict: ALL THERE\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ledger: pockets 0/0/2 of 0/2/3, shared 2 of 2, properties 15110 of 15110, together False; verdict: WRONG\"}"
+        ]
+      }
+    }
   }
 ]

@@ -120,6 +120,7 @@ namespace Ts3Fixes
         // ---- 2. marrymoveinventory -------------------------------------------------------------------------------------
         static void MvfInventory(Household emptied)
         {
+            try { EtmLast(emptied); } catch (Exception) { PatchCounters()[kEtmProps + 2]++; }  // mergeproperties (docs/11600)
             MvfCtx c = sMvfCtx;
             if (c == null || emptied == null || !ShortcutOn("marrymoveinventory")) return;
             Household other = MoveFixCore.OtherHousehold(emptied, c.Src, c.Pre, c.Recv);
@@ -289,6 +290,7 @@ namespace Ts3Fixes
             MvfSlot k = SaveHold.Get<MvfSlot>(h);
             sMvfCtx = k != null ? k.Prev : null;
             if (!ok) SaveHold.Drop(h);
+            try { EtmPaid(); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kEtmProps + 2]++; }  // mergeproperties (docs/11600)
         }
         static List<Sim> MvfKickFromToken(long h, out bool toBin)
         {

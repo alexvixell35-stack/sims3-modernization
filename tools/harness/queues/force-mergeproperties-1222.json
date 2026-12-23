@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mergeproperties-force (2026-12-22): mergeproperties off then on (runtime switch, default on): the whole family is merged into the household in town; off = BROKEN (would 103003), on = FIXED (fixed 103004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mergeproperties",
+      "note": "[est 8 min] mergeproperties off then on (runtime switch, default on): the whole family is merged into the household in town; off = BROKEN (would 103003), on = FIXED (fixed 103004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mergeproperties-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMergeproperties(, |$)": 1,
+        "^ts3fixes: mergeproperties result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mergeproperties result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mergeproperties result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMergeproperties(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMergeproperties, kZzz",
+            "ts3fixes: settings on: kMergeproperties"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMergepropertiesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mergeproperties result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeproperties result (switch off): would 103003=0, fixed 103004=0, errors 103005=0",
+            "ts3fixes: mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0",
+            "mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0"
+          ]
+        },
+        "^ts3fixes: mergeproperties result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeproperties result (switch on): would 103003=1, fixed 103004=0, errors 103005=0",
+            "ts3fixes: mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0",
+            "mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0"
+          ]
+        },
+        "^ts3fixes: mergeproperties result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mergeproperties result (switch on): would 103003=1, fixed 103004=1, errors 103005=0",
+            "ts3fixes: mergeproperties result (switch off): would 103003=1, fixed 103004=0, errors 103005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
