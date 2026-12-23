@@ -714,3 +714,4 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - `docs/handoff/auto-handoff-v2-1220.md`: auto-handoff hook v2: measured hook inputs (session_crons, PostToolUse, SessionEnd time), design, mod interface, results, open live cases; driver `tools/claude-handoff-lab/`.
 - `docs/12224-after-death-2.md` (2026-12-23, decompiled, built, NOT RUN): Sims won back from Death: `savedsimkeep` (114200-114202, ON). Repros `<switch>-force`, queues `force-<switch>-1223`.
 - `docs/12224-after-death-2.md` (2026-12-23, decompiled, built, NOT RUN): a second death: `secondgrief` (114203-114205, ON). Repros `<switch>-force`, queues `force-<switch>-1223`.
+- `docs/12224-after-death-2.md` (2026-12-23, decompiled, built, NOT RUN): relatives elsewhere mourn: `kinmourn` (114206-114208, OFF). Repros `<switch>-force`, queues `force-<switch>-1223`.

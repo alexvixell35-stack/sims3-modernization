@@ -1,15 +1,16 @@
 # 12224. After a death: rescued Sims, second losses (2026-12-23)
 
-Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `SavedSimKeep.cs`, `SecondGrief.cs`, each with its `*Checks.cs`. A swap is installed, with an
+Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `SavedSimKeep.cs`, `SecondGrief.cs`, `KinMourn.cs`, each with its `*Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Strengths, lengths and conditions are EA's own, read from the shipped values (Mourning -50 for a person, -40 for a pet, kPercentLevelRehired 0.5).
+Strengths, lengths and conditions are EA's own, read from the shipped values (Mourning -50 for a person, -40 for a pet, kPercentLevelRehired 0.5, kMinLikingAddMourning 101, kRoyaltyLength 6).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `savedsimkeep` | on | 114200 / 114201 / 114202 | a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower |
 | `secondgrief` | on | 114203 / 114204 / 114205 | a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person |
+| `kinmourn` | off | 114206 / 114207 / 114208 | parents, children, siblings and the spouse of a dead Sim mourn when they live in another household |
 
 
 ## savedsimkeep
@@ -24,9 +25,15 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 - When: Two Sims of a family die within two days, or a pet dies in the days after a person.
 - Fix: after EA has added the moodlet for another dead Sim, the stronger of the two values and the later end apply. The grief is for the last person who died, and mourning and consoling help again. A pet's death while a person is mourned makes the grief stronger when it is, but the grief stays with the person. The same dead Sim seen twice (as a bystander, then as family) stays as EA has it. Heart Broken follows the same rule. Both places where EA adds the moodlet at a death are covered: the family's, and the bystander's reaction.
 
+## kinmourn
+
+- Cause: At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them.
+- When: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by.
+- Fix: after EA's step, parents, children, brothers and sisters (half ones too) and the spouse get EA's own moodlet with EA's strength, when they are in town, child or older, and don't grieve for this Sim already. Friends stay as EA tuned it. Relatives at home who are passed over because story progression took the dead Sim out of the household first are covered too. With `secondgrief` on, this grief is merged with an older one in the same way.
+
 ## Overlap
 
-- simler90's core mod replaces `FinalizeSimDeathRelationships`. Neither fix touches that method; both read the state before and after `FinalizeSimDeath`, so they work with his body too.
+- simler90's core mod replaces `FinalizeSimDeathRelationships`. None of the fixes touches that method; `savedsimkeep`, `secondgrief` and `kinmourn` read the state before and after `FinalizeSimDeath`, so they work with his body too.
 - `simbotwater` hooks `FinalizeSimDeath` as well, for the traits only; the hooks chain. `lifestage` hooks `GhostToSim`; `savedsimkeep` hooks the callback above it.
 - `revivemarry-1218` makes a revived Sim marriageable again, `petsavechess` and `ghostlife` let the rescue itself succeed; this one gives back what the death took. Merge in any order.
 - `buffrefreshfold-1222` changes `Buff.OnReAddition` itself; `secondgrief` compares before and after, whatever that method did.
@@ -37,7 +44,8 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 - A student at university is dropped by the death and is not enrolled again. A player's daycare or active job starts again without the children or tasks of that day.
 - A mummy's curse makes a dead Sim evil; a Sim won back from it stays so. Open.
 - Travel: a Sim who died abroad is mourned at the return by another call of `FinalizeSimDeathRelationships` (GameStates), which `secondgrief` does not cover. Open.
-- `kinmourn` and `heirroyalties` (wishes, not bugs) are not in this branch.
+- `heirroyalties`: a Sim killed off by story progression is taken out of his household before his grave is made, and a grave that a ghost hunter or a display case makes anew has no household on it. EA notes none there, so nobody is paid.
+- `kinmourn`: relatives who have no relationship with the dead Sim (never met) stay as they are, as do pets. In-laws, grandparents, cousins and an ex don't count as close.
 
 ## Repros
 

@@ -274440,5 +274440,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "kinmourn-force",
+    "bug": "At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them (docs/12224)",
+    "fix": "ts3fixes KinMourn.cs: kinmourn (default off), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114206 up). on: 'verdict: FIXED' (fixed 114207 up). errors 114208 = 0.",
+    "switches": [
+      "kinmourn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "mustMatch": "\"kinmourn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinmournCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": true
+        },
+        "mustMatch": "\"kinmourn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinmournCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kinmourn\":false": {
+        "match": [
+          "{\"kinmourn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kinmourn\":true}"
+        ]
+      },
+      "\"kinmourn\":true": {
+        "match": [
+          "{\"kinmourn\":true}"
+        ],
+        "noMatch": [
+          "{\"kinmourn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0"
+        ],
+        "noMatch": [
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0",
+          "kinmourn result (switch off): would 114206=0, fixed 114207=0, errors 114208=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0"
+        ],
+        "noMatch": [
+          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0",
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=2",
+          "kinmourn result (switch on): would 114206=1, fixed 114207=0, errors 114208=0"
+        ]
+      }
+    }
   }
 ]
