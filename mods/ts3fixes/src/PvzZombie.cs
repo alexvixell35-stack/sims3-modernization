@@ -98,9 +98,9 @@ namespace Ts3Fixes
                         pea.Cleanup();
                         pea.ShowPea(false);
                         sPzPeaIdle.Invoke(pea, null);
-                        sPzPeaCast.Invoke(pea, null);
+                        ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), pea, sPzPeaCast))();
                     }
-                    else sPzSunCast.Invoke(sun, null);  // its own OnRepaired has done the rest
+                    else ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), sun, sPzSunCast))();  // its own OnRepaired has done the rest
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPzRepair + 2]++; }
