@@ -513,6 +513,9 @@ namespace Ts3Fixes
             return true;
         }
 
+        // for InitSpecHook_v036 only, whose code may not change
+        static JobCreationSpec RhJobAtPiece(Occupation occ, JobId jobId, JobStaticData data, bool validate) { return RhJobAtPiece(occ, jobId, data, validate, false); }
+
         // combojob: EA's RabbitHole-destination selection (Occupation.InitializeBaseJobCreationSpec) over the pieces of the
         // job's rabbit hole type, with the building's lot, as EA's RabbitHoleLot branch does. Runs only when EA found
         // nothing and no stand-alone rabbit hole of the type is valid, so EA's own pick and its household-job stop stand.
