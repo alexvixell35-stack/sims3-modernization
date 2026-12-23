@@ -20,20 +20,20 @@ namespace Ts3Agent
     //   {op: "undo"}    moves the NPC back to its household and removes and disposes the made household and descriptions.
     public static partial class Handlers
     {
-        delegate bool HcfTestFn(Sim a, PhilosopherStone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);
+        delegate bool HcfwTestFn(Sim a, PhilosopherStone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);
         static void RegisterForceHhCapAdd() { Dispatcher.Register("hhcapadd_force", ForceHhCapAdd); }
 
-        static Household sHcfTmp, sHcfHome;
-        static Sim sHcfNpc;
-        static List<SimDescription> sHcfMade = new List<SimDescription>();
-        static int[] sHcfBase, sHcfAfter;
-        static bool sHcfAllowed;
-        const int kHcfWould = 36420, kHcfFixed = 36421, kHcfErr = 36422;
+        static Household sHcfwTmp, sHcfwHome;
+        static Sim sHcfwNpc;
+        static List<SimDescription> sHcfwMade = new List<SimDescription>();
+        static int[] sHcfwBase, sHcfwAfter;
+        static bool sHcfwAllowed;
+        const int kHcfwWould = 36420, kHcfwFixed = 36421, kHcfwErr = 36422;
 
-        static int[] HcfCounters()
+        static int[] HcfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kHcfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kHcfwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -43,7 +43,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                HcfUndo();
+                HcfwUndo();
                 Sim npc = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     if (s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
@@ -51,7 +51,7 @@ namespace Ts3Agent
                         && s.Household.AllSimDescriptions.Count >= 2) { npc = s; break; }
                 if (npc == null) throw new McpException("hhcapadd_force: no NPC adult in a household of 2+ in the world");
                 Household tmp = Household.Create();
-                sHcfTmp = tmp;
+                sHcfwTmp = tmp;
                 for (int i = 0; i < 6; i++)
                 {
                     SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
@@ -59,26 +59,26 @@ namespace Ts3Agent
                     spec.Normalize();
                     SimDescription d = spec.Instantiate();
                     if (d == null) throw new McpException("hhcapadd_force: SimCreationSpec.Instantiate gave null");
-                    sHcfMade.Add(d); tmp.Add(d);
+                    sHcfwMade.Add(d); tmp.Add(d);
                 }
                 for (int i = 0; i < 3; i++)
                 {
                     SimDescription p = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
                     if (p == null) throw new McpException("hhcapadd_force: GeneticsPet.MakeRandomPet gave null (Pets not installed?)");
-                    sHcfMade.Add(p); tmp.Add(p);
+                    sHcfwMade.Add(p); tmp.Add(p);
                 }
-                sHcfHome = npc.Household; sHcfNpc = npc;
-                sHcfHome.RemoveSimKeepHousehold(npc.SimDescription);
+                sHcfwHome = npc.Household; sHcfwNpc = npc;
+                sHcfwHome.RemoveSimKeepHousehold(npc.SimDescription);
                 tmp.Add(npc.SimDescription);
                 int humans, pets;
                 tmp.GetNumberOfSimsAndPets(true, out humans, out pets);
-                sHcfBase = (int[])HcfCounters().Clone(); sHcfAfter = null;
+                sHcfwBase = (int[])HcfwCounters().Clone(); sHcfwAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["npc"] = npc.FullName; r["humans"] = humans; r["pets"] = pets;
                 return r;
             }
-            if (op == "undo") { bool had = sHcfTmp != null; HcfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sHcfTmp == null || sHcfBase == null) throw new McpException("hhcapadd_force: run op setup first");
+            if (op == "undo") { bool had = sHcfwTmp != null; HcfwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sHcfwTmp == null || sHcfwBase == null) throw new McpException("hhcapadd_force: run op setup first");
             if (op == "trigger")
             {
                 const BindingFlags np = BindingFlags.Public | BindingFlags.NonPublic;
@@ -87,44 +87,44 @@ namespace Ts3Agent
                 MethodInfo test = def.GetType().GetMethod("Test", np | BindingFlags.Instance | BindingFlags.DeclaredOnly, null,
                     new Type[] { typeof(Sim), typeof(PhilosopherStone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 GreyedOutTooltipCallback tip = null;
-                sHcfBase = (int[])HcfCounters().Clone();
-                sHcfAllowed = ((HcfTestFn)Delegate.CreateDelegate(typeof(HcfTestFn), def, test))(sHcfNpc, null, false, ref tip);  // bind-ok: EA's concrete BindGhost Definition.Test (hooked: Invoke threw TargetException in the 12-22 load)
-                sHcfAfter = (int[])HcfCounters().Clone();
+                sHcfwBase = (int[])HcfwCounters().Clone();
+                sHcfwAllowed = ((HcfwTestFn)Delegate.CreateDelegate(typeof(HcfwTestFn), def, test))(sHcfwNpc, null, false, ref tip);  // bind-ok: EA's concrete BindGhost Definition.Test (hooked: Invoke threw TargetException in the 12-22 load)
+                sHcfwAfter = (int[])HcfwCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
-                t["allowed"] = sHcfAllowed;
+                t["allowed"] = sHcfwAllowed;
                 return t;
             }
             if (op != "read") throw new McpException("hhcapadd_force: op setup|trigger|read|undo");
-            if (sHcfAfter == null) throw new McpException("hhcapadd_force: run op trigger before read");
-            int would = sHcfAfter[kHcfWould] - sHcfBase[kHcfWould], fixd = sHcfAfter[kHcfFixed] - sHcfBase[kHcfFixed], err = sHcfAfter[kHcfErr] - sHcfBase[kHcfErr];
+            if (sHcfwAfter == null) throw new McpException("hhcapadd_force: run op trigger before read");
+            int would = sHcfwAfter[kHcfwWould] - sHcfwBase[kHcfwWould], fixd = sHcfwAfter[kHcfwFixed] - sHcfwBase[kHcfwFixed], err = sHcfwAfter[kHcfwErr] - sHcfwBase[kHcfwErr];
             bool? on = ModOn("hhcapadd");
-            string verdict = err > 0 ? "NOBUG" : sHcfAllowed && would > 0 && fixd == 0 ? "BROKEN" : !sHcfAllowed && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : sHcfwAllowed && would > 0 && fixd == 0 ? "BROKEN" : !sHcfwAllowed && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "hhcapadd force (switch " + (on == true ? "on" : "off") + "): Bind Ghost test for " + sHcfNpc.FullName
-                + " in a household of 7 humans + 3 pets: allowed " + sHcfAllowed + "; over the cap let through " + would + ", refused " + fixd
+            res["line"] = "hhcapadd force (switch " + (on == true ? "on" : "off") + "): Bind Ghost test for " + sHcfwNpc.FullName
+                + " in a household of 7 humans + 3 pets: allowed " + sHcfwAllowed + "; over the cap let through " + would + ", refused " + fixd
                 + ", errors " + err + "; verdict: " + verdict;
             res["would_36420"] = would; res["fixed_36421"] = fixd; res["errors_36422"] = err;
             return res;
         }
 
-        static void HcfUndo()
+        static void HcfwUndo()
         {
             try
             {
-                if (sHcfNpc != null && sHcfHome != null && sHcfNpc.SimDescription != null && sHcfNpc.SimDescription.Household != sHcfHome)
+                if (sHcfwNpc != null && sHcfwHome != null && sHcfwNpc.SimDescription != null && sHcfwNpc.SimDescription.Household != sHcfwHome)
                 {
-                    if (sHcfNpc.SimDescription.Household != null) sHcfNpc.SimDescription.Household.RemoveSimKeepHousehold(sHcfNpc.SimDescription);
-                    sHcfHome.Add(sHcfNpc.SimDescription);
+                    if (sHcfwNpc.SimDescription.Household != null) sHcfwNpc.SimDescription.Household.RemoveSimKeepHousehold(sHcfwNpc.SimDescription);
+                    sHcfwHome.Add(sHcfwNpc.SimDescription);
                 }
-                foreach (SimDescription d in sHcfMade)
+                foreach (SimDescription d in sHcfwMade)
                 {
                     if (d == null) continue;
                     if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
                     d.Dispose();
                 }
-                if (sHcfTmp != null && sHcfTmp.AllSimDescriptions.Count == 0) sHcfTmp.Dispose();
+                if (sHcfwTmp != null && sHcfwTmp.AllSimDescriptions.Count == 0) sHcfwTmp.Dispose();
             }
-            finally { sHcfMade.Clear(); sHcfTmp = null; sHcfHome = null; sHcfNpc = null; }
+            finally { sHcfwMade.Clear(); sHcfwTmp = null; sHcfwHome = null; sHcfwNpc = null; }
         }
     }
 }
