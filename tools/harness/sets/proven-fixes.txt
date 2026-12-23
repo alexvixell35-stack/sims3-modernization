@@ -565,3 +565,5 @@ reachmemofirehh
 #   bistrolastorder
 # docs/12286 (2026-12-23): not run in game, and EA's junk pile does the same, so what EA wanted is open
 #   futurerummagecancel
+# dooradj (docs/914), default off, not proven yet (forced repro s1540 pending at commit):
+#   dooradjport dooradjporthh dooradjslot dooradjslothh dooradjsnap dooradjsnaphh dooradjjig dooradjjighh

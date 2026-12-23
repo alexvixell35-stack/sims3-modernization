@@ -16667,6 +16667,15 @@
       "what": "rowboatseat 70000-70002, boatgetinflag 70003-70005, boatstowfree 70006-70008, waterskiqueued 70009-70011, waterskistandin 70012-70014, hbentryplace 70015-70017, hbautopilotload 70018-70020, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-26070",
+      "kind": "fixes",
+      "from": 26070,
+      "to": 26079,
+      "by": "repro-1221",
+      "what": "dooradj forced repros (#907): dooradjsnap would 26070, household split of would/fixed 26071-26077",
+      "at": "2026-12-21T00:00:00.000Z"
     }
   ]
 }

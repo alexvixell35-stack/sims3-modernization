@@ -377993,5 +377993,2878 @@
         ]
       }
     }
+  },
+  {
+    "id": "dooradj",
+    "bug": "Objects next to a door or arch (dining chairs, counter, stove, fridge) cannot be used even when placed without MoveObjects: the plan to a routing slot by a doorway fails (docs/914)",
+    "fix": "ts3fixes DoorAdj.cs / DoorAdjJig.cs: dooradjport / dooradjslot / dooradjsnap / dooradjjig, each with an hh variant, default off (docs/914)",
+    "save": "any world, new game (the household is made by the repro)",
+    "note": "Tables by a door and by an arch (in front and beside), a counter and the stove beside a door above an inner wall, a fridge and a counter beside the same door below it. Chairs are slotted with the buy tool's own test (no MoveObjects). 'DoorAdjCheck lot' lists each slot's plan, also with the doorway area ignored and through objects; per arm each object by a door is used (fridge: a snack, seats: sit), then a stove recipe is cooked.",
+    "expect": "off: some slots by the doors fail to plan, those uses NOT SEATED or route-fail; on: dooradj counters > 0 for those slots, the uses succeed; no new route fails elsewhere, no stuck Sims, errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Dooradj",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Dooradj",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Abe",
+              "last": "Dooradj",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "two-Sim household on a vacant lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Dooradj"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the orders move the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E E E E E",
+            "E t E E E t E E E E E",
+            "E E E E E E E E c E s",
+            "w w w E w w w w w w w",
+            "E E E E E E E E f E c",
+            "E E t E E E t E E E E",
+            "E E E E E E E E E E X"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "legend": {
+            "t": {
+              "name": "",
+              "class": "TableDiningBistro",
+              "first": true
+            },
+            "c": {
+              "name": "",
+              "class": "Counter"
+            },
+            "f": {
+              "name": "",
+              "class": "Fridge"
+            }
+          },
+          "doors": [
+            {
+              "tile": [
+                1,
+                2
+              ],
+              "side": "S",
+              "kind": "door"
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "side": "S",
+              "kind": "arch"
+            },
+            {
+              "tile": [
+                9,
+                2
+              ],
+              "side": "S",
+              "kind": "door"
+            }
+          ]
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 420
+        },
+        "note": "room 11x7, inner wall z=3 (open tile x3 for the floor tool); door x1 (table in front, table beside it below), arch x5 (table in front, table beside it below), door x9 between a counter (x8) and the stove (x10) above and a fridge (x8) and a counter (x10) below"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "doors",
+        "args": {},
+        "max": 2000,
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "furnish"
+          ]
+        },
+        "max": 3000,
+        "waitS": 3,
+        "note": "chairs slotted the way the buy tool does: a slot its buy-mode test refuses stays empty (no MoveObjects)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 6000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 12000,
+        "waitS": 2,
+        "note": "every object within 3 m of a door or arch: each routing slot's plan, and when it fails, with the doorway area ignored and through objects"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "jig"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "umbrella upgrade jig tested on each object's spot by a door, with and without EA's AllowInFrontOfDoors (dooradjjig cause check)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "dooradjsnap": false,
+          "dooradjsnaphh": false,
+          "dooradjjig": false,
+          "dooradjjighh": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "dooradj-off"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 0"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 1"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 2"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 3"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 3"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 4"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 5"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 6"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 6"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 7"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 8"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 8"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 9"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 9"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 10"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 10"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 11"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 11"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 12"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 12"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 13"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 13"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 14"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 14"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 15"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 15"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "cook"
+          ]
+        },
+        "max": 600,
+        "waitS": 120,
+        "note": "off: a stove recipe from the fridge (fridge, counter by the door, stove by the door)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": true,
+          "dooradjporthh": true,
+          "dooradjslot": true,
+          "dooradjslothh": true,
+          "dooradjsnap": true,
+          "dooradjsnaphh": true,
+          "dooradjjig": true,
+          "dooradjjighh": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "dooradj-on"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 0"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 1"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 2"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 3"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 3"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 4"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 5"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 6"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 6"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 7"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 8"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 8"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 9"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 9"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 10"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 10"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 11"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 11"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 12"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 12"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 13"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 13"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 14"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 14"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 15"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 15"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "cook"
+          ]
+        },
+        "max": 600,
+        "waitS": 120,
+        "note": "on: a stove recipe from the fridge (fridge, counter by the door, stove by the door)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 12000,
+        "waitS": 2,
+        "note": "after the on arm: the same plans (nothing walks)"
+      }
+    ]
+  },
+  {
+    "id": "dooradjjig-force",
+    "bug": "docs/914 §5: Umbrella.RouteToUpgradeJig (and SocialJigTwoPersonHorseKick.PlaceJig) tests the jig with World.TestObjectPlacement without EA's AllowInFrontOfDoors flag; a refusal by a door's keep-clear area ends the action with a route-fail balloon and no other spot",
+    "fix": "ts3fixes dooradjjig / dooradjjighh (DoorAdjJig.cs): inside those two methods a refused placement test with a door within 2.5 m is made again with AllowInFrontOfDoors; counters 5944 would (26077 household part), 5942 fixed (26074 household part), 5946 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced, partial (umbrella path; the horse kick needs a horse and shares the World.TestObjectPlacement hook). Case trace: RouteToUpgradeJig makes umbrellaUpgrade_jig, tests it once with TestObjectPlacementBooleans.Routable (umbrella and Sim ignored, the 8-argument overload) and on false plays the route failure and returns false; there is no second spot. The setup makes the same jig (a two-person social jig when EP8 is missing) and picks the first fixed spot in front of a door where that test is refused and passes with AllowInFrontOfDoors; each arm opens the scope as the RouteToUpgradeJig swap does (DaJigEnter for the Sim) and runs EA's test for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' for npc and household, would 5944 >= 1. on: 'verdict: FIXED', fixed 5942 / 26074 >= 1. errors 5946 = 0",
+    "switches": [
+      "dooradjjig",
+      "dooradjjighh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "autonomy": false
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "the selected Sim: motives up, autonomy off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force setup jig"
+          ]
+        },
+        "waitS": 3,
+        "max": 4000,
+        "mustMatch": "dooradj force setup jig: .*setup ok",
+        "note": "the case is made and checked before any arm (setup gate)",
+        "timeoutS": 240
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force gate"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradj force gate jig: .*gate ok",
+        "note": "the same test again after a few seconds, for the NPC and the household Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjjig": false,
+          "dooradjjighh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjjig\":false)(?=.*\"dooradjjighh\":false)",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force jig npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjig force \\(switch off\\): npc .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force jig hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjighh force \\(switch off\\): household .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjig result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjighh result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjjig": true,
+          "dooradjjighh": true
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjjig\":true)(?=.*\"dooradjjighh\":true)",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force jig npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjig force \\(switch on\\): npc .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force jig hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjighh force \\(switch on\\): household .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjig result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjjighh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjjig": false,
+          "dooradjjighh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjjig\":false)(?=.*\"dooradjjighh\":false)",
+        "note": "back to the defaults"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjjig": false,
+          "dooradjjighh": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "dooradj force setup jig: .*setup ok": {
+        "match": [
+          "dooradj force setup jig: lot Home, npc Gus Stark, household Jack Bunch; umbrella upgrade jig at 1.0,0.0,2.0, Door 0.4 m; setup ok"
+        ],
+        "noMatch": [
+          "dooradj force setup jig: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup FAILED: no selected Sim on a lot"
+        ]
+      },
+      "dooradj force gate jig: .*gate ok": {
+        "match": [
+          "dooradj force gate jig: household ok, npc ok; gate ok"
+        ],
+        "noMatch": [
+          "dooradj force gate jig: household ok, npc plans as it is; gate FAILED",
+          "dooradj force gate FAILED: setup not made"
+        ]
+      },
+      "dooradjjig force \\(switch off\\): npc .*verdict: BROKEN": {
+        "match": [
+          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 0 fixed 0; verdict: NOCASE"
+        ]
+      },
+      "dooradjjighh force \\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjjig force \\(switch on\\): npc .*verdict: FIXED": {
+        "match": [
+          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjjighh force \\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+        ]
+      },
+      "dooradjjig result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjjig result (switch off): would 5944-26077=1, fixed 5942-26074=0, errors 5946=0 | dooradjjighh result (switch off): would 26077=1, fixed 26074=0, errors 5946=0"
+        ],
+        "noMatch": [
+          "dooradjjig result (switch off): would 5944-26077=0, fixed 5942-26074=0, errors 5946=0 | dooradjjighh result (switch off): would 26077=1, fixed 26074=0, errors 5946=0"
+        ]
+      },
+      "dooradjjighh result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjjig result (switch off): would 5944-26077=1, fixed 5942-26074=0, errors 5946=0 | dooradjjighh result (switch off): would 26077=1, fixed 26074=0, errors 5946=0"
+        ],
+        "noMatch": [
+          "dooradjjig result (switch off): would 5944-26077=1, fixed 5942-26074=0, errors 5946=0 | dooradjjighh result (switch off): would 26077=0, fixed 26074=0, errors 5946=0"
+        ]
+      },
+      "dooradjjig result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjjig result (switch on): would 5944-26077=1, fixed 5942-26074=1, errors 5946=0 | dooradjjighh result (switch on): would 26077=1, fixed 26074=1, errors 5946=0"
+        ],
+        "noMatch": [
+          "dooradjjig result (switch on): would 5944-26077=1, fixed 5942-26074=0, errors 5946=0 | dooradjjighh result (switch on): would 26077=1, fixed 26074=1, errors 5946=0",
+          "dooradjjig result (switch on): would 5944-26077=1, fixed 5942-26074=1, errors 5946=2"
+        ]
+      },
+      "dooradjjighh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjjig result (switch on): would 5944-26077=1, fixed 5942-26074=1, errors 5946=0 | dooradjjighh result (switch on): would 26077=1, fixed 26074=1, errors 5946=0"
+        ],
+        "noMatch": [
+          "dooradjjig result (switch on): would 5944-26077=1, fixed 5942-26074=1, errors 5946=0 | dooradjjighh result (switch on): would 26077=1, fixed 26074=0, errors 5946=0",
+          "dooradjjighh result (switch on): would 26077=1, fixed 26074=1, errors 5946=3"
+        ]
+      },
+      "^(?=.*\"dooradjjig\":false)(?=.*\"dooradjjighh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjjig\":false,\"dooradjjighh\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjjig\":true,\"dooradjjighh\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"dooradjjig\":true)(?=.*\"dooradjjighh\":true)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjjig\":true,\"dooradjjighh\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjjig\":false,\"dooradjjighh\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dooradjport-force",
+    "bug": "docs/914: a routing slot of an object beside a door or arch whose Sim footprint reaches into the doorway's keep-clear (portal tunnel) area fails to plan as 'no destination'; the Sim cannot use the object although it could stand there",
+    "fix": "ts3fixes dooradjport (NPCs) / dooradjporthh (household and selected Sims) (DoorAdj.cs, DaAfterPlan after RouteBackoff's Plan/Replan hooks): the failed plan is made again with EA's IgnorePortalTunnelFootprintsAtDestination; counters 5921 would (26075 household part), 5924 fixed (26071 household part), 5934 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced. Case trace: RoutingComponent.RouteToSlot plans with Route.PlanToSlot (ClearDestinationList, AddDestination(SlotArrayDestination), Plan); the destination test counts the door's portal tunnel footprint, and EA's only escape, IgnorePortalTunnelFootprintsAtDestination, is set at two sites (horse stall, mysterious device door), so the plan fails and RouteToSlot gives up (route-fail). The setup copies a fridge of the world onto the selected Sim's lot beside a door (fixed spots, first one wins) where the game's plan to its slot fails with a non-Sim 'no destination' kind and the same plan with the option passes; the gate repeats that for the NPC and the household Sim. Each arm makes the RouteToSlot plan (PlanToSlot through the hooks) for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' for npc and household, would 5921 >= 1. on: 'verdict: FIXED', fixed 5924 / 26071 >= 1. errors 5934 = 0",
+    "switches": [
+      "dooradjport",
+      "dooradjporthh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "autonomy": false
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "the selected Sim: motives up, autonomy off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force setup port"
+          ]
+        },
+        "waitS": 3,
+        "max": 4000,
+        "mustMatch": "dooradj force setup port: .*setup ok",
+        "note": "the case is made and checked before any arm (setup gate)",
+        "timeoutS": 240
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force gate"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradj force gate port: .*gate ok",
+        "note": "the same test again after a few seconds, for the NPC and the household Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": false,
+          "dooradjporthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force port npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjport force \\(switch off\\): npc .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force port hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjporthh force \\(switch off\\): household .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjport result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjporthh result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": true,
+          "dooradjporthh": true
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjport\":true)(?=.*\"dooradjporthh\":true)",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force port npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjport force \\(switch on\\): npc .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force port hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjporthh force \\(switch on\\): household .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjport result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjporthh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": false,
+          "dooradjporthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)",
+        "note": "back to the defaults"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": false,
+          "dooradjporthh": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "dooradj force setup port: .*setup ok": {
+        "match": [
+          "dooradj force setup port: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+        ],
+        "noMatch": [
+          "dooradj force setup port: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup FAILED: no selected Sim on a lot"
+        ]
+      },
+      "dooradj force gate port: .*gate ok": {
+        "match": [
+          "dooradj force gate port: household ok, npc ok; gate ok"
+        ],
+        "noMatch": [
+          "dooradj force gate port: household ok, npc plans as it is; gate FAILED",
+          "dooradj force gate FAILED: setup not made"
+        ]
+      },
+      "dooradjport force \\(switch off\\): npc .*verdict: BROKEN": {
+        "match": [
+          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
+        ]
+      },
+      "dooradjporthh force \\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjport force \\(switch on\\): npc .*verdict: FIXED": {
+        "match": [
+          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjporthh force \\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ]
+      },
+      "dooradjport result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjport result (switch off): would 5921-26075=1, fixed 5924-26071=0, errors 5934=0 | dooradjporthh result (switch off): would 26075=1, fixed 26071=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjport result (switch off): would 5921-26075=0, fixed 5924-26071=0, errors 5934=0 | dooradjporthh result (switch off): would 26075=1, fixed 26071=0, errors 5934=0"
+        ]
+      },
+      "dooradjporthh result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjport result (switch off): would 5921-26075=1, fixed 5924-26071=0, errors 5934=0 | dooradjporthh result (switch off): would 26075=1, fixed 26071=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjport result (switch off): would 5921-26075=1, fixed 5924-26071=0, errors 5934=0 | dooradjporthh result (switch off): would 26075=0, fixed 26071=0, errors 5934=0"
+        ]
+      },
+      "dooradjport result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjport result (switch on): would 5921-26075=1, fixed 5924-26071=1, errors 5934=0 | dooradjporthh result (switch on): would 26075=1, fixed 26071=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjport result (switch on): would 5921-26075=1, fixed 5924-26071=0, errors 5934=0 | dooradjporthh result (switch on): would 26075=1, fixed 26071=1, errors 5934=0",
+          "dooradjport result (switch on): would 5921-26075=1, fixed 5924-26071=1, errors 5934=2"
+        ]
+      },
+      "dooradjporthh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjport result (switch on): would 5921-26075=1, fixed 5924-26071=1, errors 5934=0 | dooradjporthh result (switch on): would 26075=1, fixed 26071=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjport result (switch on): would 5921-26075=1, fixed 5924-26071=1, errors 5934=0 | dooradjporthh result (switch on): would 26075=1, fixed 26071=0, errors 5934=0",
+          "dooradjporthh result (switch on): would 26075=1, fixed 26071=1, errors 5934=3"
+        ]
+      },
+      "^(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjport\":false,\"dooradjporthh\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjport\":true,\"dooradjporthh\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"dooradjport\":true)(?=.*\"dooradjporthh\":true)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjport\":true,\"dooradjporthh\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjport\":false,\"dooradjporthh\":false,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dooradjslot-force",
+    "bug": "docs/914: a caller that wanted one routing slot of an object beside a door fails when that slot reaches into the doorway's keep-clear area, although another approach slot on the same face is free",
+    "fix": "ts3fixes dooradjslot / dooradjslothh (DoorAdj.cs, DaAfterPlan): a failed one-slot plan is planned again with the object's other routing slots on the same face (within 1 m, same facing, same level); counters 5921 would (26075 household part), 5926 fixed (26072 household part), 5934 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced. Case trace: Route.PlanToSlot(obj, slot) with one slot has no fallback in RouteToSlot (single-slot callers read only that slot); the plan fails on the doorway's tunnel footprint. The setup copies an object of the world with two approach slots on one face (sofa-like) beside a door at the first fixed spot where the wanted slot fails ('no destination' kind, no Sim blocker) and the plan to it plus its same-face slots passes; dooradjport stays off so only the slot retry acts. Each arm plans PlanToSlot(obj, wanted slot) through the hooks for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' for npc and household, would 5921 >= 1. on: 'verdict: FIXED', fixed 5926 / 26072 >= 1. errors 5934 = 0",
+    "switches": [
+      "dooradjport",
+      "dooradjporthh",
+      "dooradjslot",
+      "dooradjslothh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "autonomy": false
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "the selected Sim: motives up, autonomy off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force setup slot"
+          ]
+        },
+        "waitS": 3,
+        "max": 4000,
+        "mustMatch": "dooradj force setup slot: .*setup ok",
+        "note": "the case is made and checked before any arm (setup gate)",
+        "timeoutS": 240
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force gate"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradj force gate slot: .*gate ok",
+        "note": "the same test again after a few seconds, for the NPC and the household Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "dooradjport": false,
+          "dooradjporthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force slot npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslot force \\(switch off\\): npc .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force slot hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslothh force \\(switch off\\): household .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslot result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslothh result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjslot": true,
+          "dooradjslothh": true,
+          "dooradjport": false,
+          "dooradjporthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjslot\":true)(?=.*\"dooradjslothh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force slot npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslot force \\(switch on\\): npc .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force slot hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslothh force \\(switch on\\): household .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslot result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjslothh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "dooradjport": false,
+          "dooradjporthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)",
+        "note": "back to the defaults"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "dooradjport": false,
+          "dooradjporthh": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "dooradj force setup slot: .*setup ok": {
+        "match": [
+          "dooradj force setup slot: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+        ],
+        "noMatch": [
+          "dooradj force setup slot: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup FAILED: no selected Sim on a lot"
+        ]
+      },
+      "dooradj force gate slot: .*gate ok": {
+        "match": [
+          "dooradj force gate slot: household ok, npc ok; gate ok"
+        ],
+        "noMatch": [
+          "dooradj force gate slot: household ok, npc plans as it is; gate FAILED",
+          "dooradj force gate FAILED: setup not made"
+        ]
+      },
+      "dooradjslot force \\(switch off\\): npc .*verdict: BROKEN": {
+        "match": [
+          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
+        ]
+      },
+      "dooradjslothh force \\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjslot force \\(switch on\\): npc .*verdict: FIXED": {
+        "match": [
+          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjslothh force \\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+        ]
+      },
+      "dooradjslot result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjslot result (switch off): would 5921-26075=1, fixed 5926-26072=0, errors 5934=0 | dooradjslothh result (switch off): would 26075=1, fixed 26072=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjslot result (switch off): would 5921-26075=0, fixed 5926-26072=0, errors 5934=0 | dooradjslothh result (switch off): would 26075=1, fixed 26072=0, errors 5934=0"
+        ]
+      },
+      "dooradjslothh result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjslot result (switch off): would 5921-26075=1, fixed 5926-26072=0, errors 5934=0 | dooradjslothh result (switch off): would 26075=1, fixed 26072=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjslot result (switch off): would 5921-26075=1, fixed 5926-26072=0, errors 5934=0 | dooradjslothh result (switch off): would 26075=0, fixed 26072=0, errors 5934=0"
+        ]
+      },
+      "dooradjslot result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjslot result (switch on): would 5921-26075=1, fixed 5926-26072=1, errors 5934=0 | dooradjslothh result (switch on): would 26075=1, fixed 26072=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjslot result (switch on): would 5921-26075=1, fixed 5926-26072=0, errors 5934=0 | dooradjslothh result (switch on): would 26075=1, fixed 26072=1, errors 5934=0",
+          "dooradjslot result (switch on): would 5921-26075=1, fixed 5926-26072=1, errors 5934=2"
+        ]
+      },
+      "dooradjslothh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjslot result (switch on): would 5921-26075=1, fixed 5926-26072=1, errors 5934=0 | dooradjslothh result (switch on): would 26075=1, fixed 26072=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjslot result (switch on): would 5921-26075=1, fixed 5926-26072=1, errors 5934=0 | dooradjslothh result (switch on): would 26075=1, fixed 26072=0, errors 5934=0",
+          "dooradjslothh result (switch on): would 26075=1, fixed 26072=1, errors 5934=3"
+        ]
+      },
+      "^(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjslot\":false,\"dooradjslothh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjslot\":true,\"dooradjslothh\":true,\"dooradjport\":true,\"dooradjporthh\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"dooradjslot\":true)(?=.*\"dooradjslothh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjslot\":true,\"dooradjslothh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjslot\":false,\"dooradjslothh\":false,\"dooradjport\":true,\"dooradjporthh\":true,\"zz\":1}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dooradjsnap-force",
+    "bug": "docs/914: when a slot beside a door stays closed (the plan fails), the Sim's route fails and the use is dropped; blockeduse's grace / clip / snap rules did not cover this case for Sims blockeduse leaves to the game",
+    "fix": "ts3fixes dooradjsnap / dooradjsnaphh (DoorAdj.cs DaSnapCase, BlockedUse.cs BuBegin): blockeduse's 2.5 s grace and replan, then the walk through objects, then the snap onto the slot (faded when seen); counters 26070 would (26076 household part), 5929 fixed cases (26073 household part), walked 5930 / clip 5931 / snap 5932, 5934 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced. Case trace: Fridge_GetRandomSnack routes with RouteToSlot to the fridge's routing slot; the plan fails on the doorway's tunnel footprint; SimRoutingComponent.DoRoute (blockeduse's hook, BuBegin) sees the failed slot plan, and with blockeduse / blockedusehh / reachuse off (set in the arms) and dooradjport / dooradjslot off, DaSnapCase is the only taker; EA's DoRouteFailureBehavior then ends the snack. The setup copies a fridge beside a door at the first fixed spot where the game's plan to its slot fails ('no destination' kind, no Sim blocker). Each arm orders a snack for one NPC and then the household Sim (cancel, put at the start spot, user-directed order) and reads after 25 s. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' for npc and household (no snack running, not at the slot), would 26070 >= 1. on: 'verdict: FIXED' (snap case taken and walked / clipped / snapped), fixed 5929 / 26073 >= 1. errors 5934 = 0",
+    "switches": [
+      "blockeduse",
+      "blockedusehh",
+      "dooradjport",
+      "dooradjporthh",
+      "dooradjslot",
+      "dooradjslothh",
+      "dooradjsnap",
+      "dooradjsnaphh",
+      "reachuse"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "autonomy": false
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "the selected Sim: motives up, autonomy off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force setup snap"
+          ]
+        },
+        "waitS": 3,
+        "max": 4000,
+        "mustMatch": "dooradj force setup snap: .*setup ok",
+        "note": "the case is made and checked before any arm (setup gate)",
+        "timeoutS": 240
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force gate"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradj force gate snap: .*gate ok",
+        "note": "the same test again after a few seconds, for the NPC and the household Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjsnap": false,
+          "dooradjsnaphh": false,
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "blockeduse": false,
+          "blockedusehh": false,
+          "reachuse": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snap npc"
+          ]
+        },
+        "waitS": 25,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force order: .*queued true",
+        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snapread npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force \\(switch off\\): npc .*verdict: BROKEN",
+        "note": "what the route did; the Sim is put back at the start spot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snap hh"
+          ]
+        },
+        "waitS": 25,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force order: .*queued true",
+        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snapread hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnaphh force \\(switch off\\): household .*verdict: BROKEN",
+        "note": "what the route did; the Sim is put back at the start spot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnap result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnaphh result \\(switch off\\): would [\\d-]+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjsnap": true,
+          "dooradjsnaphh": true,
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "blockeduse": false,
+          "blockedusehh": false,
+          "reachuse": false
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)",
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snap npc"
+          ]
+        },
+        "waitS": 25,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force order: .*queued true",
+        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snapread npc"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force \\(switch on\\): npc .*verdict: FIXED",
+        "note": "what the route did; the Sim is put back at the start spot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snap hh"
+          ]
+        },
+        "waitS": 25,
+        "max": 4000,
+        "mustMatch": "dooradjsnap force order: .*queued true",
+        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force snapread hh"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnaphh force \\(switch on\\): household .*verdict: FIXED",
+        "note": "what the route did; the Sim is put back at the start spot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnap result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "mustMatch": "dooradjsnaphh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjsnap": false,
+          "dooradjsnaphh": false,
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "blockeduse": true,
+          "blockedusehh": false,
+          "reachuse": true
+        },
+        "waitS": 1,
+        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)",
+        "note": "back to the defaults"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjsnap": false,
+          "dooradjsnaphh": false,
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "blockeduse": true,
+          "blockedusehh": false,
+          "reachuse": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "dooradj force setup snap: .*setup ok": {
+        "match": [
+          "dooradj force setup snap: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+        ],
+        "noMatch": [
+          "dooradj force setup snap: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup FAILED: no selected Sim on a lot"
+        ]
+      },
+      "dooradj force gate snap: .*gate ok": {
+        "match": [
+          "dooradj force gate snap: household ok, npc ok; gate ok"
+        ],
+        "noMatch": [
+          "dooradj force gate snap: household ok, npc plans as it is; gate FAILED",
+          "dooradj force gate FAILED: setup not made"
+        ]
+      },
+      "dooradjsnap force \\(switch off\\): npc .*verdict: BROKEN": {
+        "match": [
+          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
+          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
+          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 0 cases 0 walked/clipped/snapped 0; verdict: NOCASE"
+        ]
+      },
+      "dooradjsnaphh force \\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
+          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjsnap force \\(switch on\\): npc .*verdict: FIXED": {
+        "match": [
+          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
+          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
+          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+        ]
+      },
+      "dooradjsnaphh force \\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
+          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+        ]
+      },
+      "dooradjsnap result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjsnap result (switch off): would 26070-26076=1, fixed 5929-26073=0, errors 5934=0 | dooradjsnaphh result (switch off): would 26076=1, fixed 26073=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjsnap result (switch off): would 26070-26076=0, fixed 5929-26073=0, errors 5934=0 | dooradjsnaphh result (switch off): would 26076=1, fixed 26073=0, errors 5934=0"
+        ]
+      },
+      "dooradjsnaphh result \\(switch off\\): would [\\d-]+=[1-9]": {
+        "match": [
+          "dooradjsnap result (switch off): would 26070-26076=1, fixed 5929-26073=0, errors 5934=0 | dooradjsnaphh result (switch off): would 26076=1, fixed 26073=0, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjsnap result (switch off): would 26070-26076=1, fixed 5929-26073=0, errors 5934=0 | dooradjsnaphh result (switch off): would 26076=0, fixed 26073=0, errors 5934=0"
+        ]
+      },
+      "dooradjsnap result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjsnap result (switch on): would 26070-26076=1, fixed 5929-26073=1, errors 5934=0 | dooradjsnaphh result (switch on): would 26076=1, fixed 26073=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjsnap result (switch on): would 26070-26076=1, fixed 5929-26073=0, errors 5934=0 | dooradjsnaphh result (switch on): would 26076=1, fixed 26073=1, errors 5934=0",
+          "dooradjsnap result (switch on): would 26070-26076=1, fixed 5929-26073=1, errors 5934=2"
+        ]
+      },
+      "dooradjsnaphh result \\(switch on\\): [^|]*fixed [\\d-]+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dooradjsnap result (switch on): would 26070-26076=1, fixed 5929-26073=1, errors 5934=0 | dooradjsnaphh result (switch on): would 26076=1, fixed 26073=1, errors 5934=0"
+        ],
+        "noMatch": [
+          "dooradjsnap result (switch on): would 26070-26076=1, fixed 5929-26073=1, errors 5934=0 | dooradjsnaphh result (switch on): would 26076=1, fixed 26073=0, errors 5934=0",
+          "dooradjsnaphh result (switch on): would 26076=1, fixed 26073=1, errors 5934=3"
+        ]
+      },
+      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":true,\"blockedusehh\":true,\"reachuse\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":true,\"blockedusehh\":true,\"reachuse\":true,\"zz\":1}"
+        ]
+      },
+      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)": {
+        "match": [
+          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":true,\"blockedusehh\":false,\"reachuse\":true,\"zz\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":false,\"blockedusehh\":true,\"reachuse\":false,\"zz\":1}"
+        ]
+      },
+      "dooradjsnap force order: .*queued true": {
+        "match": [
+          "dooradjsnap force order: npc Gus Stark snack from Fridge 0x1A2B: queued true"
+        ],
+        "noMatch": [
+          "dooradjsnap force order: setup not made; queued false"
+        ]
+      }
+    }
   }
 ]

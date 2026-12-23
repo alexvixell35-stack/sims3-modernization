@@ -131,6 +131,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/savestackb/run.ts': CSC,
   'tools/selftest/horseshoesolo/run.ts': CSC,
   'tools/selftest/dishpilecap/run.ts': CSC,
+  'tools/selftest/dooradj/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
   'tools/selftest/reachmemo/run.ts': CSC,
   'tools/selftest/npcloopexit/run.ts': CSC,
