@@ -7,11 +7,11 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object AdoptpetarriveCheck(string what) { return CmpCheck("adoptpetarrive", what, kCmpPet); }
-        public static object NewsimvoiceCheck(string what) { return CmpCheck("newsimvoice", what, kCmpVoice); }
+        public static object AdoptpetarriveCheck(string what) { return CmpqCheck("adoptpetarrive", what, kCmpqPet); }
+        public static object NewsimvoiceCheck(string what) { return CmpqCheck("newsimvoice", what, kCmpqVoice); }
 
         // would / fixed / errors are three slots in a row
-        static object CmpCheck(string sw, string what, int would)
+        static object CmpqCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
@@ -23,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = CmpDefaultVoice(VoiceVariationType.A, 0.5f) && !CmpDefaultVoice(VoiceVariationType.B, 0.5f) && !CmpDefaultVoice(VoiceVariationType.A, 0.4f);
+            bool rows = CmpqDefaultVoice(VoiceVariationType.A, 0.5f) && !CmpqDefaultVoice(VoiceVariationType.B, 0.5f) && !CmpqDefaultVoice(VoiceVariationType.A, 0.4f);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
