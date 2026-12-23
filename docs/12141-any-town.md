@@ -48,3 +48,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+The repros set the answer to "is the place in town" themselves (`Fixes.AtwTestPlace`, back to -1 at undo). They prove the
+answer given to the wish, not the search of the town. The gnome repro checks that the two alarms are set, not that a gnome comes.
