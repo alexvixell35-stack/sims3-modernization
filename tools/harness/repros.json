@@ -270679,6 +270679,539 @@
     ]
   },
   {
+    "id": "firefighterownjob-force",
+    "bug": "EA's FirefighterEmergencySituation.OnSimLotChanged restarts ActiveFireFighter.sActiveJob's timeout (static, null after some loads, or another job) instead of the situation's own Job when the last firefighter leaves (docs/5403)",
+    "fix": "ts3fixes ShapeGuards1222.cs: firefighterownjob (default on), docs/5403",
+    "save": "Baseline-BP-Spring (the active Sim at home)",
+    "note": "Case trace: a bare emergency situation on the active Sim's lot (Firefighters = the active Sim, Job = its own bare job) and a decoy job in the static sActiveJob; each arm runs OnSimLotChanged(active Sim, the lot, the far lot), the last-firefighter-leaves path. Off: the decoy gets the timeout alarm (would 46030). On: the situation's own job gets it and the static is put back (fixed 46031). Both alarms are removed and the static restored. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46032 = 0.",
+    "switches": [
+      "firefighterownjob"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterownjob": false
+        },
+        "mustMatch": "\"firefighterownjob\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firefighterownjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the last firefighter leaves a bare emergency"
+      },
+      {
+        "cmd": "firefighterownjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefighterOwnJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterownjob": true
+        },
+        "mustMatch": "\"firefighterownjob\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firefighterownjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the last firefighter leaves a bare emergency"
+      },
+      {
+        "cmd": "firefighterownjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefighterOwnJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterownjob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterownjob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: FIXED\"}",
+          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: BROKEN\"}",
+          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: NOBUG\"}"
+        ]
+      },
+      "\"firefighterownjob\":false": {
+        "match": [
+          "{\"firefighterownjob\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firefighterownjob\":true}"
+        ]
+      },
+      "\"firefighterownjob\":true": {
+        "match": [
+          "{\"firefighterownjob\":true}"
+        ],
+        "noMatch": [
+          "{\"firefighterownjob\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
+        ],
+        "noMatch": [
+          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0",
+          "firefighterownjob result (switch off): would 46030=0, fixed 46031=0, null 46033=0, errors 46032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0"
+        ],
+        "noMatch": [
+          "firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0",
+          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=2",
+          "firefighterownjob result (switch on): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chefnoticenohh-force",
+    "bug": "EA's DeepFryerVegas / IceCreamMaker OnPlacedInWorldHandler read LotCurrent.Household.Name; on a lot with no household it throws after the first Sim's lifetime happiness bonus and never sets the shown flag, so it repeats (docs/5403)",
+    "fix": "ts3fixes ShapeGuards1222.cs: chefnoticenohh (default on), docs/5403",
+    "save": "Baseline-BP-Spring (a community lot with no household)",
+    "note": "Case trace: a townie is teleported to the farthest community lot and the repro buys a DeepFryerVegas and an IceCreamMaker near it. Each arm clears the static shown flag and runs the fryer's placement handler for itself. Off: it throws and the flag stays false (would 46040). On: every Sim there gets the bonus, the flag is set (fixed 46041, sims 46043). Needs the store objects; without them the buy step fails and the job is N/A. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46042 = 0.",
+    "switches": [
+      "chefnoticenohh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "chefnoticenohh_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "a townie teleported to the farthest community lot, autonomy off"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DeepFryerVegas",
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a deep fryer on the far lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "IceCreamMaker",
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "an ice cream maker on the far lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chefnoticenohh": false
+        },
+        "mustMatch": "\"chefnoticenohh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chefnoticenohh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the fryer's placement handler on a lot with no household"
+      },
+      {
+        "cmd": "chefnoticenohh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChefNoticeNoHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chefnoticenohh": true
+        },
+        "mustMatch": "\"chefnoticenohh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chefnoticenohh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fryer's placement handler on a lot with no household"
+      },
+      {
+        "cmd": "chefnoticenohh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChefNoticeNoHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chefnoticenohh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chefnoticenohh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: FIXED\"}",
+          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: BROKEN\"}",
+          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: NOBUG\"}"
+        ]
+      },
+      "\"chefnoticenohh\":false": {
+        "match": [
+          "{\"chefnoticenohh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chefnoticenohh\":true}"
+        ]
+      },
+      "\"chefnoticenohh\":true": {
+        "match": [
+          "{\"chefnoticenohh\":true}"
+        ],
+        "noMatch": [
+          "{\"chefnoticenohh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
+        ],
+        "noMatch": [
+          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0",
+          "chefnoticenohh result (switch off): would 46040=0, fixed 46041=0, sims 46043=0, errors 46042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0"
+        ],
+        "noMatch": [
+          "chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0",
+          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=2",
+          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "careerdialogowner-force",
+    "bug": "EA's career selection dialog (EP9) writes the dialog Sim as OwnerDescription onto the static career prototype and never clears it, so later Sims' dialogs use the first Sim's degree boosts (docs/5403)",
+    "fix": "ts3fixes ShapeGuards1222.cs: careerdialogowner (default on), docs/5403",
+    "save": "Baseline-BP-Spring (EP9 installed)",
+    "note": "Case trace: each arm gives the static Business career the active Sim as owner (EA's dialog write) and runs CloneCareerAtNewStartingLevel(1) as the dialog does. Off: the owner stays on the prototype (would 46050). On: the prototype's owner is cleared and the clone keeps the Sim (fixed 46051). The prototype's owner is put back. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46052 = 0.",
+    "switches": [
+      "careerdialogowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerdialogowner": false
+        },
+        "mustMatch": "\"careerdialogowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careerdialogowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the static Business career cloned for the dialog"
+      },
+      {
+        "cmd": "careerdialogowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerDialogOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerdialogowner": true
+        },
+        "mustMatch": "\"careerdialogowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careerdialogowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the static Business career cloned for the dialog"
+      },
+      {
+        "cmd": "careerdialogowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerDialogOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerdialogowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerdialogowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: FIXED\"}",
+          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: BROKEN\"}",
+          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: NOBUG\"}"
+        ]
+      },
+      "\"careerdialogowner\":false": {
+        "match": [
+          "{\"careerdialogowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careerdialogowner\":true}"
+        ]
+      },
+      "\"careerdialogowner\":true": {
+        "match": [
+          "{\"careerdialogowner\":true}"
+        ],
+        "noMatch": [
+          "{\"careerdialogowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0"
+        ],
+        "noMatch": [
+          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0",
+          "careerdialogowner result (switch off): would 46050=0, fixed 46051=0, errors 46052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0"
+        ],
+        "noMatch": [
+          "careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0",
+          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=2",
+          "careerdialogowner result (switch on): would 46050=1, fixed 46051=0, errors 46052=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,538 +274396,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "firefighterownjob-force",
-    "bug": "EA's FirefighterEmergencySituation.OnSimLotChanged restarts ActiveFireFighter.sActiveJob's timeout (static, null after some loads, or another job) instead of the situation's own Job when the last firefighter leaves (docs/5403)",
-    "fix": "ts3fixes ShapeGuards1222.cs: firefighterownjob (default on), docs/5403",
-    "save": "Baseline-BP-Spring (the active Sim at home)",
-    "note": "Case trace: a bare emergency situation on the active Sim's lot (Firefighters = the active Sim, Job = its own bare job) and a decoy job in the static sActiveJob; each arm runs OnSimLotChanged(active Sim, the lot, the far lot), the last-firefighter-leaves path. Off: the decoy gets the timeout alarm (would 46030). On: the situation's own job gets it and the static is put back (fixed 46031). Both alarms are removed and the static restored. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46032 = 0.",
-    "switches": [
-      "firefighterownjob"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefighterownjob": false
-        },
-        "mustMatch": "\"firefighterownjob\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firefighterownjob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the last firefighter leaves a bare emergency"
-      },
-      {
-        "cmd": "firefighterownjob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirefighterOwnJobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefighterownjob": true
-        },
-        "mustMatch": "\"firefighterownjob\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firefighterownjob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the last firefighter leaves a bare emergency"
-      },
-      {
-        "cmd": "firefighterownjob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirefighterOwnJobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firefighterownjob": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firefighterownjob": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: FIXED\"}",
-          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"firefighterownjob force (switch off): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: BROKEN\"}",
-          "{\"line\":\"firefighterownjob force (switch on): last firefighter left; timeout restarted on the static (other) job, static put back True; verdict: NOBUG\"}"
-        ]
-      },
-      "\"firefighterownjob\":false": {
-        "match": [
-          "{\"firefighterownjob\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firefighterownjob\":true}"
-        ]
-      },
-      "\"firefighterownjob\":true": {
-        "match": [
-          "{\"firefighterownjob\":true}"
-        ],
-        "noMatch": [
-          "{\"firefighterownjob\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
-        ],
-        "noMatch": [
-          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0",
-          "firefighterownjob result (switch off): would 46030=0, fixed 46031=0, null 46033=0, errors 46032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=0"
-        ],
-        "noMatch": [
-          "firefighterownjob result (switch off): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0",
-          "firefighterownjob result (switch on): would 46030=1, fixed 46031=1, null 46033=0, errors 46032=2",
-          "firefighterownjob result (switch on): would 46030=1, fixed 46031=0, null 46033=0, errors 46032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "chefnoticenohh-force",
-    "bug": "EA's DeepFryerVegas / IceCreamMaker OnPlacedInWorldHandler read LotCurrent.Household.Name; on a lot with no household it throws after the first Sim's lifetime happiness bonus and never sets the shown flag, so it repeats (docs/5403)",
-    "fix": "ts3fixes ShapeGuards1222.cs: chefnoticenohh (default on), docs/5403",
-    "save": "Baseline-BP-Spring (a community lot with no household)",
-    "note": "Case trace: a townie is teleported to the farthest community lot and the repro buys a DeepFryerVegas and an IceCreamMaker near it. Each arm clears the static shown flag and runs the fryer's placement handler for itself. Off: it throws and the flag stays false (would 46040). On: every Sim there gets the bonus, the flag is set (fixed 46041, sims 46043). Needs the store objects; without them the buy step fails and the job is N/A. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46042 = 0.",
-    "switches": [
-      "chefnoticenohh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "chefnoticenohh_force",
-        "args": {
-          "op": "setup"
-        },
-        "setup": true,
-        "waitS": 5,
-        "note": "a townie teleported to the farthest community lot, autonomy off"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "DeepFryerVegas",
-          "near": "@far",
-          "must_place": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "a deep fryer on the far lot"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "IceCreamMaker",
-          "near": "@far",
-          "must_place": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "an ice cream maker on the far lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chefnoticenohh": false
-        },
-        "mustMatch": "\"chefnoticenohh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "chefnoticenohh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the fryer's placement handler on a lot with no household"
-      },
-      {
-        "cmd": "chefnoticenohh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChefNoticeNoHhCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chefnoticenohh": true
-        },
-        "mustMatch": "\"chefnoticenohh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "chefnoticenohh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fryer's placement handler on a lot with no household"
-      },
-      {
-        "cmd": "chefnoticenohh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChefNoticeNoHhCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chefnoticenohh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "chefnoticenohh": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: FIXED\"}",
-          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"chefnoticenohh force (switch off): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: BROKEN\"}",
-          "{\"line\":\"chefnoticenohh force (switch on): placed on a lot with no household; threw True, shown False, bonus to 1 of 1 Sims; verdict: NOBUG\"}"
-        ]
-      },
-      "\"chefnoticenohh\":false": {
-        "match": [
-          "{\"chefnoticenohh\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"chefnoticenohh\":true}"
-        ]
-      },
-      "\"chefnoticenohh\":true": {
-        "match": [
-          "{\"chefnoticenohh\":true}"
-        ],
-        "noMatch": [
-          "{\"chefnoticenohh\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
-        ],
-        "noMatch": [
-          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0",
-          "chefnoticenohh result (switch off): would 46040=0, fixed 46041=0, sims 46043=0, errors 46042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=0"
-        ],
-        "noMatch": [
-          "chefnoticenohh result (switch off): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0",
-          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=1, sims 46043=0, errors 46042=2",
-          "chefnoticenohh result (switch on): would 46040=1, fixed 46041=0, sims 46043=0, errors 46042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "careerdialogowner-force",
-    "bug": "EA's career selection dialog (EP9) writes the dialog Sim as OwnerDescription onto the static career prototype and never clears it, so later Sims' dialogs use the first Sim's degree boosts (docs/5403)",
-    "fix": "ts3fixes ShapeGuards1222.cs: careerdialogowner (default on), docs/5403",
-    "save": "Baseline-BP-Spring (EP9 installed)",
-    "note": "Case trace: each arm gives the static Business career the active Sim as owner (EA's dialog write) and runs CloneCareerAtNewStartingLevel(1) as the dialog does. Off: the owner stays on the prototype (would 46050). On: the prototype's owner is cleared and the clone keeps the Sim (fixed 46051). The prototype's owner is put back. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46052 = 0.",
-    "switches": [
-      "careerdialogowner"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerdialogowner": false
-        },
-        "mustMatch": "\"careerdialogowner\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "careerdialogowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the static Business career cloned for the dialog"
-      },
-      {
-        "cmd": "careerdialogowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerDialogOwnerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerdialogowner": true
-        },
-        "mustMatch": "\"careerdialogowner\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "careerdialogowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the static Business career cloned for the dialog"
-      },
-      {
-        "cmd": "careerdialogowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerDialogOwnerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerdialogowner": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "careerdialogowner": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: FIXED\"}",
-          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"careerdialogowner force (switch off): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: BROKEN\"}",
-          "{\"line\":\"careerdialogowner force (switch on): static Business career cloned for the dialog; owner left on the prototype True, clone owner is the Sim True; verdict: NOBUG\"}"
-        ]
-      },
-      "\"careerdialogowner\":false": {
-        "match": [
-          "{\"careerdialogowner\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"careerdialogowner\":true}"
-        ]
-      },
-      "\"careerdialogowner\":true": {
-        "match": [
-          "{\"careerdialogowner\":true}"
-        ],
-        "noMatch": [
-          "{\"careerdialogowner\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0"
-        ],
-        "noMatch": [
-          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0",
-          "careerdialogowner result (switch off): would 46050=0, fixed 46051=0, errors 46052=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=0"
-        ],
-        "noMatch": [
-          "careerdialogowner result (switch off): would 46050=1, fixed 46051=0, errors 46052=0",
-          "careerdialogowner result (switch on): would 46050=1, fixed 46051=1, errors 46052=2",
-          "careerdialogowner result (switch on): would 46050=1, fixed 46051=0, errors 46052=0"
-        ]
-      }
-    }
   }
 ]
