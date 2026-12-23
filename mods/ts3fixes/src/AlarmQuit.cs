@@ -2,7 +2,7 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // alarmquitremove (docs/909 §7, default off). 16 world-load starters keep the handle of their repeating alarm on
+    // alarmquitremove (docs/909 §7, default off when written, ON since v0.3.4). 19 world-load starters keep the handle of their repeating alarm on
     // AlarmManager.Global in a static and call RemoveAlarm(handle) before they add the alarm again.
     //
     // [verified, decompiled AlarmManager, AlarmHandle, LotManager, Lot]
@@ -25,7 +25,9 @@ namespace Ts3Fixes
     // the handle is forgotten. Nothing of ours is carried, and the starters meet an invalid handle, as in a new process.
     // Off: unchanged. The carried alarm can no longer fire between the quit and the starter, so the switch is not
     // identical to the old code even with no shared number.
-    // EpBatch1bLogic.cs sEgStopAlarm (a one-shot) already forgets its handle at world load (ElvisGnomeWorldLoad).
+    // Seven handles were missing until docs/12236 (AqrLate): three starters, the stall log's alarm that NpcStallWorldLoad removes, and
+    // three of the forced repros. tools/selftest/alarmquit reads the source: every static AlarmHandle of ours must be handled here or
+    // be named there with the reason why it needs no removal.
     // Counters: [5498] alarms removed at a world quit, [5499] world quits handled.
     public static partial class Fixes
     {
@@ -39,11 +41,18 @@ namespace Ts3Fixes
             int n = AqrOne(on, am, ref sCcAlarmH) + AqrOne(on, am, ref sDeadRefAlarm) + AqrOne(on, am, ref sDpcAlarm) + AqrOne(on, am, ref sDpAlarm)
                 + AqrOne(on, am, ref sEtSimsAlarm) + AqrOne(on, am, ref sFgAlarm) + AqrOne(on, am, ref sHrAlarm) + AqrOne(on, am, ref sHsAlarm)
                 + AqrOne(on, am, ref sMtAlarm) + AqrOne(on, am, ref sNseAlarm) + AqrOne(on, am, ref sPpAlarm) + AqrOne(on, am, ref sPcAlarm)
-                + AqrOne(on, am, ref sRovAlarm) + AqrOne(on, am, ref sCleanupAlarm) + AqrOne(on, am, ref sUfTpLogAlarm) + AqrOne(on, am, ref sVlAlarm);
+                + AqrOne(on, am, ref sRovAlarm) + AqrOne(on, am, ref sCleanupAlarm) + AqrOne(on, am, ref sUfTpLogAlarm) + AqrOne(on, am, ref sVlAlarm)
+                + AqrLate(on, am);
             if (!on) return;
             int[] c = PatchCounters();
             c[kAqrQuits]++;
             c[kAqrRemoved] += n;
+        }
+
+        static int AqrLate(bool on, AlarmManager am)
+        {
+            return AqrOne(on, am, ref sMvhAlarm) + AqrOne(on, am, ref sIusAlarm) + AqrOne(on, am, ref sIbsAlarm) + AqrOne(on, am, ref sNslAlarm)
+                + AqrOne(on, am, ref sSfwfAlarm) + AqrOne(on, am, ref sSfwfTrack) + AqrOne(on, am, ref sVfwTrack);
         }
 
         static int AqrOne(bool on, AlarmManager am, ref AlarmHandle h)
@@ -52,6 +61,38 @@ namespace Ts3Fixes
             if (am != null) am.RemoveAlarm(h);  // no global manager left: the alarm went with it and nothing is carried
             h = AlarmHandle.kInvalidHandle;
             return 1;
+        }
+
+        // Repro alarmquit-force (docs/12236), run: the world-quit step for the three late starters, then an alarm of "the new world"; a
+        // handle the step left behind is given that alarm's number (the two counters meet), and the starter runs. Off: the alarm is
+        // gone. On: it lives. The three alarms run again afterwards.
+        public static object AlarmQuitCheck(string what)
+        {
+            if (what != "run") return "alarmquit <run>";
+            AlarmManager am = AlarmManager.Global;
+            if (am == null) return "alarmquit force: verdict: NOSETUP no world";
+            bool on = ShortcutOn("alarmquitremove");
+            int before = AqrHeld();
+            if (sIusAlarm == AlarmHandle.kInvalidHandle || sMvhAlarm == AlarmHandle.kInvalidHandle) return "alarmquit force: verdict: NOSETUP our alarms were not started";
+            AqrLate(on, am);
+            int after = AqrHeld();
+            AlarmHandle other = am.AddAlarm(5f, TimeUnit.Hours, delegate { }, "ts3fixes alarmquit check", AlarmType.NeverPersisted, null);
+            if (sIusAlarm != AlarmHandle.kInvalidHandle) { am.RemoveAlarm(sIusAlarm); sIusAlarm = other; }
+            InUseSweepWorldLoad();
+            bool lives = am.GetTimeLeft(other, TimeUnit.Minutes) > 0f;
+            am.RemoveAlarm(other);
+            InvBuffSweepWorldLoad();
+            MoveHangWorldLoad();
+            string v = after == 0 && lives ? "FIXED" : after == before && !lives ? "BROKEN" : "UNEXPECTED";
+            string r = "alarmquit force (switch " + (on ? "on" : "off") + "): handles held " + before + ", after the world-quit step " + after + "; an alarm with the old number "
+                + (lives ? "lives" : "is gone") + "; running again " + AqrHeld() + "; verdict: " + v;
+            DiagLine(r);
+            return r;
+        }
+
+        static int AqrHeld()
+        {
+            return (sMvhAlarm != AlarmHandle.kInvalidHandle ? 1 : 0) + (sIusAlarm != AlarmHandle.kInvalidHandle ? 1 : 0) + (sIbsAlarm != AlarmHandle.kInvalidHandle ? 1 : 0);
         }
     }
 }

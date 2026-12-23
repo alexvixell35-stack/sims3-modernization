@@ -375,6 +375,8 @@ namespace Ts3Fixes
         // world quit (Instantiator): drop statics that hold Sims, lots or interactions of the old world (issue #40)
         public static void HeldRefsWorldQuit()
         {
+            sFightSince.Clear();  // FightStayCap.cs (docs/12236)
+            sRxsGrant.Clear(); sStageAt.Clear();  // RhExitShare.cs, TripStage.cs: sim-clock stamps, wrong once an earlier save is loaded (docs/12236)
             sCbDropped.Clear();
             sRflCmds.Clear();
             sStuckQueue.Clear();

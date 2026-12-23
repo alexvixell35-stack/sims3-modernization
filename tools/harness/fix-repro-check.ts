@@ -118,7 +118,6 @@ export const EXEMPT: Record<string, string> = {
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
-  alarmquitremove: 'contributor: default off (docs/909 §7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',
   outfitwaitsavedcache: 'contributor: default off, cost only (docs/909): the same tasks end as outfitwaitsaved, found without the hourly table walk; queue perf-hourly-1205 (natural play, verify arm); forced repro pending (a saved Magic Mirror makeover wait)',
   outfitwaitsavedcacheverify: 'diagnostic (docs/909): the cached pass also walks and judges the tasks outside its set (docs/909 §8), queue perf-hourly-1205b; nothing to force',
   hourlyspread: 'contributor: default off, cost only (docs/909): the same hourly passes in the same order, one a tick; queue perf-hourly-1205 (natural play); nothing to force',
@@ -310,7 +309,6 @@ export const EXEMPT: Record<string, string> = {
   tpdoorrights: 'F1 unseen-teleport lot test by the Sim\'s own door rights (docs/584 §7), on by default: judged by the unseen-fallback jobs, no own repro',
   weddingcleanup: 'EA WeddingCeremony.CleanUp throw guard (counters 1058/1059), on by default: no forced repro yet',
 // 2026-11-18 merge of Dalexlol #540 / #559: switches his PRs ship without a forced repro (his checks or natural runs are the evidence)
-  fightstaycap: 'PR #559: natural runs (Bridgeport 25 released, Sunset Valley 18, 0 errors); no forced repro yet',
   autlastsearch: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
   callcensus: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
   dormantprobe: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',

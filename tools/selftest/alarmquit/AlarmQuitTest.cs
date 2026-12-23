@@ -6,7 +6,7 @@ using Ts3Fixes;
 // Offline checks of AlarmQuitCore (alarmquitremove, docs/909 §7) on a model of the game's alarm managers, as
 // decompiled: a handle is the manager's own counter, the counter comes from the save, timers with one handle share a
 // list, RemoveAlarm clears the list, and a new world-lot manager adopts the live timers of the one in the global slot.
-// The model runs 16 world-load starters through world loads and quits under the old code, the fix and three mutants.
+// The model runs 19 world-load starters through world loads and quits under the old code, the fix and three mutants.
 static class AlarmQuitTest
 {
     static int sFail, sRun;
@@ -17,7 +17,7 @@ static class AlarmQuitTest
         if (!ok) { sFail++; Console.WriteLine("FAIL " + what); }
     }
 
-    const int N = 16;  // the starters
+    const int N = 19;  // the starters
 
     sealed class Timer { public uint Id; public string Who; public int Born; public bool Ownerless, Cleared; }
 

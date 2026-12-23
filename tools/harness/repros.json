@@ -318229,5 +318229,238 @@
         ]
       }
     }
+  },
+  {
+    "id": "fightstaycap-force",
+    "bug": "docs/12236: a water or snowball fight that EA ended with the Sim still in a slot left its start time behind, and our cap sent the NPC out of its next fight within about a minute",
+    "fix": "ts3fixes FightStayCap.cs: fightstaycap (default on) starts a new time in a new fight",
+    "save": "Baseline-BP-Spring (needs Seasons)",
+    "note": "No off arm in one build: the control line shows that the cap itself still releases. NOSETUP = no idle NPC, no place for a fight, or the NPC did not get there. Built from code, not run in game.",
+    "expect": "'fightstaycap force: 3 h old entry of another fight: stays in the new fight; control, 3 h in this fight: released; errors 0; verdict: FIXED'",
+    "switches": [
+      "fightstaycap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fightstaycap": true
+        },
+        "mustMatch": "\"fightstaycap\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "waitS": 1,
+        "note": "an NPC is sent into a new water balloon fight"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+          "args": [
+            "ready"
+          ]
+        },
+        "waitS": 1,
+        "note": "the NPC waits in the fight",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+            "args": [
+              "ready"
+            ]
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "old entry: stays; control: released",
+        "mustMatch": "^fightstaycap force: .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FightStayCapCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "NPC and fight let go"
+      }
+    ],
+    "regexCases": {
+      "^fightstaycap force: .*verdict: FIXED": {
+        "match": [
+          "fightstaycap force: 3 h old entry of another fight: stays in the new fight; control, 3 h in this fight: released; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fightstaycap force: 3 h old entry of another fight: sent out of the new fight; control, 3 h in this fight: not run; errors 0; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alarmquit-force",
+    "bug": "docs/12236: three world-load starters kept their alarm handle over a world quit; in the next world the starter ends whatever alarm has that number",
+    "fix": "ts3fixes AlarmQuit.cs: alarmquitremove (default on) covers MoveHang, InUseSweep and InvBuffSweep too",
+    "save": "Baseline-BP-Spring",
+    "note": "Runs the world-quit step for these handles inside one world and gives a handle left behind the number of a throwaway alarm. It is not a real quit and second load. Built from code, not run in game.",
+    "expect": "off: 'alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN'; on: 'alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED'",
+    "switches": [
+      "alarmquitremove"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmquitremove": false
+        },
+        "mustMatch": "\"alarmquitremove\":false",
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmQuitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "mustMatch": "^alarmquit force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmquitremove": true
+        },
+        "mustMatch": "\"alarmquitremove\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmQuitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "^alarmquit force \\(switch on\\).*verdict: FIXED"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmquitremove": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "regexCases": {
+      "^alarmquit force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED"
+        ]
+      },
+      "^alarmquit force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rhexitstale-force",
+    "bug": "docs/12236: after loading an earlier save the exit slots of a rabbit hole carried a time in the future, so NPCs waited for a slot of their own as without rhexitshare",
+    "fix": "ts3fixes RhExitShare.cs: a grant later than now counts as none, and the grants are cleared at world quit (rhexitshare, default on)",
+    "save": "Baseline-BP-Spring",
+    "note": "No off arm in one build. Holds and stamps the exit slots of one rabbit hole for one tick and puts them back. It is not a real second load. Built from code, not run in game.",
+    "expect": "'rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: shared at once; control, stamp of now: waits; errors 0; verdict: FIXED'",
+    "switches": [
+      "rhexitshare"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "stale"
+          ]
+        },
+        "waitS": 1,
+        "note": "stamps two days ahead: shared at once; stamp of now: waits",
+        "mustMatch": "^rhexitshare stale: .*verdict: FIXED"
+      }
+    ],
+    "regexCases": {
+      "^rhexitshare stale: .*verdict: FIXED": {
+        "match": [
+          "rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: shared at once; control, stamp of now: waits; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: waits; control, stamp of now: waits; errors 0; verdict: BROKEN"
+        ]
+      }
+    }
   }
 ]

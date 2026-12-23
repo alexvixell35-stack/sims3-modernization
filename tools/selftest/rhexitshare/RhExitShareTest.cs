@@ -40,6 +40,8 @@ static class RhExitShareTest
         Check(RhExitShareCore.Ready(0, 10, 100), "a slot never seen given is ready");
         Check(!RhExitShareCore.Ready(50, 149, 100) && RhExitShareCore.Ready(50, 150, 100), "ready once the gap has passed");
         Check(RhExitShareCore.Ready(50, 50, 0), "gap 0: at once");
+        Check(RhExitShareCore.Grant(151, 150) == 0 && RhExitShareCore.Grant(150, 150) == 150 && RhExitShareCore.Grant(0, 150) == 0, "a grant later than now counts as none, any other stays");
+        Check(!RhExitShareCore.Ready(9000, 150, 100) && RhExitShareCore.Ready(RhExitShareCore.Grant(9000, 150), 150, 100), "after loading an earlier save: not ready by the raw stamp, ready by Grant");
         Check(RhExitShareCore.Gap(1f) == 1f && RhExitShareCore.Gap(0f) == 0f && RhExitShareCore.Gap(-3f) == 0f && RhExitShareCore.Gap(float.NaN) == 0f, "the tuned gap, never negative");
         Check(RhExitShareCore.Gap(60f) == RhExitShareCore.kMaxGap, "the gap's ceiling");
         Check(!RhExitShareCore.GiveUp(15f) && RhExitShareCore.GiveUp(15.1f), "our wait ends at the game's 15 sim-minutes");
