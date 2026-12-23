@@ -270679,6 +270679,187 @@
     ]
   },
   {
+    "id": "skillcbclone-force",
+    "bug": "EA's Skill.Clone shares the prototype's level-up registration list with every Sim's copy, and Skill.OnLoadFixup wires every saved registration (a book being read at save time) into every loaded copy of that skill; a later level-up by any Sim then cancels the old reader's action or throws before SkillLeveledUp (docs/4500)",
+    "fix": "ts3fixes SkillCbClone.cs: skillcbclone (default on, restores EA intent), docs/4500",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim)",
+    "note": "Case trace: Skill.Clone is MemberwiseClone (no fallback copies the list); OnLoadFixup's only filter is a null owner or a null GetSkillCallback, so a live test owner passes it. The step makes two copies with EA's Clone on the prototype, registers a test owner on copy A with EA's RegisterForSkillLevelUpEvent, runs EA's OnLoadFixup on copy B and copy A (what a load runs), then unregisters. Off: copies share the list and the owner is wired into copy B. On: own lists, nothing wired.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 40601/40603 up; on fixed 40600/40602 up; errors 40604 = 0.",
+    "switches": [
+      "skillcbclone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcbclone": false
+        },
+        "mustMatch": "\"skillcbclone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick a skill with EA's base Clone and OnLoadFixup and an owner Sim"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Clone x2, RegisterForSkillLevelUpEvent on copy A, OnLoadFixup on B and A, unregister"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillCbCloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcbclone": true
+        },
+        "mustMatch": "\"skillcbclone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick a skill with EA's base Clone and OnLoadFixup and an owner Sim"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Clone x2, RegisterForSkillLevelUpEvent on copy A, OnLoadFixup on B and A, unregister"
+      },
+      {
+        "cmd": "skillcbclone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillCbCloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcbclone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcbclone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"skillcbclone force (switch off): skill Charisma, ...; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": {
+        "match": [
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
+        ],
+        "noMatch": [
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"skillcbclone force (switch on): ...; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
+        ],
+        "noMatch": [
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=3",
+          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
+          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
+        ]
+      },
+      "\"skillcbclone\":false": {
+        "match": [
+          "{\"skillcbclone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcbclone\":true}"
+        ]
+      },
+      "\"skillcbclone\":true": {
+        "match": [
+          "{\"skillcbclone\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcbclone\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,186 +274044,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "skillcbclone-force",
-    "bug": "EA's Skill.Clone shares the prototype's level-up registration list with every Sim's copy, and Skill.OnLoadFixup wires every saved registration (a book being read at save time) into every loaded copy of that skill; a later level-up by any Sim then cancels the old reader's action or throws before SkillLeveledUp (docs/4500)",
-    "fix": "ts3fixes SkillCbClone.cs: skillcbclone (default on, restores EA intent), docs/4500",
-    "save": "Baseline-BP-Spring (any world with an instantiated human Sim)",
-    "note": "Case trace: Skill.Clone is MemberwiseClone (no fallback copies the list); OnLoadFixup's only filter is a null owner or a null GetSkillCallback, so a live test owner passes it. The step makes two copies with EA's Clone on the prototype, registers a test owner on copy A with EA's RegisterForSkillLevelUpEvent, runs EA's OnLoadFixup on copy B and copy A (what a load runs), then unregisters. Off: copies share the list and the owner is wired into copy B. On: own lists, nothing wired.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 40601/40603 up; on fixed 40600/40602 up; errors 40604 = 0.",
-    "switches": [
-      "skillcbclone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillcbclone": false
-        },
-        "mustMatch": "\"skillcbclone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: pick a skill with EA's base Clone and OnLoadFixup and an owner Sim"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Clone x2, RegisterForSkillLevelUpEvent on copy A, OnLoadFixup on B and A, unregister"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkillCbCloneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillcbclone": true
-        },
-        "mustMatch": "\"skillcbclone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: pick a skill with EA's base Clone and OnLoadFixup and an owner Sim"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Clone x2, RegisterForSkillLevelUpEvent on copy A, OnLoadFixup on B and A, unregister"
-      },
-      {
-        "cmd": "skillcbclone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkillCbCloneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillcbclone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "skillcbclone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"skillcbclone force (switch off): skill Charisma, ...; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would clone \\d+=[1-9]\\d*, would load \\d+=[1-9]": {
-        "match": [
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0"
-        ],
-        "noMatch": [
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=0, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"skillcbclone force (switch on): skill Charisma, two copies from EA's Clone share the list False, owner registered on copy A wired into copy B after OnLoadFixup False, still on copy A True; would 0, fixed 3, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"skillcbclone force (switch off): skill Charisma, two copies from EA's Clone share the list True, owner registered on copy A wired into copy B after OnLoadFixup True, still on copy A True; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"skillcbclone force (switch on): ...; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\): .*fixed clone \\d+=[1-9]\\d*, fixed load \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
-        ],
-        "noMatch": [
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=3",
-          "skillcbclone result (switch on): would clone 40601=2, would load 40603=2, fixed clone 40600=0, fixed load 40602=0, repaired 40605=0, kept 40606=0, errors 40604=0",
-          "skillcbclone result (switch off): would clone 40601=2, would load 40603=2, fixed clone 40600=2, fixed load 40602=1, repaired 40605=2, kept 40606=1, errors 40604=0"
-        ]
-      },
-      "\"skillcbclone\":false": {
-        "match": [
-          "{\"skillcbclone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"skillcbclone\":true}"
-        ]
-      },
-      "\"skillcbclone\":true": {
-        "match": [
-          "{\"skillcbclone\":true}"
-        ],
-        "noMatch": [
-          "{\"skillcbclone\":false}"
-        ]
-      }
-    }
   }
 ]
