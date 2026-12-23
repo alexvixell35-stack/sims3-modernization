@@ -27,7 +27,8 @@ namespace Ts3Fixes
             if (what != "run") return sw + " <run|result>";
             bool rows = AbnLostJob(Sims3.Gameplay.Careers.JobId.ToddlerRoomAddition) == Sims3.Gameplay.Careers.JobId.ToddlerRoomRedesign && AbnLostJob(Sims3.Gameplay.Careers.JobId.KitchenRedesign) == Sims3.Gameplay.Careers.JobId.Invalid
                 && AbnNeedsModel(0.5f, false) && !AbnNeedsModel(0.5f, true) && !AbnNeedsModel(0f, false);
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "widgetwish" ? EpLive(typeof(AbnWidgetHook), 1) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }

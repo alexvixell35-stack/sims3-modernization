@@ -63,6 +63,13 @@ namespace Ts3Fixes
         static readonly MethodInfo sAbnGeo = typeof(InventionWorkbench).GetMethod("SwapToRandomDummyGeoState", kAbnAll);
         static readonly FieldInfo sAbnQuality = typeof(Widget).GetField("mAwesomeness", kAbnAll);
 
+        // From Apply, not ApplyTuned: at app startup EA builds its delegates for the wishes, and Patch refuses a method that is
+        // compiled by then (seen in game). The hook is always in and reads its switch per call.
+        static void ApplyArchitectWish()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "BuildImprovedWidgetFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(AbnWidgetHook), "WishHook", "WishOrig");
+        }
+
         static void ApplyArchitectBench()
         {
             bool spec = AbnHave("renonoclient", sAbnSpec, "InteriorDesigner+RenovationCreationSpec") && AbnHave("renonoclient", sAbnEars, "InteriorDesigner+InteriorDesignerEventListener") && AbnHave("renonoclient", sAbnPrimary, "RenovationCreationSpec.PrimaryClient")
@@ -92,8 +99,7 @@ namespace Ts3Fixes
                 Patch(typeof(InventionWorkbench).GetNestedType("MakeFrankensim", kAbnAll), "Run", Type.EmptyTypes, typeof(AbnFrankenHook), "RunHook", "RunOrig");
                 Patch(typeof(InventionWorkbench), "ForceFinishInventionByGnome", Type.EmptyTypes, typeof(AbnGnomeHook), "GnomeHook", "GnomeOrig");
             }
-            if (ShortcutOn("widgetwish") && AbnHave("widgetwish", sAbnQuality, "Widget.mAwesomeness"))
-                Patch(typeof(DreamsAndPromisesDelegateFunctions), "BuildImprovedWidgetFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(AbnWidgetHook), "WishHook", "WishOrig");
+            if (ShortcutOn("widgetwish")) AbnHave("widgetwish", sAbnQuality, "Widget.mAwesomeness");  // the hook: ApplyArchitectWish
             if (ShortcutOn("timeexit") && AbnHave("timeexit", sAbnExit, "TimeMachine+ExitTimeMachine"))
                 Patch(typeof(TimeMachine).GetNestedType("ExitTimeMachine", kAbnAll), "OnExitAnimationEvent", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(AbnExitHook), "SoundHook", "SoundOrig");
         }
@@ -302,7 +308,7 @@ namespace Ts3Fixes
                 try
                 {
                     CreatedInventionEvent c = e as CreatedInventionEvent;
-                    Widget w = c == null || r == null || r.Result ? null : c.TargetObject as Widget;
+                    Widget w = c == null || r == null || r.Result || sAbnQuality == null ? null : c.TargetObject as Widget;
                     if (w == null || (Widget.Awesomeness)sAbnQuality.GetValue(w) != Widget.Awesomeness.Masterful || !AbnTry("widgetwish", kAbnWidget)) return r;
                     AbnDone(true, kAbnWidget);
                     return new FeedbackResult(true);

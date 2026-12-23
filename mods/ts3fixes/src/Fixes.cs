@@ -126,6 +126,7 @@ namespace Ts3Fixes
             ApplyUiCaches();
             ApplyBuffGridTick();
             ApplyHudUnsub();
+            ApplyArchitectWish();  // ArchitectBench.cs (docs/8803): widgetwish, pass-through while off
             ApplyMapViewKeep();
             ApplyBuyIconLeak();
             ApplyCasRowLeak();  // back 2026-11-11: the two CAS crashes (TS3W 0x00EBAB5B) were its [ThreadStatic] depth field (EA's Mono has no thread statics), now a plain static

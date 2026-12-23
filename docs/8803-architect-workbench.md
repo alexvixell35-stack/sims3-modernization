@@ -4,6 +4,8 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ArchitectBen
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
+**The hook of the wish (12-23, `widgetwish`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that it was installed at app startup and refused in game ("already compiled"), because EA builds its delegates for the wishes at app startup [the refusal is verified, the reason inferred]. So this part did nothing. `Check run` now says UNEXPECTED when this hook is missing. Not run in game since.
+
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `renonoclient` | on | 75090 / 75091 / 75092 | a birthday in a home without parents no longer ends all architect jobs |
