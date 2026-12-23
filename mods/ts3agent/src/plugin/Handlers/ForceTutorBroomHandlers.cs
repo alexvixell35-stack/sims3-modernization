@@ -82,6 +82,26 @@ namespace Ts3Agent
             sFtubSims[1].InteractionQueue.CancelInteraction(FtubLesson(0).Id, ExitReason.UserCanceled);
             sFtubSims[2].InteractionQueue.CancelInteraction(sFtubSims[2].CurrentInteraction.Id, ExitReason.UserCanceled);
             sFtubEnded = true;
+            sFtubSeen = null;
+            Simulator.AddObject(new OneShotFunctionTask(delegate { FtubSee(); }));
+        }
+
+        // What it is five sim-minutes later (EA looks once a minute). Read later, a need may have driven the tutor off or the lesson may be over.
+        static bool sFtubWaits, sFtubCut, sFtubLesson;
+        static string sFtubSeen, sFtubWhy;
+        static void FtubSee()
+        {
+            Sim tutor = sFtubSims[0];
+            DateAndTime start = SimClock.CurrentTime();
+            sFtubWhy = "";
+            while (sFtubEnded && sFtubSims[0] == tutor && SimClock.ElapsedTime(TimeUnit.Minutes, start) < 5f)
+            {
+                if (sFtubWhy == "" && tutor.ExitReason != ExitReason.None) sFtubWhy = tutor.ExitReason + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min";
+                Simulator.Sleep(0u);
+            }
+            if (!sFtubEnded || sFtubSims[0] != tutor) return;
+            sFtubWaits = FtubTutors(0); sFtubCut = sFtubSims[3].CurrentInteraction != sFtubBusy; sFtubLesson = FtubLesson(1) != null;
+            sFtubSeen = "first tutor's exit reason " + (sFtubWhy == "" ? "none" : sFtubWhy) + ", second pupil does " + (sFtubSims[3].CurrentInteraction == null ? "nothing" : sFtubSims[3].CurrentInteraction.GetType().Name);
         }
 
         // Every tick until the spectator is on his way to the jar: then the rider is gone. At most three sim-hours.
@@ -91,9 +111,13 @@ namespace Ts3Agent
             InteractionInstance w = sFtubWatch;
             FieldInfo seen = w.GetType().GetField("mLastStuntTime", kFtubAll);
             DateAndTime start = SimClock.CurrentTime();
+            bool began = false;
+            sFtubWhy = "his order never began";
             while (sFtubWatch == w && SimClock.ElapsedTime(TimeUnit.Hours, start) < 3f)
             {
                 Sim s = w.InstanceActor;
+                if (s != null && s.CurrentInteraction == w) { began = true; sFtubWhy = "he watches, stunt seen " + ((float)seen.GetValue(w) == 1f); }
+                else if (began) { sFtubWhy += ", then his order ended with " + (s == null ? "no Sim" : s.ExitReason.ToString()); return; }
                 if (s != null && s.CurrentInteraction == w && (float)seen.GetValue(w) == 1f && s.IsRouting)
                 {
                     sFtubPerf.SetValue(arena, null);
@@ -156,7 +180,8 @@ namespace Ts3Agent
             GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
             if (jar == null) throw new McpException("no tip jar (setup failure)");
             sFtubMade.Add(jar);
-            FtubNear(jar, me);
+            // seven metres off: next to the spectator there would be no walk in which the rider can leave
+            if (!GlobalFunctions.PlaceAtGoodLocation(jar, new World.FindGoodLocationParams(me.Position + new Vector3(7f, 0f, 0f)), false)) throw new McpException("no room for the tip jar (setup failure)");
             sFtubArena = (MagicBroomArena)o;
             typeof(MagicBroomArena).GetField("mTipJar", kFtubAll).SetValue(o, jar);
             typeof(MagicBroomArena).GetField("mAcceptingTips", kFtubAll).SetValue(o, true);
@@ -193,12 +218,13 @@ namespace Ts3Agent
             if (part == 0)
             {
                 if (!sFtubEnded) throw new McpException("op end has not run (setup failure, no verdict)");
-                bool waits = FtubTutors(0), cut = sFtubSims[3].CurrentInteraction != sFtubBusy, left = FtubLesson(1) != null;
+                if (sFtubSeen == null) throw new McpException("five sim-minutes are not over yet");
+                bool waits = sFtubWaits, cut = sFtubCut, left = sFtubLesson;
                 bug = waits && cut && left;
-                if (!bug && (waits || cut || left)) throw new McpException("mixed result, no verdict: first tutor still waits " + waits + ", second pupil's order broken off " + cut + ", lesson left " + left);
+                if (!bug && (waits || cut || left)) throw new McpException("mixed result, no verdict: first tutor still waits " + waits + ", second pupil's order broken off " + cut + ", lesson left " + left + "; " + sFtubSeen);
                 return "first tutor still waits for nobody " + waits + "; second pupil's present order broken off " + cut + ", lesson without a tutor left " + left;
             }
-            if (!sFtubLeft) throw new McpException("the spectator never walked to the tip jar (setup failure, no verdict); he does " + (sFtubSims[0].CurrentInteraction == null ? "nothing" : sFtubSims[0].CurrentInteraction.GetType().Name));
+            if (!sFtubLeft) throw new McpException("the spectator never walked to the tip jar (setup failure, no verdict): " + sFtubWhy + "; he does " + (sFtubSims[0].CurrentInteraction == null ? "nothing" : sFtubSims[0].CurrentInteraction.GetType().Name));
             if (sFtubSims[0].CurrentInteraction == sFtubWatch) throw new McpException("the spectator still watches (setup failure, no verdict)");
             bug = sFtubSims[0].FamilyFunds < sFtubFunds;
             return "the rider left during the walk to the tip jar: money gone " + bug;
