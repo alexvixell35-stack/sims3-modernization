@@ -12,14 +12,14 @@ using Sims3.UI.Hud;
 namespace Ts3Fixes
 {
     // Occult fixes (docs/2036). Seven EA defects in the vampire, werewolf, zombie and mermaid code, the same in simler90's
-    // core [verified, decompiled]. Each fix is a base switch (never a household, selected or unknown-scope Sim) plus an
-    // `...hh` switch that widens it to those Sims, except zombiegohomehh (it acts on household and selected Sims only) and
+    // core [verified, decompiled]. Each fix is a base switch plus an `...hh` switch that widens it to household, selected and
+    // unknown-scope Sims (defaults: Instantiator.cs, not all on), except zombiegohomehh (it acts on household and selected Sims only) and
     // brainfreezechance (opt-in tuning reading, every Sim). Rules: OccultFixCore.cs, tools/selftest/occultfix. Nothing saved.
     // The hooks install at load whatever the switches say; each runs its read-only detection with the switch off too and
     // counts the case as "would" (EA's code then runs unchanged).
     // Counters (block 22800-22839), per fix would / fixed NPC / fixed household Sim / errors:
     //   vampcuretrait 22800-22803, curebite 22804-22807, zombieflagswap 22808-22811, werewolfvoice 22812-22815 (+ 22828 EA
-    //   pitch writes skipped after Practice Fight), zombiegohomehh 22816 would / 22817 fixed / 22819 errors (household Sims
+    //   pitch writes undone after Practice Fight), zombiegohomehh 22816 would / 22817 fixed / 22819 errors (household Sims
     //   only), brainfreezechance 22820 would / 22821 fixed / 22823 errors (every Sim), mermaidtimer 22824-22827.
     //
     // 1. vampcuretrait: OccultVampire.OnRemoval returns at once for a Sim that is not instantiated (story progression's
@@ -35,17 +35,22 @@ namespace Ts3Fixes
     // 4. werewolfvoice: the transformation to werewolf saves the pitch and sets 0; only the transformation to human puts
     //    it back. A Werewolf buff that ends any other way (The Cure in wolf form, another transformation, travel, reset)
     //    leaves pitch 0, and after Practice Fight's wolf form (no save) EA writes back an old or never-saved value. After
-    //    EA's RemoveEffects the saved pitch goes back while the Sim still has EA's 0; the transformation to human skips
-    //    EA's write when the wolf form never set 0.
+    //    EA's RemoveEffects the saved pitch goes back while the Sim still has EA's 0; when the wolf form never set 0, the
+    //    transformation to human runs EA's method and then puts back the pitch the Sim had before it.
     // 5. zombiegohomehh: BuffTransformationCallback.OnRemovalOfZombification sends every Sim home (Autonomous GoHome),
     //    household Sims included. Skipped for a selectable or active-household Sim; NPCs keep EA's push.
     // 6. brainfreezechance (default OFF): BuffZombieFreeze.OnTimeout reads kPercentChanceZombified /
     //    kPercentChancePermaZombified as percent, the shipped tuning has 0.5 / 0.1 (code defaults 50 / 50). A shipped
     //    value <= 1 is read as a 0-1 fraction for the call.
     // 9. mermaidtimer: OccultMermaid.SetupSimHandlers (every load and instantiation) removes and re-adds the 24-hour
-    //    Diving Deficiency alarm. When the mermaid's own alarm is still pending, EA's body is skipped.
+    //    Diving Deficiency alarm. When the mermaid's own alarm is still pending, EA's method runs with the field cleared,
+    //    then its fresh alarm is removed and the pending one put back.
     public static partial class Fixes
     {
+        static int sOccErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sOccFreeze;  // of v0.3.6, used only by the kept released bodies
+        static int sOccGoHome;  // of v0.3.6, used only by the kept released bodies
+        static int sOccVoiceKept;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sOccOwner = typeof(OccultManager).GetField("mOwnerDescription", kInstAll);
         static readonly FieldInfo sOccMermAlarm = typeof(OccultMermaid).GetField("mDivingDeficiencyAlarm", kInstAll);
         static readonly FieldInfo sOccMermDesc = typeof(OccultMermaid).GetField("mSimDescription", kInstAll);
@@ -128,6 +133,13 @@ namespace Ts3Fixes
             {
                 CureOrig(bm);
                 try { OccCureBites(bm); } catch (Exception) { OccErr(kOccCure); }
+            }
+
+            // CureHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void CureHook_v036(BuffManager bm)
+            {
+                CureOrig(bm);
+                try { OccCureBites(bm); } catch (Exception) { sOccErrors++; }
             }
             public void CureOrig(BuffManager bm) { } // receives BuffFeelingCured.CureTheSim's original body
         }
@@ -215,18 +227,45 @@ namespace Ts3Fixes
                 Sim actor = null;
                 bool skip = false;
                 try { actor = ((OccultWerewolf.TransformationBase)(object)this).Actor; skip = OccWolfSkipEaPitch(actor); } catch (Exception) { OccErr(kOccVoice); skip = false; }
-                if (!skip)
-                {
-                    Sim was = sOccReverting;
-                    sOccReverting = actor;
-                    try { RevertOrig(smc, evt); } finally { sOccReverting = was; }
-                    return;
-                }
-                // EA's body without its pitch line: this wolf form never saved a pitch (Practice Fight's)
+                Sim was = sOccReverting;
                 sOccReverting = actor;
-                try { actor.BuffManager.RemoveElement(BuffNames.Werewolf); } finally { sOccReverting = null; }
-                actor.BuffManager.AddElement(BuffNames.WhatJustHappened, Origin.FromWerewolfTransformation);
-                PatchCounters()[kOccVoiceKept]++;
+                if (!skip) { try { RevertOrig(smc, evt); } finally { sOccReverting = was; } return; }
+                // EA's method runs; this wolf form never saved a pitch (Practice Fight's), so the pitch the Sim had before
+                // it is put back after EA's write
+                SimDescription d = actor.SimDescription;
+                float before = d.VoicePitchModifier;
+                try { RevertOrig(smc, evt); }
+                finally
+                {
+                    sOccReverting = was;
+                    try
+                    {
+                        if (OccultFixCore.PutPitchBack(true, before, d.VoicePitchModifier)) { d.VoicePitchModifier = before; PatchCounters()[kOccVoiceKept]++; }
+                    }
+                    catch (Exception) { OccErr(kOccVoice); }
+                }
+            }
+
+            // RevertHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void RevertHook_v036(StateMachineClient smc, IEvent evt)
+            {
+                Sim actor = null;
+                bool skip = false;
+                try { actor = ((OccultWerewolf.TransformationBase)(object)this).Actor; skip = OccWolfSkipEaPitch(actor); } catch (Exception) { sOccErrors++; skip = false; }
+                if (!skip) { RevertOrig(smc, evt); return; }
+                // EA's method runs; this wolf form never saved a pitch (Practice Fight's), so the pitch the Sim had before
+                // it is put back after EA's write
+                SimDescription d = actor.SimDescription;
+                float before = d.VoicePitchModifier;
+                try { RevertOrig(smc, evt); }
+                finally
+                {
+                    try
+                    {
+                        if (OccultFixCore.PutPitchBack(true, before, d.VoicePitchModifier)) { d.VoicePitchModifier = before; sOccVoiceKept++; }
+                    }
+                    catch (Exception) { sOccErrors++; }
+                }
             }
             public void RevertOrig(StateMachineClient smc, IEvent evt) { } // receives OccultWerewolf.TransformationBase.RemoveWerewolfFormEffects's original body
         }
@@ -254,6 +293,15 @@ namespace Ts3Fixes
                 if (spare) return;  // EA's body is the one MakeSimGoHome call
                 GoHomeOrig(actor, buffInst);
             }
+
+            // GoHomeHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void GoHomeHook_v036(Sim actor, BuffInstance buffInst)
+            {
+                bool spare = false;
+                try { spare = OccSpareGoHome(actor); } catch (Exception) { sOccErrors++; spare = false; }
+                if (spare) { sOccGoHome++; return; }  // EA's body is the one MakeSimGoHome call
+                GoHomeOrig(actor, buffInst);
+            }
             public static void GoHomeOrig(Sim actor, BuffInstance buffInst) { } // receives BuffTransformationCallback.OnRemovalOfZombification's original body
         }
 
@@ -277,6 +325,24 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { OccErr(kOccFreeze); scaled = false; }
                 if (!scaled) { TimeoutOrig(bm, bi, reason); return; }
+                BuffZombieFreeze.kPercentChanceZombified = z2; BuffZombieFreeze.kPercentChancePermaZombified = p2;
+                try { TimeoutOrig(bm, bi, reason); }
+                finally { BuffZombieFreeze.kPercentChanceZombified = z; BuffZombieFreeze.kPercentChancePermaZombified = p; }
+            }
+
+            // TimeoutHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void TimeoutHook_v036(BuffManager bm, BuffInstance bi, Buff.OnTimeoutReasons reason)
+            {
+                float z = BuffZombieFreeze.kPercentChanceZombified, p = BuffZombieFreeze.kPercentChancePermaZombified;
+                float z2 = z, p2 = p;
+                bool scaled = false;
+                try
+                {
+                    if (ShortcutOn("brainfreezechance")) { z2 = OccultFixCore.Percent(z); p2 = OccultFixCore.Percent(p); scaled = z2 != z || p2 != p; }
+                }
+                catch (Exception) { sOccErrors++; scaled = false; }
+                if (!scaled) { TimeoutOrig(bm, bi, reason); return; }
+                sOccFreeze++;
                 BuffZombieFreeze.kPercentChanceZombified = z2; BuffZombieFreeze.kPercentChancePermaZombified = p2;
                 try { TimeoutOrig(bm, bi, reason); }
                 finally { BuffZombieFreeze.kPercentChanceZombified = z; BuffZombieFreeze.kPercentChancePermaZombified = p; }
@@ -308,15 +374,49 @@ namespace Ts3Fixes
             return OccAct(kOccMerm, ShortcutOn("mermaidtimer"), ShortcutOn("mermaidtimerhh"), IsPlayerDesc(sOccMermDesc.GetValue(m) as SimDescription));
         }
 
+        static void OccMermaidPutBack(OccultMermaid m, AlarmHandle old)
+        {
+            try
+            {
+                AlarmHandle fresh = (AlarmHandle)sOccMermAlarm.GetValue(m);
+                bool oldPending = AlarmManager.Global.GetTimeLeft(old, TimeUnit.Minutes) > 0f && OccAlarmOwnedBy(old, m);
+                bool freshValid = fresh != AlarmHandle.kInvalidHandle;
+                if (!OccultFixCore.PutAlarmBack(true, oldPending)) return;  // the kept alarm is gone after all: EA's result stays
+                if (OccultFixCore.RemoveFresh(true, freshValid, fresh == old)) AlarmManager.Global.RemoveAlarm(fresh);
+                sOccMermAlarm.SetValue(m, old);
+            }
+            catch (Exception) { OccErr(kOccMerm); }
+        }
+
         public class OccMermaidHook
         {
             public void SetupHook()
             {
+                OccultMermaid m = (OccultMermaid)(object)this;
                 bool keep = false;
-                try { keep = OccMermaidKeep((OccultMermaid)(object)this); } catch (Exception) { OccErr(kOccMerm); keep = false; }
-                // EA's body: base.SetupSimHandlers() (OccultBaseClass's is empty), then stop and re-add the 24-hour alarm
-                if (keep) return;
-                SetupOrig();
+                AlarmHandle old = AlarmHandle.kInvalidHandle;
+                try { keep = OccMermaidKeep(m); if (keep) { old = (AlarmHandle)sOccMermAlarm.GetValue(m); sOccMermAlarm.SetValue(m, AlarmHandle.kInvalidHandle); } }
+                catch (Exception) { OccErr(kOccMerm); keep = false; }
+                if (!keep) { SetupOrig(); return; }
+                // EA's method runs with the field cleared, so its stop finds no alarm and the pending one keeps its time;
+                // then EA's fresh 24-hour alarm is removed and the pending one goes back into the field
+                try { SetupOrig(); }
+                finally { OccMermaidPutBack(m, old); }
+            }
+
+            // SetupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SetupHook_v036()
+            {
+                OccultMermaid m = (OccultMermaid)(object)this;
+                bool keep = false;
+                AlarmHandle old = AlarmHandle.kInvalidHandle;
+                try { keep = OccMermaidKeep(m); if (keep) { old = (AlarmHandle)sOccMermAlarm.GetValue(m); sOccMermAlarm.SetValue(m, AlarmHandle.kInvalidHandle); } }
+                catch (Exception) { sOccErrors++; keep = false; }
+                if (!keep) { SetupOrig(); return; }
+                // EA's method runs with the field cleared, so its stop finds no alarm and the pending one keeps its time;
+                // then EA's fresh 24-hour alarm is removed and the pending one goes back into the field
+                try { SetupOrig(); }
+                finally { OccMermaidPutBack(m, old); }
             }
             public void SetupOrig() { } // receives OccultMermaid.SetupSimHandlers's original body
         }

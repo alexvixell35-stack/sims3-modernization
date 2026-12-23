@@ -14114,6 +14114,55 @@
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
     },
     {
+      "id": "doc-891",
+      "kind": "doc",
+      "from": 891,
+      "to": 891,
+      "by": "IceFlovver",
+      "what": "pet idle re-arm",
+      "at": "2026-12-08T18:38:27.214Z",
+      "worktree": "/home/<user>/sims3-modernization"
+    },
+    {
+      "id": "fixes-5600",
+      "kind": "fixes",
+      "from": 5600,
+      "to": 5699,
+      "by": "alexvixell35-stack",
+      "what": "sibfix (SibFix.cs, docs/950): turnrealwalk + SibFixCheck repro counters, reserved by hand: free in source and registry",
+      "at": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "fixes-8600",
+      "kind": "fixes",
+      "from": 8600,
+      "to": 8619,
+      "by": "post/npcloopexit-1209",
+      "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
+      "at": "2026-12-09T14:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "doc-1023",
+      "kind": "doc",
+      "from": 1023,
+      "to": 1023,
+      "by": "fable-plan-1217",
+      "what": "usage, build and test plan 12-17",
+      "at": "2026-12-17T06:10:24.127Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-7980",
+      "kind": "fixes",
+      "from": 7980,
+      "to": 7982,
+      "by": "bugfix/fireclip-stuck-1220",
+      "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
+      "at": "2026-12-20T10:00:00.000Z",
+      "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
       "id": "fixes-22800",
       "kind": "fixes",
       "from": 22800,

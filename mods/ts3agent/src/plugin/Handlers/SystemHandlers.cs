@@ -21,9 +21,13 @@ namespace Ts3Agent
             RegisterCareerLadder(); // CareerLadderHandlers.cs
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
+            RegisterSaveCensus(); // SaveCensusHandlers.cs, docs/1016
+            RegisterPreSaveDump(); // PreSaveDump.cs, srm3 save-fail series
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
+            RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForceOccult(); // ForceOccultHandlers.cs, repros <sw>-force for the seven occult fixes (docs/2036)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
@@ -32,6 +36,8 @@ namespace Ts3Agent
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
+            RegisterWindowReach(); // WindowReachHandlers.cs, docs/714 §6
+            RegisterSchoolCensus(); // SchoolCensusHandlers.cs, docs/574 §9
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census
             RegisterInteractionSweep(); // InteractionSweepHandlers.cs, docs/268
             RegisterFightOrphan(); // FightOrphanHandlers.cs, repro ip-fight-orphan
@@ -43,6 +49,7 @@ namespace Ts3Agent
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
+            RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
         }
 
         static object Ping(Args a)

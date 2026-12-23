@@ -46,6 +46,9 @@ static class OccultFixTest
         Check(!OccultFixCore.RestorePitch(0f, float.NaN) && !OccultFixCore.RestorePitch(0f, float.PositiveInfinity), "a broken saved value: nothing written");
         Check(!OccultFixCore.SkipEaPitch(0f), "transformation to human after EA's wolf form: EA's write runs");
         Check(OccultFixCore.SkipEaPitch(0.4f), "transformation to human after Practice Fight's wolf form: EA's write skipped");
+        Check(OccultFixCore.PutPitchBack(true, 0.4f, -0.2f), "after Practice Fight's wolf form: EA's stale write undone, 0.4 back");
+        Check(!OccultFixCore.PutPitchBack(true, 0.4f, 0.4f), "EA wrote the same pitch: nothing to put back");
+        Check(!OccultFixCore.PutPitchBack(false, 0.4f, -0.2f), "not armed (EA's wolf form set 0): EA's write stands");
 
         // 5. zombiegohomehh
         Check(!OccultFixCore.SpareGoHome(true, false, false), "NPC: EA's go-home push");
@@ -66,6 +69,18 @@ static class OccultFixTest
         Check(!OccultFixCore.KeepAlarm(false, 0f, false), "no alarm: EA's re-add");
         Check(!OccultFixCore.KeepAlarm(true, 0f, true), "alarm due or gone: EA's re-add");
         Check(!OccultFixCore.KeepAlarm(true, 600f, false), "the handle names another alarm (another world): EA's re-add");
+        // the hook's shape: EA's SetupSimHandlers runs with the field cleared, then the kept alarm goes back
+        Check(OccultFixCore.PutAlarmBack(true, true) && OccultFixCore.RemoveFresh(true, true, false), "kept alarm still pending: back in the field, EA's fresh 24h alarm removed");
+        Check(!OccultFixCore.PutAlarmBack(true, false), "kept alarm gone during EA's method: EA's fresh alarm stays");
+        Check(!OccultFixCore.PutAlarmBack(false, true), "not armed: EA's result");
+        Check(!OccultFixCore.RemoveFresh(true, false, false), "EA added no alarm: nothing to remove");
+        Check(!OccultFixCore.RemoveFresh(true, true, true), "EA handed back the kept handle: not removed");
+        // one load with 600 minutes left: EA restarts at 1440, the fix keeps 600 and leaves one alarm
+        float left = 600f; int alarms = 1;
+        bool armed = OccultFixCore.KeepAlarm(true, left, true);
+        alarms++;  // EA's method: stop finds the cleared field (nothing removed), adds a fresh 1440 alarm
+        if (OccultFixCore.PutAlarmBack(armed, true) && OccultFixCore.RemoveFresh(true, true, false)) alarms--;
+        Check(armed && alarms == 1 && left == 600f, "simulated load: one alarm, 600 minutes left (EA: one alarm at 1440)");
 
         Console.WriteLine("occultfix: " + (sRun - sFail) + "/" + sRun + " rows pass");
         return sFail == 0 ? 0 : 1;

@@ -27,6 +27,10 @@ namespace Ts3Fixes
         // Fight's) saved none, so the write is skipped.
         public static bool SkipEaPitch(float pitchAtRevert) { return pitchAtRevert != 0f; }
 
+        // After EA's RemoveWerewolfFormEffects (armed by SkipEaPitch): the pitch held before it goes back when EA's write
+        // changed it.
+        public static bool PutPitchBack(bool armed, float before, float after) { return armed && after != before; }
+
         // ---- 5. zombiegohomehh ----
         // The go-home push after zombification is skipped for a selectable or active-household Sim only; every other Sim,
         // a household-less one included, keeps EA's push.
@@ -40,5 +44,15 @@ namespace Ts3Fixes
         // ---- 9. mermaidtimer ----
         // SetupSimHandlers keeps the Diving Deficiency alarm when it is still pending and is this mermaid's own.
         public static bool KeepAlarm(bool valid, float minutesLeft, bool own) { return valid && minutesLeft > 0f && own; }
+
+        // After EA's SetupSimHandlers ran with the field cleared (armed by KeepAlarm): the kept alarm goes back when it is
+        // still pending, and EA's fresh alarm is then removed (a valid handle other than the kept one).
+        public static bool PutAlarmBack(bool armed, bool oldPending) { return armed && oldPending; }
+        public static bool RemoveFresh(bool putBack, bool freshValid, bool freshIsOld) { return putBack && freshValid && !freshIsOld; }
     }
 }
+// mutant: ["EA's wolf-pitch write kept", "public static bool PutPitchBack(bool armed, float before, float after) { return armed && after != before; }", "public static bool PutPitchBack(bool armed, float before, float after) { return false; }"]
+// mutant: ["pitch written back unarmed", "public static bool PutPitchBack(bool armed, float before, float after) { return armed && after != before; }", "public static bool PutPitchBack(bool armed, float before, float after) { return after != before; }"]
+// mutant: ["a gone alarm put back", "public static bool PutAlarmBack(bool armed, bool oldPending) { return armed && oldPending; }", "public static bool PutAlarmBack(bool armed, bool oldPending) { return armed; }"]
+// mutant: ["EA's fresh alarm left beside the kept one", "return putBack && freshValid && !freshIsOld;", "return false;"]
+// mutant: ["the kept alarm removed when EA hands it back", "return putBack && freshValid && !freshIsOld;", "return putBack && freshValid;"]

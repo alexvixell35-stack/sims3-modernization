@@ -8,7 +8,7 @@ Switches, one pair per fix unless noted: `vampcuretrait`, `curebite`, `zombiefla
 with an `...hh` switch, plus `zombiegohomehh` and `brainfreezechance` (single switches, sections 5 and 6). The base switch
 never acts when a household, selected or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA
 bug and the fix keeps EA's own path). Defaults: all on except `curebite` / `curebitehh` and `brainfreezechance`. Code:
-`mods/ts3fixes/src/OccultFix.cs`, rules in `OccultFixCore.cs`, self-check `tools/selftest/occultfix` (31 rows), repro
+`mods/ts3fixes/src/OccultFix.cs`, rules in `OccultFixCore.cs`, self-check `tools/selftest/occultfix` (40 rows), repro
 `occultfix-check`, status op `OccultFixCheck`. Counters in block 22800-22839 (section 10), nothing saved, no save format change.
 
 Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultType` is already swapped by `DoorGen.cs`
@@ -68,8 +68,14 @@ Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultTyp
 - `OccultWerewolf.PracticeFight` adds the Werewolf buff without saving or setting the pitch. Its later transformation to
   human writes back the value of an older transformation, or 0 when there never was one.
 - Fix: after EA's `BuffWerewolf.BuffInstanceWerewolf.RemoveEffects` (it runs on every removal of an applied Werewolf
-  buff), the pitch EA saved goes back while the Sim still has EA's 0 and EA did save one. The transformation to human
-  skips only EA's pitch line when the pitch is not 0 (the wolf form never saved one); the rest of EA's body runs as it is.
+  buff), the pitch EA saved goes back while the Sim still has EA's 0 and EA did save one. At the transformation to
+  human, when the pitch is not 0 (the wolf form never saved one), EA's `RemoveWerewolfFormEffects` runs as it is and the
+  hook then writes back the pitch the Sim had before it, when EA's write changed it (`OccultFixCore.PutPitchBack`).
+  Nothing of EA's method is carried. Off, or pitch 0: EA's method alone.
+- Fact request R7-WWV (no decompiling; answer from the game): does the `SimDescription.VoicePitchModifier` setter only
+  store the value, or does it also refresh the voice or the outfit (a second write within the same call would then do
+  that twice)? Why: the old shape skipped EA's write; the new one undoes it, which is the same only if the write has no
+  side effect beyond the stored value.
 - EA's values only: nothing writes a pitch EA did not save.
 - Limit **[inferred]**: a human pitch of exactly 0 cannot be told from the wolf pitch; such a Sim gets EA's behaviour.
 
@@ -116,19 +122,28 @@ Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultTyp
 - Effect **[inferred]**: a mermaid that is saved and loaded (or re-instantiated) within 24 hours never gets Diving
   Deficiency, so never dries out to human.
 - Fix: when the mermaid's own alarm is still pending (valid handle, time left in `AlarmManager.Global`, and the timer's
-  callback belongs to this mermaid, so a handle from another world after travel does not count), EA's body is skipped.
-  EA's body is the empty base call plus that re-add. Otherwise EA's method runs.
+  callback belongs to this mermaid, so a handle from another world after travel does not count), the hook clears the
+  handle field and runs EA's `SetupSimHandlers` as it is: its stop finds no alarm, so the pending one keeps its time.
+  Afterwards, while the kept alarm is still pending, EA's fresh 24-hour alarm is removed and the kept handle goes back
+  into the field (`OccultFixCore.PutAlarmBack`, `RemoveFresh`); if the kept alarm went away meanwhile, EA's result
+  stays. Otherwise (switch off, no pending own alarm) EA's method runs with nothing changed.
+- Fact request R7-MER (no decompiling; answer from the game): (1) does `BeginDivingDeficiencyAlarm` stop the old alarm
+  only through `mDivingDeficiencyAlarm` (`AlarmManager.Global.RemoveAlarm(field)`) and store the new handle back in that
+  field; (2) is `RemoveAlarm(AlarmHandle.kInvalidHandle)` a no-op; (3) does `SetupSimHandlers` read the field anywhere
+  else. Why: if (1) reaches the alarm another way the kept alarm is gone after EA's method and the fix does nothing
+  (`mermaidtimer=0`, EA's result); if (2) throws, the hook's finally still puts the handle back but EA's re-add after
+  the throw does not run.
 - Scope: the mermaid's Sim (`IsPlayerDesc`).
 
 ## 10. Checks
 
-- `node tools/selftest/occultfix/run.ts`: 31 rows (household gate, each rule, EA's rules as mutants).
+- `node tools/selftest/occultfix/run.ts`: 40 rows (household gate, each rule, EA's rules as mutants).
 - Repro `occultfix-check`: switches off, `OccultFixCheck status`, switches on, `status`. Expected: `hooks=12/12 errors=0
   not-found=none` (the 12 include DoorGen.cs's two `OccultManager` swaps).
-- `OccultFixCheck status`: per fix, how often it acted this session (`werewolfvoice=restored/EA-writes-skipped`).
+- `OccultFixCheck status`: per fix, how often it acted this session (`werewolfvoice=restored/EA-writes-undone`).
 - Counters (block 22800-22839, `docs/registry.md`): per fix would (the case was seen with the switch off for that Sim, EA's
   code ran), fixed NPC, fixed household Sim, errors: vampcuretrait 22800-22803, curebite 22804-22807, zombieflagswap
-  22808-22811, werewolfvoice 22812-22815 (22828 EA pitch writes skipped), zombiegohomehh 22816 / 22817 / 22819 errors,
+  22808-22811, werewolfvoice 22812-22815 (22828 EA pitch writes undone), zombiegohomehh 22816 / 22817 / 22819 errors,
   brainfreezechance 22820 / 22821 / 22823 errors (counted when EA's body rolls), mermaidtimer 22824-22827. The hooks run
   their read-only detection with the switch off too. The transformation to human's own Werewolf buff removal is no case
   (EA writes the pitch right after) and is not counted. `OccultFixCheck("result <switch>")` writes one line
