@@ -181,15 +181,13 @@ static inline int DsWhyOf(uint32_t bits) {
     return w < DS_WHYS ? (int)w : DS_WHY_NOOP;
 }
 // May the running job take a valid row of this kind for an ask about router (simLo, simHi)? bits = op 40's value for the
-// job's route. scope: 0 unknown, 1 household or selected, 2 unseen, 3 seen NPC. household = [RouteSnap] DoorShareHousehold or
-// [Experimental] HouseholdToo. A player command of the selected Sim always asks.
-static inline int DsMayTake(uint32_t bits, uint32_t simLo, uint32_t simHi, int scope, int household, int kind) {
+// job's route. Every Sim takes it (docs/1024, 2026-12-17: a shared answer is the live answer, no teleport, fake or save change),
+// household, selected, unknown scope and the selected Sim's own command included; DS_NO_SCOPE / DS_NO_COMMAND stay as counter slots.
+static inline int DsMayTake(uint32_t bits, uint32_t simLo, uint32_t simHi, int kind) {
     if (!(bits & (DS_C_ORDINARY | DS_C_NOACTOR))) return DS_NO_CLASS;
     const int cls = DsClassOf(bits, simLo, simHi);
     if (cls == DS_CLS_NONE) return DS_NO_SIM;
     if (!DsKindFor(cls, kind)) return DS_NO_KIND;
-    if (bits & DS_C_COMMAND) return DS_NO_COMMAND;
-    if (scope != 2 && scope != 3 && !household) return DS_NO_SCOPE;
     return DS_TAKE_OK;
 }
 
