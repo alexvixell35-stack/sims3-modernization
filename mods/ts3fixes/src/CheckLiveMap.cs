@@ -27,6 +27,7 @@ namespace Ts3Fixes
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
                 case "arcadefx": return EpLive(typeof(ArxTableHook), 0, "sArxState", sArxState, null);
+                case "arcadeseat": return EpLive(typeof(ArxSeatHook), 0);
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);

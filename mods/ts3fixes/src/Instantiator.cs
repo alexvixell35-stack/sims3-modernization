@@ -14,6 +14,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kGumballexact = true;  // ON by default (EA bug fix); gumballexact (docs/12321): refilling the gumball machine works with exactly the price in the funds
         [Tunable] public static bool kMummybearname = true;  // ON by default (EA bug fix); mummybearname (docs/12321): the mummy teddy bear from the display case gets its name
         [Tunable] public static bool kNanitescreen = true;  // ON by default (EA bug fix); nanitescreen (docs/12321): the bot station's screen goes off when an order there ends early
+        [Tunable] public static bool kArcadeseat = true;  // ON by default (EA bug fix); arcadeseat (docs/12321): at an arcade table the second seat's result shows on the second seat's side
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

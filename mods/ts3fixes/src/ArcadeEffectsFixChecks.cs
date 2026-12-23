@@ -1,4 +1,5 @@
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -26,6 +27,11 @@ namespace Ts3Fixes
         public static object NanitescreenCheck(string what)
         {
             return ArxCheck("nanitescreen", what, kArxScreen, ArxLeftOn(true, false, true) && !ArxLeftOn(false, false, true) && !ArxLeftOn(true, true, true) && !ArxLeftOn(true, false, false));
+        }
+
+        public static object ArcadeseatCheck(string what)
+        {
+            return ArxCheck("arcadeseat", what, kArxSeat, !ArxSecondSeat(Slot.ContainmentSlot_0) && ArxSecondSeat(Slot.ContainmentSlot_1) && !ArxSecondSeat(Slot.None));
         }
 
         static object ArxCheck(string sw, string what, int would, bool rows)

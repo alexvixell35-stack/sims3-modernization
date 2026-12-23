@@ -12,18 +12,19 @@ using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
-    // Small faults of four objects (docs/12321). Four switches; no tuning value changes.
+    // Small faults of four objects (docs/12321). Five switches; no tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   arcadefx       [116906-116908] ON   the arcade tables show the win effect on a win and the lose effect on a loss
     //   gumballexact   [116909-116911] ON   refilling the gumball machine works with exactly the price in the household's funds
     //   mummybearname  [116912-116914] ON   the mummy teddy bear from the display case gets its name
     //   nanitescreen   [116915-116917] ON   the bot station's screen goes off when an order there ends early
+    //   arcadeseat     [116918-116920] ON   at an arcade table the second seat's result shows on the second seat's side
     //
     // The hooks always go in; the switches are read per call.
     public static partial class Fixes
     {
-        const int kArxArcade = 116906, kArxGumball = 116909, kArxBear = 116912, kArxScreen = 116915;
+        const int kArxArcade = 116906, kArxGumball = 116909, kArxBear = 116912, kArxScreen = 116915, kArxSeat = 116918;
         const BindingFlags kArxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         const string kArxFemale = "Gameplay/SimNames/Mummy/FemaleName:Name", kArxMale = "Gameplay/SimNames/Mummy/MaleName:Name";  // EA's keys
 
@@ -33,6 +34,12 @@ namespace Ts3Fixes
         static readonly MethodInfo sArxBalls = sArxRefill == null ? null : sArxRefill.GetMethod("OnAnimationEvent", kArxAll);
         static readonly Type sArxTransfig = typeof(CollectionDisplayMultiItem).GetNestedType("Transfigurificate", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sArxMade = typeof(CollectionDisplayMultiItem).GetField("sNumberOfMummyTeddyBearsProduced", kArxAll);
+
+        static readonly Type sArxPlay = typeof(CocktailTableArcadeMachine).GetNestedType("PlayGame", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly Type sArxInfo = typeof(CocktailTableArcadeMachine).GetNestedType("PlayerInfo", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo sArxPlayers = typeof(CocktailTableArcadeMachine).GetField("mPlayers", kArxAll);
+        static readonly FieldInfo sArxPlayer = sArxInfo == null ? null : sArxInfo.GetField("Player", kArxAll), sArxChair = sArxInfo == null ? null : sArxInfo.GetField("ChairSlot", kArxAll);
+        static bool sArxSecond;  // only while EA shows the result of the second seat (no yield in there)
 
         // The bear of the order that runs at this display case; set when it is made, taken when the order ends.
         static CollectionDisplayMultiItem sArxCase;
@@ -60,6 +67,8 @@ namespace Ts3Fixes
         {
             if (ArxHave("arcadefx", sArxState, "CocktailTableArcadeMachine.mCurrentScreenState") && ArxHave("arcadefx", sArxMaterials, "CocktailTableArcadeMachine.kMaterialStates"))
                 Patch(typeof(CocktailTableArcadeMachine), "SetScreenState", new Type[] { typeof(CocktailTableArcadeMachine.ScreenState), typeof(Slot) }, typeof(ArxTableHook), "ScreenHook", "ScreenOrig");
+            if (ArxHave("arcadeseat", sArxPlay, "CocktailTableArcadeMachine.PlayGame") && ArxHave("arcadeseat", sArxPlayers, "CocktailTableArcadeMachine.mPlayers") && ArxHave("arcadeseat", sArxPlayer, "PlayerInfo.Player") && ArxHave("arcadeseat", sArxChair, "PlayerInfo.ChairSlot"))
+                Patch(sArxPlay, "PlayWinLoseFX", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(ArxSeatHook), "SeatHook", "SeatOrig");
             if (ArxHave("gumballexact", sArxRefill, "GumballMachine.RefillMachine") && ArxHave("gumballexact", sArxPrice, "GumballMachine.kRefillCost") && ArxHave("gumballexact", sArxBalls, "RefillMachine.OnAnimationEvent"))
                 Patch(sArxRefill, "Run", Type.EmptyTypes, typeof(ArxRefillHook), "RefillHook", "RefillOrig");
             if (ArxHave("mummybearname", sArxMade, "CollectionDisplayMultiItem.sNumberOfMummyTeddyBearsProduced") && ArxHave("mummybearname", sArxTransfig, "CollectionDisplayMultiItem.Transfigurificate"))
@@ -79,6 +88,9 @@ namespace Ts3Fixes
         {
             return s == CocktailTableArcadeMachine.ScreenState.Win ? 1 : s == CocktailTableArcadeMachine.ScreenState.Lose ? -1 : 0;
         }
+
+        // EA's own rule for the picture of the running game: the chair in the first slot has the first side, any other the second.
+        internal static bool ArxSecondSeat(Slot chair) { return chair != Slot.ContainmentSlot_0 && chair != Slot.None; }
 
         // The order is offered from the price on; EA's order itself asks for more than the price.
         internal static bool ArxExact(int funds, int price) { return funds == price; }
@@ -100,6 +112,7 @@ namespace Ts3Fixes
             private void ScreenHook(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint)
             {
                 int effect = ArxEffect(state);
+                if (effect != 0 && sArxSecond) fxJoint = Slot.FXJoint_1;  // arcadeseat
                 if (effect != 0 && ArxSeen(kArxArcade) && ShortcutOn("arcadefx"))
                 {
                     try
@@ -120,6 +133,36 @@ namespace Ts3Fixes
                 ScreenOrig(state, fxJoint);
             }
             private void ScreenOrig(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint) { }
+        }
+
+        // ---- arcadeseat --------------------------------------------------------------------------------------------------
+
+        // The running game's picture is on the side of the Sim who plays; EA shows the result on the first side whoever played.
+        static bool ArxSitsSecond(CocktailTableArcadeMachine table, Sim actor)
+        {
+            foreach (object p in (Array)sArxPlayers.GetValue(table))
+                if (p != null && object.ReferenceEquals(sArxPlayer.GetValue(p), actor)) return ArxSecondSeat((Slot)sArxChair.GetValue(p));
+            return false;
+        }
+
+        public class ArxSeatHook  // `this` is a PlayGame (private)
+        {
+            public void SeatHook(StateMachineClient smc, IEvent evt)
+            {
+                bool second = false;
+                try
+                {
+                    Interaction<Sim, CocktailTableArcadeMachine> me = (Interaction<Sim, CocktailTableArcadeMachine>)(object)this;
+                    second = ArxSitsSecond(me.Target, me.Actor) && ArxSeen(kArxSeat) && ShortcutOn("arcadeseat");
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { second = false; ArxError("arcadeseat", kArxSeat, e); }
+                sArxSecond = second;
+                try { SeatOrig(smc, evt); }
+                finally { sArxSecond = false; }
+                if (second) ArxDone(true, kArxSeat);
+            }
+            public void SeatOrig(StateMachineClient smc, IEvent evt) { }
         }
 
         // ---- gumballexact ------------------------------------------------------------------------------------------------
