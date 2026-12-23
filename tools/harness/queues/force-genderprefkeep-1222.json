@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro genderprefkeep-force (2026-12-22): genderprefkeep off then on (runtime switch, default on): a real trip to France with one step towards men there, then home; off = BROKEN (would 113900), on = FIXED (fixed 113901). Built from code, not yet run in game.",
+  "note": "Forced repro genderprefkeep-force (2026-12-23): genderprefkeep off then on (runtime switch, default on): a real trip to France with one step towards men there, then home; off = BROKEN (would 113900), on = FIXED (fixed 113901). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

@@ -25,10 +25,11 @@ namespace Ts3Agent
         static void RegisterForceTripLoss()
         {
             Dispatcher.Register("genderprefkeep_force", delegate (Args a) { return FtlRun(a, 0); });
+            Dispatcher.Register("selfregnohall_force", delegate (Args a) { return FtlRun(a, 1); });
         }
 
-        static readonly string[] kFtlSwitch = { "genderprefkeep" };
-        static readonly int[] kFtlWould = { 113900 };
+        static readonly string[] kFtlSwitch = { "genderprefkeep", "selfregnohall" };
+        static readonly int[] kFtlWould = { 113900, 113903 };
         const BindingFlags kFtlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFtlBase;
         static bool sFtlSet;
@@ -60,6 +61,26 @@ namespace Ts3Agent
             return r;
         }
 
+        static Sim sFtlSim;
+        static string sFtlDone;
+
+        // The game's lookup, except that the town has no city hall.
+        class FtlNoHall : IQueries
+        {
+            readonly IQueries mReal;
+            public FtlNoHall(IQueries real) { mReal = real; }
+            public uint CountObjects(Type type) { return mReal.CountObjects(type); }
+            public uint CountObjects(Type type, ulong lotId, int roomId) { return mReal.CountObjects(type, lotId, roomId); }
+            public uint CountObjects(Type type, Vector3 center, float radius) { return mReal.CountObjects(type, center, radius); }
+            public uint CountGlobalObjects(Type type) { return mReal.CountGlobalObjects(type); }
+            public Array GetObjects(Type type) { return type == typeof(CityHall) ? new CityHall[0] : mReal.GetObjects(type); }
+            public Array GetObjects(Type type, ulong lotId, int roomId) { return mReal.GetObjects(type, lotId, roomId); }
+            public Array GetObjects(Type type, Vector3 center, float radius) { return mReal.GetObjects(type, center, radius); }
+            public Array GetGlobalObjects(Type type) { return mReal.GetGlobalObjects(type); }
+            public Array GetSimsIntersectingFootprint(Type type, ObjectGuid objId, uint footprintNameHash, float simRadius) { return mReal.GetSimsIntersectingFootprint(type, objId, footprintNameHash, simRadius); }
+            public Array GetObjectsIntersectingObject(Type type, ObjectGuid objId) { return mReal.GetObjectsIntersectingObject(type, objId); }
+        }
+
         static object FtlRun(Args a, int part)
         {
             RequireLive();
@@ -69,7 +90,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFtlSet; FtlUndo(); return r; }
             if (!sFtlSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 113902) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 113905) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFtlBase = (int[])c.Clone(); FtlTrigger(part, r); return r; }
             if (op == "do") return FtlDo(a.Str("what"), r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
@@ -112,6 +133,15 @@ namespace Ts3Agent
                     sFtlTrip = "no step";
                     break;
                 }
+                case "selfregnohall":
+                {
+                    sFtlSim = null;
+                    foreach (Sim s in Household.ActiveHousehold.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.Occupation == null && s.Inventory.Find<Phone>() != null) { sFtlSim = s; break; }
+                    if (sFtlSim == null) throw new McpException("no grown-up of the active household without a job and with a phone");
+                    sFtlDone = "not finished";
+                    r["cityHalls"] = Sims3.Gameplay.Queries.GetObjects<CityHall>().Length;
+                    break;
+                }
             }
         }
 
@@ -124,6 +154,33 @@ namespace Ts3Agent
                 {
                     SimDescription d = SimDescription.Find(sFtlId);
                     r["home"] = FtlState(d);
+                    break;
+                }
+                case "selfregnohall":
+                {
+                    Type call = typeof(Phone).GetNestedType("CallRegisterAsSelfEmployed", kFtlAll);
+                    object def = Activator.CreateInstance(call.GetNestedType("Definition", kFtlAll), true);
+                    FieldInfo entry = def.GetType().GetField("OccupationEntry", kFtlAll);
+                    SkillBasedCareer.ValidSkillBasedCareerEntry e = (SkillBasedCareer.ValidSkillBasedCareerEntry)entry.GetValue(def);
+                    e.Occupation = OccupationNames.Painter;
+                    e.SkillLevelMet = true;
+                    entry.SetValue(def, e);
+                    InteractionInstance i = ((InteractionDefinition)def).CreateInstance(sFtlSim.Inventory.Find<Phone>(), sFtlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    FtlVoid end = (FtlVoid)Delegate.CreateDelegate(typeof(FtlVoid), i, call.GetMethod("OnPhoneFinished", kFtlAll));  // bind-ok: EA's concrete method
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        FieldInfo inst = typeof(Sims3.SimIFace.Queries).GetField("Instance", kFtlAll);
+                        IQueries was = (IQueries)inst.GetValue(null);
+                        try
+                        {
+                            inst.SetValue(null, new FtlNoHall(was));
+                            if (Sims3.Gameplay.Queries.GetObjects<CityHall>().Length != 0) { sFtlDone = "the lookup still finds a city hall"; return; }
+                            end();
+                            sFtlDone = "finished";
+                        }
+                        catch (Exception x) { sFtlDone = x.GetType().Name; }
+                        finally { inst.SetValue(null, was); }
+                    }));
                     break;
                 }
             }
@@ -140,6 +197,13 @@ namespace Ts3Agent
                     if (sFtlTrip == "no step") throw new McpException("nothing was changed on the trip");
                     sFtlBug = (int)FtlF("mGenderPreferenceFemale").GetValue(d) != 3 || (int)FtlF("mGenderPreferenceMale").GetValue(d) != 0 || !d.WasAdopted || d.WasCasCreated || !d.TraitManager.HasTraitBeenTrained(sFtlTrait);
                     sFtlWhat = "set out with women 4, men -2 and all marks, " + sFtlTrip + "; one step towards men there; back home " + FtlState(d) + " (right: women 3, men 0, all True)";
+                    break;
+                }
+                case "selfregnohall":
+                {
+                    if (sFtlDone != "finished") throw new McpException("the end of the call: " + sFtlDone);
+                    sFtlBug = sFtlSim.Occupation == null;
+                    sFtlWhat = "the call to register as a painter ended without a city hall: job " + (sFtlSim.Occupation == null ? "none" : sFtlSim.Occupation.Guid.ToString());
                     break;
                 }
             }
@@ -159,6 +223,8 @@ namespace Ts3Agent
                 FtlTrained().SetValue(d.TraitManager, null);
             }
             sFtlId = 0;
+            if (sFtlSim != null && sFtlSim.Occupation != null && sFtlSim.Occupation.Guid == OccupationNames.Painter) sFtlSim.Occupation.LeaveJob(false, Career.LeaveJobReason.kNone);
+            sFtlSim = null;
             sFtlBug = false; sFtlWhat = null;
             sFtlSet = false; sFtlBase = null;
         }

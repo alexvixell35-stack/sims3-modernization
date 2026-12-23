@@ -349,7 +349,7 @@ namespace Ts3Fixes
                 case "fulfilledaxishh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
-                case "genderprefkeep": return EpJoin(EpJoin(EpLive(typeof(TplExportHook), 0, "sTplWomen", sTplWomen, typeof(int), "sTplMen", sTplMen, typeof(int)), EpLive(typeof(TplImportHook), 0, "sTplWomen", sTplWomen, null, "sTplMen", sTplMen, null)), EpLive(typeof(TplMergeHook), 0, "sTplWomen", sTplWomen, typeof(int), "sTplMen", sTplMen, typeof(int), "sTplWomen", sTplWomen, null, "sTplMen", sTplMen, null));
+                case "genderprefkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TplComputerHook), 0), EpLive(typeof(TplExportHook), 0, "sTplWomen", sTplWomen, typeof(int), "sTplMen", sTplMen, typeof(int))), EpLive(typeof(TplImportHook), 0, "sTplWomen", sTplWomen, null, "sTplMen", sTplMen, null)), EpLive(typeof(TplMergeHook), 0, "sTplWomen", sTplWomen, typeof(int), "sTplMen", sTplMen, typeof(int), "sTplWomen", sTplWomen, null, "sTplMen", sTplMen, null)), EpLive(typeof(TplPaperHook), 0)), EpLive(typeof(TplPhoneHook), 0));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -779,6 +779,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
+                case "selfregnohall": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TplComputerHook), 0), EpLive(typeof(TplMergeHook), 0, "sTplWomen", sTplWomen, typeof(int), "sTplMen", sTplMen, typeof(int), "sTplWomen", sTplWomen, null, "sTplMen", sTplMen, null)), EpLive(typeof(TplPaperHook), 0)), EpLive(typeof(TplPhoneHook), 0));
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);

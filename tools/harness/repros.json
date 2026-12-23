@@ -273869,7 +273869,7 @@
     "bug": "EA's export of a Sim leaves out the built-up gender preference and the marks adopted, born in game and (for pet traits) trained. The travel copy starts without them, and on the way home the game writes the copy's empty values over the Sim at home (docs/12216)",
     "fix": "ts3fixes TripLoss.cs: genderprefkeep (default on, EA bug fix), docs/12216",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any holiday, university term or trip to the future with a Sim who has a built-up preference. Afterwards he counts as undecided and may flirt on his own with the gender he had turned from. The same export is used for the library and for a move to another town. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Any holiday, university term or trip to the future with a Sim who has a built-up preference. Afterwards he counts as undecided and may flirt on his own with the gender he had turned from. The same export is used for the library and for a move to another town. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 113900 up). on: 'verdict: FIXED' (fixed 113901 up). errors 113902 = 0.",
     "switches": [
       "genderprefkeep"
@@ -274331,6 +274331,238 @@
           "genderprefkeep result (switch off): would 113900=1, fixed 113901=0, errors 113902=0",
           "genderprefkeep result (switch on): would 113900=1, fixed 113901=1, errors 113902=2",
           "genderprefkeep result (switch on): would 113900=1, fixed 113901=0, errors 113902=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "selfregnohall-force",
+    "bug": "the phone, the computer and the newspaper all end with a walk to the city hall. When the town has none, nothing follows and no message is shown (docs/12216)",
+    "fix": "ts3fixes TripLoss.cs: selfregnohall (default on, EA bug fix), docs/12216",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In a town without a city hall a Sim calls, browses or reads to register as self-employed, puts the thing away and still has no job. The city hall is the only place that gives these jobs, so none of them can be had there. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113903 up). on: 'verdict: FIXED' (fixed 113904 up). errors 113905 = 0.",
+    "switches": [
+      "selfregnohall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the job offer is accepted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregnohall": false
+        },
+        "mustMatch": "\"selfregnohall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown-up of the household without a job, with a phone"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: the end of the call to register as a painter, while the lookup finds no city hall"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfregnohallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregnohall": true
+        },
+        "mustMatch": "\"selfregnohall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown-up of the household without a job, with a phone"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: the end of the call to register as a painter, while the lookup finds no city hall"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfregnohallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregnohall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregnohall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfregnohall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfregnohall force (switch off): the call to register as a painter ended without a city hall: job none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfregnohall force (switch on): the call to register as a painter ended without a city hall: job none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfregnohall force (switch off): the call to register as a painter ended without a city hall: job none; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfregnohall force (switch on): the call to register as a painter ended without a city hall: job none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfregnohall force (switch off): the call to register as a painter ended without a city hall: job none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfregnohall force (switch on): the call to register as a painter ended without a city hall: job none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfregnohall\":false": {
+        "match": [
+          "{\"selfregnohall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfregnohall\":true}"
+        ]
+      },
+      "\"selfregnohall\":true": {
+        "match": [
+          "{\"selfregnohall\":true}"
+        ],
+        "noMatch": [
+          "{\"selfregnohall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfregnohall result (switch off): would 113903=1, fixed 113904=0, errors 113905=0"
+        ],
+        "noMatch": [
+          "selfregnohall result (switch on): would 113903=1, fixed 113904=1, errors 113905=0",
+          "selfregnohall result (switch off): would 113903=0, fixed 113904=0, errors 113905=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfregnohall result (switch on): would 113903=1, fixed 113904=1, errors 113905=0"
+        ],
+        "noMatch": [
+          "selfregnohall result (switch off): would 113903=1, fixed 113904=0, errors 113905=0",
+          "selfregnohall result (switch on): would 113903=1, fixed 113904=1, errors 113905=2",
+          "selfregnohall result (switch on): would 113903=1, fixed 113904=0, errors 113905=0"
         ]
       }
     }

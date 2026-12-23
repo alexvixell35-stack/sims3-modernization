@@ -22,9 +22,11 @@ namespace Ts3Fixes
     //
     //   genderprefkeep  [113900-113902] a trip or a move no longer wipes whom a Sim is attracted to, nor the marks "adopted",
     //                   "born in game" and "trained" (pet traits)
+    //   selfregnohall   [113903-113905] registering as self-employed by phone, computer or newspaper works without a city hall
     public static partial class Fixes
     {
         const int kTplPref = 113900;
+        const int kTplReg = 113903;
         const BindingFlags kTplAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). TplDone counts fixed, or an error when the changed state
@@ -50,6 +52,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sTplMen = typeof(SimDescription).GetField("mGenderPreferenceMale", kTplAll);
         static readonly FieldInfo sTplTrained = typeof(TraitManager).GetField("mTrainedTraits", kTplAll);
         static int sTplOther = -1;
+        delegate bool TplStep();
 
         static void ApplyTripLoss()
         {
@@ -59,6 +62,14 @@ namespace Ts3Fixes
                 Patch(typeof(SimDescription), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(TplExportHook), "ExportHook", "ExportOrig");
                 Patch(typeof(SimDescription), "ImportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, typeof(TplImportHook), "ImportHook", "ImportOrig");
                 Patch(typeof(SimDescription), "MergeTravelInformation", new Type[] { typeof(SimDescription) }, typeof(TplMergeHook), "MergeHook", "MergeOrig");
+            }
+            if (ShortcutOn("selfregnohall"))
+            {
+                Type call = typeof(Phone).GetNestedType("CallRegisterAsSelfEmployed", kTplAll);
+                if (TplHave("selfregnohall", call, "Phone.CallRegisterAsSelfEmployed"))
+                    Patch(call, "OnPhoneFinished", Type.EmptyTypes, typeof(TplPhoneHook), "PhoneHook", "PhoneOrig");
+                Patch(typeof(Computer.RegisterAsSelfEmployedComputer), "Run", Type.EmptyTypes, typeof(TplComputerHook), "RunHook", "RunOrig");
+                Patch(typeof(RegisterAsSelfEmployedNewspaper), "DoFindJob", new Type[] { typeof(bool) }, typeof(TplPaperHook), "PaperHook", "PaperOrig");
             }
         }
 
@@ -226,6 +237,64 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kTplPref + 2]++; }
             }
             public void MergeOrig(SimDescription importedDescription) { }
+        }
+
+        // ---- selfregnohall -----------------------------------------------------------------------------------------------
+
+        // The end of EA's own visit to the city hall, at once: the offer with its text, then the job. Not on a trip: a job taken
+        // there does not come home.
+        static void TplRegister(InteractionInstance i, Sim actor)
+        {
+            if (actor == null || actor.HasBeenDestroyed || Sims3.Gameplay.Queries.GetObjects<CityHall>().Length > 0 || GameUtils.IsAnyTravelBasedWorld()) return;
+            FieldInfo entry = i.InteractionDefinition.GetType().GetField("OccupationEntry", kTplAll);
+            if (entry == null) { PatchCounters()[kTplReg + 2]++; return; }
+            OccupationNames job = ((SkillBasedCareer.ValidSkillBasedCareerEntry)entry.GetValue(i.InteractionDefinition)).Occupation;
+            if (!TplTry("selfregnohall", kTplReg)) return;
+            CityHall.RegisterAsSelfEmployed visit = new CityHall.RegisterAsSelfEmployed();
+            visit.Actor = actor;
+            visit.InstanceActor = actor;
+            visit.CareerToSet = job;
+            MethodInfo end = typeof(CityHall.RegisterAsSelfEmployed).GetMethod("InRabbitHole", kTplAll);
+            ((TplStep)Bind(typeof(TplStep), visit, end))();  // false: the player said no
+            PatchCounters()[kTplReg + 1]++;
+        }
+
+        public class TplPhoneHook
+        {
+            public void PhoneHook()
+            {
+                PhoneOrig();
+                try { TplRegister((InteractionInstance)(object)this, ((InteractionInstance)(object)this).InstanceActor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTplReg + 2]++; }
+            }
+            public void PhoneOrig() { }
+        }
+
+        public class TplComputerHook
+        {
+            public bool RunHook()
+            {
+                bool ok = RunOrig();
+                try { if (ok) TplRegister((InteractionInstance)(object)this, ((InteractionInstance)(object)this).InstanceActor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTplReg + 2]++; }
+                return ok;
+            }
+            public bool RunOrig() { return false; }
+        }
+
+        public class TplPaperHook
+        {
+            public bool PaperHook(bool bFromInventory)
+            {
+                bool ok = PaperOrig(bFromInventory);
+                try { if (ok) TplRegister((InteractionInstance)(object)this, ((InteractionInstance)(object)this).InstanceActor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTplReg + 2]++; }
+                return ok;
+            }
+            public bool PaperOrig(bool bFromInventory) { return false; }
         }
     }
 }

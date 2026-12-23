@@ -14168,8 +14168,8 @@
       "from": 12216,
       "to": 12216,
       "by": "mail-school-build-1222",
-      "what": "genderprefkeep",
-      "at": "2026-12-22T12:30:00.000Z",
+      "what": "genderprefkeep, selfregnohall",
+      "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
     },
     {
@@ -14178,8 +14178,8 @@
       "from": 113900,
       "to": 113929,
       "by": "mail-school-build-1222",
-      "what": "genderprefkeep 113900-113902, the rest spare",
-      "at": "2026-12-22T12:30:00.000Z",
+      "what": "genderprefkeep 113900-113902, selfregnohall 113903-113905, the rest spare",
+      "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
     }
   ]

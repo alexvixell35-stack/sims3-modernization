@@ -6,6 +6,7 @@ namespace Ts3Fixes
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
         public static object GenderprefkeepCheck(string what) { return TplCheck("genderprefkeep", what, kTplPref); }
+        public static object SelfregnohallCheck(string what) { return TplCheck("selfregnohall", what, kTplReg); }
 
         // would / fixed / errors are three slots in a row
         static object TplCheck(string sw, string what, int would)
