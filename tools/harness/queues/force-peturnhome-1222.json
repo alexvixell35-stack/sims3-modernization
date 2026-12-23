@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro peturnhome-force (2026-12-23): peturnhome off then on (runtime switch, default on): EA's own steps at the start and at the end of a trip are run; off = BROKEN (would 113012), on = FIXED (fixed 113013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-peturnhome",
+      "note": "[est 8 min] peturnhome off then on (runtime switch, default on): EA's own steps at the start and at the end of a trip are run; off = BROKEN (would 113012), on = FIXED (fixed 113013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "peturnhome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPeturnhome(, |$)": 1,
+        "^ts3fixes: peturnhome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: peturnhome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: peturnhome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPeturnhome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPeturnhome, kZzz",
+            "ts3fixes: settings on: kPeturnhome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPeturnhomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: peturnhome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: peturnhome result (switch off): would 113012=0, fixed 113013=0, errors 113014=0",
+            "ts3fixes: peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0",
+            "peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0"
+          ]
+        },
+        "^ts3fixes: peturnhome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: peturnhome result (switch on): would 113012=1, fixed 113013=0, errors 113014=0",
+            "ts3fixes: peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0",
+            "peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0"
+          ]
+        },
+        "^ts3fixes: peturnhome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: peturnhome result (switch on): would 113012=1, fixed 113013=1, errors 113014=0",
+            "ts3fixes: peturnhome result (switch off): would 113012=1, fixed 113013=0, errors 113014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

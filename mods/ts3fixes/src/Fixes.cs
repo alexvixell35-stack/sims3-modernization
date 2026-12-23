@@ -737,6 +737,7 @@ namespace Ts3Fixes
             ApplyMournGhost();         // MournGhost.cs (docs/12220): mournghosthome, ghosthomeback; hooks only when on at load
             ApplyPetSaveOrphan();      // PetSaveOrphan.cs (docs/12220): petsaveorphan; hooks only when on at load
             ApplySerenadeBar();        // SerenadeBar.cs (docs/12211): serenadenoise, barcounters; hooks only when on at load
+            ApplyTripDeath();          // TripDeath.cs (docs/12222): tripgravehome, tripwidow, tripdeadjob, peturnplace, peturnhome; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2113,7 +2114,8 @@ namespace Ts3Fixes
         // [112406-112408] petsaveorphan (PetSaveOrphan.cs, docs/12220; block 112406-112408): would / fixed / errors each, in that order.
         // [109600-109612] rolecutarrive / rolecutagain (RoleCut.cs, docs/12130): arrival places asked / would / outdoor spot / workplace room / hand-off without ghost line / nothing found / placed; cuts remembered / would / longer limit given / ok / failed; errors.
         // [109230-109235] serenadenoise / barcounters (SerenadeBar.cs, docs/12211; block 109230-109259): would / fixed / errors each, in that order.
-        const int kCounterSlots = 112530;
+        // [113000-113014] tripgravehome / tripwidow / tripdeadjob / peturnplace / peturnhome (TripDeath.cs, docs/12222; block 113000-113029): would / fixed / errors each, in that order.
+        const int kCounterSlots = 113030;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2895,6 +2897,11 @@ namespace Ts3Fixes
                 case "petsaveorphan": return Instantiator.kPetsaveorphan;  // PetSaveOrphan.cs (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children, ON (EA bug fix)
                 case "serenadenoise": return Instantiator.kSerenadenoise;  // SerenadeBar.cs (docs/12211): a serenade that is cut off stops its noise, also in saves that have such a noise, ON (EA bug fix)
                 case "barcounters": return Instantiator.kBarcounters;  // SerenadeBar.cs (docs/12211): counters that belong to a bar are used for ordering, ON (EA bug fix)
+                case "tripgravehome": return Instantiator.kTripgravehome;  // TripDeath.cs (docs/12222): a Sim who died on a trip has a grave at home even if nobody pocketed the urn, ON (EA bug fix)
+                case "tripwidow": return Instantiator.kTripwidow;  // TripDeath.cs (docs/12222): the spouse at home becomes a widow or widower, ON (EA bug fix)
+                case "tripdeadjob": return Instantiator.kTripdeadjob;  // TripDeath.cs (docs/12222): he leaves his job, school and band at home, ON (EA bug fix)
+                case "peturnplace": return Instantiator.kPeturnplace;  // TripDeath.cs (docs/12222): a pet's urn without room by the mailbox at trip start goes to the family inventory, ON (EA bug fix)
+                case "peturnhome": return Instantiator.kPeturnhome;  // TripDeath.cs (docs/12222): pets' urns go back into the pocket or family inventory they came from after a trip, ON (better choice)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

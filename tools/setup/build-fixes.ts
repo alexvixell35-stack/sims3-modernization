@@ -87,6 +87,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGhosthomeback value="False" />
     <kSerenadenoise value="True" />
     <kBarcounters value="True" />
+    <kTripgravehome value="True" />
+    <kTripwidow value="True" />
+    <kTripdeadjob value="True" />
+    <kPeturnplace value="True" />
+    <kPeturnhome value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripgravehome-force (2026-12-23): tripgravehome off then on (runtime switch, default on): the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back; off = BROKEN (would 113000), on = FIXED (fixed 113001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripgravehome",
+      "note": "[est 8 min] tripgravehome off then on (runtime switch, default on): the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back; off = BROKEN (would 113000), on = FIXED (fixed 113001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripgravehome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripgravehome(, |$)": 1,
+        "^ts3fixes: tripgravehome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripgravehome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripgravehome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripgravehome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripgravehome, kZzz",
+            "ts3fixes: settings on: kTripgravehome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripgravehomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripgravehome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgravehome result (switch off): would 113000=0, fixed 113001=0, errors 113002=0",
+            "ts3fixes: tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0",
+            "tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0"
+          ]
+        },
+        "^ts3fixes: tripgravehome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgravehome result (switch on): would 113000=1, fixed 113001=0, errors 113002=0",
+            "ts3fixes: tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0",
+            "tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0"
+          ]
+        },
+        "^ts3fixes: tripgravehome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=0",
+            "ts3fixes: tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
