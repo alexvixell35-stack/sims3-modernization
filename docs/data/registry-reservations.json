@@ -15927,6 +15927,26 @@
       "what": "catchguests 115493-115495, timeoutneeds 115496-115498, bakesalestay 115499-115501, toyfootprint 115502-115504, bakesalereturn 115505-115507, the rest spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12262",
+      "kind": "doc",
+      "from": 12262,
+      "to": 12262,
+      "by": "firepitfish-build-1223",
+      "what": "firepitfish, petbathhere",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115523",
+      "kind": "fixes",
+      "from": 115523,
+      "to": 115537,
+      "by": "firepitfish-build-1223",
+      "what": "firepitfish 115523-115525, petbathhere 115526-115528, 115529 fish left alone, the rest spare",
+      "at": "2026-12-23T10:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

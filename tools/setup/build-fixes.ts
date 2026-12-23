@@ -284,6 +284,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBakesalestay value="True" />
     <kToyfootprint value="True" />
     <kBakesalereturn value="True" />
+    <kFirepitfish value="True" />
+    <kPetbathhere value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

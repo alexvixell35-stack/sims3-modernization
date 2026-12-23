@@ -37,6 +37,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBakesalestay = true;  // ON by default (EA bug fix); bakesalestay (docs/12261): a Sim of the player is not sent home after buying nothing at a bake sale
         [Tunable] public static bool kToyfootprint = true;  // ON by default (EA bug fix); toyfootprint (docs/12261): the peg box and the xylophone free their floor again after a failed start
         [Tunable] public static bool kBakesalereturn = true;  // ON by default (EA bug fix); bakesalereturn (docs/12261): a seller who won the fight over the bake sale goes back to the table
+        [Tunable] public static bool kFirepitfish = true;  // ON by default (EA bug fix); firepitfish (docs/12262): a roasted fish that has been eaten at the fire pit is deleted
+        [Tunable] public static bool kPetbathhere = true;  // ON by default (EA bug fix); petbathhere (docs/12262): a bathtub away from home offers the pets that are there, not those at home
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

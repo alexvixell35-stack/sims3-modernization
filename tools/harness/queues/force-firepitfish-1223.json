@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firepitfish-force (2026-12-23): firepitfish off then on (runtime switch, default on): a roasted fish is cleaned up with its skewer; off = BROKEN (would 115523), on = FIXED (fixed 115524). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firepitfish",
+      "note": "[est 8 min] firepitfish off then on (runtime switch, default on): a roasted fish is cleaned up with its skewer; off = BROKEN (would 115523), on = FIXED (fixed 115524).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firepitfish-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirepitfish(, |$)": 1,
+        "^ts3fixes: firepitfish result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firepitfish result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firepitfish result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirepitfish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirepitfish, kZzz",
+            "ts3fixes: settings on: kFirepitfish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirepitfishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firepitfish result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepitfish result (switch off): would 115523=1, fixed 115524=0, errors 115525=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepitfish result (switch off): would 115523=0, fixed 115524=0, errors 115525=0",
+            "ts3fixes: firepitfish result (switch on): would 115523=1, fixed 115524=1, errors 115525=0",
+            "firepitfish result (switch off): would 115523=1, fixed 115524=0, errors 115525=0"
+          ]
+        },
+        "^ts3fixes: firepitfish result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepitfish result (switch on): would 115523=1, fixed 115524=1, errors 115525=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firepitfish result (switch on): would 115523=1, fixed 115524=0, errors 115525=0",
+            "ts3fixes: firepitfish result (switch off): would 115523=1, fixed 115524=0, errors 115525=0",
+            "firepitfish result (switch on): would 115523=1, fixed 115524=1, errors 115525=0"
+          ]
+        },
+        "^ts3fixes: firepitfish result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firepitfish result (switch on): would 115523=1, fixed 115524=1, errors 115525=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firepitfish result (switch on): would 115523=1, fixed 115524=1, errors 115525=0",
+            "ts3fixes: firepitfish result (switch off): would 115523=1, fixed 115524=0, errors 115525=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

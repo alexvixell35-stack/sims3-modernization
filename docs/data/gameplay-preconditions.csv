@@ -601,3 +601,5 @@ timeoutneeds_force,ForceYardPlayHandlers,Live,"none: a child is made starving an
 bakesalestay_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to buy is given (docs/12261 repro)",stress,"an adult of the player on a residential lot; an idle adult townsperson (World Adventures)",handler,none
 toyfootprint_force,ForceYardPlayHandlers,Live,"none: a peg box and a xylophone are placed and EA's orders are cleaned up (docs/12261 repro)",stress,"an idle adult townsperson",handler,none
 bakesalereturn_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to steal the money is given (docs/12261 repro)",stress,"two idle adult townspeople of different households (World Adventures)",handler,none
+firepitfish_force,ForceFirePitFishHandlers,Live,"none: EA's fire pit skewer is made for an NPC and cleaned up (docs/12262 repro)",stress,,handler,none
+petbathhere_force,ForceFirePitFishHandlers,Live,none: a tub and two pets are placed for an NPC away from home (docs/12262 repro),stress,,handler,none

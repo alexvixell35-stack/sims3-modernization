@@ -797,6 +797,8 @@ namespace Ts3Fixes
             ApplySchoolDays();         // SchoolDays.cs (docs/9702): schoolmovekeep, homeworkbed, homeworkwithcount, schoolstaylate, schoolclubdone, schoolresetday, detentionhome; hooks only when on at load
             ApplyMagicHomework();      // MagicHomework.cs (docs/10402): magichomework, magichomeworkreset; hooks only when on at load
             ApplyYardPlay();           // YardPlay.cs (docs/12261): catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn; each hook only when on at load
+            ApplyFirePitFish();        // FirePitFish.cs (docs/12262): firepitfish; hook only when on at load
+            ApplyPetBathHere();        // FirePitFish.cs (docs/12262): petbathhere; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2159,7 +2161,8 @@ namespace Ts3Fixes
         // [91120-91122] magichomework (MagicHomework.cs, docs/10402; block 91120-91179): would / fixed / errors each, in that order.
         // [115490-115492] magichomeworkreset (MagicHomework.cs, docs/10402): would / fixed / errors, in that order.
         // [115493-115507] catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn (YardPlay.cs, docs/12261; block 115493-115522): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115523;
+        // [115523-115529] firepitfish / petbathhere (FirePitFish.cs, docs/12262; block 115523-115537): would / fixed / errors each, in that order; 115529 fish left alone by firepitfish.
+        const int kCounterSlots = 115538;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3140,6 +3143,8 @@ namespace Ts3Fixes
                 case "bakesalestay": return Instantiator.kBakesalestay;  // YardPlay.cs (docs/12261): a Sim of the player is not sent home after buying nothing at a bake sale, ON (EA bug fix)
                 case "toyfootprint": return Instantiator.kToyfootprint;  // YardPlay.cs (docs/12261): the peg box and the xylophone free their floor again after a failed start, ON (EA bug fix)
                 case "bakesalereturn": return Instantiator.kBakesalereturn;  // YardPlay.cs (docs/12261): a seller who won the fight over the bake sale goes back to the table, ON (EA bug fix)
+                case "firepitfish": return Instantiator.kFirepitfish;  // FirePitFish.cs (docs/12262): a roasted fish that has been eaten at the fire pit is deleted, ON (EA bug fix)
+                case "petbathhere": return Instantiator.kPetbathhere;  // FirePitFish.cs (docs/12262): a bathtub away from home offers the pets that are there, not those at home, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
