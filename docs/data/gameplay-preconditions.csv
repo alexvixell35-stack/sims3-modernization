@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+basecampprivate_force,ForceSecondHomeHandlers,Live,"none (forced repro, test set-up): the home is changed for one call and put back",stress,,handler,live
+secondkitchen_force,ForceSecondHomeHandlers,Live,"none (forced repro, test set-up): the home is changed for one call and put back",stress,,handler,live
+villaboat_force,ForceSecondHomeHandlers,Live,"none (forced repro, test set-up): the home is changed for one call and put back",stress,,handler,live
+secondhomeowner_force,ForceSecondHomeHandlers,Live,"none (forced repro, test set-up): the home is changed for one call and put back",stress,,handler,live
+secondhome_check,ForceSecondHomeHandlers,Live,"none (forced repro, test set-up): the home is changed for one call and put back",stress,,handler,live

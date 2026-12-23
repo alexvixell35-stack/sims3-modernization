@@ -270679,6 +270679,514 @@
     ]
   },
   {
+    "id": "basecampprivate-force",
+    "bug": "WooHoo in the own bed at the base camp or in a rented resort room is a public scandal (docs/12370)",
+    "fix": "ts3fixes SecondHome.cs: basecampprivate (default on, EA bug fix), docs/12370",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause the home of the played family is made to look like a second home, a base camp or a resort, EA's own tests are asked and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118611 up). on: 'verdict: FIXED' (118612 up).",
+    "switches": [
+      "basecampprivate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "secondhome_check",
+        "args": {},
+        "mustMatch": "secondhome check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "basecampprivate": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"basecampprivate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "basecampprivate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "basecampprivate force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "basecampprivate": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"basecampprivate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "basecampprivate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "basecampprivate force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "basecampprivate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"basecampprivate\":false": {
+        "match": [
+          "{\"basecampprivate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"basecampprivate\":true}"
+        ]
+      },
+      "\"basecampprivate\":true": {
+        "match": [
+          "{\"basecampprivate\":true}"
+        ],
+        "noMatch": [
+          "{\"basecampprivate\":false}"
+        ]
+      },
+      "basecampprivate force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"basecampprivate force (switch off): scandals per WooHoo: own bed at the base camp 2, rented resort room 2, gym 2; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"basecampprivate force (switch off): scandals per WooHoo: own bed at the base camp 2, rented resort room 2, gym 2; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"basecampprivate force (switch on): scandals per WooHoo: own bed at the base camp 0, rented resort room 0, gym 2; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "basecampprivate force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"basecampprivate force (switch on): scandals per WooHoo: own bed at the base camp 0, rented resort room 0, gym 2; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"basecampprivate force (switch on): scandals per WooHoo: own bed at the base camp 2, rented resort room 2, gym 2; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"basecampprivate force (switch off): scandals per WooHoo: own bed at the base camp 2, rented resort room 2, gym 2; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "secondhome check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"line\": \"secondhome check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhome check: hooks missing: villaboat SnhCarHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondkitchen-force",
+    "bug": "Microwave and food processor offer no cooking in an owned second home (docs/12370)",
+    "fix": "ts3fixes SecondHome.cs: secondkitchen (default on, EA bug fix), docs/12370",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause the home of the played family is made to look like a second home, a base camp or a resort, EA's own tests are asked and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118614 up). on: 'verdict: FIXED' (118615 up).",
+    "switches": [
+      "secondkitchen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "secondhome_check",
+        "args": {},
+        "mustMatch": "secondhome check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondkitchen": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"secondkitchen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "secondkitchen_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "secondkitchen force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondkitchen": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"secondkitchen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondkitchen_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "secondkitchen force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondkitchen": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondkitchen\":false": {
+        "match": [
+          "{\"secondkitchen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondkitchen\":true}"
+        ]
+      },
+      "\"secondkitchen\":true": {
+        "match": [
+          "{\"secondkitchen\":true}"
+        ],
+        "noMatch": [
+          "{\"secondkitchen\":false}"
+        ]
+      },
+      "secondkitchen force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondkitchen force (switch off): microwave 9 dishes at home, 0 in the second home, food processor none here; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondkitchen force (switch off): microwave 9 dishes at home, 0 in the second home, food processor none here; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondkitchen force (switch on): microwave 9 dishes at home, 9 in the second home, food processor none here; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "secondkitchen force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondkitchen force (switch on): microwave 9 dishes at home, 9 in the second home, food processor none here; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondkitchen force (switch on): microwave 9 dishes at home, 0 in the second home, food processor none here; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondkitchen force (switch off): microwave 9 dishes at home, 0 in the second home, food processor none here; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "secondhome check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"line\": \"secondhome check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhome check: hooks missing: villaboat SnhCarHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "villaboat-force",
+    "bug": "A boat sailed to the own villa goes into the inventory, a car bought there cannot be used (docs/12370)",
+    "fix": "ts3fixes SecondHome.cs: villaboat (default on, EA bug fix), docs/12370",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause the home of the played family is made to look like a second home, a base camp or a resort, EA's own tests are asked and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118617 up). on: 'verdict: FIXED' (118618 up).",
+    "switches": [
+      "villaboat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "secondhome_check",
+        "args": {},
+        "mustMatch": "secondhome check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "villaboat": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"villaboat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "villaboat_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "villaboat force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "villaboat": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"villaboat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "villaboat_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "villaboat force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "villaboat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"villaboat\":false": {
+        "match": [
+          "{\"villaboat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"villaboat\":true}"
+        ]
+      },
+      "\"villaboat\":true": {
+        "match": [
+          "{\"villaboat\":true}"
+        ],
+        "noMatch": [
+          "{\"villaboat\":false}"
+        ]
+      },
+      "villaboat force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"villaboat force (switch off): a car bought there can be used False; mooring post empty, boat in the inventory; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"villaboat force (switch off): a car bought there can be used False; mooring post empty, boat in the inventory; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"villaboat force (switch on): a car bought there can be used True; mooring post taken; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "villaboat force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"villaboat force (switch on): a car bought there can be used True; mooring post taken; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"villaboat force (switch on): a car bought there can be used False; mooring post empty, boat in the inventory; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"villaboat force (switch off): a car bought there can be used False; mooring post empty, boat in the inventory; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "secondhome check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"line\": \"secondhome check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhome check: hooks missing: villaboat SnhCarHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomeowner-force",
+    "bug": "Things bought for a second home cannot be picked up, put away or switched (docs/12370)",
+    "fix": "ts3fixes SecondHome.cs: secondhomeowner (default on, EA bug fix), docs/12370",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause the home of the played family is made to look like a second home, a base camp or a resort, EA's own tests are asked and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118620 up). on: 'verdict: FIXED' (118621 up).",
+    "switches": [
+      "secondhomeowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "secondhome_check",
+        "args": {},
+        "mustMatch": "secondhome check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeowner": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"secondhomeowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "secondhomeowner_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "secondhomeowner force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeowner": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"secondhomeowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondhomeowner_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "secondhomeowner force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeowner\":false": {
+        "match": [
+          "{\"secondhomeowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeowner\":true}"
+        ]
+      },
+      "\"secondhomeowner\":true": {
+        "match": [
+          "{\"secondhomeowner\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeowner\":false}"
+        ]
+      },
+      "secondhomeowner force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeowner force (switch off): offered in the second home: PutInInventory False, PickUpStereo False, FirePit+PutAway none here, ToggleGate none here; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeowner force (switch off): offered in the second home: PutInInventory False, PickUpStereo False, FirePit+PutAway none here, ToggleGate none here; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeowner force (switch on): offered in the second home: PutInInventory True, PickUpStereo True, FirePit+PutAway none here, ToggleGate none here; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "secondhomeowner force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeowner force (switch on): offered in the second home: PutInInventory True, PickUpStereo True, FirePit+PutAway none here, ToggleGate none here; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeowner force (switch on): offered in the second home: PutInInventory False, PickUpStereo False, FirePit+PutAway none here, ToggleGate none here; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeowner force (switch off): offered in the second home: PutInInventory False, PickUpStereo False, FirePit+PutAway none here, ToggleGate none here; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "secondhome check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"line\": \"secondhome check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhome check: hooks missing: villaboat SnhCarHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

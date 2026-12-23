@@ -1,0 +1,279 @@
+{
+  "note": "docs/12370: four forced repros in one session, each off then on. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-basecampprivate",
+      "note": "[est 3 min] basecampprivate off then on (runtime switch, default on): WooHoo in the own bed at the base camp or in a rented resort room is a public scandal. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "basecampprivate-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBaseCampPrivate(, |$)": 1,
+        "^ts3fixes: basecampprivate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: basecampprivate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBaseCampPrivate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBaseCampPrivate, kZzz",
+            "ts3fixes: settings on: kBaseCampPrivate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBaseCampPrivateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: basecampprivate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: basecampprivate result (switch off): would 118611=1, fixed 118612=0"
+          ],
+          "noMatch": [
+            "ts3fixes: basecampprivate result (switch off): would 118611=0, fixed 118612=0",
+            "ts3fixes: basecampprivate result (switch on): would 118611=1, fixed 118612=1",
+            "basecampprivate result (switch off): would 118611=1, fixed 118612=0"
+          ]
+        },
+        "^ts3fixes: basecampprivate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: basecampprivate result (switch on): would 118611=1, fixed 118612=1"
+          ],
+          "noMatch": [
+            "ts3fixes: basecampprivate result (switch on): would 118611=1, fixed 118612=0",
+            "ts3fixes: basecampprivate result (switch off): would 118611=1, fixed 118612=1",
+            "basecampprivate result (switch on): would 118611=1, fixed 118612=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondkitchen",
+      "note": "[est 3 min] secondkitchen off then on (runtime switch, default on): Microwave and food processor offer no cooking in an owned second home. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondkitchen-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondKitchen(, |$)": 1,
+        "^ts3fixes: secondkitchen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondkitchen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondKitchen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondKitchen, kZzz",
+            "ts3fixes: settings on: kSecondKitchen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondKitchenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondkitchen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondkitchen result (switch off): would 118614=1, fixed 118615=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondkitchen result (switch off): would 118614=0, fixed 118615=0",
+            "ts3fixes: secondkitchen result (switch on): would 118614=1, fixed 118615=1",
+            "secondkitchen result (switch off): would 118614=1, fixed 118615=0"
+          ]
+        },
+        "^ts3fixes: secondkitchen result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondkitchen result (switch on): would 118614=1, fixed 118615=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondkitchen result (switch on): would 118614=1, fixed 118615=0",
+            "ts3fixes: secondkitchen result (switch off): would 118614=1, fixed 118615=1",
+            "secondkitchen result (switch on): would 118614=1, fixed 118615=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-villaboat",
+      "note": "[est 3 min] villaboat off then on (runtime switch, default on): A boat sailed to the own villa goes into the inventory, a car bought there cannot be used. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "villaboat-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVillaBoat(, |$)": 1,
+        "^ts3fixes: villaboat result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: villaboat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVillaBoat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVillaBoat, kZzz",
+            "ts3fixes: settings on: kVillaBoat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVillaBoatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: villaboat result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: villaboat result (switch off): would 118617=1, fixed 118618=0"
+          ],
+          "noMatch": [
+            "ts3fixes: villaboat result (switch off): would 118617=0, fixed 118618=0",
+            "ts3fixes: villaboat result (switch on): would 118617=1, fixed 118618=1",
+            "villaboat result (switch off): would 118617=1, fixed 118618=0"
+          ]
+        },
+        "^ts3fixes: villaboat result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: villaboat result (switch on): would 118617=1, fixed 118618=1"
+          ],
+          "noMatch": [
+            "ts3fixes: villaboat result (switch on): would 118617=1, fixed 118618=0",
+            "ts3fixes: villaboat result (switch off): would 118617=1, fixed 118618=1",
+            "villaboat result (switch on): would 118617=1, fixed 118618=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomeowner",
+      "note": "[est 3 min] secondhomeowner off then on (runtime switch, default on): Things bought for a second home cannot be picked up, put away or switched. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeowner-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOwner(, |$)": 1,
+        "^ts3fixes: secondhomeowner result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeowner result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOwner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOwner, kZzz",
+            "ts3fixes: settings on: kSecondHomeOwner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOwnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeowner result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeowner result (switch off): would 118620=1, fixed 118621=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeowner result (switch off): would 118620=0, fixed 118621=0",
+            "ts3fixes: secondhomeowner result (switch on): would 118620=1, fixed 118621=1",
+            "secondhomeowner result (switch off): would 118620=1, fixed 118621=0"
+          ]
+        },
+        "^ts3fixes: secondhomeowner result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeowner result (switch on): would 118620=1, fixed 118621=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeowner result (switch on): would 118620=1, fixed 118621=0",
+            "ts3fixes: secondhomeowner result (switch off): would 118620=1, fixed 118621=1",
+            "secondhomeowner result (switch on): would 118620=1, fixed 118621=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
