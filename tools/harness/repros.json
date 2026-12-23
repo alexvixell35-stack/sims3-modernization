@@ -270679,6 +270679,1842 @@
     ]
   },
   {
+    "id": "npcpartycrash-force",
+    "bug": "with University the step an hour before a party in town is a phone call to the invited member of the household, and it returns when there is none; without University it opens the party (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: npcpartycrash (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The party never shows on the map, no guests come, and it cannot be crashed. The wishes and challenges about crashing a party never come up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82060 up). on: 'verdict: FIXED' (fixed 82061 up). errors 82062 = 0.",
+    "switches": [
+      "npcpartycrash"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartycrash": false
+        },
+        "mustMatch": "\"npcpartycrash\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC as the host"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the \"starting soon\" step of a party nobody of the house is invited to"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcpartycrashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartycrash": true
+        },
+        "mustMatch": "\"npcpartycrash\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC as the host"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the \"starting soon\" step of a party nobody of the house is invited to"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcpartycrashCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartycrash": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartycrash": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcpartycrash_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcpartycrash\":false": {
+        "match": [
+          "{\"npcpartycrash\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartycrash\":true}"
+        ]
+      },
+      "\"npcpartycrash\":true": {
+        "match": [
+          "{\"npcpartycrash\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartycrash\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcpartycrash result (switch off): would 82060=1, fixed 82061=0, errors 82062=0"
+        ],
+        "noMatch": [
+          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=0",
+          "npcpartycrash result (switch off): would 82060=0, fixed 82061=0, errors 82062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=0"
+        ],
+        "noMatch": [
+          "npcpartycrash result (switch off): would 82060=1, fixed 82061=0, errors 82062=0",
+          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=2",
+          "npcpartycrash result (switch on): would 82060=1, fixed 82061=0, errors 82062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcpartyhost-force",
+    "bug": "the loop over up to ten hosts returns when a host has no guest at all, and only goes on when he has too few (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: npcpartyhost (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: There is no party that day although the next host would have found guests. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82063 up). on: 'verdict: FIXED' (fixed 82064 up). errors 82065 = 0.",
+    "switches": [
+      "npcpartyhost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartyhost": false
+        },
+        "mustMatch": "\"npcpartyhost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two housemates who know nobody else"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: plans a party with a first host who knows nobody"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartyhost": true
+        },
+        "mustMatch": "\"npcpartyhost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two housemates who know nobody else"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: plans a party with a first host who knows nobody"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartyhost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartyhost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcpartyhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcpartyhost\":false": {
+        "match": [
+          "{\"npcpartyhost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartyhost\":true}"
+        ]
+      },
+      "\"npcpartyhost\":true": {
+        "match": [
+          "{\"npcpartyhost\":true}"
+        ],
+        "noMatch": [
+          "{\"npcpartyhost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0"
+        ],
+        "noMatch": [
+          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0",
+          "npcpartyhost result (switch off): would 82063=0, fixed 82064=0, errors 82065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0"
+        ],
+        "noMatch": [
+          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0",
+          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=2",
+          "npcpartyhost result (switch on): would 82063=1, fixed 82064=0, errors 82065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "socialiteinvite-force",
+    "bug": "the rule that invites Sims with influence among the socialites asks for the types of the player's own parties, but the town uses types of its own, so the rule and its tuned level are never used (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: socialiteinvite (default on, EA's own rule and tuned level, never reached; nobody who is invited today loses it), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with influence among the socialites is invited to a kegger or bonfire only when he knows the host. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82066 up). on: 'verdict: FIXED' (fixed 82067 up). errors 82068 = 0.",
+    "switches": [
+      "socialiteinvite"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialiteinvite": false
+        },
+        "mustMatch": "\"socialiteinvite\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who stands for a socialite of the house"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks who of the house is invited to the kegger of a stranger"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialiteinviteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialiteinvite": true
+        },
+        "mustMatch": "\"socialiteinvite\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who stands for a socialite of the house"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks who of the house is invited to the kegger of a stranger"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialiteinviteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialiteinvite": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialiteinvite": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialiteinvite_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"socialiteinvite\":false": {
+        "match": [
+          "{\"socialiteinvite\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialiteinvite\":true}"
+        ]
+      },
+      "\"socialiteinvite\":true": {
+        "match": [
+          "{\"socialiteinvite\":true}"
+        ],
+        "noMatch": [
+          "{\"socialiteinvite\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0"
+        ],
+        "noMatch": [
+          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0",
+          "socialiteinvite result (switch off): would 82066=0, fixed 82067=0, errors 82068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0"
+        ],
+        "noMatch": [
+          "socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0",
+          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=2",
+          "socialiteinvite result (switch on): would 82066=1, fixed 82067=0, errors 82068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "invitelate-force",
+    "bug": "inviting one more guest only puts him on a list that is read once, an hour before the party, while the phone offers it until the party begins; he does not count for the limit of guests, and a rented lot does not know him (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: invitelate (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim says yes on the phone and never comes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82069 up). on: 'verdict: FIXED' (fixed 82070 up). errors 82071 = 0.",
+    "switches": [
+      "invitelate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitelate": false
+        },
+        "mustMatch": "\"invitelate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as host and late guest"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: invites a guest when the others were called already"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitelateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitelate": true
+        },
+        "mustMatch": "\"invitelate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as host and late guest"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: invites a guest when the others were called already"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvitelateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitelate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invitelate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "invitelate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"invitelate\":false": {
+        "match": [
+          "{\"invitelate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"invitelate\":true}"
+        ]
+      },
+      "\"invitelate\":true": {
+        "match": [
+          "{\"invitelate\":true}"
+        ],
+        "noMatch": [
+          "{\"invitelate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "invitelate result (switch off): would 82069=1, fixed 82070=0, errors 82071=0"
+        ],
+        "noMatch": [
+          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=0",
+          "invitelate result (switch off): would 82069=0, fixed 82070=0, errors 82071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=0"
+        ],
+        "noMatch": [
+          "invitelate result (switch off): would 82069=1, fixed 82070=0, errors 82071=0",
+          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=2",
+          "invitelate result (switch on): would 82069=1, fixed 82070=0, errors 82071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "poolpartylate-force",
+    "bug": "guests of a pool party go home from 20:00 on, whenever it began, and the planner accepts 20:00 and 21:00 (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: poolpartylate (default on, EA bug fix; the hour itself is not changed), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Guests of a late pool party arrive, change and leave at the next check. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82072 up). on: 'verdict: FIXED' (fixed 82073 up). errors 82074 = 0.",
+    "switches": [
+      "poolpartylate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartylate": false
+        },
+        "mustMatch": "\"poolpartylate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: checks the guests of a pool party that has begun after the going home hour"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolpartylateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartylate": true
+        },
+        "mustMatch": "\"poolpartylate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: checks the guests of a pool party that has begun after the going home hour"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolpartylateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartylate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartylate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolpartylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolpartylate\":false": {
+        "match": [
+          "{\"poolpartylate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolpartylate\":true}"
+        ]
+      },
+      "\"poolpartylate\":true": {
+        "match": [
+          "{\"poolpartylate\":true}"
+        ],
+        "noMatch": [
+          "{\"poolpartylate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0"
+        ],
+        "noMatch": [
+          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0",
+          "poolpartylate result (switch off): would 82072=0, fixed 82073=0, errors 82074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0"
+        ],
+        "noMatch": [
+          "poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0",
+          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=2",
+          "poolpartylate result (switch on): would 82072=1, fixed 82073=0, errors 82074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyleavecancel-force",
+    "bug": "teen parties, bonfires and keggers cancel every action the party has given anybody when one guest goes home (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: partyleavecancel (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Guests who are still on their way lose the trip, and after four times they are off the list. Late guests stay away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82075 up). on: 'verdict: FIXED' (fixed 82076 up). errors 82077 = 0.",
+    "switches": [
+      "partyleavecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyleavecancel": false
+        },
+        "mustMatch": "\"partyleavecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adult NPCs as host and two guests"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends one guest home while another is on his way"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyleavecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyleavecancel": true
+        },
+        "mustMatch": "\"partyleavecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adult NPCs as host and two guests"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends one guest home while another is on his way"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyleavecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyleavecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyleavecancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partyleavecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partyleavecancel\":false": {
+        "match": [
+          "{\"partyleavecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyleavecancel\":true}"
+        ]
+      },
+      "\"partyleavecancel\":true": {
+        "match": [
+          "{\"partyleavecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"partyleavecancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyleavecancel result (switch off): would 82075=1, fixed 82076=0, errors 82077=0"
+        ],
+        "noMatch": [
+          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=0",
+          "partyleavecancel result (switch off): would 82075=0, fixed 82076=0, errors 82077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=0"
+        ],
+        "noMatch": [
+          "partyleavecancel result (switch off): would 82075=1, fixed 82076=0, errors 82077=0",
+          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=2",
+          "partyleavecancel result (switch on): would 82075=1, fixed 82076=0, errors 82077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "feastcancel-force",
+    "bug": "hunger of the guests is switched off on arrival and only comes back with the meal, on the way home or with a reset; the end of the party does not do it (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: feastcancel (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a switch to another household, a move or an error during a feast, its guests are never hungry again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82078 up). on: 'verdict: FIXED' (fixed 82079 up). errors 82080 = 0.",
+    "switches": [
+      "feastcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastcancel": false
+        },
+        "mustMatch": "\"feastcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls a feast off before the meal"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeastcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastcancel": true
+        },
+        "mustMatch": "\"feastcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls a feast off before the meal"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeastcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feastcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "feastcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "feastcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"feastcancel\":false": {
+        "match": [
+          "{\"feastcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"feastcancel\":true}"
+        ]
+      },
+      "\"feastcancel\":true": {
+        "match": [
+          "{\"feastcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"feastcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0"
+        ],
+        "noMatch": [
+          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0",
+          "feastcancel result (switch off): would 82078=0, fixed 82079=0, errors 82080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0"
+        ],
+        "noMatch": [
+          "feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0",
+          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=2",
+          "feastcancel result (switch on): would 82078=1, fixed 82079=0, errors 82080=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "slumbervisitnull-force",
+    "bug": "the arrival step uses the visit of the guest without a test; the wild party has the test (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: slumbervisitnull (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In an apartment building the first guest can arrive without one: the error stops the arrival and the party never begins. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82081 up). on: 'verdict: FIXED' (fixed 82082 up). errors 82083 = 0.",
+    "switches": [
+      "slumbervisitnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slumbervisitnull": false
+        },
+        "mustMatch": "\"slumbervisitnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a guest without a visit arrive at a slumber party"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlumbervisitnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slumbervisitnull": true
+        },
+        "mustMatch": "\"slumbervisitnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as host and guest"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a guest without a visit arrive at a slumber party"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlumbervisitnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slumbervisitnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slumbervisitnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "slumbervisitnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"slumbervisitnull\":false": {
+        "match": [
+          "{\"slumbervisitnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"slumbervisitnull\":true}"
+        ]
+      },
+      "\"slumbervisitnull\":true": {
+        "match": [
+          "{\"slumbervisitnull\":true}"
+        ],
+        "noMatch": [
+          "{\"slumbervisitnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slumbervisitnull result (switch off): would 82081=1, fixed 82082=0, errors 82083=0"
+        ],
+        "noMatch": [
+          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=0",
+          "slumbervisitnull result (switch off): would 82081=0, fixed 82082=0, errors 82083=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=0"
+        ],
+        "noMatch": [
+          "slumbervisitnull result (switch off): would 82081=1, fixed 82082=0, errors 82083=0",
+          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=2",
+          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=0, errors 82083=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftpilenodoor-force",
+    "bug": "the place for the presents is looked for beside the front door, without a test whether there is one, and the error comes before the guests are called (docs/9502)",
+    "fix": "ts3fixes PartyRules.cs: giftpilenodoor (default on, EA bug fix), docs/9502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In a house without a front door nobody ever comes to a gift giving party. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 82084 up). on: 'verdict: FIXED' (fixed 82085 up). errors 82086 = 0.",
+    "switches": [
+      "giftpilenodoor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpilenodoor": false
+        },
+        "mustMatch": "\"giftpilenodoor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a lot without a front door"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: prepares a gift party on a lot without a front door"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftpilenodoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpilenodoor": true
+        },
+        "mustMatch": "\"giftpilenodoor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a lot without a front door"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: prepares a gift party on a lot without a front door"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftpilenodoorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpilenodoor": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpilenodoor": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giftpilenodoor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giftpilenodoor\":false": {
+        "match": [
+          "{\"giftpilenodoor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giftpilenodoor\":true}"
+        ]
+      },
+      "\"giftpilenodoor\":true": {
+        "match": [
+          "{\"giftpilenodoor\":true}"
+        ],
+        "noMatch": [
+          "{\"giftpilenodoor\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftpilenodoor result (switch off): would 82084=1, fixed 82085=0, errors 82086=0"
+        ],
+        "noMatch": [
+          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=0",
+          "giftpilenodoor result (switch off): would 82084=0, fixed 82085=0, errors 82086=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=0"
+        ],
+        "noMatch": [
+          "giftpilenodoor result (switch off): would 82084=1, fixed 82085=0, errors 82086=0",
+          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=2",
+          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=0, errors 82086=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1841 +275699,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "npcpartycrash-force",
-    "bug": "with University the step an hour before a party in town is a phone call to the invited member of the household, and it returns when there is none; without University it opens the party (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: npcpartycrash (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The party never shows on the map, no guests come, and it cannot be crashed. The wishes and challenges about crashing a party never come up. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82060 up). on: 'verdict: FIXED' (fixed 82061 up). errors 82062 = 0.",
-    "switches": [
-      "npcpartycrash"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartycrash": false
-        },
-        "mustMatch": "\"npcpartycrash\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC as the host"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the \"starting soon\" step of a party nobody of the house is invited to"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartycrashCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartycrash": true
-        },
-        "mustMatch": "\"npcpartycrash\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC as the host"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the \"starting soon\" step of a party nobody of the house is invited to"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartycrashCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartycrash": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartycrash": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "npcpartycrash_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcpartycrash force (switch off): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"npcpartycrash force (switch on): nobody of the house is invited to a party in town, it is on the map False, waits for guests False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"npcpartycrash\":false": {
-        "match": [
-          "{\"npcpartycrash\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"npcpartycrash\":true}"
-        ]
-      },
-      "\"npcpartycrash\":true": {
-        "match": [
-          "{\"npcpartycrash\":true}"
-        ],
-        "noMatch": [
-          "{\"npcpartycrash\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npcpartycrash result (switch off): would 82060=1, fixed 82061=0, errors 82062=0"
-        ],
-        "noMatch": [
-          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=0",
-          "npcpartycrash result (switch off): would 82060=0, fixed 82061=0, errors 82062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=0"
-        ],
-        "noMatch": [
-          "npcpartycrash result (switch off): would 82060=1, fixed 82061=0, errors 82062=0",
-          "npcpartycrash result (switch on): would 82060=1, fixed 82061=1, errors 82062=2",
-          "npcpartycrash result (switch on): would 82060=1, fixed 82061=0, errors 82062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "npcpartyhost-force",
-    "bug": "the loop over up to ten hosts returns when a host has no guest at all, and only goes on when he has too few (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: npcpartyhost (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: There is no party that day although the next host would have found guests. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82063 up). on: 'verdict: FIXED' (fixed 82064 up). errors 82065 = 0.",
-    "switches": [
-      "npcpartyhost"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartyhost": false
-        },
-        "mustMatch": "\"npcpartyhost\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two housemates who know nobody else"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: plans a party with a first host who knows nobody"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartyhost": true
-        },
-        "mustMatch": "\"npcpartyhost\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two housemates who know nobody else"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: plans a party with a first host who knows nobody"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcpartyhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartyhost": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartyhost": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "npcpartyhost_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcpartyhost force (switch off): the first host knows nobody, planning looks at the next one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"npcpartyhost force (switch on): the first host knows nobody, planning looks at the next one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"npcpartyhost\":false": {
-        "match": [
-          "{\"npcpartyhost\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"npcpartyhost\":true}"
-        ]
-      },
-      "\"npcpartyhost\":true": {
-        "match": [
-          "{\"npcpartyhost\":true}"
-        ],
-        "noMatch": [
-          "{\"npcpartyhost\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0"
-        ],
-        "noMatch": [
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0",
-          "npcpartyhost result (switch off): would 82063=0, fixed 82064=0, errors 82065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=0"
-        ],
-        "noMatch": [
-          "npcpartyhost result (switch off): would 82063=1, fixed 82064=0, errors 82065=0",
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=1, errors 82065=2",
-          "npcpartyhost result (switch on): would 82063=1, fixed 82064=0, errors 82065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "socialiteinvite-force",
-    "bug": "the rule that invites Sims with influence among the socialites asks for the types of the player's own parties, but the town uses types of its own, so the rule and its tuned level are never used (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: socialiteinvite (default on, EA's own rule and tuned level, never reached; nobody who is invited today loses it), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with influence among the socialites is invited to a kegger or bonfire only when he knows the host. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82066 up). on: 'verdict: FIXED' (fixed 82067 up). errors 82068 = 0.",
-    "switches": [
-      "socialiteinvite"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialiteinvite": false
-        },
-        "mustMatch": "\"socialiteinvite\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC who stands for a socialite of the house"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks who of the house is invited to the kegger of a stranger"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialiteinviteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialiteinvite": true
-        },
-        "mustMatch": "\"socialiteinvite\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC who stands for a socialite of the house"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks who of the house is invited to the kegger of a stranger"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SocialiteinviteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "socialiteinvite": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "socialiteinvite": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialiteinvite_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"socialiteinvite force (switch off): a socialite of the house does not know the host of a kegger, invited False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"socialiteinvite force (switch on): a socialite of the house does not know the host of a kegger, invited False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"socialiteinvite\":false": {
-        "match": [
-          "{\"socialiteinvite\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"socialiteinvite\":true}"
-        ]
-      },
-      "\"socialiteinvite\":true": {
-        "match": [
-          "{\"socialiteinvite\":true}"
-        ],
-        "noMatch": [
-          "{\"socialiteinvite\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0"
-        ],
-        "noMatch": [
-          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0",
-          "socialiteinvite result (switch off): would 82066=0, fixed 82067=0, errors 82068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=0"
-        ],
-        "noMatch": [
-          "socialiteinvite result (switch off): would 82066=1, fixed 82067=0, errors 82068=0",
-          "socialiteinvite result (switch on): would 82066=1, fixed 82067=1, errors 82068=2",
-          "socialiteinvite result (switch on): would 82066=1, fixed 82067=0, errors 82068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "invitelate-force",
-    "bug": "inviting one more guest only puts him on a list that is read once, an hour before the party, while the phone offers it until the party begins; he does not count for the limit of guests, and a rented lot does not know him (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: invitelate (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim says yes on the phone and never comes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82069 up). on: 'verdict: FIXED' (fixed 82070 up). errors 82071 = 0.",
-    "switches": [
-      "invitelate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "invitelate": false
-        },
-        "mustMatch": "\"invitelate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as host and late guest"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: invites a guest when the others were called already"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InvitelateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "invitelate": true
-        },
-        "mustMatch": "\"invitelate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as host and late guest"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: invites a guest when the others were called already"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InvitelateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "invitelate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "invitelate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "invitelate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"invitelate force (switch off): a guest says yes in the last hour before the party, he is called False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"invitelate force (switch on): a guest says yes in the last hour before the party, he is called False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"invitelate\":false": {
-        "match": [
-          "{\"invitelate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"invitelate\":true}"
-        ]
-      },
-      "\"invitelate\":true": {
-        "match": [
-          "{\"invitelate\":true}"
-        ],
-        "noMatch": [
-          "{\"invitelate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "invitelate result (switch off): would 82069=1, fixed 82070=0, errors 82071=0"
-        ],
-        "noMatch": [
-          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=0",
-          "invitelate result (switch off): would 82069=0, fixed 82070=0, errors 82071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=0"
-        ],
-        "noMatch": [
-          "invitelate result (switch off): would 82069=1, fixed 82070=0, errors 82071=0",
-          "invitelate result (switch on): would 82069=1, fixed 82070=1, errors 82071=2",
-          "invitelate result (switch on): would 82069=1, fixed 82070=0, errors 82071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "poolpartylate-force",
-    "bug": "guests of a pool party go home from 20:00 on, whenever it began, and the planner accepts 20:00 and 21:00 (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: poolpartylate (default on, EA bug fix; the hour itself is not changed), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Guests of a late pool party arrive, change and leave at the next check. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82072 up). on: 'verdict: FIXED' (fixed 82073 up). errors 82074 = 0.",
-    "switches": [
-      "poolpartylate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolpartylate": false
-        },
-        "mustMatch": "\"poolpartylate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: checks the guests of a pool party that has begun after the going home hour"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoolpartylateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolpartylate": true
-        },
-        "mustMatch": "\"poolpartylate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: checks the guests of a pool party that has begun after the going home hour"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoolpartylateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolpartylate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "poolpartylate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"poolpartylate\":false": {
-        "match": [
-          "{\"poolpartylate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"poolpartylate\":true}"
-        ]
-      },
-      "\"poolpartylate\":true": {
-        "match": [
-          "{\"poolpartylate\":true}"
-        ],
-        "noMatch": [
-          "{\"poolpartylate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0"
-        ],
-        "noMatch": [
-          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0",
-          "poolpartylate result (switch off): would 82072=0, fixed 82073=0, errors 82074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=0"
-        ],
-        "noMatch": [
-          "poolpartylate result (switch off): would 82072=1, fixed 82073=0, errors 82074=0",
-          "poolpartylate result (switch on): would 82072=1, fixed 82073=1, errors 82074=2",
-          "poolpartylate result (switch on): would 82072=1, fixed 82073=0, errors 82074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "partyleavecancel-force",
-    "bug": "teen parties, bonfires and keggers cancel every action the party has given anybody when one guest goes home (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: partyleavecancel (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Guests who are still on their way lose the trip, and after four times they are off the list. Late guests stay away. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82075 up). on: 'verdict: FIXED' (fixed 82076 up). errors 82077 = 0.",
-    "switches": [
-      "partyleavecancel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyleavecancel": false
-        },
-        "mustMatch": "\"partyleavecancel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three adult NPCs as host and two guests"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sends one guest home while another is on his way"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyleavecancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyleavecancel": true
-        },
-        "mustMatch": "\"partyleavecancel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three adult NPCs as host and two guests"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sends one guest home while another is on his way"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyleavecancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyleavecancel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "partyleavecancel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "partyleavecancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partyleavecancel force (switch off): one guest leaves while another is on his way, the trip of the other is cancelled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"partyleavecancel force (switch on): one guest leaves while another is on his way, the trip of the other is cancelled True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"partyleavecancel\":false": {
-        "match": [
-          "{\"partyleavecancel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"partyleavecancel\":true}"
-        ]
-      },
-      "\"partyleavecancel\":true": {
-        "match": [
-          "{\"partyleavecancel\":true}"
-        ],
-        "noMatch": [
-          "{\"partyleavecancel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "partyleavecancel result (switch off): would 82075=1, fixed 82076=0, errors 82077=0"
-        ],
-        "noMatch": [
-          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=0",
-          "partyleavecancel result (switch off): would 82075=0, fixed 82076=0, errors 82077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=0"
-        ],
-        "noMatch": [
-          "partyleavecancel result (switch off): would 82075=1, fixed 82076=0, errors 82077=0",
-          "partyleavecancel result (switch on): would 82075=1, fixed 82076=1, errors 82077=2",
-          "partyleavecancel result (switch on): would 82075=1, fixed 82076=0, errors 82077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "feastcancel-force",
-    "bug": "hunger of the guests is switched off on arrival and only comes back with the meal, on the way home or with a reset; the end of the party does not do it (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: feastcancel (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After a switch to another household, a move or an error during a feast, its guests are never hungry again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82078 up). on: 'verdict: FIXED' (fixed 82079 up). errors 82080 = 0.",
-    "switches": [
-      "feastcancel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feastcancel": false
-        },
-        "mustMatch": "\"feastcancel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: calls a feast off before the meal"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FeastcancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feastcancel": true
-        },
-        "mustMatch": "\"feastcancel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: calls a feast off before the meal"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FeastcancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "feastcancel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "feastcancel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "feastcancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"feastcancel force (switch off): the feast is called off, the hunger of its guest stays frozen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"feastcancel force (switch on): the feast is called off, the hunger of its guest stays frozen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"feastcancel\":false": {
-        "match": [
-          "{\"feastcancel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"feastcancel\":true}"
-        ]
-      },
-      "\"feastcancel\":true": {
-        "match": [
-          "{\"feastcancel\":true}"
-        ],
-        "noMatch": [
-          "{\"feastcancel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0"
-        ],
-        "noMatch": [
-          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0",
-          "feastcancel result (switch off): would 82078=0, fixed 82079=0, errors 82080=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=0"
-        ],
-        "noMatch": [
-          "feastcancel result (switch off): would 82078=1, fixed 82079=0, errors 82080=0",
-          "feastcancel result (switch on): would 82078=1, fixed 82079=1, errors 82080=2",
-          "feastcancel result (switch on): would 82078=1, fixed 82079=0, errors 82080=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "slumbervisitnull-force",
-    "bug": "the arrival step uses the visit of the guest without a test; the wild party has the test (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: slumbervisitnull (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: In an apartment building the first guest can arrive without one: the error stops the arrival and the party never begins. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82081 up). on: 'verdict: FIXED' (fixed 82082 up). errors 82083 = 0.",
-    "switches": [
-      "slumbervisitnull"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slumbervisitnull": false
-        },
-        "mustMatch": "\"slumbervisitnull\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a guest without a visit arrive at a slumber party"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlumbervisitnullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slumbervisitnull": true
-        },
-        "mustMatch": "\"slumbervisitnull\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a guest without a visit arrive at a slumber party"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlumbervisitnullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slumbervisitnull": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "slumbervisitnull": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "slumbervisitnull_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"slumbervisitnull force (switch off): the first guest has no visit on record, his arrival fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"slumbervisitnull force (switch on): the first guest has no visit on record, his arrival fails True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"slumbervisitnull\":false": {
-        "match": [
-          "{\"slumbervisitnull\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"slumbervisitnull\":true}"
-        ]
-      },
-      "\"slumbervisitnull\":true": {
-        "match": [
-          "{\"slumbervisitnull\":true}"
-        ],
-        "noMatch": [
-          "{\"slumbervisitnull\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "slumbervisitnull result (switch off): would 82081=1, fixed 82082=0, errors 82083=0"
-        ],
-        "noMatch": [
-          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=0",
-          "slumbervisitnull result (switch off): would 82081=0, fixed 82082=0, errors 82083=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=0"
-        ],
-        "noMatch": [
-          "slumbervisitnull result (switch off): would 82081=1, fixed 82082=0, errors 82083=0",
-          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=1, errors 82083=2",
-          "slumbervisitnull result (switch on): would 82081=1, fixed 82082=0, errors 82083=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "giftpilenodoor-force",
-    "bug": "the place for the presents is looked for beside the front door, without a test whether there is one, and the error comes before the guests are called (docs/9502)",
-    "fix": "ts3fixes PartyRules.cs: giftpilenodoor (default on, EA bug fix), docs/9502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: In a house without a front door nobody ever comes to a gift giving party. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 82084 up). on: 'verdict: FIXED' (fixed 82085 up). errors 82086 = 0.",
-    "switches": [
-      "giftpilenodoor"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftpilenodoor": false
-        },
-        "mustMatch": "\"giftpilenodoor\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a lot without a front door"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: prepares a gift party on a lot without a front door"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftpilenodoorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftpilenodoor": true
-        },
-        "mustMatch": "\"giftpilenodoor\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a lot without a front door"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: prepares a gift party on a lot without a front door"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftpilenodoorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftpilenodoor": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "giftpilenodoor": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "giftpilenodoor_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giftpilenodoor force (switch off): the house has no front door, preparing the gift party fails True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"giftpilenodoor force (switch on): the house has no front door, preparing the gift party fails True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"giftpilenodoor\":false": {
-        "match": [
-          "{\"giftpilenodoor\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"giftpilenodoor\":true}"
-        ]
-      },
-      "\"giftpilenodoor\":true": {
-        "match": [
-          "{\"giftpilenodoor\":true}"
-        ],
-        "noMatch": [
-          "{\"giftpilenodoor\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "giftpilenodoor result (switch off): would 82084=1, fixed 82085=0, errors 82086=0"
-        ],
-        "noMatch": [
-          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=0",
-          "giftpilenodoor result (switch off): would 82084=0, fixed 82085=0, errors 82086=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=0"
-        ],
-        "noMatch": [
-          "giftpilenodoor result (switch off): would 82084=1, fixed 82085=0, errors 82086=0",
-          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=1, errors 82086=2",
-          "giftpilenodoor result (switch on): would 82084=1, fixed 82085=0, errors 82086=0"
-        ]
-      }
-    }
   }
 ]
