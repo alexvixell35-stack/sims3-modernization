@@ -15,6 +15,7 @@ using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Counters;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
+using Sims3.Gameplay.Roles;
 using Sims3.Gameplay.Seasons;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -53,6 +54,7 @@ namespace Ts3Agent
         static FieldInfo sFcofSeason;
         static SimDescription sFcofMaker;
         static HotBeverageMachine sFcofMachine;
+        static Role sFcofRole;
         static object sFcofPlain, sFcofOldDrink;
         static FieldInfo sFcofDrink;
         static HotBeverageMachine.Cup sFcofCup;
@@ -85,7 +87,7 @@ namespace Ts3Agent
         {
             foreach (BuildBuyProduct p in Catalog())
             {
-                if (((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant().Replace(" ", "").IndexOf(t == typeof(Counter) ? "counter" : "coffee") < 0
+                if (((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant().Replace(" ", "").IndexOf(t == typeof(Counter) ? "counter" : t == typeof(BaristaBar) ? "barista" : "coffee") < 0
                     && ((p.ObjectInstanceName ?? "").IndexOf(t.Name) < 0)) continue;
                 GameObject o = null;
                 try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
@@ -140,13 +142,33 @@ namespace Ts3Agent
             }
             foreach (BaristaBar b in Sims3.Gameplay.Queries.GetObjects<BaristaBar>())
                 if (sFcofBar == null && b.InteractionTestAvailability() && !b.CurrentRole.SimInRole.IsSelectable) sFcofBar = b;
-            if (sFcofBar == null) throw new McpException("setup: no coffee bar with a barista at work in this town (try another hour)");
+            if (sFcofBar == null) FcofOwnBar(a);
             sFcofSim = a;
             a.InteractionQueue.CancelAllInteractions();
             World.FindGoodLocationParams near = new World.FindGoodLocationParams(sFcofBar.Position);
             if (!GlobalFunctions.PlaceAtGoodLocation(a, near, false)) throw new McpException("setup: no room for the customer at the bar");
             sFcofFunds = a.FamilyFunds;
             if (sFcofFunds < 1000) a.ModifyFunds(1000);
+        }
+
+        // No staffed coffee bar in this town: one is placed at home, and a test Sim gets the role. Taken away again by undo.
+        static void FcofOwnBar(Sim a)
+        {
+            BaristaBar bar = (BaristaBar)FcofReal(typeof(BaristaBar), a.Position);
+            World.FindGoodLocationParams at = new World.FindGoodLocationParams(a.LotHome.GetRandomPosition(true, true));
+            if (!GlobalFunctions.PlaceAtGoodLocation(bar, at, false)) throw new McpException("setup: no room for a coffee bar at home");
+            sFcofMaker = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.Adult);
+            Household.NpcHousehold.Add(sFcofMaker);
+            Sim n = sFcofMaker.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(a.LotHome));
+            if (n == null) throw new McpException("setup: the test barista has no body");
+            sFcofRole = new BaristaBarTender(RoleData.GetData(Role.RoleType.BaristaBarTender, GameUtils.GetCurrentWorld(), true), sFcofMaker, bar);
+            bar.CurrentRole = sFcofRole;
+            // The working hours are skipped: the role counts as begun.
+            typeof(Role).GetField("mIsActive", kFcofAll).SetValue(sFcofRole, true);
+            World.FindGoodLocationParams near = new World.FindGoodLocationParams(bar.Position);
+            if (!GlobalFunctions.PlaceAtGoodLocation(n, near, false)) throw new McpException("setup: no room for the barista");
+            if (!bar.InteractionTestAvailability()) throw new McpException("setup: the coffee bar we placed does not count as staffed");
+            sFcofBar = bar;
         }
 
         static void FcofTrigger(int part, Dictionary<string, object> r)
@@ -265,6 +287,8 @@ namespace Ts3Agent
                 if (sFcofFunds >= 0) sFcofSim.ModifyFunds(sFcofFunds - sFcofSim.FamilyFunds);
             }
             if (sFcofDrink != null && sFcofPlain != null && sFcofDrink.GetValue(sFcofPlain) == null) sFcofDrink.SetValue(sFcofPlain, sFcofOldDrink);
+            if (sFcofRole != null) sFcofRole.RemoveSimFromRole();
+            sFcofRole = null;
             if (sFcofMaker != null && sFcofMaker.IsValidDescription)
             {
                 if (sFcofMaker.CreatedSim != null) sFcofMaker.CreatedSim.Destroy();
