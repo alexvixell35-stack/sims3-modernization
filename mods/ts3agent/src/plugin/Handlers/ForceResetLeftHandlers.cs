@@ -233,13 +233,41 @@ namespace Ts3Agent
             if (!RsnfLive(RsnfDisgust(k))) throw new McpException("setup: no sponge bath" + FrspWhy(i, s));
         }
 
+        // A sink that is there already, with room for both within 3 m in its room: a new one finds no free ground in many towns.
+        // The first Sim's own lot comes first. He stands at the sink afterwards, the other one is back where he was.
+        static Sink RsnfSink(Sim s, Sim other)
+        {
+            List<Sink> all = new List<Sink>();
+            foreach (Sink k in Sims3.Gameplay.Queries.GetObjects<Sink>())
+            {
+                if (k == null || k.HasBeenDestroyed || !k.InWorld || k.InUse || k.Repairable == null || k.Repairable.Broken || k.LotCurrent == null || k.LotCurrent.IsWorldLot || RsnfLive(RsnfDisgust(k))) continue;
+                if (k.LotCurrent == s.LotHome) all.Insert(0, k); else all.Add(k);
+            }
+            Vector3 from = other.Position;
+            int tried = 0;
+            foreach (Sink k in all)
+            {
+                if (++tried > 40) break;  // our number
+                if (RsnfAt(other, k) && RsnfAt(s, k)) { other.SetPosition(from); return k; }
+            }
+            other.SetPosition(from);
+            Sink made = (Sink)RsnfReal(typeof(Sink), "sinkpedestal", s);
+            FrspStand(s, made.Position);
+            return made;
+        }
+
+        static bool RsnfAt(Sim s, Sink k)
+        {
+            try { FrspStand(s, k.Position); } catch (McpException) { return false; }
+            return (s.Position - k.Position).Length() <= 3f && Lot.AreInSameRoom(s, k);
+        }
+
         static IEnumerable<string> RsnfBathRun()
         {
             sRsnfBack.Add(FrspBack);
             Sim s = RsnfPick(null), other = RsnfPick(null);
-            Sink k = (Sink)RsnfReal(typeof(Sink), "sinkpedestal", s);
+            Sink k = RsnfSink(s, other);
             sRsnfBack.Add(delegate { ReactionBroadcaster x = RsnfDisgust(k); if (RsnfLive(x)) x.Dispose(); });
-            FrspStand(s, k.Position);
             foreach (string w in RsnfRest("he stands near the sink", 2)) yield return w;
 
             // control: a whole bath; a second one, ordered and cancelled meanwhile, leaves the running one alone
