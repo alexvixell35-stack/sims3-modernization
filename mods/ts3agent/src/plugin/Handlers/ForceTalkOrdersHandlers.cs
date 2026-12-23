@@ -80,7 +80,6 @@ namespace Ts3Agent
         static AlarmHandle sFtoAlarm = AlarmHandle.kInvalidHandle;
         static int sFtoMinutes, sFtoStayed, sFtoBefore;
         static readonly bool[] sFtoIn = new bool[4];     // in the talk a minute before the end of the hug
-        static readonly List<Sim> sFtoCalm = new List<Sim>();  // no will of their own during the test
         static string sFtoSettled, sFtoWhat;
         static bool sFtoBug;
 
@@ -94,7 +93,38 @@ namespace Ts3Agent
             }
         }
 
-        static void FtoMeet(Sim a, Sim b) { Relationship.Get(a, b, true).LTR.SetLiking(60f); }
+        static readonly List<KeyValuePair<Relationship, float>> sFtoLiked = new List<KeyValuePair<Relationship, float>>();  // as it was, for the undo
+        static void FtoMeet(Sim a, Sim b)
+        {
+            Relationship r = Relationship.Get(a, b, true);
+            sFtoLiked.Add(new KeyValuePair<Relationship, float>(r, r.LTR.Liking));
+            r.LTR.SetLiking(60f);
+        }
+
+        // Neither family nor married to one of the others: EA gives relatives and couples the Family Hug and refuses them the friendly one.
+        static Sim FtoFriend(int have)
+        {
+            List<Sim> not = new List<Sim>();
+            for (int i = 0; i < have; i++) not.Add(sFtoSims[i]);
+            for (;;)
+            {
+                Sim s = FtoPick(not.ToArray());  // throws when nobody is left
+                bool kin = false;
+                for (int i = 0; i < have; i++)
+                    kin |= sFtoSims[i].Household == s.Household || Relationship.AreFianceeOrSpouse(sFtoSims[i], s) || sFtoSims[i].Genealogy.IsSufficientlyRelatedToRuleOutRomance(s.Genealogy);
+                if (!kin) return s;
+                not.Add(s);
+            }
+        }
+
+        // The answer of EA's own test for an order it did not take.
+        static string FtoWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
+            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + ")";
+        }
 
         // The social as a click in the pie menu makes it.
         static SocialInteractionA FtoSocial(string key, Sim a, Sim b) { return FtoSocial(key, a, b, false); }
@@ -191,9 +221,9 @@ namespace Ts3Agent
                 {
                     for (int i = 0; i < 4; i++)
                     {
-                        sFtoSims[i] = i == 0 ? FtoPick() : FtoPick(sFtoSims[0], sFtoSims[1], sFtoSims[2]);
-                        if (i > 0) { sFtoSims[i].SetPosition(sFtoSims[0].Position + new Vector3(i == 1 ? 1.2f : i == 2 ? -1.2f : 0f, 0f, i == 3 ? 1.2f : 0f)); sFtoSims[i].AddToWorld(); }
-                        sFtoSims[i].Autonomy.IncrementAutonomyDisabled(); sFtoCalm.Add(sFtoSims[i]);  // or one of them goes his own way during the hug
+                        sFtoSims[i] = FtoFriend(i);
+                        TstgHold(sFtoSims[i], true);  // or one of them goes his own way during the hug
+                        if (i == 0) TstgPlace(sFtoSims[0], sFtoSims[0].LotCurrent); else TstgBeside(sFtoSims[i], sFtoSims[0], 3f);
                         for (int j = 0; j < i; j++) FtoMeet(sFtoSims[j], sFtoSims[i]);
                     }
                     break;
@@ -274,7 +304,7 @@ namespace Ts3Agent
                     for (int i = 1; i < 4; i++) if (!a.SocialComponent.JoinConversationWith(sFtoSims[i])) throw new McpException("hugkeepsgroup_force: no group talk");
                     sFtoHug = FtoSocial("Friendly Hug", a, sFtoSims[1]);
                     a.InteractionQueue.CancelAllInteractions();
-                    if (!a.InteractionQueue.Add(sFtoHug)) throw new McpException("hugkeepsgroup_force: the hug was refused");
+                    if (!a.InteractionQueue.Add(sFtoHug)) throw new McpException("hugkeepsgroup_force: the hug was refused" + FtoWhy(sFtoHug));
                     sFtoIn[2] = sFtoIn[3] = true; sFtoMinutes = 0; sFtoStayed = -1; sFtoSettled = "";
                     sFtoAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FtoWatch, 1f, TimeUnit.Minutes, "Ts3Agent.hugkeepsgroup", AlarmType.NeverPersisted, null);
                     r["members"] = a.Conversation.NumMembers;
@@ -299,8 +329,6 @@ namespace Ts3Agent
         static void FtoUndo()
         {
             FtoTest(null);
-            foreach (Sim s in sFtoCalm) if (!s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
-            sFtoCalm.Clear();
             AlarmManager.Global.RemoveAlarm(sFtoAlarm);
             sFtoAlarm = AlarmHandle.kInvalidHandle; sFtoHug = null;
             if (sFtoDog != null && !sFtoDog.HasBeenDestroyed) { SimDescription d = sFtoDog.SimDescription; sFtoDog.Destroy(); Household.PetHousehold.Remove(d); d.Dispose(); }
@@ -313,6 +341,9 @@ namespace Ts3Agent
                 if (s.Conversation != null) s.SocialComponent.LeaveConversation();
                 s.InteractionQueue.CancelAllInteractions();
             }
+            TstgBack();
+            for (int k = sFtoLiked.Count - 1; k >= 0; k--) sFtoLiked[k].Key.LTR.SetLiking(sFtoLiked[k].Value);
+            sFtoLiked.Clear();
             sFtoWhat = null; sFtoBug = false;
             sFtoSet = false; sFtoBase = null;
         }
