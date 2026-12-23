@@ -273514,6 +273514,1464 @@
     }
   },
   {
+    "id": "poolkeep-force",
+    "bug": "cancelling a waiting pool order throws the Sim out of his running game or takes the props of a trick shot (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: poolkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs the pool table of an expansion (FullBuild_p12). Run with pooljoin (#1752) OFF. The test: a pool player's second pool order is cancelled during the game; then a waiting pool order is cancelled while another Sim practises trick shots. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116996 up). on: 'verdict: FIXED' (116997 up). errors 116998 = 0.",
+    "switches": [
+      "poolkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "poolkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"poolkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "poolkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a pool player's second pool order is cancelled during the game; then a waiting pool order is cancelled while another Sim practises trick shots"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "poolkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "poolkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"poolkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "poolkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a pool player's second pool order is cancelled during the game; then a waiting pool order is cancelled while another Sim practises trick shots"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "poolkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "poolkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"poolkeep\":false": {
+        "match": [
+          "{\"poolkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolkeep\":true}"
+        ]
+      },
+      "\"poolkeep\":true": {
+        "match": [
+          "{\"poolkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"poolkeep\":false}"
+        ]
+      },
+      "poolkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "poolkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "poolkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "poolkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"poolkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "poolkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"poolkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "poolkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "poolkeep result (switch off): would 116996=1, fixed 116997=0, errors 116998=0"
+        ],
+        "noMatch": [
+          "poolkeep result (switch off): would 116996=0, fixed 116997=0, errors 116998=0",
+          "poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0",
+          "poolkeep result (switch off): would 116996=1, fixed 116997=0, errors 116998=1"
+        ]
+      },
+      "poolkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0"
+        ],
+        "noMatch": [
+          "poolkeep result (switch on): would 116996=1, fixed 116997=0, errors 116998=0",
+          "poolkeep result (switch off): would 116996=1, fixed 116997=1, errors 116998=0",
+          "poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sparkeep-force",
+    "bug": "cancelling a waiting spar order stops the skill gain of a Sim who trains (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: sparkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs World Adventures (training dummy). The test: a Sim trains at the dummy; another one's waiting order to spar with him is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 116999 up). on: 'verdict: FIXED' (117000 up). errors 117001 = 0.",
+    "switches": [
+      "sparkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "sparkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sparkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sparkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim trains at the dummy; another one's waiting order to spar with him is cancelled"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sparkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sparkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sparkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sparkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim trains at the dummy; another one's waiting order to spar with him is cancelled"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sparkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sparkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sparkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sparkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"sparkeep\":false": {
+        "match": [
+          "{\"sparkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sparkeep\":true}"
+        ]
+      },
+      "\"sparkeep\":true": {
+        "match": [
+          "{\"sparkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sparkeep\":false}"
+        ]
+      },
+      "sparkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "sparkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sparkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "sparkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sparkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"sparkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "sparkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sparkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"sparkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "sparkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "sparkeep result (switch off): would 116999=1, fixed 117000=0, errors 117001=0"
+        ],
+        "noMatch": [
+          "sparkeep result (switch off): would 116999=0, fixed 117000=0, errors 117001=0",
+          "sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0",
+          "sparkeep result (switch off): would 116999=1, fixed 117000=0, errors 117001=1"
+        ]
+      },
+      "sparkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0"
+        ],
+        "noMatch": [
+          "sparkeep result (switch on): would 116999=1, fixed 117000=0, errors 117001=0",
+          "sparkeep result (switch off): would 116999=1, fixed 117000=1, errors 117001=0",
+          "sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pingpongkeep-force",
+    "bug": "cancelling a second ping pong order ends the score display and frees the player's place (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: pingpongkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs University Life (ping pong table). The test: two Sims play ping pong; the second play order of the first one is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117002 up). on: 'verdict: FIXED' (117003 up). errors 117004 = 0.",
+    "switches": [
+      "pingpongkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PingpongkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "pingpongkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pingpongkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pingpongkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pingpongkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: two Sims play ping pong; the second play order of the first one is cancelled"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pingpongkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PingpongkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pingpongkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pingpongkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"pingpongkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "pingpongkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: two Sims play ping pong; the second play order of the first one is cancelled"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "pingpongkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PingpongkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pingpongkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pingpongkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pingpongkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"pingpongkeep\":false": {
+        "match": [
+          "{\"pingpongkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pingpongkeep\":true}"
+        ]
+      },
+      "\"pingpongkeep\":true": {
+        "match": [
+          "{\"pingpongkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"pingpongkeep\":false}"
+        ]
+      },
+      "pingpongkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "pingpongkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pingpongkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "pingpongkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pingpongkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pingpongkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"pingpongkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pingpongkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pingpongkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pingpongkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"pingpongkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "pingpongkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "pingpongkeep result (switch off): would 117002=1, fixed 117003=0, errors 117004=0"
+        ],
+        "noMatch": [
+          "pingpongkeep result (switch off): would 117002=0, fixed 117003=0, errors 117004=0",
+          "pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0",
+          "pingpongkeep result (switch off): would 117002=1, fixed 117003=0, errors 117004=1"
+        ]
+      },
+      "pingpongkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0"
+        ],
+        "noMatch": [
+          "pingpongkeep result (switch on): would 117002=1, fixed 117003=0, errors 117004=0",
+          "pingpongkeep result (switch off): would 117002=1, fixed 117003=1, errors 117004=0",
+          "pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boardkeep-force",
+    "bug": "cancelling a waiting board breaking order destroys the boards in use (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: boardkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs World Adventures. The level that opens the board breaker is set by hand. The test: a Sim breaks boards; the waiting order of another one is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117005 up). on: 'verdict: FIXED' (117006 up). errors 117007 = 0.",
+    "switches": [
+      "boardkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "boardkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boardkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boardkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim breaks boards; the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boardkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boardkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boardkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boardkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim breaks boards; the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boardkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boardkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"boardkeep\":false": {
+        "match": [
+          "{\"boardkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardkeep\":true}"
+        ]
+      },
+      "\"boardkeep\":true": {
+        "match": [
+          "{\"boardkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"boardkeep\":false}"
+        ]
+      },
+      "boardkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "boardkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "boardkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "boardkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"boardkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "boardkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"boardkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "boardkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "boardkeep result (switch off): would 117005=1, fixed 117006=0, errors 117007=0"
+        ],
+        "noMatch": [
+          "boardkeep result (switch off): would 117005=0, fixed 117006=0, errors 117007=0",
+          "boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0",
+          "boardkeep result (switch off): would 117005=1, fixed 117006=0, errors 117007=1"
+        ]
+      },
+      "boardkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0"
+        ],
+        "noMatch": [
+          "boardkeep result (switch on): would 117005=1, fixed 117006=0, errors 117007=0",
+          "boardkeep result (switch off): would 117005=1, fixed 117006=1, errors 117007=0",
+          "boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djsocialkeep-force",
+    "bug": "a DJ social cancelled while it waited starts the wait time for the next one (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: djsocialkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs nothing. The start time of the control orders is set by hand. The test: three waiting DJ socials are cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117008 up). on: 'verdict: FIXED' (117009 up). errors 117010 = 0.",
+    "switches": [
+      "djsocialkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjsocialkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "djsocialkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"djsocialkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "djsocialkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: three waiting DJ socials are cancelled"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "djsocialkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjsocialkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "djsocialkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"djsocialkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "djsocialkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: three waiting DJ socials are cancelled"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "djsocialkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjsocialkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "djsocialkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djsocialkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djsocialkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"djsocialkeep\":false": {
+        "match": [
+          "{\"djsocialkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djsocialkeep\":true}"
+        ]
+      },
+      "\"djsocialkeep\":true": {
+        "match": [
+          "{\"djsocialkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"djsocialkeep\":false}"
+        ]
+      },
+      "djsocialkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "djsocialkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "djsocialkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "djsocialkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djsocialkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djsocialkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"djsocialkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "djsocialkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djsocialkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djsocialkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"djsocialkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "djsocialkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "djsocialkeep result (switch off): would 117008=1, fixed 117009=0, errors 117010=0"
+        ],
+        "noMatch": [
+          "djsocialkeep result (switch off): would 117008=0, fixed 117009=0, errors 117010=0",
+          "djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0",
+          "djsocialkeep result (switch off): would 117008=1, fixed 117009=0, errors 117010=1"
+        ]
+      },
+      "djsocialkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0"
+        ],
+        "noMatch": [
+          "djsocialkeep result (switch on): would 117008=1, fixed 117009=0, errors 117010=0",
+          "djsocialkeep result (switch off): would 117008=1, fixed 117009=1, errors 117010=0",
+          "djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "icecreamkeep-force",
+    "bug": "cancelling a second order at the ice cream truck destroys the ice cream already bought (docs/12324)",
+    "fix": "ts3fixes WaitCancelTwo.cs: icecreamkeep (default on, EA bug fix), docs/12324",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Pets (ice cream truck). The test: a Sim is served at the ice cream truck while another one's order is cancelled; then his own second order is cancelled with the ice cream in his hand. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117011 up). on: 'verdict: FIXED' (117012 up). errors 117013 = 0.",
+    "switches": [
+      "icecreamkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "fixed hour, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at states that last a few seconds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamkeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "icecreamkeep check \\(switch (on|off)\\): rows=True",
+        "note": "the pure rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"icecreamkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "icecreamkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim is served at the ice cream truck while another one's order is cancelled; then his own second order is cancelled with the ice cream in his hand"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "icecreamkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "icecreamkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"icecreamkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "icecreamkeep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim is served at the ice cream truck while another one's order is cancelled; then his own second order is cancelled with the ice cream in his hand"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "icecreamkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcecreamkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "icecreamkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "icecreamkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"icecreamkeep\":false": {
+        "match": [
+          "{\"icecreamkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"icecreamkeep\":true}"
+        ]
+      },
+      "\"icecreamkeep\":true": {
+        "match": [
+          "{\"icecreamkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"icecreamkeep\":false}"
+        ]
+      },
+      "icecreamkeep check \\(switch (on|off)\\): rows=True": {
+        "match": [
+          "icecreamkeep check (switch on): rows=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "icecreamkeep check (switch on): rows=False; verdict: UNEXPECTED"
+        ]
+      },
+      "icecreamkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"icecreamkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"icecreamkeep force (switch off): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "icecreamkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"icecreamkeep force (switch on): dollhouse: waiting order cancelled, kept True, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icecreamkeep force (switch off): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"icecreamkeep force (switch on): dollhouse: waiting order cancelled, kept False, first order still there after 5 minutes True, cleared when the first one was cancelled True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "icecreamkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "icecreamkeep result (switch off): would 117011=1, fixed 117012=0, errors 117013=0"
+        ],
+        "noMatch": [
+          "icecreamkeep result (switch off): would 117011=0, fixed 117012=0, errors 117013=0",
+          "icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0",
+          "icecreamkeep result (switch off): would 117011=1, fixed 117012=0, errors 117013=1"
+        ]
+      },
+      "icecreamkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0"
+        ],
+        "noMatch": [
+          "icecreamkeep result (switch on): would 117011=1, fixed 117012=0, errors 117013=0",
+          "icecreamkeep result (switch off): would 117011=1, fixed 117012=1, errors 117013=0",
+          "icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

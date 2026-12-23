@@ -81,7 +81,8 @@ namespace Ts3Agent
                 case "swingwatchkeep": return WcfSwing();
                 case "dollkeep": return WcfDoll();
                 case "flirtykeep": return WcfFlirt();
-                default: return WcfPuddle();
+                case "queuekeep": return WcfPuddle();
+                default: return WctRunOf(sw);  // ForceWaitCancelTwoHandlers.cs
             }
         }
 
@@ -90,7 +91,7 @@ namespace Ts3Agent
         static int[] WcfCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 116992) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 117013) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -100,7 +101,8 @@ namespace Ts3Agent
         static int WcfMoved(int which)
         {
             string[] names = { "linekeep", "sleepkeep", "wfhkeep", "rockkeep", "swingwatchkeep", "dollkeep", "", "flirtykeep", "queuekeep" };  // "": spare slots 116984-116986
-            int slot = 116966 + 3 * Array.IndexOf(names, sWcfSwitch) + which;
+            int two = Array.IndexOf(sWctNames, sWcfSwitch);
+            int slot = (two >= 0 ? 116996 + 3 * two : 116966 + 3 * Array.IndexOf(names, sWcfSwitch)) + which;
             return WcfCounters()[slot] - sWcfBase[slot];
         }
 

@@ -1,0 +1,445 @@
+{
+  "note": "The six switches of docs/12324 off and on (2026-12-23). pooljoin (#1752) must be off in this build. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolkeep",
+      "note": "[est 15 min] poolkeep: a pool player's second pool order is cancelled during the game; then a waiting pool order is cancelled while another Sim practises trick shots; off = BROKEN (would 116996), on = FIXED (116997).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPoolkeep(, |$)": 1,
+        "^ts3fixes: poolkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: poolkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: poolkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPoolkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPoolkeep, kZzz",
+            "ts3fixes: settings on: kPoolkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPoolkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: poolkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: poolkeep result (switch off): would 116996=1, fixed 116997=0, errors 116998=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0",
+            "poolkeep result (switch off): would 116996=1, fixed 116997=0, errors 116998=0",
+            "ts3fixes: poolkeep result (switch off): would 116996=1, fixed 116997=0, errors 116998=2"
+          ]
+        },
+        "^ts3fixes: poolkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolkeep result (switch off): would 116996=1, fixed 116997=1, errors 116998=0",
+            "poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0",
+            "ts3fixes: poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=2"
+          ]
+        },
+        "^ts3fixes: poolkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolkeep result (switch on): would 116996=1, fixed 116997=1, errors 116998=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-sparkeep",
+      "note": "[est 15 min] sparkeep: a Sim trains at the dummy; another one's waiting order to spar with him is cancelled; off = BROKEN (would 116999), on = FIXED (117000).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sparkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSparkeep(, |$)": 1,
+        "^ts3fixes: sparkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: sparkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: sparkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSparkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSparkeep, kZzz",
+            "ts3fixes: settings on: kSparkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSparkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: sparkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: sparkeep result (switch off): would 116999=1, fixed 117000=0, errors 117001=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0",
+            "sparkeep result (switch off): would 116999=1, fixed 117000=0, errors 117001=0",
+            "ts3fixes: sparkeep result (switch off): would 116999=1, fixed 117000=0, errors 117001=2"
+          ]
+        },
+        "^ts3fixes: sparkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sparkeep result (switch off): would 116999=1, fixed 117000=1, errors 117001=0",
+            "sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0",
+            "ts3fixes: sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=2"
+          ]
+        },
+        "^ts3fixes: sparkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sparkeep result (switch on): would 116999=1, fixed 117000=1, errors 117001=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pingpongkeep",
+      "note": "[est 15 min] pingpongkeep: two Sims play ping pong; the second play order of the first one is cancelled; off = BROKEN (would 117002), on = FIXED (117003).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pingpongkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPingpongkeep(, |$)": 1,
+        "^ts3fixes: pingpongkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: pingpongkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: pingpongkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPingpongkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPingpongkeep, kZzz",
+            "ts3fixes: settings on: kPingpongkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPingpongkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: pingpongkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: pingpongkeep result (switch off): would 117002=1, fixed 117003=0, errors 117004=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0",
+            "pingpongkeep result (switch off): would 117002=1, fixed 117003=0, errors 117004=0",
+            "ts3fixes: pingpongkeep result (switch off): would 117002=1, fixed 117003=0, errors 117004=2"
+          ]
+        },
+        "^ts3fixes: pingpongkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pingpongkeep result (switch off): would 117002=1, fixed 117003=1, errors 117004=0",
+            "pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0",
+            "ts3fixes: pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=2"
+          ]
+        },
+        "^ts3fixes: pingpongkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pingpongkeep result (switch on): would 117002=1, fixed 117003=1, errors 117004=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-boardkeep",
+      "note": "[est 15 min] boardkeep: a Sim breaks boards; the waiting order of another one is cancelled; off = BROKEN (would 117005), on = FIXED (117006).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boardkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoardkeep(, |$)": 1,
+        "^ts3fixes: boardkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: boardkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: boardkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoardkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoardkeep, kZzz",
+            "ts3fixes: settings on: kBoardkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoardkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: boardkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: boardkeep result (switch off): would 117005=1, fixed 117006=0, errors 117007=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0",
+            "boardkeep result (switch off): would 117005=1, fixed 117006=0, errors 117007=0",
+            "ts3fixes: boardkeep result (switch off): would 117005=1, fixed 117006=0, errors 117007=2"
+          ]
+        },
+        "^ts3fixes: boardkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardkeep result (switch off): would 117005=1, fixed 117006=1, errors 117007=0",
+            "boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0",
+            "ts3fixes: boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=2"
+          ]
+        },
+        "^ts3fixes: boardkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=2"
+          ],
+          "noMatch": [
+            "ts3fixes: boardkeep result (switch on): would 117005=1, fixed 117006=1, errors 117007=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-djsocialkeep",
+      "note": "[est 15 min] djsocialkeep: three waiting DJ socials are cancelled; off = BROKEN (would 117008), on = FIXED (117009).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "djsocialkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDjsocialkeep(, |$)": 1,
+        "^ts3fixes: djsocialkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: djsocialkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: djsocialkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDjsocialkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDjsocialkeep, kZzz",
+            "ts3fixes: settings on: kDjsocialkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDjsocialkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: djsocialkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: djsocialkeep result (switch off): would 117008=1, fixed 117009=0, errors 117010=0"
+          ],
+          "noMatch": [
+            "ts3fixes: djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0",
+            "djsocialkeep result (switch off): would 117008=1, fixed 117009=0, errors 117010=0",
+            "ts3fixes: djsocialkeep result (switch off): would 117008=1, fixed 117009=0, errors 117010=2"
+          ]
+        },
+        "^ts3fixes: djsocialkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0"
+          ],
+          "noMatch": [
+            "ts3fixes: djsocialkeep result (switch off): would 117008=1, fixed 117009=1, errors 117010=0",
+            "djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0",
+            "ts3fixes: djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=2"
+          ]
+        },
+        "^ts3fixes: djsocialkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=2"
+          ],
+          "noMatch": [
+            "ts3fixes: djsocialkeep result (switch on): would 117008=1, fixed 117009=1, errors 117010=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-icecreamkeep",
+      "note": "[est 15 min] icecreamkeep: a Sim is served at the ice cream truck while another one's order is cancelled; then his own second order is cancelled with the ice cream in his hand; off = BROKEN (would 117011), on = FIXED (117012).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "icecreamkeep-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kIcecreamkeep(, |$)": 1,
+        "^ts3fixes: icecreamkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: icecreamkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: icecreamkeep result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kIcecreamkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kIcecreamkeep, kZzz",
+            "ts3fixes: settings on: kIcecreamkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kIcecreamkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: icecreamkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+          "match": [
+            "ts3fixes: icecreamkeep result (switch off): would 117011=1, fixed 117012=0, errors 117013=0"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0",
+            "icecreamkeep result (switch off): would 117011=1, fixed 117012=0, errors 117013=0",
+            "ts3fixes: icecreamkeep result (switch off): would 117011=1, fixed 117012=0, errors 117013=2"
+          ]
+        },
+        "^ts3fixes: icecreamkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamkeep result (switch off): would 117011=1, fixed 117012=1, errors 117013=0",
+            "icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0",
+            "ts3fixes: icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=2"
+          ]
+        },
+        "^ts3fixes: icecreamkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=2"
+          ],
+          "noMatch": [
+            "ts3fixes: icecreamkeep result (switch on): would 117011=1, fixed 117012=1, errors 117013=0"
+          ]
+        }
+      }
+    }
+  ]
+}
