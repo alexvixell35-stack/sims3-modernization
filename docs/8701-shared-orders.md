@@ -36,6 +36,7 @@ otherwise.
 - Cause: the two "Ask Followers" orders of the smartphone keep the end of the wait on the one definition all Sims share, for the whole session.
 - When: One Sim asks his followers for help or donations: for one to two hours nobody else in town can. If another save with an earlier date is loaded in the same session, the wait lasts until that date.
 - Fix: the end of the wait is remembered per Sim and put into the definition before EA's own test reads it. A time further away than EA's longest wait belongs to another save and is ignored. Like EA's mark, it is not saved.
+- Same defect elsewhere: `askcooldown` (#1738, docs/8503) hooks the same four methods for the same mark. With both on nothing breaks, but the one whose hook runs first does the work. A run of 2026-12-23 in a build with both read `verdict: NOBUG` in the off arm for that reason; `followercooldown-force` now turns `askcooldown` off in both arms. Not run again yet. One of the two switches is enough.
 
 ## Overlap
 

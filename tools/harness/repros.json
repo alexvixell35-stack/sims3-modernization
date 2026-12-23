@@ -271295,7 +271295,7 @@
     "bug": "the two \"Ask Followers\" orders of the smartphone keep the end of the wait on the one definition all Sims share, for the whole session (docs/8701)",
     "fix": "ts3fixes SharedOrders.cs: followercooldown (default on, EA bug fix), docs/8701",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: One Sim asks his followers for help or donations: for one to two hours nobody else in town can. If another save with an earlier date is loaded in the same session, the wait lasts until that date. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: One Sim asks his followers for help or donations: for one to two hours nobody else in town can. If another save with an earlier date is loaded in the same session, the wait lasts until that date. Built 2026-12-22 from code. Run of 2026-12-23 in a build with #1738: the off arm read NOBUG, because askcooldown (docs/8503) mends the same mark; the repro turns it off now.",
     "expect": "off: 'verdict: BROKEN' (would 74039 up). on: 'verdict: FIXED' (fixed 74040 up). errors 74041 = 0.",
     "switches": [
       "followercooldown"
@@ -271313,11 +271313,12 @@
       {
         "cmd": "patches",
         "args": {
-          "followercooldown": false
+          "followercooldown": false,
+          "askcooldown": false
         },
         "mustMatch": "\"followercooldown\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off; askcooldown (#1738) mends the same mark: off, or its hook answers first"
       },
       {
         "cmd": "followercooldown_force",
@@ -271365,11 +271366,12 @@
       {
         "cmd": "patches",
         "args": {
-          "followercooldown": true
+          "followercooldown": true,
+          "askcooldown": false
         },
         "mustMatch": "\"followercooldown\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on; askcooldown (#1738) mends the same mark: off, or its hook answers first"
       },
       {
         "cmd": "followercooldown_force",
@@ -271417,18 +271419,20 @@
       {
         "cmd": "patches",
         "args": {
-          "followercooldown": true
+          "followercooldown": true,
+          "askcooldown": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default; askcooldown (#1738) mends the same mark: back on"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "followercooldown": true
+          "followercooldown": true,
+          "askcooldown": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default; askcooldown (#1738) mends the same mark: back on"
       },
       {
         "cmd": "followercooldown_force",
