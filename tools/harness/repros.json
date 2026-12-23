@@ -318982,7 +318982,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -318991,7 +318992,8 @@
         },
         "mustMatch": "\"plagueonecure\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "plagueonecure_force",
@@ -319043,7 +319045,8 @@
         },
         "mustMatch": "\"plagueonecure\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "plagueonecure_force",
@@ -319093,7 +319096,8 @@
         "args": {
           "plagueonecure": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
