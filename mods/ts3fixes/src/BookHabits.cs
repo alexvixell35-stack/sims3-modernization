@@ -52,6 +52,12 @@ namespace Ts3Fixes
         static readonly FieldInfo sBkhOrder = sBkhAll == null ? null : sBkhAll.GetField("Singleton", kBkhAll), sBkhRead = sBkhReader == null ? null : sBkhReader.GetField("Singleton", kBkhAll),
             sBkhPocket = typeof(ReadBook).GetField("FromInventory", kBkhAll);
 
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as "already compiled". The hook reads the switch per call.
+        static void ApplyBookInterest()
+        {
+            Patch(typeof(Book), "GetInterestInBook", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(BkhInterestHook), "InterestHook", "InterestOrig");
+        }
+
         static void ApplyBookHabits()
         {
             Type tip = typeof(GreyedOutTooltipCallback).MakeByRefType();
@@ -67,7 +73,6 @@ namespace Ts3Fixes
                 Patch(typeof(Bookshelf_ReadSomething), "Run", Type.EmptyTypes, typeof(BkhSomeHook), "RunHook", "RunOrig");
             if (ShortcutOn("readwritten"))
             {
-                Patch(typeof(Book), "GetInterestInBook", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(BkhInterestHook), "InterestHook", "InterestOrig");
                 Patch(typeof(Bookshelf), "ChooseBook", new Type[] { typeof(Sim), typeof(List<IGameObject>) }, typeof(BkhPickHook), "PickHook", "PickOrig");
                 Patch(typeof(Bookshelf_ReadSomething.Definition), "Test", new Type[] { typeof(Sim), typeof(Bookshelf), typeof(bool), tip }, typeof(BkhSomeDefHook), "TestHook", "TestOrig");
             }
