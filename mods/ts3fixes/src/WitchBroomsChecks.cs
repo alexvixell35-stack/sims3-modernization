@@ -10,7 +10,7 @@ namespace Ts3Fixes
         public static object ArenaTipOwnerCheck(string what) { return WbCheck("arenatipowner", what, kAtoWould); }
         public static object ArenaSwitchWatchCheck(string what) { return WbCheck("arenaswitchwatch", what, kAswWould); }
         public static object BroomLotCountCheck(string what) { return WbCheck("broomlotcount", what, kBlcWould); }
-        public static object WitchCureCleanCheck(string what) { return WbCheck("witchcureclean", what, kWccWould); }
+        public static object WitchCureCleanCheck(string what) { return WbCheck("witchcureclean", what, kWccqWould); }
 
         // would / fixed / errors are three slots in a row
         static object WbCheck(string sw, string what, int would)

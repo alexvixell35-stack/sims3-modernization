@@ -44,7 +44,7 @@ namespace Ts3Fixes
         const int kAtoWould = 51006, kAtoFixed = 51007, kAtoErrors = 51008;
         const int kAswWould = 51009, kAswFixed = 51010, kAswErrors = 51011;
         const int kBlcWould = 51012, kBlcFixed = 51013, kBlcErrors = 51014;
-        const int kWccWould = 51015, kWccFixed = 51016, kWccErrors = 51017;
+        const int kWccqWould = 51015, kWccqFixed = 51016, kWccqErrors = 51017;
 
         static readonly Type sWbRide = typeof(MagicBroomArena).GetNestedType("RideBroomArena", BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sWbRideCast = sWbRide != null ? sWbRide.GetField("mBroadcaster", kInstAll) : null;
@@ -66,7 +66,7 @@ namespace Ts3Fixes
                 Patch(typeof(Sim), "GetMostExpensiveUsableParkedVehicle", new Type[] { typeof(Lot), typeof(bool), typeof(bool), typeof(bool), typeof(bool) }, typeof(BslFindHook), "FindHook", "FindOrig");
                 Patch(typeof(MagicBroom), "Park", new Type[] { typeof(Lot), typeof(Sim) }, typeof(BslParkHook), "ParkHook", "ParkOrig");
             }
-            if (cure) Patch(typeof(OccultWitch), "OnRemoval", new Type[] { typeof(SimDescription) }, typeof(WccHook), "RemHook", "RemOrig");
+            if (cure) Patch(typeof(OccultWitch), "OnRemoval", new Type[] { typeof(SimDescription) }, typeof(WccqHook), "RemHook", "RemOrig");
             if ((link || cure) && !sWbLoadHooked)
             {
                 sWbLoadHooked = true;
@@ -155,10 +155,10 @@ namespace Ts3Fixes
             try
             {
                 foreach (Sim s in LotManager.Actors)
-                    if (s != null && s.SimDescription != null && !s.SimDescription.IsWitch) WccClean(s, WccBrooms(s));
+                    if (s != null && s.SimDescription != null && !s.SimDescription.IsWitch) WccqClean(s, WccqBrooms(s));
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kWccErrors]++; }
+            catch (Exception) { c[kWccqErrors]++; }
         }
 
         public class BslFindHook
@@ -337,18 +337,18 @@ namespace Ts3Fixes
 
         // ---- witchcureclean ----
 
-        static bool WccHidden(MagicBroom b) { return b is HiddenAdultBroom || b is HiddenChildBroom; }
+        static bool WccqHidden(MagicBroom b) { return b is HiddenAdultBroom || b is HiddenChildBroom; }
 
-        static List<MagicBroom> WccBrooms(Sim s)
+        static List<MagicBroom> WccqBrooms(Sim s)
         {
             List<MagicBroom> l = new List<MagicBroom>();
             if (s == null || s.Inventory == null) return l;
-            foreach (MagicBroom b in s.Inventory.FindAll<MagicBroom>(false)) if (b != null && WccHidden(b)) l.Add(b);
+            foreach (MagicBroom b in s.Inventory.FindAll<MagicBroom>(false)) if (b != null && WccqHidden(b)) l.Add(b);
             return l;
         }
 
         // Counts once per Sim. A broom in use (she is flying on it) is left; the next load's pass takes it.
-        static void WccClean(Sim s, List<MagicBroom> brooms)
+        static void WccqClean(Sim s, List<MagicBroom> brooms)
         {
             if (s == null) return;
             bool on = ShortcutOn("witchcureclean"), any = false;
@@ -365,23 +365,23 @@ namespace Ts3Fixes
                 any = true;
                 if (on) s.BuffManager.RemoveElement(BuffNames.AnimalFamiliar);
             }
-            if (any) PatchCounters()[on ? kWccFixed : kWccWould]++;
+            if (any) PatchCounters()[on ? kWccqFixed : kWccqWould]++;
         }
 
-        public class WccHook
+        public class WccqHook
         {
             public void RemHook(SimDescription simDes)
             {
                 int[] c = PatchCounters();
                 Sim s = simDes != null ? simDes.CreatedSim : null;
                 List<MagicBroom> brooms = null;
-                try { brooms = WccBrooms(s); }  // before EA takes the broom out of the inventory and loses it
+                try { brooms = WccqBrooms(s); }  // before EA takes the broom out of the inventory and loses it
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kWccErrors]++; }
+                catch (Exception) { c[kWccqErrors]++; }
                 RemOrig(simDes);
-                try { if (brooms != null) WccClean(s, brooms); }
+                try { if (brooms != null) WccqClean(s, brooms); }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kWccErrors]++; }
+                catch (Exception) { c[kWccqErrors]++; }
             }
             public void RemOrig(SimDescription simDes) { }
         }
