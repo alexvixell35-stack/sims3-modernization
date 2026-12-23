@@ -162,7 +162,9 @@ namespace Ts3Agent
             {
                 case "roommatetend":
                 {
+                    // placed here, not in the trigger: in the call that places it an object is not in the lot's list yet
                     sWgdMate = WgdPickHome();
+                    WgdPlant(sWgdMate.LotHome); WgdPlant(sWgdMate.LotHome);
                     break;
                 }
                 case "dormantchain":
@@ -203,6 +205,13 @@ namespace Ts3Agent
                 case "roommatemeal":
                 {
                     sWgdMate = WgdPickHome();
+                    IFoodPrepObject[] have = sWgdMate.LotHome.GetObjects<IFoodPrepObject>();
+                    if (have.Length == 0) throw new McpException("roommatemeal_force: no fridge on the roommate's lot");
+                    GameObject second = GlobalFunctions.CreateObjectOutOfWorld(((GameObject)have[0]).GetResourceKey()) as GameObject;
+                    if (second == null) throw new McpException("roommatemeal_force: no second fridge");
+                    sWgdMade.Add(second);
+                    second.SetPosition(sWgdMate.LotHome.GetRandomPosition(false, true));
+                    second.AddToWorld();  // in the lot's list only after this call
                     break;
                 }
             }
@@ -215,11 +224,17 @@ namespace Ts3Agent
             {
                 case "roommatetend":
                 {
-                    // every plant of the lot is satisfied, only one new plant is dry; the order comes as if the roommate had said yes
-                    foreach (Plant p in sWgdMate.LotHome.GetObjects<Plant>()) { sWgdWet[p] = p.WaterLevel; p.WaterLevel = 100f; }
-                    if (sWgdWet.Count == 0) { Plant first = WgdPlant(sWgdMate.LotHome); first.WaterLevel = 100f; }
-                    Plant dry = WgdPlant(sWgdMate.LotHome);
+                    // every plant of the lot is satisfied but one new one that EA's code does not take (it takes the first of the list);
+                    // the order comes as if the roommate had said yes
+                    Plant[] all = sWgdMate.LotHome.GetObjects<Plant>();
+                    Plant dry = null;
+                    for (int n = 1; n < all.Length; n++) if (sWgdMade.Contains(all[n])) dry = all[n];
+                    if (dry == null) throw new McpException("roommatetend_force: the new plants are not in the lot's list (" + all.Length + " plants there)");
+                    foreach (Plant p in all) { sWgdWet[p] = p.WaterLevel; p.WaterLevel = 100f; }
+                    if (Plant.TendTest(all[0], sWgdMate)) throw new McpException("roommatetend_force: the first plant of the lot needs tending for another reason, no case here");
                     dry.WaterLevel = -100f;
+                    if (!Plant.WaterTestDisregardGardeningSkill(dry, sWgdMate)) throw new McpException("roommatetend_force: the dry plant cannot be watered by the roommate, no case here");
+                    sWgdMate.InteractionQueue.CancelAllInteractions();
                     InteractionInstance ask = WgdAsk(sWgdMate, "TendToPlants");
                     SocialCallback.OnAskRoommateToAccepted(sWgdMate, sWgdMate, "", null, ask);
                     sWgdBug = !WgdQueued(sWgdMate, dry);
@@ -304,7 +319,7 @@ namespace Ts3Agent
                     FieldInfo set = typeof(ObjectSpawner).GetField("mObjectSet", kWgdAll);
                     object was = set.GetValue(spawner);
                     System.Collections.IDictionary one = (System.Collections.IDictionary)Activator.CreateInstance(set.FieldType);
-                    one.Add(seed, null);
+                    one.Add(seed, Activator.CreateInstance(set.FieldType.GetGenericArguments()[1], true));  // the list takes no null
                     set.SetValue(spawner, one);
                     try { sWgdBug = (spawner.SpawnerType & SpawnerBase.CollectionHelperSearchType.kSeeds) == 0; }
                     finally { set.SetValue(spawner, was); }
@@ -324,14 +339,7 @@ namespace Ts3Agent
                 case "roommatemeal":
                 {
                     IFoodPrepObject[] have = sWgdMate.LotHome.GetObjects<IFoodPrepObject>();
-                    if (have.Length == 0) throw new McpException("roommatemeal_force: no fridge on the roommate's lot");
-                    GameObject second = GlobalFunctions.CreateObjectOutOfWorld(((GameObject)have[0]).GetResourceKey()) as GameObject;
-                    if (second == null) throw new McpException("roommatemeal_force: no second fridge");
-                    sWgdMade.Add(second);
-                    second.SetPosition(sWgdMate.LotHome.GetRandomPosition(false, true));
-                    second.AddToWorld();
-                    have = sWgdMate.LotHome.GetObjects<IFoodPrepObject>();
-                    if (have.Length < 2) throw new McpException("roommatemeal_force: the second fridge is not on the lot");
+                    if (have.Length < 2) throw new McpException("roommatemeal_force: the second fridge is not in the lot's list");
                     GameObject busy = (GameObject)have[0];
                     Sim other = WgdPick(sWgdMate);
                     busy.AddToUseList(other);

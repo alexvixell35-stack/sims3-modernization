@@ -276465,8 +276465,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "off arm: an idle NPC at home stands for the roommate"
+        "waitS": 3,
+        "note": "off arm: an idle NPC at home stands for the roommate; two new plants on the lot"
       },
       {
         "cmd": "roommatetend_force",
@@ -276517,8 +276517,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "on arm: an idle NPC at home stands for the roommate"
+        "waitS": 3,
+        "note": "on arm: an idle NPC at home stands for the roommate; two new plants on the lot"
       },
       {
         "cmd": "roommatetend_force",
@@ -278301,7 +278301,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "off arm: an idle NPC at home, a second fridge"
       },
       {
@@ -278353,7 +278353,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "on arm: an idle NPC at home, a second fridge"
       },
       {
