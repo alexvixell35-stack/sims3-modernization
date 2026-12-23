@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "fundsnochange-force",
+    "bug": "Household.SetFamilyFunds compares the unclamped value with the funds, then clamps: at 0 funds a set to -50 fires FamilyFundsChanged(0, 0) and the low-funds events, and in Build/Buy adds -50 to sFundsDeltaInBuildBuy (docs/3804)",
+    "fix": "ts3fixes FundsNoChange.cs: fundsnochange (default on), docs/3804",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: SetFamilyFunds(int, bool) `if (mFamilyFunds != value) { ...; mFamilyFunds = Math.Min(Math.Max(value, 0), 99999999); FamilyFundsChanged(num, mFamilyFunds); ... }`. The force step sets an NPC household to 0 with EA's SetFamilyFunds(0, false), listens to FamilyFundsChanged, calls SetFamilyFunds(-50, false) and puts the funds back. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'funds 0, funds-changed events 1 ... verdict: BROKEN' (would 36440 up). on: 'funds 0, funds-changed events 0 ... verdict: FIXED' (fixed 36441 up). errors 0.",
+    "switches": [
+      "fundsnochange"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundsnochange": false
+        },
+        "mustMatch": "\"fundsnochange\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC household with a home lot set to 0 funds (EA SetFamilyFunds(0, false)), FamilyFundsChanged listened to"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SetFamilyFunds(-50, false)"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundsNoChangeResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundsnochange": true
+        },
+        "mustMatch": "\"fundsnochange\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC household with a home lot set to 0 funds (EA SetFamilyFunds(0, false)), FamilyFundsChanged listened to"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SetFamilyFunds(-50, false)"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundsNoChangeResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundsnochange": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fundsnochange": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fundsnochange_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: BROKEN\",\"would_36440\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: FIXED\",\"would_36440\":0}",
+          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: NOBUG\",\"would_36440\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: FIXED\",\"would_36440\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: BROKEN\",\"would_36440\":1}",
+          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: NOBUG\",\"would_36440\":0}"
+        ]
+      },
+      "\"fundsnochange\":false": {
+        "match": [
+          "{\"fundsnochange\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fundsnochange\":true}"
+        ]
+      },
+      "\"fundsnochange\":true": {
+        "match": [
+          "{\"fundsnochange\":true}"
+        ],
+        "noMatch": [
+          "{\"fundsnochange\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fundsnochange result (switch off): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0"
+        ],
+        "noMatch": [
+          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=0, clamped 36443=0",
+          "fundsnochange result (switch off): would 36440=0, fixed 36441=0, errors 36442=0, clamped 36443=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=0, clamped 36443=0"
+        ],
+        "noMatch": [
+          "fundsnochange result (switch off): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0",
+          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=1, clamped 36443=0",
+          "fundsnochange result (switch on): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fundsnochange-force",
-    "bug": "Household.SetFamilyFunds compares the unclamped value with the funds, then clamps: at 0 funds a set to -50 fires FamilyFundsChanged(0, 0) and the low-funds events, and in Build/Buy adds -50 to sFundsDeltaInBuildBuy (docs/3804)",
-    "fix": "ts3fixes FundsNoChange.cs: fundsnochange (default on), docs/3804",
-    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
-    "note": "Case trace: SetFamilyFunds(int, bool) `if (mFamilyFunds != value) { ...; mFamilyFunds = Math.Min(Math.Max(value, 0), 99999999); FamilyFundsChanged(num, mFamilyFunds); ... }`. The force step sets an NPC household to 0 with EA's SetFamilyFunds(0, false), listens to FamilyFundsChanged, calls SetFamilyFunds(-50, false) and puts the funds back. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'funds 0, funds-changed events 1 ... verdict: BROKEN' (would 36440 up). on: 'funds 0, funds-changed events 0 ... verdict: FIXED' (fixed 36441 up). errors 0.",
-    "switches": [
-      "fundsnochange"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundsnochange": false
-        },
-        "mustMatch": "\"fundsnochange\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC household with a home lot set to 0 funds (EA SetFamilyFunds(0, false)), FamilyFundsChanged listened to"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's SetFamilyFunds(-50, false)"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FundsNoChangeResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the off arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundsnochange": true
-        },
-        "mustMatch": "\"fundsnochange\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC household with a home lot set to 0 funds (EA SetFamilyFunds(0, false)), FamilyFundsChanged listened to"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's SetFamilyFunds(-50, false)"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FundsNoChangeResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the on arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fundsnochange": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fundsnochange": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fundsnochange_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo any setup left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: BROKEN\",\"would_36440\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: FIXED\",\"would_36440\":0}",
-          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: NOBUG\",\"would_36440\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: FIXED\",\"would_36440\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"fundsnochange force (switch off): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 1; out-of-range sets passed to EA 1, no-op sets skipped 0, errors 0; verdict: BROKEN\",\"would_36440\":1}",
-          "{\"line\":\"fundsnochange force (switch on): SetFamilyFunds(-50) at 0 funds on Lee: funds 0, funds-changed events 0; out-of-range sets passed to EA 0, no-op sets skipped 1, errors 0; verdict: NOBUG\",\"would_36440\":0}"
-        ]
-      },
-      "\"fundsnochange\":false": {
-        "match": [
-          "{\"fundsnochange\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fundsnochange\":true}"
-        ]
-      },
-      "\"fundsnochange\":true": {
-        "match": [
-          "{\"fundsnochange\":true}"
-        ],
-        "noMatch": [
-          "{\"fundsnochange\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fundsnochange result (switch off): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0"
-        ],
-        "noMatch": [
-          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=0, clamped 36443=0",
-          "fundsnochange result (switch off): would 36440=0, fixed 36441=0, errors 36442=0, clamped 36443=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=0, clamped 36443=0"
-        ],
-        "noMatch": [
-          "fundsnochange result (switch off): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0",
-          "fundsnochange result (switch on): would 36440=1, fixed 36441=1, errors 36442=1, clamped 36443=0",
-          "fundsnochange result (switch on): would 36440=1, fixed 36441=0, errors 36442=0, clamped 36443=0"
-        ]
-      }
-    }
   }
 ]
