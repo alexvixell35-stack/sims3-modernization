@@ -367,6 +367,8 @@ namespace Ts3Agent
 
         // ---- stormjig
 
+        delegate Vector3 HdnfSpot(GameObject placeObj);
+
         static IEnumerable<string> HdnfStormRun()
         {
             Sim s = HdnfPick(null);
@@ -379,7 +381,7 @@ namespace Ts3Agent
             // Control: the search for the stones of the shower, whose callers remove their helper themselves.
             SocialJigOnePerson stone = SocialJigOnePerson.CreateOutOfWorld();
             sHdnfBack.Add(delegate { HdnfDestroy(stone); });
-            typeof(MeteorShower).GetMethod("GetRandomPositionInBlastZone", kHdnfAll).Invoke(m, new object[] { stone });
+            ((HdnfSpot)Delegate.CreateDelegate(typeof(HdnfSpot), m, typeof(MeteorShower).GetMethod("GetRandomPositionInBlastZone", kHdnfAll)))(stone);  // bind-ok
             yield return "a search that is not for a bolt";
             HdnfControl("the helper of another search stays", !stone.HasBeenDestroyed);
             HdnfDestroy(stone);
