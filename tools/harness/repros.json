@@ -270679,6 +270679,495 @@
     ]
   },
   {
+    "id": "funexittest-force",
+    "bug": "Motives.FunInteractionTest(false) blocks an autonomous FunExit activity at the user-directed limits (kFunExit*), while the exit it guards (CheckMotivesForTimeToLeave) uses kAutonomousFunExit*; in the gap a Sim picks the activity and leaves on the first tick (docs/2034)",
+    "fix": "ts3fixes AutonomyFix.cs: funexittest (+hh, default off), docs/2034",
+    "save": "Baseline-SV-Spring (any world)",
+    "note": "Case trace: EA's FunInteractionTest(funMaxed false) returns true (blocked) only when Bladder, Energy, Hunger or Social is at or below kFunExit*, then the horse, alien, bot and temperature tests; there is no other limit. Shipped Hunger limits differ (user -80, autonomous -60), so with Hunger between them and every other motive full EA answers not blocked while the exit check would leave. The step sets Hunger to the midpoint with CheatValue on an idle active-household human and calls the hooked method once; setup fails when the two limits do not leave a gap. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23280 up; on fixed 23281 up; errors 23284 = 0.",
+    "switches": [
+      "funexittest",
+      "funexittesthh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": false,
+          "funexittesthh": false
+        },
+        "mustMatch": "\"funexittest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "funexittest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Hunger between the two limits, then Motives.FunInteractionTest(false)"
+      },
+      {
+        "cmd": "funexittest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:funexittest"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": true,
+          "funexittesthh": true
+        },
+        "mustMatch": "\"funexittest\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "funexittest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Hunger between the two limits, then Motives.FunInteractionTest(false)"
+      },
+      {
+        "cmd": "funexittest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:funexittest"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": false,
+          "funexittesthh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": false,
+          "funexittesthh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"funexittest\":false": {
+        "match": [
+          "{\"funexittest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"funexittest\":true}"
+        ]
+      },
+      "\"funexittest\":true": {
+        "match": [
+          "{\"funexittest\":true}"
+        ],
+        "noMatch": [
+          "{\"funexittest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "funexittest result (switch off): would 23280=1, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
+        ],
+        "noMatch": [
+          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0",
+          "funexittest result (switch off): would 23280=0, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
+        ],
+        "noMatch": [
+          "funexittest result (switch off): would 23280=1, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0",
+          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bedtimeenergydesire-force",
+    "bug": "InteractionScorer.HowMuchCommodityChangeIsDesired returns kDesireToGoToSleepWhenSleepy for any Energy change at bedtime when the desire curve is flat, a zero or negative change included, so an interaction that costs Energy scores like a bed (docs/2034)",
+    "fix": "ts3fixes AutonomyFix.cs: bedtimeenergydesire (+hh, default on), docs/2034",
+    "save": "Baseline-SV-Spring (any world)",
+    "note": "Case trace: EA takes the bedtime branch only when the curve's dY from the current Energy to 100 is 0, c is Energy and Autonomy.ConsiderSleepingEvenWhenNotSleepy() (IsTimeForBed and Energy <= kEnergyThresholdBelowWhichTheyWantToSleepWhenSleepyDuringTheirBedTime); otherwise it returns dY x change x 0.005, never the constant. The repro sets 02:00, the step steps Energy down from the threshold with CheatValue until EA answers the constant for a +1 gain (the hook passes gains untouched), then asks for a -10 change once; setup fails when no Energy level gives the constant. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23285 up; on fixed 23286 up; errors 23287 = 0.",
+    "switches": [
+      "bedtimeenergydesire",
+      "bedtimeenergydesirehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "02:00: hours until the default wakeup are under kTypicalNumHoursToSleep, so IsTimeForBed is true"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtimeenergydesire": false,
+          "bedtimeenergydesirehh": false
+        },
+        "mustMatch": "\"bedtimeenergydesire\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bedtimeenergydesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Energy where EA's curve is flat at bedtime, then HowMuchCommodityChangeIsDesired(Energy, -10)"
+      },
+      {
+        "cmd": "bedtimeenergydesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:bedtimeenergydesire"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtimeenergydesire": true,
+          "bedtimeenergydesirehh": true
+        },
+        "mustMatch": "\"bedtimeenergydesire\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "bedtimeenergydesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Energy where EA's curve is flat at bedtime, then HowMuchCommodityChangeIsDesired(Energy, -10)"
+      },
+      {
+        "cmd": "bedtimeenergydesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:bedtimeenergydesire"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtimeenergydesire": true,
+          "bedtimeenergydesirehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtimeenergydesire": true,
+          "bedtimeenergydesirehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bedtimeenergydesire\":false": {
+        "match": [
+          "{\"bedtimeenergydesire\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bedtimeenergydesire\":true}"
+        ]
+      },
+      "\"bedtimeenergydesire\":true": {
+        "match": [
+          "{\"bedtimeenergydesire\":true}"
+        ],
+        "noMatch": [
+          "{\"bedtimeenergydesire\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bedtimeenergydesire result (switch off): would 23285=1, fixed 23286=0, errors 23287=0"
+        ],
+        "noMatch": [
+          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=0",
+          "bedtimeenergydesire result (switch off): would 23285=0, fixed 23286=0, errors 23287=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=0"
+        ],
+        "noMatch": [
+          "bedtimeenergydesire result (switch off): would 23285=1, fixed 23286=0, errors 23287=0",
+          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "decayfreezerestore-force",
+    "bug": "Buffs freeze a motive in OnAddition (BuffPristine freezes Hygiene), but Motive has one decay bool and any RestoreDecay / SetDecay(true) ends the freeze while the buff stays (docs/2034)",
+    "fix": "ts3fixes AutonomyFix.cs: decayfreezerestore (+hh, default on), docs/2034",
+    "save": "Baseline-SV-Spring (any world)",
+    "note": "Case trace: BuffPristine.OnAddition calls Motives.FreezeDecay(Hygiene, true); Motives.RestoreDecay(Hygiene) calls Motive.RestoreDecay, which sets mInstanceHasDecay = true with no check of who froze it, and nothing re-freezes while the buff stays (OnRemoval only restores). The step adds BuffPristine (guid found by class in BuffManager.BuffDictionary) to an active-household human, checks Hygiene is frozen, calls the hooked RestoreDecay(Hygiene) once and reads HasDecay, then removes the buff. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23291 up; on fixed 23292 up; errors 23293 = 0.",
+    "switches": [
+      "decayfreezerestore",
+      "decayfreezerestorehh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "decayfreezerestore": false,
+          "decayfreezerestorehh": false
+        },
+        "mustMatch": "\"decayfreezerestore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "decayfreezerestore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: BuffPristine on, then EA's Motives.RestoreDecay(Hygiene)"
+      },
+      {
+        "cmd": "decayfreezerestore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:decayfreezerestore"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "decayfreezerestore": true,
+          "decayfreezerestorehh": true
+        },
+        "mustMatch": "\"decayfreezerestore\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "decayfreezerestore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: BuffPristine on, then EA's Motives.RestoreDecay(Hygiene)"
+      },
+      {
+        "cmd": "decayfreezerestore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "result:decayfreezerestore"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "decayfreezerestore": true,
+          "decayfreezerestorehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "decayfreezerestore": true,
+          "decayfreezerestorehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"decayfreezerestore\":false": {
+        "match": [
+          "{\"decayfreezerestore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"decayfreezerestore\":true}"
+        ]
+      },
+      "\"decayfreezerestore\":true": {
+        "match": [
+          "{\"decayfreezerestore\":true}"
+        ],
+        "noMatch": [
+          "{\"decayfreezerestore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "decayfreezerestore result (switch off): would 23291=1, fixed 23292=0, errors 23293=0"
+        ],
+        "noMatch": [
+          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=0",
+          "decayfreezerestore result (switch off): would 23291=0, fixed 23292=0, errors 23293=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=0"
+        ],
+        "noMatch": [
+          "decayfreezerestore result (switch off): would 23291=1, fixed 23292=0, errors 23293=0",
+          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,494 +274352,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "funexittest-force",
-    "bug": "Motives.FunInteractionTest(false) blocks an autonomous FunExit activity at the user-directed limits (kFunExit*), while the exit it guards (CheckMotivesForTimeToLeave) uses kAutonomousFunExit*; in the gap a Sim picks the activity and leaves on the first tick (docs/2034)",
-    "fix": "ts3fixes AutonomyFix.cs: funexittest (+hh, default off), docs/2034",
-    "save": "Baseline-SV-Spring (any world)",
-    "note": "Case trace: EA's FunInteractionTest(funMaxed false) returns true (blocked) only when Bladder, Energy, Hunger or Social is at or below kFunExit*, then the horse, alien, bot and temperature tests; there is no other limit. Shipped Hunger limits differ (user -80, autonomous -60), so with Hunger between them and every other motive full EA answers not blocked while the exit check would leave. The step sets Hunger to the midpoint with CheatValue on an idle active-household human and calls the hooked method once; setup fails when the two limits do not leave a gap. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23280 up; on fixed 23281 up; errors 23284 = 0.",
-    "switches": [
-      "funexittest",
-      "funexittesthh"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "funexittest": false,
-          "funexittesthh": false
-        },
-        "mustMatch": "\"funexittest\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "funexittest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Hunger between the two limits, then Motives.FunInteractionTest(false)"
-      },
-      {
-        "cmd": "funexittest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:funexittest"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "funexittest": true,
-          "funexittesthh": true
-        },
-        "mustMatch": "\"funexittest\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin too)"
-      },
-      {
-        "cmd": "funexittest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Hunger between the two limits, then Motives.FunInteractionTest(false)"
-      },
-      {
-        "cmd": "funexittest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:funexittest"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "funexittest": false,
-          "funexittesthh": false
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "funexittest": false,
-          "funexittesthh": false
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"funexittest force (switch off): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = not blocked; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"funexittest force (switch on): Ann Test Hunger -70 (user limit -80, autonomous limit -60), FunInteractionTest(false) = blocked; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"funexittest\":false": {
-        "match": [
-          "{\"funexittest\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"funexittest\":true}"
-        ]
-      },
-      "\"funexittest\":true": {
-        "match": [
-          "{\"funexittest\":true}"
-        ],
-        "noMatch": [
-          "{\"funexittest\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "funexittest result (switch off): would 23280=1, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
-        ],
-        "noMatch": [
-          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0",
-          "funexittest result (switch off): would 23280=0, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0"
-        ],
-        "noMatch": [
-          "funexittest result (switch off): would 23280=1, fixed 23281=0, would_keep 23282=0, fixed_keep 23283=0, errors 23284=0",
-          "funexittest result (switch on): would 23280=1, fixed 23281=1, would_keep 23282=0, fixed_keep 23283=0, errors 23284=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bedtimeenergydesire-force",
-    "bug": "InteractionScorer.HowMuchCommodityChangeIsDesired returns kDesireToGoToSleepWhenSleepy for any Energy change at bedtime when the desire curve is flat, a zero or negative change included, so an interaction that costs Energy scores like a bed (docs/2034)",
-    "fix": "ts3fixes AutonomyFix.cs: bedtimeenergydesire (+hh, default on), docs/2034",
-    "save": "Baseline-SV-Spring (any world)",
-    "note": "Case trace: EA takes the bedtime branch only when the curve's dY from the current Energy to 100 is 0, c is Energy and Autonomy.ConsiderSleepingEvenWhenNotSleepy() (IsTimeForBed and Energy <= kEnergyThresholdBelowWhichTheyWantToSleepWhenSleepyDuringTheirBedTime); otherwise it returns dY x change x 0.005, never the constant. The repro sets 02:00, the step steps Energy down from the threshold with CheatValue until EA answers the constant for a +1 gain (the hook passes gains untouched), then asks for a -10 change once; setup fails when no Energy level gives the constant. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23285 up; on fixed 23286 up; errors 23287 = 0.",
-    "switches": [
-      "bedtimeenergydesire",
-      "bedtimeenergydesirehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 2
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "02:00: hours until the default wakeup are under kTypicalNumHoursToSleep, so IsTimeForBed is true"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bedtimeenergydesire": false,
-          "bedtimeenergydesirehh": false
-        },
-        "mustMatch": "\"bedtimeenergydesire\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bedtimeenergydesire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Energy where EA's curve is flat at bedtime, then HowMuchCommodityChangeIsDesired(Energy, -10)"
-      },
-      {
-        "cmd": "bedtimeenergydesire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:bedtimeenergydesire"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bedtimeenergydesire": true,
-          "bedtimeenergydesirehh": true
-        },
-        "mustMatch": "\"bedtimeenergydesire\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin too)"
-      },
-      {
-        "cmd": "bedtimeenergydesire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Energy where EA's curve is flat at bedtime, then HowMuchCommodityChangeIsDesired(Energy, -10)"
-      },
-      {
-        "cmd": "bedtimeenergydesire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:bedtimeenergydesire"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bedtimeenergydesire": true,
-          "bedtimeenergydesirehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bedtimeenergydesire": true,
-          "bedtimeenergydesirehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bedtimeenergydesire force (switch off): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 400 (bedtime constant 400); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bedtimeenergydesire force (switch on): Ann Test at bedtime, Energy -60, HowMuchCommodityChangeIsDesired(Energy, -10) = 0 (bedtime constant 400); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bedtimeenergydesire\":false": {
-        "match": [
-          "{\"bedtimeenergydesire\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bedtimeenergydesire\":true}"
-        ]
-      },
-      "\"bedtimeenergydesire\":true": {
-        "match": [
-          "{\"bedtimeenergydesire\":true}"
-        ],
-        "noMatch": [
-          "{\"bedtimeenergydesire\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bedtimeenergydesire result (switch off): would 23285=1, fixed 23286=0, errors 23287=0"
-        ],
-        "noMatch": [
-          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=0",
-          "bedtimeenergydesire result (switch off): would 23285=0, fixed 23286=0, errors 23287=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=0"
-        ],
-        "noMatch": [
-          "bedtimeenergydesire result (switch off): would 23285=1, fixed 23286=0, errors 23287=0",
-          "bedtimeenergydesire result (switch on): would 23285=1, fixed 23286=1, errors 23287=3"
-        ]
-      }
-    }
-  },
-  {
-    "id": "decayfreezerestore-force",
-    "bug": "Buffs freeze a motive in OnAddition (BuffPristine freezes Hygiene), but Motive has one decay bool and any RestoreDecay / SetDecay(true) ends the freeze while the buff stays (docs/2034)",
-    "fix": "ts3fixes AutonomyFix.cs: decayfreezerestore (+hh, default on), docs/2034",
-    "save": "Baseline-SV-Spring (any world)",
-    "note": "Case trace: BuffPristine.OnAddition calls Motives.FreezeDecay(Hygiene, true); Motives.RestoreDecay(Hygiene) calls Motive.RestoreDecay, which sets mInstanceHasDecay = true with no check of who froze it, and nothing re-freezes while the buff stays (OnRemoval only restores). The step adds BuffPristine (guid found by class in BuffManager.BuffDictionary) to an active-household human, checks Hygiene is frozen, calls the hooked RestoreDecay(Hygiene) once and reads HasDecay, then removes the buff. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23291 up; on fixed 23292 up; errors 23293 = 0.",
-    "switches": [
-      "decayfreezerestore",
-      "decayfreezerestorehh"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "decayfreezerestore": false,
-          "decayfreezerestorehh": false
-        },
-        "mustMatch": "\"decayfreezerestore\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "decayfreezerestore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: BuffPristine on, then EA's Motives.RestoreDecay(Hygiene)"
-      },
-      {
-        "cmd": "decayfreezerestore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:decayfreezerestore"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "decayfreezerestore": true,
-          "decayfreezerestorehh": true
-        },
-        "mustMatch": "\"decayfreezerestore\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin too)"
-      },
-      {
-        "cmd": "decayfreezerestore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: BuffPristine on, then EA's Motives.RestoreDecay(Hygiene)"
-      },
-      {
-        "cmd": "decayfreezerestore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
-          "args": [
-            "result:decayfreezerestore"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "decayfreezerestore": true,
-          "decayfreezerestorehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "decayfreezerestore": true,
-          "decayfreezerestorehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"decayfreezerestore force (switch off): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene decays; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"decayfreezerestore force (switch on): Ann Test with BuffPristine, after RestoreDecay(Hygiene) Hygiene stays frozen; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"decayfreezerestore\":false": {
-        "match": [
-          "{\"decayfreezerestore\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"decayfreezerestore\":true}"
-        ]
-      },
-      "\"decayfreezerestore\":true": {
-        "match": [
-          "{\"decayfreezerestore\":true}"
-        ],
-        "noMatch": [
-          "{\"decayfreezerestore\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "decayfreezerestore result (switch off): would 23291=1, fixed 23292=0, errors 23293=0"
-        ],
-        "noMatch": [
-          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=0",
-          "decayfreezerestore result (switch off): would 23291=0, fixed 23292=0, errors 23293=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=0"
-        ],
-        "noMatch": [
-          "decayfreezerestore result (switch off): would 23291=1, fixed 23292=0, errors 23293=0",
-          "decayfreezerestore result (switch on): would 23291=1, fixed 23292=1, errors 23293=1"
-        ]
-      }
-    }
   }
 ]
