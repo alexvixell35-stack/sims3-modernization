@@ -30,6 +30,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPlantseedkeep = true;  // ON by default (EA bug fix); plantseedkeep (docs/8001): a planting order that fails gives the seed back, and leaves the seed of another order alone
         [Tunable] public static bool kCompostquality = true;  // ON by default (EA bug fix); compostquality (docs/8001): the compost of the Garden Station takes the quality of the ingredients into account
         [Tunable] public static bool kRoommatemeal = true;  // ON by default (better logic); roommatemeal (docs/8001): a roommate asked to cook takes a fridge that is free and works
+        [Tunable] public static bool kAlarmsurvive = true;  // ON by default (EA bug fix); alarmsurvive (docs/12300): a repeating alarm goes on after an error; it is dropped after three errors in a row (our number)
+        [Tunable] public static bool kAgingsteps = true;  // ON by default (EA bug fix); agingsteps (docs/12300): in the daily aging pass an error with one Sim no longer costs the rest of the town the day
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

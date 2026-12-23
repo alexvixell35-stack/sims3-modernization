@@ -715,6 +715,7 @@ namespace Ts3Fixes
             ApplyBroadcastReset();     // BroadcastReset.cs (docs/12400): simbroadcastreset, simbroadcastold; hooks only when on at load
             ApplyMoneyTree();          // MoneyTree.cs (docs/12200): moneytreeseed, moneytreestuck; hooks only when on at load
             ApplyGardenFixes();        // GardenFixes.cs (docs/8001): roommatetend, dormantchain, neighborwater, harvestquality, waterkeepmost, waterfloor, seedpickeven, seedhelperall, plantseedkeep, compostquality, roommatemeal; hooks only when on at load
+            ApplyAlarmSurvive();       // AlarmSurvive.cs (docs/12300): alarmsurvive, agingsteps; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2062,6 +2063,7 @@ namespace Ts3Fixes
         // [111000-111005] simbroadcastreset / simbroadcastold (BroadcastReset.cs, docs/12400; block 111000-111009): would / fixed / errors each, in that order.
         // [109000-109005] moneytreeseed / moneytreestuck (MoneyTree.cs, docs/12200; block 109000-109029): would / fixed / errors each, in that order.
         // [68020-68052] roommatetend / dormantchain / neighborwater / harvestquality / waterkeepmost / waterfloor / seedpickeven / seedhelperall / plantseedkeep / compostquality / roommatemeal (GardenFixes.cs, docs/8001; block 68020-68069): would / fixed / errors each, in that order.
+        // [110000-110005] alarmsurvive / agingsteps (AlarmSurvive.cs, docs/12300; block 110000-110029): would / fixed / errors each, in that order.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2803,6 +2805,8 @@ namespace Ts3Fixes
                 case "plantseedkeep": return Instantiator.kPlantseedkeep;  // GardenFixes.cs (docs/8001): a planting order that fails gives the seed back, and leaves the seed of another order alone, ON (EA bug fix)
                 case "compostquality": return Instantiator.kCompostquality;  // GardenFixes.cs (docs/8001): the compost of the Garden Station takes the quality of the ingredients into account, ON (EA bug fix)
                 case "roommatemeal": return Instantiator.kRoommatemeal;  // GardenFixes.cs (docs/8001): a roommate asked to cook takes a fridge that is free and works, ON (better logic)
+                case "alarmsurvive": return Instantiator.kAlarmsurvive;  // AlarmSurvive.cs (docs/12300): a repeating alarm goes on after an error; it is dropped after three errors in a row (our number), ON (EA bug fix)
+                case "agingsteps": return Instantiator.kAgingsteps;  // AlarmSurvive.cs (docs/12300): in the daily aging pass an error with one Sim no longer costs the rest of the town the day, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

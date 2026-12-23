@@ -278470,5 +278470,421 @@
         ]
       }
     }
+  },
+  {
+    "id": "alarmsurvive-force",
+    "bug": "when the callback of a repeating alarm throws, AlarmManager takes the alarm out at once, without a message and without a second try (docs/12300)",
+    "fix": "ts3fixes AlarmSurvive.cs: alarmsurvive (default on, EA bug fix), docs/12300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One error in the daily aging alarm (AgingManager.DayPassedCallback): nobody in town ages, has a birthday, graduates or dies of old age until the game is restarted. The same holds for the daily service (family tree purge, minimum funds, opportunity calls), property income, reputation, moon events and every other repeating alarm. An alarm that is stored in the save is gone for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110000 up). on: 'verdict: FIXED' (fixed 110001 up). errors 110002 = 0.",
+    "switches": [
+      "alarmsurvive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmsurvive": false
+        },
+        "mustMatch": "\"alarmsurvive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 35,
+        "note": "off arm: two alarms that repeat every five minutes: one fails at its first run only, the other always"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmsurviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmsurvive": true
+        },
+        "mustMatch": "\"alarmsurvive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 35,
+        "note": "on arm: two alarms that repeat every five minutes: one fails at its first run only, the other always"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmsurviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmsurvive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmsurvive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alarmsurvive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alarmsurvive force (switch off): an alarm that fails once ran 1 times, one that always fails 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmsurvive force (switch on): an alarm that fails once ran 1 times, one that always fails 1 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alarmsurvive force (switch off): an alarm that fails once ran 1 times, one that always fails 1 times; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alarmsurvive force (switch on): an alarm that fails once ran 1 times, one that always fails 1 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmsurvive force (switch off): an alarm that fails once ran 1 times, one that always fails 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alarmsurvive force (switch on): an alarm that fails once ran 1 times, one that always fails 1 times; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alarmsurvive\":false": {
+        "match": [
+          "{\"alarmsurvive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmsurvive\":true}"
+        ]
+      },
+      "\"alarmsurvive\":true": {
+        "match": [
+          "{\"alarmsurvive\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmsurvive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alarmsurvive result (switch off): would 110000=1, fixed 110001=0, errors 110002=0"
+        ],
+        "noMatch": [
+          "alarmsurvive result (switch on): would 110000=1, fixed 110001=1, errors 110002=0",
+          "alarmsurvive result (switch off): would 110000=0, fixed 110001=0, errors 110002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alarmsurvive result (switch on): would 110000=1, fixed 110001=1, errors 110002=0"
+        ],
+        "noMatch": [
+          "alarmsurvive result (switch off): would 110000=1, fixed 110001=0, errors 110002=0",
+          "alarmsurvive result (switch on): would 110000=1, fixed 110001=1, errors 110002=2",
+          "alarmsurvive result (switch on): would 110000=1, fixed 110001=0, errors 110002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "agingsteps-force",
+    "bug": "the daily aging pass is one loop over all Sims. An error with one of them ends it, and everybody after him in the list is left out (docs/12300)",
+    "fix": "ts3fixes AlarmSurvive.cs: agingsteps (default on, EA bug fix), docs/12300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A damaged Sim fails every day: the Sims after him never age, and with alarmsurvive alone the alarm would still be dropped on the third day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110003 up). on: 'verdict: FIXED' (fixed 110004 up). errors 110005 = 0.",
+    "switches": [
+      "agingsteps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingsteps": false
+        },
+        "mustMatch": "\"agingsteps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the first Sim in the list of the aging manager gets a broken midlife crisis record"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the daily pass runs, with aging off so that nobody has a birthday"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgingstepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingsteps": true
+        },
+        "mustMatch": "\"agingsteps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the first Sim in the list of the aging manager gets a broken midlife crisis record"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the daily pass runs, with aging off so that nobody has a birthday"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgingstepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingsteps": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "agingsteps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "agingsteps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"agingsteps force (switch off): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agingsteps force (switch on): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"agingsteps force (switch off): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"agingsteps force (switch on): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agingsteps force (switch off): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"agingsteps force (switch on): the first Sim of the list fails; days in this age of the last one: 3 then 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"agingsteps\":false": {
+        "match": [
+          "{\"agingsteps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"agingsteps\":true}"
+        ]
+      },
+      "\"agingsteps\":true": {
+        "match": [
+          "{\"agingsteps\":true}"
+        ],
+        "noMatch": [
+          "{\"agingsteps\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "agingsteps result (switch off): would 110003=1, fixed 110004=0, errors 110005=0"
+        ],
+        "noMatch": [
+          "agingsteps result (switch on): would 110003=1, fixed 110004=1, errors 110005=0",
+          "agingsteps result (switch off): would 110003=0, fixed 110004=0, errors 110005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "agingsteps result (switch on): would 110003=1, fixed 110004=1, errors 110005=0"
+        ],
+        "noMatch": [
+          "agingsteps result (switch off): would 110003=1, fixed 110004=0, errors 110005=0",
+          "agingsteps result (switch on): would 110003=1, fixed 110004=1, errors 110005=2",
+          "agingsteps result (switch on): would 110003=1, fixed 110004=0, errors 110005=0"
+        ]
+      }
+    }
   }
 ]
