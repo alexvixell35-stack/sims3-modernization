@@ -24,6 +24,7 @@ namespace Ts3Fixes
                 case "alarmzeroperiod": return EpLive(typeof(AzTimerHook), 1);
                 case "angleentry": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "angleentryhh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
+                case "anniversarykeep": return EpLive(typeof(MkmStreamHook), 0);
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
@@ -325,6 +326,7 @@ namespace Ts3Fixes
                 case "foodtraygrill": return EpLive(typeof(B12FtgHook), 1);
                 case "forcedtraitroom": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtrBotHook), 1), EpLive(typeof(FtrCursedHook), 1)), EpLive(typeof(FtrDeathHook), 1)), EpLive(typeof(FtrGhostHook), 1)), EpLive(typeof(FtrMaidHook), 0, "sFtrMaidRude", sFtrMaidRude, typeof(bool))), EpLive(typeof(FtrTrashHook), 1)), EpLive(typeof(FtrUnicornHook), 1)), EpLive(typeof(XwgPoolHook), 0));
                 case "forcedtraitroomhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtrBotHook), 1), EpLive(typeof(FtrCursedHook), 1)), EpLive(typeof(FtrDeathHook), 1)), EpLive(typeof(FtrGhostHook), 1)), EpLive(typeof(FtrMaidHook), 0, "sFtrMaidRude", sFtrMaidRude, typeof(bool))), EpLive(typeof(FtrTrashHook), 1)), EpLive(typeof(FtrUnicornHook), 1)), EpLive(typeof(XwgPoolHook), 0));
+                case "fortunekeep": return EpLive(typeof(MkmStreamHook), 0);
                 case "frankentopicbot": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "frankentopicbothh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "freshclothingresume": return EpLive(typeof(BFcHook), 1, "sFcMap", sFcMap, null);
@@ -572,6 +574,7 @@ namespace Ts3Fixes
                 case "nectarmealstackhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "nemesisnoromance": return EpLive(typeof(BInHook), 1, "sInCreate", sInCreate, 2);
                 case "nemesispartner": return EpLive(typeof(DfNemesisHook), 1);
+                case "neverbreakkeep": return EpLive(typeof(MkmStreamHook), 0);
                 case "newbornparentltr": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newbornparentltrhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
@@ -642,6 +645,7 @@ namespace Ts3Fixes
                 case "phonedatecooldown": return EpLive(typeof(DfPhoneHook), 1);
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
+                case "phoneskinkeep": return EpLive(typeof(MkmStreamHook), 0);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
@@ -695,6 +699,7 @@ namespace Ts3Fixes
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
+                case "rangerecordkeep": return EpLive(typeof(MkmStreamHook), 0);
                 case "reachmemodish": return EpLive(typeof(RmdHook), 0);
                 case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);
                 case "reachmemofire": return EpLive(typeof(RmFireHook), 0);

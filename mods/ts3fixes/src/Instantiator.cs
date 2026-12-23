@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kNeverBreakKeep = true;  // ON by default; neverbreakkeep (docs/12362): a thing a master repairman made unbreakable stays so when it is moved or stored
+        [Tunable] public static bool kPhoneSkinKeep = true;  // ON by default; phoneskinkeep (docs/12362): a smart phone keeps its skins on a trip
+        [Tunable] public static bool kFortuneKeep = true;  // ON by default; fortunekeep (docs/12362): a fortune cookie maker keeps the fortunes the player wrote when it is moved or stored
+        [Tunable] public static bool kAnniversaryKeep = true;  // ON by default; anniversarykeep (docs/12362): anniversary sculptures and SimFest trophies keep names, years and dates when they are moved or stored
+        [Tunable] public static bool kRangeRecordKeep = true;  // ON by default; rangerecordkeep (docs/12362): driving ranges and archery ranges keep their records when they are moved or stored
 
         public const string Version = "0.1.1";
 
