@@ -270679,6 +270679,234 @@
     ]
   },
   {
+    "id": "npcpartystatic-force",
+    "bug": "NpcParty.sNpcParty is a plain static while the party situation is saved: after a load TryGetNpcPartyOnLot answers null (no map tag, no attend option), ReadyNpcPartyHostAndGuests lets a second party start, and CleanUp nulls the static without checking it is this party",
+    "fix": "ts3fixes NpcPartyStatic.cs (switch npcpartystatic, default on, docs/2126): the first live NpcParty is linked again at world load; CleanUp of a party that is not the linked one leaves the link; sLastPartyLot is cleared at world quit; counters 28810 would, 28811 fixed, 28814 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartNpcParty refuses only while sNpcParty != null and stores the new party there; nothing else writes it but CleanUp (= null). The step takes the scheduled party (or starts one with EA's StartNpcParty, 12 h ahead, so no invitation shows during the job), clears the link as a load does, lets EA start a second party (allowed, the link is null) and clears the link again. The load step then links the first live party (on) or leaves it (off); the second party is ended with EA's Exit, whose CleanUp nulls the link in EA's code. Read: TryGetNpcPartyOnLot on the first party's lot. Parties the step started are ended with EA's Exit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28810 >= 1. on: fixed 28811 >= 1. off: link null while the party is live. on: link is the first party, TryGetNpcPartyOnLot finds it.",
+    "switches": [
+      "npcpartystatic"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartystatic": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"npcpartystatic\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: scheduled NPC party (or EA's StartNpcParty), link cleared as after a load, EA starts a second party",
+        "mustMatch": "npcpartystatic force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: the load step, then EA's Exit of the second party",
+        "mustMatch": "npcpartystatic force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartystatic": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"npcpartystatic\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: scheduled NPC party (or EA's StartNpcParty), link cleared as after a load, EA starts a second party",
+        "mustMatch": "npcpartystatic force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: the load step, then EA's Exit of the second party",
+        "mustMatch": "npcpartystatic force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartystatic": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"npcpartystatic\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcpartystatic": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "note": "undo the forced state"
+      }
+    ],
+    "regexCases": {
+      "\"npcpartystatic\":false": {
+        "match": [
+          "{\"npcpartystatic\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"npcpartystatic\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"npcpartystatic\":true": {
+        "match": [
+          "{\"npcpartystatic\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"npcpartystatic\":false,\"savestackmap\":true}"
+        ]
+      },
+      "npcpartystatic force setup, switch (on|off): ": {
+        "match": [
+          "npcpartystatic force setup, switch off: party started, link cleared (as after a load); second party started by EA (nothing refused it)",
+          "npcpartystatic force setup, switch on: party started, link cleared (as after a load); second party started by EA (nothing refused it)"
+        ],
+        "noMatch": [
+          "npcpartystatic force setup failed: EA's StartNpcParty found no host or guests",
+          "npcpartystatic setup error NullReferenceException: x"
+        ]
+      },
+      "npcpartystatic force trigger, switch (on|off): ": {
+        "match": [
+          "npcpartystatic force trigger, switch off: load step: orphan party left; second party ended with EA's Exit"
+        ],
+        "noMatch": [
+          "npcpartystatic force trigger refused: run setup first",
+          "npcpartystatic trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: FIXED",
+          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: BROKEN",
+          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcpartystatic result (switch off): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0"
+        ],
+        "noMatch": [
+          "npcpartystatic result (switch off): would 28810=0, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0",
+          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=0"
+        ],
+        "noMatch": [
+          "npcpartystatic result (switch on): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0",
+          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=2",
+          "npcpartystatic result (switch off): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,233 +274091,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "npcpartystatic-force",
-    "bug": "NpcParty.sNpcParty is a plain static while the party situation is saved: after a load TryGetNpcPartyOnLot answers null (no map tag, no attend option), ReadyNpcPartyHostAndGuests lets a second party start, and CleanUp nulls the static without checking it is this party",
-    "fix": "ts3fixes NpcPartyStatic.cs (switch npcpartystatic, default on, docs/2126): the first live NpcParty is linked again at world load; CleanUp of a party that is not the linked one leaves the link; sLastPartyLot is cleared at world quit; counters 28810 would, 28811 fixed, 28814 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: StartNpcParty refuses only while sNpcParty != null and stores the new party there; nothing else writes it but CleanUp (= null). The step takes the scheduled party (or starts one with EA's StartNpcParty, 12 h ahead, so no invitation shows during the job), clears the link as a load does, lets EA start a second party (allowed, the link is null) and clears the link again. The load step then links the first live party (on) or leaves it (off); the second party is ended with EA's Exit, whose CleanUp nulls the link in EA's code. Read: TryGetNpcPartyOnLot on the first party's lot. Parties the step started are ended with EA's Exit. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28810 >= 1. on: fixed 28811 >= 1. off: link null while the party is live. on: link is the first party, TryGetNpcPartyOnLot finds it.",
-    "switches": [
-      "npcpartystatic"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartystatic": false
-        },
-        "waitS": 1,
-        "note": "switch off",
-        "mustMatch": "\"npcpartystatic\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "off: scheduled NPC party (or EA's StartNpcParty), link cleared as after a load, EA starts a second party",
-        "mustMatch": "npcpartystatic force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "off: the load step, then EA's Exit of the second party",
-        "mustMatch": "npcpartystatic force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "off: read",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters (also logged)",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartystatic": true
-        },
-        "waitS": 1,
-        "note": "switch on",
-        "mustMatch": "\"npcpartystatic\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "on: scheduled NPC party (or EA's StartNpcParty), link cleared as after a load, EA starts a second party",
-        "mustMatch": "npcpartystatic force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "on: the load step, then EA's Exit of the second party",
-        "mustMatch": "npcpartystatic force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "on: read",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters (also logged)",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartystatic": true
-        },
-        "waitS": 1,
-        "note": "back to the default",
-        "mustMatch": "\"npcpartystatic\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npcpartystatic": true
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcPartyStaticCheck",
-          "args": [
-            "end"
-          ]
-        },
-        "note": "undo the forced state"
-      }
-    ],
-    "regexCases": {
-      "\"npcpartystatic\":false": {
-        "match": [
-          "{\"npcpartystatic\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"npcpartystatic\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"npcpartystatic\":true": {
-        "match": [
-          "{\"npcpartystatic\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"npcpartystatic\":false,\"savestackmap\":true}"
-        ]
-      },
-      "npcpartystatic force setup, switch (on|off): ": {
-        "match": [
-          "npcpartystatic force setup, switch off: party started, link cleared (as after a load); second party started by EA (nothing refused it)",
-          "npcpartystatic force setup, switch on: party started, link cleared (as after a load); second party started by EA (nothing refused it)"
-        ],
-        "noMatch": [
-          "npcpartystatic force setup failed: EA's StartNpcParty found no host or guests",
-          "npcpartystatic setup error NullReferenceException: x"
-        ]
-      },
-      "npcpartystatic force trigger, switch (on|off): ": {
-        "match": [
-          "npcpartystatic force trigger, switch off: load step: orphan party left; second party ended with EA's Exit"
-        ],
-        "noMatch": [
-          "npcpartystatic force trigger refused: run setup first",
-          "npcpartystatic trigger error NullReferenceException: x"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: FIXED",
-          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "npcpartystatic force (switch off): party live, link null, TryGetNpcPartyOnLot null; deltas would 28810=1, fixed 28811=0, errors 28814=0; verdict: BROKEN",
-          "npcpartystatic force (switch on): party live, link this party, TryGetNpcPartyOnLot finds it; deltas would 28810=0, fixed 28811=1, errors 28814=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npcpartystatic result (switch off): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0"
-        ],
-        "noMatch": [
-          "npcpartystatic result (switch off): would 28810=0, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0",
-          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=0"
-        ],
-        "noMatch": [
-          "npcpartystatic result (switch on): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0",
-          "npcpartystatic result (switch on): would 28810=1, fixed 28811=1, kept 28812=0, quit 28813=0, errors 28814=2",
-          "npcpartystatic result (switch off): would 28810=1, fixed 28811=0, kept 28812=0, quit 28813=0, errors 28814=0"
-        ]
-      }
-    }
   }
 ]
