@@ -29,7 +29,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
   <Current_Tuning>
     <kSplashreact value="True" />
     <kSplashreactauto value="False" />
-    <kTubteenlot value="True" />
+    <kTubteenlot value="False" />
     <kTubaskfull value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
