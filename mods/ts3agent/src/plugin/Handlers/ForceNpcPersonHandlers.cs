@@ -62,10 +62,26 @@ namespace Ts3Agent
 
         // ---- oldenemies: may this neighbour tip over that household's trash can? ----
 
+        delegate bool FnpTipRule(Sim a, TrashcanOutside can, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+
+        // EA's rule of this order alone. The general tests before it (who is where, needs, tuning) have nothing to do with who is an enemy,
+        // and a neighbour picked anywhere in town fails them.
         static bool FnpMayTip(TrashcanOutside can, Sim a)
         {
+            object rule = TrashcanOutside.KnockOver.Singleton;
+            MethodInfo m = rule.GetType().GetMethod("Test", kFnpAll, null, new Type[] { typeof(Sim), typeof(TrashcanOutside), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
+            if (m == null) throw new McpException("setup: the test of TrashcanOutside.KnockOver not found");
+            GreyedOutTooltipCallback tip = null;
+            return ((FnpTipRule)Delegate.CreateDelegate(typeof(FnpTipRule), rule, m))(a, can, true, ref tip);  // bind-ok: the definition class is concrete
+        }
+
+        // The general tests' answer for the pair that was asked, for the log.
+        static string FnpGeneral(TrashcanOutside can, Sim a)
+        {
             InteractionInstance i = TrashcanOutside.KnockOver.Singleton.CreateInstance(can, a, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            return i != null && i.Test();
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip).ToString();
         }
 
         static void FnpEnemies()
@@ -94,7 +110,7 @@ namespace Ts3Agent
                         if (!enemy) { refused++; continue; }  // EA lets this Sim tip nothing over, whoever lives there: says nothing about old enemies
                         sFnpBug = !old;
                         sFnpCtl = enemy && !friend;
-                        sFnpWhat = "may tip over the trash can: old enemy " + old + ", enemy " + enemy + ", friend " + friend;
+                        sFnpWhat = "may tip over the trash can: old enemy " + old + ", enemy " + enemy + ", friend " + friend + " (EA's general tests for him now: " + FnpGeneral(can, a) + ")";
                         return;
                     }
             }
