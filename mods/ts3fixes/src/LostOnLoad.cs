@@ -109,6 +109,14 @@ namespace Ts3Fixes
         // ---- storebuffload -----------------------------------------------------------------------------------------------
 
         static readonly Dictionary<ulong, AlarmHandle> sLolCurses = new Dictionary<ulong, AlarmHandle>();  // the running curse of each Sim
+        static AlarmManager sLolCursesOf;  // the loaded game they belong to
+
+        // Alarm numbers start again from the saved count: one from the game played before can be a different alarm of this one.
+        static Dictionary<ulong, AlarmHandle> LolCurses()
+        {
+            if (sLolCursesOf != AlarmManager.Global) { sLolCurses.Clear(); sLolCursesOf = AlarmManager.Global; }
+            return sLolCurses;
+        }
 
         // The handle is saved but the alarm is not. SetAlarmType says whether there is one.
         static bool LolRuns(AlarmHandle h) { return AlarmManager.Global.SetAlarmType(h, AlarmType.NeverPersisted); }
@@ -171,7 +179,7 @@ namespace Ts3Fixes
         static bool LolCursed(Sim s)
         {
             AlarmHandle h;
-            return sLolCurses.TryGetValue(s.SimDescription.SimDescriptionId, out h) && LolRuns(h);
+            return LolCurses().TryGetValue(s.SimDescription.SimDescriptionId, out h) && LolRuns(h);
         }
 
         // EA keeps the alarm and the Sim in the moodlet's one definition, so only one Sim can be cursed. Here each Sim has an alarm.
@@ -181,7 +189,7 @@ namespace Ts3Fixes
             r.Who = s;
             r.Buff = buff;
             int every = (int)LolStatic(sLolCurse, "kEnchantSpellTimeInbetween").GetValue(null);
-            sLolCurses[s.SimDescription.SimDescriptionId] = s.AddAlarmRepeating(0f, TimeUnit.Minutes, r.Ring, every, TimeUnit.Minutes, "Enchantment Alarm", AlarmType.NeverPersisted);
+            LolCurses()[s.SimDescription.SimDescriptionId] = s.AddAlarmRepeating(0f, TimeUnit.Minutes, r.Ring, every, TimeUnit.Minutes, "Enchantment Alarm", AlarmType.NeverPersisted);
             return LolCursed(s);
         }
 
@@ -228,9 +236,9 @@ namespace Ts3Fixes
                 {
                     ulong id = bm.Actor.SimDescription.SimDescriptionId;
                     AlarmHandle h;
-                    if (sLolCurses.TryGetValue(id, out h))
+                    if (LolCurses().TryGetValue(id, out h))
                     {
-                        sLolCurses.Remove(id);
+                        LolCurses().Remove(id);
                         bm.Actor.RemoveAlarm(h);
                         return;
                     }

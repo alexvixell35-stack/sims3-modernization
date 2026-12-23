@@ -75,6 +75,23 @@ namespace Ts3Agent
             throw new McpException("LostOnLoadPass not found (older ts3fixes package)");
         }
 
+        // As after a second save was loaded: the curse noted for this Sim is from the game before, and its number is an alarm of somebody else here.
+        static AlarmHandle FloOtherGame(Sim s)
+        {
+            AlarmHandle h = AlarmManager.Global.AddAlarm(1f, TimeUnit.Days, FloNothing, "Ts3Agent storebuffload", AlarmType.NeverPersisted, null);
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo all = t == null ? null : t.GetField("sLolCurses", BindingFlags.Static | BindingFlags.NonPublic), of = t == null ? null : t.GetField("sLolCursesOf", BindingFlags.Static | BindingFlags.NonPublic);
+                if (all == null || of == null) continue;
+                ((Dictionary<ulong, AlarmHandle>)all.GetValue(null))[s.SimDescription.SimDescriptionId] = h;
+                of.SetValue(null, new AlarmManager(1UL));
+            }
+            return h;
+        }
+
+        static void FloNothing() { }
+
         // The alarms of a Sim that are running.
         static List<AlarmHandle> FloAlarms(Sim s)
         {
@@ -240,7 +257,9 @@ namespace Ts3Agent
                     FloMoodlet("Sims3.Store.Objects.SpellBook+CursedBuffStore", sFloA, sFloB);
                     int one = FloAlarms(sFloA).Count - a.Count, two = FloAlarms(sFloB).Count - b.Count;
                     FloDrop(sFloA, a); FloDrop(sFloB, b);
+                    AlarmHandle other = FloOtherGame(sFloA);
                     FloPass();
+                    AlarmManager.Global.RemoveAlarm(other);
                     int again = FloAlarms(sFloA).Count - a.Count + FloAlarms(sFloB).Count - b.Count;
                     sFloBug = sauna != 1 || one != 1 || two != 1 || again != 2;
                     sFloWhat = "running effects: sauna moodlet after a load " + sauna + " of 1, two cursed Sims " + (one + two) + " of 2, the two after a load " + again + " of 2";
