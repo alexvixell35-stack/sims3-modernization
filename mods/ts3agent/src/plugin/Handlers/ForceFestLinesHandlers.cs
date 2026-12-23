@@ -232,7 +232,7 @@ namespace Ts3Agent
             }
             if (part == 0)
             {
-                sFflhObj = FflhMake("minifridge", typeof(MiniFridge));
+                sFflhObj = FflhMake("refrigeratorMini", typeof(MiniFridge));
                 FflhPlaceAway(sFflhObj, a, new Slot[] { Slot.RoutingSlot_0 });
             }
             else
