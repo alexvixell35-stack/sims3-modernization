@@ -71,3 +71,5 @@ What the repros do not cover:
 - `sailorboatfish`: only the first pass of the fishing loop is run. The later waits of the same fishing trip are not covered.
 - `equestriantrain`: the rider is a stand-in posture that is set for the reading. A real ride, and training at the posts or jumps, are not covered.
 - `supernaturalfanalchemy`: the gain is read, no potion is brewed.
+
+First run in game (2026-12-23): the active Sim refused the Avant Garde and Equestrian traits. The repros now make room (traits that exclude the new one go, then one more when all places are taken), name the reason if it is refused all the same, and put the traits back. For `avantgardevalue` and `supernaturalfanalchemy` that happens before the control. No result yet.
