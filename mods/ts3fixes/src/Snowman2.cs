@@ -22,6 +22,22 @@ namespace Ts3Fixes
     {
         const int kSnwWait = 114830, kSnwHelper = 114833, kSnwChairs = 114836;
 
+        const BindingFlags kSnwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        delegate void SnwLearn(Sim sim, Snowman.SnowmanType type);
+        static readonly FieldInfo sSnwOf = typeof(Snowman.MakeSnowman).GetField("mSnowman", kSnwAll), sSnwState = typeof(Snowman).GetField("mCurrentState", kSnwAll), sSnwKind = typeof(Snowman).GetField("mSnowmanType", kSnwAll),
+            sSnwHelperId = typeof(Snowman).GetField("mHelperSimID", kSnwAll), sSnwLimit = typeof(InteractionInstance).GetField("kNumMinToWaitOnSyncStart", kSnwAll), sSnwPoints = typeof(HouseParty).GetField("mBonusPartyPoints", kSnwAll);
+        static readonly MethodInfo sSnwLearn = typeof(Snowman).GetMethod("UpdateKnownSnowmanTypesForSim", kSnwAll);
+        const int kSnwNothing = 0, kSnwPropsAdded = 4;  // Snowman.SnowmanState, a private enum
+
+        static bool SnwHave(string sw, params object[] members)
+        {
+            foreach (object m in members) if (m == null) { AppliedLog().Add(sw + ": a field or method of EA's was not found"); return false; }
+            return true;
+        }
+
+        static Snowman SnwOf(Snowman.MakeSnowman m) { return (Snowman)sSnwOf.GetValue(m); }
+        static int SnwState(Snowman s) { return Convert.ToInt32(sSnwState.GetValue(s)); }
+
         static bool SnwTry(string sw, int would)
         {
             if (ShortcutOn(sw)) return true;
@@ -34,17 +50,17 @@ namespace Ts3Fixes
         static void ApplySnowman2()
         {
             Type make = typeof(Snowman.MakeSnowman);
-            if (ShortcutOn("snowtogether"))
+            if (ShortcutOn("snowtogether") && SnwHave("snowtogether", sSnwOf, sSnwState, sSnwLimit))
             {
                 Patch(make, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(SnwLoopHook), "LoopHook", "LoopOrig");
                 Patch(make, "Cleanup", Type.EmptyTypes, typeof(SnwCleanHook), "CleanHook", "CleanOrig");
             }
-            if (ShortcutOn("snowhelper"))
+            if (ShortcutOn("snowhelper") && SnwHave("snowhelper", sSnwOf, sSnwState, sSnwKind, sSnwHelperId, sSnwLearn))
             {
                 Patch(make, "SendBuildEvents", Type.EmptyTypes, typeof(SnwEventsHook), "EventsHook", "EventsOrig");
                 Patch(make, "OnAnimationEvent", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(SnwAnimHook), "AnimHook", "AnimOrig");
             }
-            if (ShortcutOn("partychairs"))
+            if (ShortcutOn("partychairs") && SnwHave("partychairs", sSnwPoints))
             {
                 Patch(typeof(TailgatingParty), "OnHappening", Type.EmptyTypes, typeof(SnwTailHook), "TailHook", "TailOrig");
                 Patch(typeof(VictoryParty), "OnHappening", Type.EmptyTypes, typeof(SnwVictoryHook), "VictoryHook", "VictoryOrig");
@@ -85,11 +101,11 @@ namespace Ts3Fixes
 
         static bool SnwHold(Snowman.MakeSnowman m, float waited)
         {
-            Snowman snowman = m.mSnowman;
+            Snowman snowman = SnwOf(m);
             if (snowman == null || !m.IsHelper) return false;
-            bool begun = snowman.mCurrentState != Snowman.SnowmanState.Nothing;
+            bool begun = SnwState(snowman) != kSnwNothing;
             // the search over all Sims only when everything else fits
-            if (!SnwWaits(m.PushedFromSocial, begun, snowman.ActorsUsingMe.Count, true, waited, InteractionInstance.kNumMinToWaitOnSyncStart) || !SnwComing(snowman, m, false)) return false;
+            if (!SnwWaits(m.PushedFromSocial, begun, snowman.ActorsUsingMe.Count, true, waited, (int)sSnwLimit.GetValue(null)) || !SnwComing(snowman, m, false)) return false;
             if (!SnwTry("snowtogether", kSnwWait)) return false;
             SnwDone(true, kSnwWait);
             return true;
@@ -114,12 +130,12 @@ namespace Ts3Fixes
         // cleanup removes it when he gives up.
         static void SnwKeep(Snowman.MakeSnowman m)
         {
-            Snowman snowman = m.mSnowman;
-            if (snowman == null || snowman.HasBeenDestroyed || snowman.mCurrentState != Snowman.SnowmanState.Nothing) return;
+            Snowman snowman = SnwOf(m);
+            if (snowman == null || snowman.HasBeenDestroyed || SnwState(snowman) != kSnwNothing) return;
             foreach (Sim s in snowman.ActorsUsingMe) if (s != m.Actor) return;
             if (!SnwComing(snowman, m, true) || !SnwTry("snowtogether", kSnwWait)) return;
             if (snowman.ActorsUsingMe.Contains(m.Actor)) snowman.RemoveFromUseList(m.Actor);
-            m.mSnowman = null;  // EA's cleanup then only does its general part
+            sSnwOf.SetValue(m, null);  // EA's cleanup then only does its general part
             SnwDone(true, kSnwWait);
         }
 
@@ -139,14 +155,14 @@ namespace Ts3Fixes
 
         static void SnwRecord(Snowman.MakeSnowman m)
         {
-            Snowman snowman = m.mSnowman;
+            Snowman snowman = SnwOf(m);
             foreach (Sim s in snowman.ActorsUsingMe)
             {
                 if (s == m.Actor) continue;  // everybody else there has helped: EA's own rule for the wish in this method
                 ulong id = s.SimDescription.SimDescriptionId;
-                if (snowman.mHelperSimID == id || !SnwTry("snowhelper", kSnwHelper)) return;
-                snowman.mHelperSimID = id;
-                SnwDone(true, kSnwHelper);
+                if ((ulong)sSnwHelperId.GetValue(snowman) == id || !SnwTry("snowhelper", kSnwHelper)) return;
+                sSnwHelperId.SetValue(snowman, id);
+                SnwDone((ulong)sSnwHelperId.GetValue(snowman) == id, kSnwHelper);
                 return;
             }
         }
@@ -172,10 +188,12 @@ namespace Ts3Fixes
                 AnimOrig(sender, evt);
                 try
                 {
-                    Snowman snowman = ((Snowman.MakeSnowman)(object)this).mSnowman;
-                    if (snowman == null || snowman.mCurrentState != Snowman.SnowmanState.PropsAdded || snowman.mHelperSimID == 0 || !ShortcutOn("snowhelper")) return;
-                    SimDescription d = SimDescription.Find(snowman.mHelperSimID);
-                    if (d != null && d.CreatedSim != null) Snowman.UpdateKnownSnowmanTypesForSim(d.CreatedSim, snowman.mSnowmanType);
+                    Snowman snowman = SnwOf((Snowman.MakeSnowman)(object)this);
+                    if (snowman == null || SnwState(snowman) != kSnwPropsAdded || !ShortcutOn("snowhelper")) return;
+                    ulong id = (ulong)sSnwHelperId.GetValue(snowman);
+                    if (id == 0) return;
+                    SimDescription d = SimDescription.Find(id);
+                    if (d != null && d.CreatedSim != null) ((SnwLearn)Bind(typeof(SnwLearn), null, sSnwLearn))(d.CreatedSim, (Snowman.SnowmanType)sSnwKind.GetValue(snowman));
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSnwHelper + 2]++; }
@@ -208,17 +226,19 @@ namespace Ts3Fixes
             return true;
         }
 
-        static void SnwChairs(HouseParty party, string[] wanted, float bonus)
+        static void SnwChairs(HouseParty party, Type kind)
         {
             try
             {
+                string[] wanted = (string[])kind.GetField("kObjectsNeededForParty", kSnwAll).GetValue(null);
+                float bonus = (float)kind.GetField("kObjectsOnLotBonus", kSnwAll).GetValue(null);
                 if (party.Lot == null) return;
                 List<string> names = new List<string>();
                 foreach (GameObject o in party.Lot.GetObjects<GameObject>()) if (o != null) names.Add(o.ObjectInstanceName);
                 if (!SnwMissed(names.ToArray(), wanted) || !SnwTry("partychairs", kSnwChairs)) return;
-                float before = party.mBonusPartyPoints;
+                float before = (float)sSnwPoints.GetValue(party);
                 party.AddBonusPointsToPartyScore(bonus);
-                SnwDone(party.mBonusPartyPoints == before + bonus, kSnwChairs);
+                SnwDone((float)sSnwPoints.GetValue(party) == before + bonus, kSnwChairs);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSnwChairs + 2]++; }
@@ -227,17 +247,17 @@ namespace Ts3Fixes
         // The parties of townies are subclasses and call these.
         public class SnwTailHook
         {
-            public void TailHook() { SnwChairs((HouseParty)(object)this, TailgatingParty.kObjectsNeededForParty, TailgatingParty.kObjectsOnLotBonus); TailOrig(); }
+            public void TailHook() { SnwChairs((HouseParty)(object)this, typeof(TailgatingParty)); TailOrig(); }
             public void TailOrig() { }
         }
         public class SnwVictoryHook
         {
-            public void VictoryHook() { SnwChairs((HouseParty)(object)this, VictoryParty.kObjectsNeededForParty, VictoryParty.kObjectsOnLotBonus); VictoryOrig(); }
+            public void VictoryHook() { SnwChairs((HouseParty)(object)this, typeof(VictoryParty)); VictoryOrig(); }
             public void VictoryOrig() { }
         }
         public class SnwBallHook
         {
-            public void BallHook() { SnwChairs((HouseParty)(object)this, MasqueradeBall.kObjectsNeededForParty, MasqueradeBall.kObjectsOnLotBonus); BallOrig(); }
+            public void BallHook() { SnwChairs((HouseParty)(object)this, typeof(MasqueradeBall)); BallOrig(); }
             public void BallOrig() { }
         }
     }

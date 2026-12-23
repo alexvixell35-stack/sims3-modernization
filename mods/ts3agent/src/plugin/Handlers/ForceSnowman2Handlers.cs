@@ -47,7 +47,12 @@ namespace Ts3Agent
             public uint EventType { get { return 0; } }
             public uint EventSubType { get { return 0; } }
             public uint EventId { get { return 101; } }
+            public string EventMessage { get { return ""; } }
         }
+
+        static object FsnGet(object o, Type t, string f) { return t.GetField(f, kFsnAll).GetValue(o); }
+        static void FsnSet(object o, Type t, string f, object v) { t.GetField(f, kFsnAll).SetValue(o, v); }
+        static int FsnState() { return Convert.ToInt32(FsnGet(sFsnSnow, typeof(Snowman), "mCurrentState")); }  // 3 = top complete, 4 = finished
 
         static Delegate FsnFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsnAll)); }  // bind-ok: EA's concrete method
 
@@ -113,7 +118,7 @@ namespace Ts3Agent
             if (!Snowman.MakeSnowman.CreateAndPlaceSnowman(Snowman.SnowmanType.Hockey, sFsnHelper.Position, sFsnHelper.ForwardVector, out sFsnSnow, false)) throw new McpException("no place for a snowman (Seasons needed)");
             sFsnMake = FsnOrder(sFsnMaker, false);
             sFsnHelp = FsnOrder(sFsnHelper, true);
-            sFsnHelp.mSnowman = sFsnSnow;  // what the start of Run does
+            FsnSet(sFsnHelp, typeof(Snowman.MakeSnowman), "mSnowman", sFsnSnow);  // what the start of Run does
         }
 
         // The invited Sim is there alone, the one who asked has only just got his order. One round of EA's callback for the invited Sim.
@@ -121,16 +126,18 @@ namespace Ts3Agent
         {
             Type t = typeof(Snowman.MakeSnowman);
             FsnLoop loop = (FsnLoop)FsnFn(typeof(FsnLoop), sFsnHelp, t, "LoopCallback");
+            InteractionInstance.LoopData one = new InteractionInstance.LoopData();
+            one.mLifeTime = 1f;
             sFsnSnow.AddToUseList(sFsnHelper);
             sFsnHelper.ClearExitReasons();
             // Control first: nobody is on the way, so EA's ending must stay.
-            loop(null, new InteractionInstance.LoopData(1f, 1));
+            loop(null, one);
             bool alone = sFsnHelper.HasExitReason(ExitReason.Finished);
             sFsnHelper.InteractionQueue.CancelAllInteractions();
             sFsnHelper.ClearExitReasons();
             if (!alone) throw new McpException("the invited Sim waits although nobody is on the way");
             if (!sFsnMaker.InteractionQueue.AddNext(sFsnMake)) throw new McpException("the order for the one who asked was refused");
-            loop(null, new InteractionInstance.LoopData(1f, 1));
+            loop(null, one);
             sFsnBug = sFsnHelper.HasExitReason(ExitReason.Finished);
             if (sFsnBug) sFsnHelper.InteractionQueue.CancelAllInteractions();
             sFsnHelper.ClearExitReasons();
@@ -140,7 +147,7 @@ namespace Ts3Agent
         // Second part, some seconds later: the invited Sim leaves while the one who asked is walking.
         static string FsnLeave()
         {
-            if (sFsnSnow == null || sFsnSnow.HasBeenDestroyed || sFsnHelp.mSnowman == null) return "; leaving: not checked, the snowman is gone";
+            if (sFsnSnow == null || sFsnSnow.HasBeenDestroyed || FsnGet(sFsnHelp, typeof(Snowman.MakeSnowman), "mSnowman") == null) return "; leaving: not checked, the snowman is gone";
             if (!sFsnMaker.InteractionQueue.IsRunning(sFsnMake, true) || sFsnMaker.HasExitReason(ExitReason.Default) || sFsnSnow.ActorsUsingMe.Contains(sFsnMaker)) return "; leaving: not checked, the other one is not walking";
             sFsnHelp.Cleanup();
             bool gone = sFsnSnow.HasBeenDestroyed;
@@ -151,17 +158,18 @@ namespace Ts3Agent
         static void FsnHelper()
         {
             Type t = typeof(Snowman.MakeSnowman);
-            sFsnMake.mSnowman = sFsnSnow;
+            FsnSet(sFsnMake, t, "mSnowman", sFsnSnow);
             sFsnSnow.AddToUseList(sFsnMaker);
             sFsnSnow.AddToUseList(sFsnHelper);
             sFsnHelper.SimDescription.KnownSnowmanTypes = Snowman.SnowmanFlagType.None;
-            sFsnSnow.SetVisualState(Snowman.SnowmanState.TopComplete);
-            sFsnSnow.mMakerSimID = sFsnMaker.SimDescription.SimDescriptionId;  // EA's line before the call
+            FieldInfo state = typeof(Snowman).GetField("mCurrentState", kFsnAll);
+            state.SetValue(sFsnSnow, Enum.ToObject(state.FieldType, 3));
+            FsnSet(sFsnSnow, typeof(Snowman), "mMakerSimID", sFsnMaker.SimDescription.SimDescriptionId);  // EA's line before the call
             ((FsnVoid)FsnFn(typeof(FsnVoid), sFsnMake, t, "SendBuildEvents"))();
             ((FsnAnim)FsnFn(typeof(FsnAnim), sFsnMake, t, "OnAnimationEvent"))(null, new FsnEvent());
-            bool rec = sFsnSnow.mHelperSimID == sFsnHelper.SimDescription.SimDescriptionId;
+            bool rec = (ulong)FsnGet(sFsnSnow, typeof(Snowman), "mHelperSimID") == sFsnHelper.SimDescription.SimDescriptionId;
             bool knows = sFsnHelper.SimDescription.KnownSnowmanTypes == Snowman.SnowmanFlagType.Hockey;
-            if (sFsnSnow.mCurrentState != Snowman.SnowmanState.PropsAdded) throw new McpException("the snowman was not finished");
+            if (FsnState() != 4) throw new McpException("the snowman was not finished");
             if (rec != knows) throw new McpException("only one of the two: helper recorded " + rec + ", helper knows the kind " + knows);
             sFsnBug = !rec;
             sFsnWhat = "snowman finished by two: helper recorded " + rec + ", helper knows the kind " + knows;
@@ -169,10 +177,10 @@ namespace Ts3Agent
 
         static float FsnBonus(HouseParty p)
         {
-            p.Lot = sFsnLot;
+            FsnSet(p, typeof(RootSituation), "mLot", sFsnLot);
             try { p.OnHappening(); }
             catch (NullReferenceException) { }  // no host: EA's method ends right after the bonus
-            return p.mBonusPartyPoints;
+            return (float)FsnGet(p, typeof(HouseParty), "mBonusPartyPoints");
         }
 
         static void FsnChairs()
