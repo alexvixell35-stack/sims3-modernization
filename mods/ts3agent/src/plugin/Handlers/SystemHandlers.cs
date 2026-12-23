@@ -115,6 +115,7 @@ namespace Ts3Agent
             RegisterForceCoffeeStand(); // ForceCoffeeStandHandlers.cs, repros baristapays-force, standemptytype-force, baristacancel-force, coffeenorecipe-force (docs/12267)
             RegisterForceEvenings(); // ForceEveningsHandlers.cs, repros selfemployedwash-force, bathwaiting-force (docs/12272)
             RegisterForceTeenNight(); // ForceTeenNightHandlers.cs, repros sneakcaughtlate-force, sneakwalkstuck-force, curfewparentwork-force, policeparentwait-force (docs/12270)
+            RegisterForceBillsPaper(); // ForceBillsPaperHandlers.cs, repros billgone-force, billputaway-force, paperback-force, mailempty-force (docs/12273)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

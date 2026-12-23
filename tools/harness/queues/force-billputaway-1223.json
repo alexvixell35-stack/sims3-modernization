@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro billputaway-force (2026-12-23): billputaway off then on (runtime switch, default on): a payment ends for want of money; off = BROKEN (would 115826), on = FIXED (fixed 115827). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-billputaway",
+      "note": "[est 9 min] billputaway off then on (runtime switch, default on): a payment ends for want of money; off = BROKEN (would 115826), on = FIXED (fixed 115827).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "billputaway-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBillputaway(, |$)": 1,
+        "^ts3fixes: billputaway result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: billputaway result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: billputaway result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBillputaway(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBillputaway, kZzz",
+            "ts3fixes: settings on: kBillputaway"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBillputawayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: billputaway result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0"
+          ],
+          "noMatch": [
+            "ts3fixes: billputaway result (switch off): would 115826=0, fixed 115827=0, errors 115828=0",
+            "ts3fixes: billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0",
+            "billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0"
+          ]
+        },
+        "^ts3fixes: billputaway result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0"
+          ],
+          "noMatch": [
+            "ts3fixes: billputaway result (switch on): would 115826=1, fixed 115827=0, errors 115828=0",
+            "ts3fixes: billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0",
+            "billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0"
+          ]
+        },
+        "^ts3fixes: billputaway result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=2"
+          ],
+          "noMatch": [
+            "ts3fixes: billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0",
+            "ts3fixes: billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

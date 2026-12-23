@@ -313,6 +313,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSneakwalkstuck value="True" />
     <kCurfewparentwork value="True" />
     <kPoliceparentwait value="True" />
+    <kBillgone value="True" />
+    <kBillputaway value="True" />
+    <kPaperback value="True" />
+    <kMailempty value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

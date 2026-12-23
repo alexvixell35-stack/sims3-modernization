@@ -643,3 +643,7 @@ sneakcaughtlate_force,ForceTeenNightHandlers,Live,none: a grounded teen and an a
 sneakwalkstuck_force,ForceTeenNightHandlers,Live,none: a grounded teen joins the household for the test (docs/12270 repro),stress,,handler,none
 curfewparentwork_force,ForceTeenNightHandlers,Live,none: a child and an adult join the household for the test (docs/12270 repro),stress,,handler,none
 policeparentwait_force,ForceTeenNightHandlers,Live,none: a teen and an adult join the household for the test and an NPC plays the policeman (docs/12270 repro),stress,,handler,none
+billgone_force,ForceBillsPaperHandlers,Live,none: two test bills for a Sim of the household and his order to pay (docs/12273 repro),stress,,handler,none
+billputaway_force,ForceBillsPaperHandlers,Live,none: a test bill for a Sim of the household and a payment he has no money for (docs/12273 repro),stress,,handler,none
+paperback_force,ForceBillsPaperHandlers,Live,none: a test newspaper for a Sim of the household and a cancelled start (docs/12273 repro),stress,,handler,none
+mailempty_force,ForceBillsPaperHandlers,Live,none: a test bill in the household's mailbox and the order to fetch the mail (docs/12273 repro),stress,,handler,none

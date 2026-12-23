@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mailempty-force (2026-12-23): mailempty off then on (runtime switch, default on): the mail is gone before he is there; off = BROKEN (would 115832), on = FIXED (fixed 115833). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mailempty",
+      "note": "[est 9 min] mailempty off then on (runtime switch, default on): the mail is gone before he is there; off = BROKEN (would 115832), on = FIXED (fixed 115833).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mailempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMailempty(, |$)": 1,
+        "^ts3fixes: mailempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mailempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mailempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMailempty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMailempty, kZzz",
+            "ts3fixes: settings on: kMailempty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMailemptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mailempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailempty result (switch off): would 115832=0, fixed 115833=0, errors 115834=0",
+            "ts3fixes: mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0",
+            "mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0"
+          ]
+        },
+        "^ts3fixes: mailempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailempty result (switch on): would 115832=1, fixed 115833=0, errors 115834=0",
+            "ts3fixes: mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0",
+            "mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0"
+          ]
+        },
+        "^ts3fixes: mailempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0",
+            "ts3fixes: mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

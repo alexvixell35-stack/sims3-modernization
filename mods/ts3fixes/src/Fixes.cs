@@ -809,6 +809,7 @@ namespace Ts3Fixes
             ApplyCoffeeStand();        // CoffeeStand.cs (docs/12267): baristapays, standemptytype, baristacancel, coffeenorecipe; hooks only when on at load
             ApplyEvenings();           // Evenings.cs (docs/12272): selfemployedwash, bathwaiting (hooks only when on at load)
             ApplyTeenNight();          // TeenNight.cs (docs/12270): sneakcaughtlate, sneakwalkstuck, curfewparentwork, policeparentwait (counts either way)
+            ApplyBillsPaper();         // BillsPaper.cs (docs/12273): billgone, billputaway, paperback, mailempty; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2181,7 +2182,8 @@ namespace Ts3Fixes
         // [115643-115654] baristapays / standemptytype / baristacancel / coffeenorecipe (CoffeeStand.cs, docs/12267; block 115643-115672): would / fixed / errors each, in that order.
         // [115793-115798] selfemployedwash / bathwaiting (Evenings.cs, docs/12272; block 115793-115822): would / fixed / errors each, in that order.
         // [115733-115744] sneakcaughtlate / sneakwalkstuck / curfewparentwork / policeparentwait (TeenNight.cs, docs/12270; block 115733-115762): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115823;
+        // [115823-115834] billgone / billputaway / paperback / mailempty (BillsPaper.cs, docs/12273; block 115823-115852): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115853;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3195,6 +3197,10 @@ namespace Ts3Fixes
                 case "sneakwalkstuck": return Instantiator.kSneakwalkstuck;  // TeenNight.cs (docs/12270): the sneaking walk ends when the household is switched, and is asked for once per sneak-out, ON (EA bug fix)
                 case "curfewparentwork": return Instantiator.kCurfewparentwork;  // TeenNight.cs (docs/12270): at curfew a child goes home instead of to the building where a parent works, ON (better choice)
                 case "policeparentwait": return Instantiator.kPoliceparentwait;  // TeenNight.cs (docs/12270): the parent stops waiting for the police car when the police visit ends without it, ON (EA bug fix)
+                case "billgone": return Instantiator.kBillgone;  // BillsPaper.cs (docs/12273): "Pay all bills" does not charge a bill that was paid or taken away while the Sim was on his way, ON (EA bug fix)
+                case "billputaway": return Instantiator.kBillputaway;  // BillsPaper.cs (docs/12273): a bill payment that ends early puts the bill away instead of leaving it in the hand, ON (EA bug fix)
+                case "paperback": return Instantiator.kPaperback;  // BillsPaper.cs (docs/12273): a newspaper from the pocket goes back there when the Sim can't get to his reading spot, ON (EA bug fix)
+                case "mailempty": return Instantiator.kMailempty;  // BillsPaper.cs (docs/12273): a Sim sent for the mail turns away when the mailbox is empty by the time he is there, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

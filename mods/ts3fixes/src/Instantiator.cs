@@ -56,6 +56,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSneakwalkstuck = true;  // ON by default (EA bug fix); sneakwalkstuck (docs/12270): the sneaking walk ends when the household is switched, and is asked for once per sneak-out
         [Tunable] public static bool kCurfewparentwork = true;  // ON by default (better choice); curfewparentwork (docs/12270): at curfew a child goes home instead of to the building where a parent works
         [Tunable] public static bool kPoliceparentwait = true;  // ON by default (EA bug fix); policeparentwait (docs/12270): the parent stops waiting for the police car when the police visit ends without it
+        [Tunable] public static bool kBillgone = true;  // ON by default (EA bug fix); billgone (docs/12273): "Pay all bills" does not charge a bill that was paid or taken away while the Sim was on his way
+        [Tunable] public static bool kBillputaway = true;  // ON by default (EA bug fix); billputaway (docs/12273): a bill payment that ends early puts the bill away instead of leaving it in the hand
+        [Tunable] public static bool kPaperback = true;  // ON by default (EA bug fix); paperback (docs/12273): a newspaper from the pocket goes back there when the Sim can't get to his reading spot
+        [Tunable] public static bool kMailempty = true;  // ON by default (EA bug fix); mailempty (docs/12273): a Sim sent for the mail turns away when the mailbox is empty by the time he is there
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
