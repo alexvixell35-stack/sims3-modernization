@@ -112,6 +112,7 @@ namespace Ts3Fixes
                 && AcoHave("carryonghost", sAcoGhosts, "GhostHunterJob.mSims") && AcoHave("carryonghost", sAcoRadius, "ScanForSpirits.kScanRadius") && AcoHave("carryonghost", sAcoGun, "BanishWithGhostGun.Singleton") && AcoHave("carryonghost", sAcoCapture, "CaptureSpirit.Singleton")
                 && AcoHave("carryonpi", sAcoReportNew, "WriteStakeoutReport.Definition") && AcoHave("carryonpi", sAcoScrap, "Definition.Scrap") && AcoHave("carryonpi", sAcoGoesOn, "Definition.IsContinuing") && AcoHave("carryonpi", sAcoText, "Computer.LocalizeString"))
             {
+                ApplyPlayerClick();
                 Patch(typeof(InteractionQueue), "InsertInteraction", new Type[] { typeof(InteractionInstance), typeof(int) }, typeof(AcoQueueHook), "InsertHook", "InsertOrig");  // for carryonfire
                 Patch(typeof(InteractionQueue), "DeQueue", new Type[] { typeof(bool) }, typeof(AcoQueueHook), "EndHook", "EndOrig");  // for carryonfire
                 World.OnWorldQuitEventHandler += delegate { sAcoStates.Clear(); };
@@ -174,7 +175,7 @@ namespace Ts3Fixes
             Sim s = i.InstanceActor;
             if (!AcoPlayed(s) || s.InteractionQueue != q) return;
             AcoState st = AcoFor(s);
-            bool mine = i == st.Mine, order = i.GetInteractionParameters().UserDirected, cancelled = i.Cancelled && i.CancelledReason == ExitReason.UserCanceled;
+            bool mine = i == st.Mine, order = i.GetInteractionParameters().UserDirected, cancelled = PlcByPlayer(i);  // not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
             int kind = AcoKind(i);
             if (q.IsInteractionQueueEmpty()) st.Since = AcoNow();
             if (kind > 0 && ok) AcoReportLine(st, i, mine, order);

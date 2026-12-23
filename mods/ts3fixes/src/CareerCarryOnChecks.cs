@@ -30,8 +30,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = AcoOrder(kAcoNone) == -1 && AcoOrder(kAcoWork) == 1 && AcoGoesOn(true, true, 1) && !AcoGoesOn(true, true, 2) && !AcoGoesOn(true, false, 0) && !AcoGoesOn(false, true, 0) && UrnRows();
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            bool rows = AcoOrder(kAcoNone) == -1 && AcoOrder(kAcoWork) == 1 && AcoGoesOn(true, true, 1) && !AcoGoesOn(true, true, 2) && !AcoGoesOn(true, false, 0) && !AcoGoesOn(false, true, 0) && UrnRows() && PlcRows();
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + " " + PlcState() + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
 }
