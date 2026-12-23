@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "townmatch-force",
+    "bug": "Story progression's befriend, antagonize and romance actions draw the second Sim blindly from all Sims the rules accept; nothing asks whether the two suit each other (docs/12385)",
+    "fix": "ts3fixes TownMatch.cs: townmatch (default on, better choice for NPCs), docs/12385",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: ChangeRelationship's constructor calls StoryAction.SelectRandomSimDescription(WithRelationship) with SimSearchContext.IsValid. The force step takes up to four single adults of the town and draws 50 Sims per person, kind and picker with the installed rules (simler90's core runs its own rules here), and compares the match (EA's trait and star sign points) with the mean of all Sims those rules accept. Then it builds 20 real actions of each kind without executing them. Control in both arms: no pick the rules refuse, no played Sim, the same number of relationships as before. Reads only.",
+    "expect": "off: 'verdict: BROKEN' (no gain over the mean, would 119091 up). on: 'verdict: FIXED' (gain in the right direction, fixed 119092 up). Errors 119095 = 0. 'setup:' = no verdict, 'control failed' = the choice broke a rule.",
+    "switches": [
+      "townmatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownMatchCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the pure rules, both hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townmatch": false
+        },
+        "mustMatch": "\"townmatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: people of the town for whom the choice makes a difference"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the draws; nothing is executed"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownMatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: people forgotten"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townmatch": true
+        },
+        "mustMatch": "\"townmatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: people of the town for whom the choice makes a difference"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the draws; nothing is executed"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownMatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: people forgotten"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townmatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "townmatch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "townmatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "people forgotten; nothing changed in the world"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townmatch check (switch on): rows True, hooks 2 of 2, simler90's core installed (its bodies and rules run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "townmatch check (switch on): rows True, hooks 1 of 2; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"townmatch force (switch off): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 40, fixed 0, another Sim 5, scores 9, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"townmatch force (switch on): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 0, fixed 40, another Sim 5, scores 9, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"townmatch force (switch off): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 40, fixed 0, another Sim 5, scores 9, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "townmatch result (switch off): would 119091=40, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ],
+        "noMatch": [
+          "townmatch result (switch on): would 119091=40, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+          "townmatch result (switch off): would 119091=0, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"townmatch force (switch on): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 0, fixed 40, another Sim 5, scores 9, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"townmatch force (switch off): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 40, fixed 0, another Sim 5, scores 9, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"townmatch force (switch on): 4 people, gain in match points: befriend 9.0, antagonize -9.0, romance 9.0, known Sims (right way) 9.0; 41 real actions built; control: invalid 0, played 0, new relationships 0; would 0, fixed 40, another Sim 5, scores 9, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "townmatch result (switch on): would 119091=0, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ],
+        "noMatch": [
+          "townmatch result (switch off): would 119091=0, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+          "townmatch result (switch on): would 119091=0, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townjobs-force",
+    "bug": "Story GetJob.ChooseRandomCareer weighs a career by its workers and the old level only, never by the Sim (docs/12385)",
+    "fix": "ts3fixes TownMatch.cs: townjobs (default on, better choice for NPCs), docs/12385",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: ChooseRandomCareer builds one CandidateJob per career its tests accept and draws by CandidateJob.Weight. The force step takes up to four adults of the town, first those without a job, who suit one career at least three times better than another, and draws 200 jobs for each through the installed method; it compares the factor of the drawn careers with the mean by EA's own weights (CandidateJob.Quality) in the same arm. Control in both arms: no career the age test refuses, nobody's job changed. Nothing is assigned.",
+    "expect": "off: 'verdict: BROKEN' (no gain over the mean, would 119101 up). on: 'verdict: FIXED' (gain in the right direction, fixed 119102 up). Errors 119104 = 0. 'setup:' = no verdict, 'control failed' = the choice broke a rule.",
+    "switches": [
+      "townjobs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownJobsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the pure rules, both hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townjobs": false
+        },
+        "mustMatch": "\"townjobs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: people of the town for whom the choice makes a difference"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the draws; nothing is executed"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: people forgotten"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townjobs": true
+        },
+        "mustMatch": "\"townjobs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: people of the town for whom the choice makes a difference"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the draws; nothing is executed"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: people forgotten"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "townjobs": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "townjobs": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "townjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "people forgotten; nothing changed in the world"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townjobs check (switch on): rows True, hooks 2 of 2, simler90's core installed (its bodies and rules run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "townjobs check (switch on): rows True, hooks 1 of 2; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"townjobs force (switch off): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 40, fixed 0, fits 60, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"townjobs force (switch on): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 0, fixed 40, fits 60, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"townjobs force (switch off): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 40, fixed 0, fits 60, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "townjobs result (switch off): would 119101=40, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ],
+        "noMatch": [
+          "townjobs result (switch on): would 119101=40, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+          "townjobs result (switch off): would 119101=0, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"townjobs force (switch on): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 0, fixed 40, fits 60, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"townjobs force (switch off): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 40, fixed 0, fits 60, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"townjobs force (switch on): 4 people, 800 draws, suited careers (factor 3 or more) 300, by EA's weights alone 120, gain (log) z 9.0, careers drawn 14; control: refused by the rules 0, jobs changed 0; would 0, fixed 40, fits 60, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "townjobs result (switch on): would 119101=0, fixed 119102=40, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ],
+        "noMatch": [
+          "townjobs result (switch off): would 119101=0, fixed 119102=40, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+          "townjobs result (switch on): would 119101=0, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
