@@ -55,7 +55,7 @@ namespace Ts3Agent
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup") { FevUndo(); if (meal) FevMealSetup(); else FevWashSetup(); r["ready"] = true; return r; }
             if (sFevSim == null) throw new McpException("setup: run op setup first");
-            if (op == "trigger") { sFevBase = (int[])c.Clone(); if (meal) FevMealTrigger(); else FevWashFirst(); r["done"] = true; return r; }
+            if (op == "trigger") { sFevBase = (int[])c.Clone(); if (meal) FevMealTrigger(); else FevWashHere(); r["done"] = true; return r; }
             if (sFevBase == null) throw new McpException("setup: run op trigger first");
             if (!meal && op != "read") { FevWashStep(op); r["done"] = true; return r; }
             if (!meal) FevWashRead();
@@ -176,7 +176,8 @@ namespace Ts3Agent
                 throw new McpException("setup: the Sim is not free yet (current order " + (now == null ? "none" : now.GetType().Name) + ", orders " + sFevSim.InteractionQueue.Count + ", standing " + (sFevSim.Posture == sFevSim.Standing) + ")");
         }
 
-        static void FevWashFirst()
+        // Every wash starts from a free place beside the dishwasher: the one before leaves him in its footprint, and then the next route can fail at once.
+        static void FevWashHere()
         {
             FevIdle();
             World.FindGoodLocationParams f = new World.FindGoodLocationParams(sFevWasher.Position);
@@ -184,6 +185,7 @@ namespace Ts3Agent
             Vector3 pos, fwd;
             if (!GlobalFunctions.FindGoodLocation(sFevSim, f, out pos, out fwd)) throw new McpException("setup: no room for the Sim beside the dishwasher");
             sFevSim.SetPosition(pos);
+            sFevSim.SetForward(fwd);
             sFevMark = Punishment.GetTroublePointsForSim(sFevSim);
             FevWash();
         }
@@ -210,6 +212,12 @@ namespace Ts3Agent
         static void FevWashStep(string op)
         {
             // "yet": repro.ts asks again
+            if (op == "stop" && sFevSim.CurrentInteraction != sFevOrder && !FevWaiting())
+            {
+                ExitReason why = sFevSim.ExitReason;
+                FevWashHere();
+                throw new McpException("setup: the wash to be broken off was over before it could be stopped (exit reason " + why + "), ordered again, not begun yet");
+            }
             if (op == "stop" ? sFevSim.CurrentInteraction != sFevOrder : FevWaiting())
                 throw new McpException("setup: the wash " + (op == "stop" ? "has not begun yet" : "is not over yet") + " (current order " + (sFevSim.CurrentInteraction == null ? "none" : sFevSim.CurrentInteraction.GetType().Name) + ")");
             if (op == "stop" && sFevSim.GetObjectInRightHand() != sFevPlates[sFevPlates.Count - 1]) throw new McpException("setup: the Sim washes without the plate");
@@ -220,14 +228,14 @@ namespace Ts3Agent
                     throw new McpException("setup: the wash is over but its plate is still there (in the hand " + (sFevSim.GetObjectInRightHand() == sFevPlates[sFevPlates.Count - 1]) + ", " + (sFevSim.Position - sFevWasher.Position).Length().ToString("0.0") + " m from the dishwasher, in use " + sFevWasher.InUse + ", broken " + sFevWasher.Repairable.Broken + ")");
             }
             float now = Punishment.GetTroublePointsForSim(sFevSim);
-            if (op == "break") { sFevFull = sFevMark - now; sFevGone1 = sFevPlates[0].HasBeenDestroyed; sFevMark = now; FevWash(); }
+            if (op == "break") { sFevFull = sFevMark - now; sFevGone1 = sFevPlates[0].HasBeenDestroyed; FevWashHere(); }
             else if (op == "stop") { sFevStopped = true; sFevSim.AddExitReason(ExitReason.UserCanceled); }
             else if (op == "calm")
             {
                 sFevBroken = sFevMark - now;
                 typeof(Punishment).GetMethod("ClearPunishment", kFevAll).Invoke(sFevSim.Punishment, null);
                 Punishment.ApplyTroublePointsToSim(sFevSim, -100f);
-                FevWash();
+                FevWashHere();
             }
             else throw new McpException("unknown op " + op);
         }
