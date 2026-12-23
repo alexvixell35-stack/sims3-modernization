@@ -187,10 +187,6 @@ namespace Ts3Agent
                 case "mailleftover":
                 {
                     FmsSweep();
-                    bool letter = !sFmsLetter.HasBeenDestroyed, package = !sFmsLast.HasBeenDestroyed;
-                    sFmsBug = letter && package;
-                    sFmsWhat = "after the pass that follows a load: letter still in the pocket " + letter + ", empty package " + package;
-                    if (letter != package) throw new McpException("only one of the two was cleared: " + sFmsWhat);
                     break;
                 }
                 case "thankyoulist":
@@ -212,6 +208,14 @@ namespace Ts3Agent
 
         static string FmsRead(int part, out bool bug)
         {
+            if (kFmsSwitch[part] == "mailleftover")
+            {
+                // A step after the pass: HasBeenDestroyed turns true only after the call that destroys (docs/531).
+                bool letter = !sFmsLetter.HasBeenDestroyed, package = !sFmsLast.HasBeenDestroyed;
+                sFmsBug = letter && package;
+                sFmsWhat = "after the pass that follows a load: letter still in the pocket " + letter + ", empty package " + package;
+                if (letter != package) throw new McpException("only one of the two was cleared: " + sFmsWhat);
+            }
             bug = sFmsBug;
             return sFmsWhat;
         }

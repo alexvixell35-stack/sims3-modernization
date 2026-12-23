@@ -189,18 +189,19 @@ namespace Ts3Fixes
             }
         }
 
+        // Read back from the pocket: Destroy takes an item out of it at once, but HasBeenDestroyed turns true only after the call (docs/531).
         // Letters are never meant for a pocket. An opened gift has no givers left; one with givers came home from a trip unopened.
         public static void MstClear(Sim s)
         {
             if (s == null || s.HasBeenDestroyed || s.Inventory == null) return;
             foreach (LoveLetter l in s.Inventory.FindAll<LoveLetter>(false))
-                if (MstTry("mailleftover", kMstLeft)) { l.Destroy(); MstDone(l.HasBeenDestroyed, kMstLeft); }
+                if (MstTry("mailleftover", kMstLeft)) { l.Destroy(); MstDone(!s.Inventory.Contains(l), kMstLeft); }
             foreach (Gift g in s.Inventory.FindAll<Gift>(false))
             {
                 if (!MstTry("mailleftover", kMstLeft)) continue;
                 if (g.GiftGiversList != null && g.GiftGiversList.Count > 0) g.OnRemovalFromMailbox(s);
                 g.Destroy();
-                MstDone(g.HasBeenDestroyed, kMstLeft);
+                MstDone(!s.Inventory.Contains(g), kMstLeft);
             }
         }
     }
