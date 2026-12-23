@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro binsplitpockets-force (2026-12-22): binsplitpockets off then on (runtime switch, default on): the first Sim is split off with EA's own window model; off = BROKEN (would 103000), on = FIXED (fixed 103001). Built from code, not yet run in game.",
+  "note": "Forced repro binsplitpockets-force (2026-12-22): binsplitpockets off then on (runtime switch, default on): three stored families are split with EA's own window model, the third one as a control; off = BROKEN (would 103000), on = FIXED (fixed 103001). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-binsplitpockets",
-      "note": "[est 8 min] binsplitpockets off then on (runtime switch, default on): the first Sim is split off with EA's own window model; off = BROKEN (would 103000), on = FIXED (fixed 103001).",
+      "note": "[est 8 min] binsplitpockets off then on (runtime switch, default on): three stored families are split with EA's own window model, the third one as a control; off = BROKEN (would 103000), on = FIXED (fixed 103001).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

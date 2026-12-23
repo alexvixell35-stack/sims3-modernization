@@ -32,8 +32,18 @@ namespace Ts3Agent
         static int[] sFetBase;
         static bool sFetSet;
         static Household sFetFamily, sFetHost;
-        static readonly List<ulong> sFetIds = new List<ulong>();  // the family's Sims: number i carries kFetApples[i] apples
-        static readonly int[] kFetApples = { 0, 2, 3 };
+        static readonly List<ulong> sFetIds = new List<ulong>();  // the family's Sims: number i carries sFetApples[i] apples
+        static readonly int[] kFetFirst = { 0, 2, 3 };
+        static int[] sFetApples = kFetFirst;
+        static int sFetRun;          // the number of the run; undo raises it, a task of an older run stops
+        static string sFetSaid;      // binsplitpockets: what the cases found, null while they run
+        static bool sFetLost;        // and whether a pocket was wrong
+        static string sFetStop;      // why they stopped: no verdict
+
+        // binsplitpockets: what the three carry; the first one moves out. EA's code loses pockets in the first case in whatever order it takes the Sims,
+        // in the second only when the empty pocket stays before the Sim behind it, and in the third never (the empty pocket is the last one).
+        static readonly int[][] kFetCases = { new int[] { 0, 2, 3 }, new int[] { 2, 0, 3 }, new int[] { 2, 3, 0 } };
+        static readonly string[] kFetCaseName = { "empty pocket first, he moves out", "full pocket first, he moves out", "control, empty pocket last" };
         static int sFetWorth, sFetFunds, sFetShared;
         static ulong sFetHostId;
         static ulong sFetReader;     // the Sim whose pocket reads the stored ones
@@ -76,8 +86,8 @@ namespace Ts3Agent
                 sFetFamily.Add(d);
                 sFetIds.Add(d.SimDescriptionId);
                 Sim s = d.Instantiate(Vector3.OutOfWorld, d.GetOutfit(Sims3.SimIFace.CAS.OutfitCategories.Everyday, 0).Key, false);
-                FetApples(s.Inventory, kFetApples[i]);
-                if (kFetApples[i] == 0) s.Inventory.DestroyItems();
+                FetApples(s.Inventory, sFetApples[i]);
+                if (sFetApples[i] == 0) s.Inventory.DestroyItems();
             }
             FetApples(sFetFamily.SharedFridgeInventory.Inventory, 1);
             FetApples(sFetFamily.SharedFamilyInventory.Inventory, 1);
@@ -149,25 +159,90 @@ namespace Ts3Agent
         static void FetStoredRight()
         {
             HouseholdContents c = FetBox(sFetFamily);
-            if (c == null) throw new McpException("setup: the family is not in the clipboard yet");
+            if (c == null || !FetGone()) throw new McpException("setup: the family is not in the clipboard yet");
             bool wrong;
             string p = FetPockets(out wrong), keys = "";
             foreach (ulong k in c.Inventories) keys += (keys.Length > 0 ? "/" : "") + (k == 0 ? "empty" : "stored");
             int control = FetControl();
-            string line = "before the clipboard the Sims carried " + sFetBefore + ", in it they have " + p + " of 0/2/3 (" + keys + "); two apples stored and read back without it: " + control;
+            string line = "before the clipboard the Sims carried " + sFetBefore + ", in it they have " + p + " of " + FetWant() + " (" + keys + "); two apples stored and read back without it: " + control;
             DiagLine("binsplitpockets_force: " + line);
             if (control != 2) throw new McpException("setup: the count of stored apples does not work; " + line);
-            if (wrong) throw new McpException("setup: " + (sFetBefore == "0/2/3" ? "lost on the way into the clipboard; " : "the family was not made right; ") + line);
+            if (wrong) throw new McpException("setup: " + (sFetBefore == FetWant() ? "lost on the way into the clipboard; " : "the family was not made right; ") + line);
         }
 
-        static void FetSplit(Sim me)  // the one with the empty pocket moves out, inside the clipboard
+        static string FetWant() { string s = ""; foreach (int n in sFetApples) s += (s.Length > 0 ? "/" : "") + n; return s; }
+
+        // Is every Sim of the family out of the world, with his household in the clipboard? Bin.StoreHousehold lists the household first, then waits for its
+        // pictures and removes the Sims last. A split before that finds them alive and never looks at the stored pockets (r22-rerun1d).
+        static bool FetGone()
         {
+            foreach (ulong id in sFetIds)
+            {
+                SimDescription d = SimDescription.Find(id);
+                if (d == null || d.CreatedSim != null || d.Household == null || FetBox(d.Household) == null) return false;
+            }
+            return true;
+        }
+
+        static void FetWaitGone(int run, string when)  // in a task
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(60);
+            while (!FetGone())
+            {
+                if (run != sFetRun) throw new McpException("setup: undone while it ran");
+                if (DateTime.UtcNow > end) throw new McpException("setup: the Sims are still in the world 60 s after " + when);
+                Simulator.Sleep(0);
+            }
+        }
+
+        static void FetApply()  // the first Sim moves out, inside the clipboard
+        {
+            GameEntryMovingModel m = new GameEntryMovingModel(sFetFamily);
+            FetToTarget(m, FetSim(0));
+            m.SetHouseholdName(false, "Fetleaver");
+            m.Apply();
+        }
+
+        static void FetSplit(Sim me)  // the save test: the one with the empty pocket
+        {
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FetApply(); }));
+        }
+
+        // One case after the other in one task: make the family, store it, wait until its Sims are gone, split it, wait again, count.
+        static void FetCases()
+        {
+            int run = sFetRun;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
-                GameEntryMovingModel m = new GameEntryMovingModel(sFetFamily);
-                FetToTarget(m, FetSim(0));
-                m.SetHouseholdName(false, "Fetleaver");
-                m.Apply();
+                string said = "";
+                try
+                {
+                    for (int i = 0; i < kFetCases.Length; i++)
+                    {
+                        FetClear();
+                        sFetApples = kFetCases[i];
+                        FetMake(3);
+                        for (int t = 0; t < 20; t++) Simulator.Sleep(0);
+                        if (run != sFetRun) return;
+                        bool wrong;
+                        sFetBefore = FetPockets(out wrong);
+                        Bin.Singleton.StoreHousehold(sFetFamily);
+                        FetWaitGone(run, "the family was stored");
+                        FetStoredRight();
+                        for (int n = 0; n < 3; n++) if ((sFetApples[n] == 0) != (FetBox(sFetFamily).Inventories[n] == 0)) throw new McpException("setup: the empty pocket is not stored as empty: " + kFetCaseName[i]);
+                        FetApply();
+                        FetWaitGone(run, "the split");
+                        if (FetSim(0).Household == FetSim(1).Household || FetSim(1).Household != FetSim(2).Household) throw new McpException("setup: EA's window did not split the family");
+                        string one = kFetCaseName[i] + ": " + FetPockets(out wrong) + " of " + FetWant();
+                        DiagLine("binsplitpockets_force: after the split, " + one);
+                        said += (i > 0 ? "; " : "") + one;
+                        if (wrong && i == kFetCases.Length - 1) throw new McpException("control: a pocket is wrong where no place can shift: " + said);
+                        if (wrong) sFetLost = true;
+                    }
+                    if (run == sFetRun) sFetSaid = said;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { if (run == sFetRun) sFetStop = e.Message; }
             }));
         }
 
@@ -250,7 +325,7 @@ namespace Ts3Agent
         {
             wrong = false;
             string s = "";
-            for (int i = 0; i < sFetIds.Count; i++) { int n = FetPocket(i); if (n != kFetApples[i]) wrong = true; s += (i > 0 ? "/" : "") + n; }
+            for (int i = 0; i < sFetIds.Count; i++) { int n = FetPocket(i); if (n != sFetApples[i]) wrong = true; s += (i > 0 ? "/" : "") + n; }
             return s;
         }
 
@@ -275,7 +350,7 @@ namespace Ts3Agent
                 shared += FetStored(c.Inventories[n]) + FetStored(c.Inventories[n + 1]);
             }
             bool good = !wrong && worth == sFetWorth && shared == sFetShared;
-            r["line"] = "ledger: pockets " + p + " of 0/2/3, shared " + shared + " of " + sFetShared + ", properties " + worth + " of " + sFetWorth + ", together " + one + "; verdict: " + (good ? "ALL THERE" : "WRONG");
+            r["line"] = "ledger: pockets " + p + " of " + FetWant() + ", shared " + shared + " of " + sFetShared + ", properties " + worth + " of " + sFetWorth + ", together " + one + "; verdict: " + (good ? "ALL THERE" : "WRONG");
             return r;
         }
 
@@ -301,7 +376,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FetRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = part == 0 && sFetSaid == null ? "NOT YET" : err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -315,9 +390,7 @@ namespace Ts3Agent
             {
                 case "binsplitpockets":
                 {
-                    FetMake(3);
-                    FetStoreLater();
-                    break;
+                    break;  // the task of op trigger makes one family after the other
                 }
                 case "mergeproperties":
                 {
@@ -344,8 +417,7 @@ namespace Ts3Agent
             {
                 case "binsplitpockets":
                 {
-                    FetStoredRight();
-                    FetSplit(me);
+                    FetCases();
                     break;
                 }
                 case "mergeproperties":
@@ -374,8 +446,9 @@ namespace Ts3Agent
             string sw = kFetSwitch[part];
             if (sw == "binsplitpockets")
             {
-                string s = FetPockets(out bug);
-                return "the Sim with the empty pocket moved out; the three carry " + s + " of 0/2/3; something is gone " + bug;
+                if (sFetStop != null) throw new McpException(sFetStop);
+                bug = sFetLost;
+                return sFetSaid == null ? "still running" : sFetSaid + "; something is gone " + bug;
             }
             if (sw == "mergeproperties")
             {
@@ -388,8 +461,23 @@ namespace Ts3Agent
             return "a move in Edit Town broke off; nobody is selected any more " + bug;
         }
 
+        static void FetClear()  // the test family, wherever its Sims are now
+        {
+            foreach (ulong id in sFetIds)
+            {
+                SimDescription d = SimDescription.Find(id);
+                if (d == null) continue;
+                HouseholdContents c = d.Household != null ? FetBox(d.Household) : null;
+                if (c != null) { Bin.Singleton.RemoveHouseholdFromGameBin(c); }
+                d.Dispose();
+            }
+            sFetIds.Clear();
+            sFetFamily = null;
+        }
+
         static void FetUndo()
         {
+            sFetRun++;
             GameEntryMovingModel.SplitMergeHouseholds -= FetBreak;
             SimDescription played = PlumbBob.SelectedActor == null && sFetPlayed != 0 ? SimDescription.Find(sFetPlayed) : null;
             if (played != null && played.CreatedSim != null)  // the off arm leaves nobody selected
@@ -413,19 +501,12 @@ namespace Ts3Agent
                 if (own != null && !own.HasBeenDestroyed && own.AllSimDescriptions.Count == 0) own.Destroy();
             }
             sFetReader = 0; sFetBefore = null;
-            foreach (ulong id in sFetIds)
-            {
-                SimDescription d = SimDescription.Find(id);
-                if (d == null) continue;
-                HouseholdContents c = d.Household != null ? FetBox(d.Household) : null;
-                if (c != null) { Bin.Singleton.RemoveHouseholdFromGameBin(c); }
-                d.Dispose();
-            }
+            FetClear();
             Household host = sFetHostId != 0 ? Household.Find(sFetHostId) : null;  // by id: after a load it is another object
             if (host != null && host.RealEstateManager != null) foreach (Sims3.UI.IPropertyData p in host.RealEstateManager.AllProperties) host.RealEstateManager.RemoveFromProperties((PropertyData)p);
             sFetHostId = 0;
-            sFetIds.Clear();
-            sFetFamily = null; sFetHost = null;
+            sFetHost = null;
+            sFetApples = kFetFirst; sFetSaid = sFetStop = null; sFetLost = false;
             sFetSet = false; sFetBase = null;
         }
     }
