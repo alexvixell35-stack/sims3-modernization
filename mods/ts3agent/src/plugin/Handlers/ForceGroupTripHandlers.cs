@@ -23,9 +23,13 @@ namespace Ts3Agent
     //       picker allows (kMaxDistanceForGoHereWith); busy: the last one is in the middle of another order;
     //       lost: a fright takes the last one out of the group while he walks to the car (r22-tr1: a coward ran away and stayed at home). Missing people are made (three grown-ups, one
     //       child). Every other vehicle of the family counts as taken until undo.
+    //   From setup to trigger the four stand still, all on the ground floor: r22-tr2 had the leader and a rider nose to nose at the lift of the flat
+    //       for 20 sim-minutes, and the trip was over before she reached a car.
     //   {op: trigger}  gives the order. {op: over}  {over}: all four arrived, or the trip has ended. {op: read}  the verdict. {op: undo}  brings them home.
     // While the trip lasts, one line per Sim every 3 sim-minutes goes to ts3native.log: vehicle, seat, riding unseen, lot, arrival,
     // and one line for every change of what a Sim does or of his exit reasons. Each trip has a prefix of its own (ts3native keeps 400 lines per prefix).
+    // A Sim on a route who has not moved for 3 sim-minutes gets a line of his own: EA's route action (what he waits for), his route's plan, who stands within 1.5 m.
+    // verdict NO CASE: the trip was over before anybody got into a vehicle, so nothing of docs/9300 was asked.
     // Riding unseen: seated without a slot (Slot.None); Vehicle.RouteToAndGetIn then never fades him in again.
     public static partial class Handlers
     {
@@ -90,7 +94,8 @@ namespace Ts3Agent
                 string v; float t;
                 rode += (rode == "" ? "" : ", ") + (s == sFgtSims[0] ? "leader " : "") + (sFgtRode.TryGetValue(s, out v) ? v : "no car") + (sFgtArrived.TryGetValue(s, out t) ? " there after " + (t - sFgtFrom).ToString("0") + " min" : " NOT THERE");
             }
-            string verdict = err > 0 || sFgtEnd == null ? "NOBUG" : !sFgtOn && fixd == 0 && backFixed == 0 && (lost ? backWould > 0 && !all : would > 0 && sFgtUnseen > 0) ? "BROKEN"
+            bool noCase = sFgtEnd != null && err == 0 && would == 0 && fixd == 0 && backWould == 0 && backFixed == 0 && sFgtRode.Count == 0 && !all;
+            string verdict = noCase ? "NO CASE (the trip ended before anybody got into a vehicle)" : err > 0 || sFgtEnd == null ? "NOBUG" : !sFgtOn && fixd == 0 && backFixed == 0 && (lost ? backWould > 0 && !all : would > 0 && sFgtUnseen > 0) ? "BROKEN"
                 : sFgtOn && fixd > 0 && would == 0 && backWould == 0 && (!lost || backFixed > 0) && sFgtUnseen == 0 && all ? "FIXED" : "NOBUG";
             string line = "grouptrip force (switch " + (sFgtOn ? "on" : "off") + "): " + sFgtWho + ", four in a car with one passenger seat, riding unseen " + sFgtUnseen + ", arrived " + sFgtArrived.Count + " of " + sFgtSims.Count
                 + " (" + rode + "; " + (sFgtEnd ?? "still under way") + "); would " + would + ", fixed " + fixd + ", told to come after " + backFixed + " (would " + backWould + "), errors " + err + "; verdict: " + verdict;
@@ -175,6 +180,9 @@ namespace Ts3Agent
                 if (!parked && p.GetType() == typeof(ParkingSpace) && p.ReservedVehicle == null && p.GetParkedVehicle() == null) parked = p.TryParkVehicle(sFgtCar);
             if (!parked && !four[0].Inventory.TryToAdd(sFgtCar)) throw new McpException("grouptrip_force: no place for the car");
             if (who == "busy" && !four[3].InteractionQueue.Add(FgtBusy.Singleton.CreateInstance(four[3], four[3], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("grouptrip_force: the last one takes no order");
+            // nobody walks off on his own before the order comes
+            foreach (Sim s in four)
+                if (!(who == "busy" && s == four[3])) s.InteractionQueue.Add(FgtBusy.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
             sFgtSims.AddRange(four);
             string state = "";
             foreach (Sim s in four) state += ", " + s.FullName + " " + s.Position.x.ToString("0") + "/" + s.Position.y.ToString("0.0") + "/" + s.Position.z.ToString("0") + " room " + s.RoomId + (s.IsAtHome ? " at home" : " away");
@@ -185,11 +193,11 @@ namespace Ts3Agent
 
         static int FgtOrder(Sim s) { return s == PlumbBob.SelectedActor && s.SimDescription.YoungAdultOrAbove ? 0 : s.SimDescription.YoungAdultOrAbove ? 1 : s.SimDescription.Teen ? 2 : 3; }
 
-        // Up and at home, inside or out, as a player finds them; else he is brought home.
+        // Up and at home, inside or out, on the ground floor (no lift or stairs on the way out); else he is brought home.
         static bool FgtHome(Sim s)
         {
             if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
-            bool ground = s.RoomId != 0 || Math.Abs(s.Position.y - World.GetTerrainHeight(s.Position.x, s.Position.z)) < 0.5f;  // not on a roof
+            bool ground = Math.Abs(s.Position.y - World.GetTerrainHeight(s.Position.x, s.Position.z)) < 0.5f;  // not upstairs, not on a roof
             return (s.IsAtHome && !s.IsSleeping && s.Parent == null && ground) || FcsReady(s);
         }
 
@@ -236,6 +244,7 @@ namespace Ts3Agent
             AppDomain.CurrentDomain.SetData("ts3fixes.carseats.trace", "on");  // ts3fixes says which way each rider goes ("carseats: ..." lines)
             Sim leader = sFgtSims[0];
             InteractionInstance trip = FgtOrderFor(sFgtTo, sFgtSims);
+            foreach (Sim s in sFgtSims) if (!(sFgtWho == "busy" && s == sFgtSims[3])) s.InteractionQueue.CancelAllInteractions();  // the wait of setup
             if (!leader.InteractionQueue.Add(trip)) throw new McpException("grouptrip_force: the leader takes no order");
             int run = ++sFgtRun;
             Simulator.AddObject(new OneShotFunctionTask(delegate { FgtWatch(run, trip); }));
@@ -246,6 +255,8 @@ namespace Ts3Agent
             float said = float.MinValue, idle = FgtNow();
             Dictionary<Sim, bool> hidden = new Dictionary<Sim, bool>();
             Dictionary<Sim, string> doing = new Dictionary<Sim, string>();
+            Dictionary<Sim, Vector3> stood = new Dictionary<Sim, Vector3>();
+            Dictionary<Sim, float> since = new Dictionary<Sim, float>();
             bool frightened = sFgtWho != "lost";
             while (run == sFgtRun && sFgtEnd == null)
             {
@@ -284,6 +295,9 @@ namespace Ts3Agent
                         DiagLine(sFgtTag + ": t+" + (now - sFgtFrom).ToString("0.0") + " " + s.FullName + " now: " + does);
                     }
                     if (!sFgtArrived.ContainsKey(s) && s.InteractionQueue.HasInteractionOfType(typeof(VisitCommunityLot))) moving = true;  // on his way after the group
+                    Vector3 was;
+                    if (v != null || !s.IsRouting || !stood.TryGetValue(s, out was) || (s.Position - was).Length() > 0.3f) { stood[s] = s.Position; since[s] = now; }
+                    else if (tell && now - since[s] >= 3f) DiagLine(sFgtTag + ": t+" + (now - sFgtFrom).ToString("0") + " " + s.FullName + " stands on his route for " + (now - since[s]).ToString("0") + " min: " + FgtWaits(s));
                     if (tell)
                     {
                         DiagLine(sFgtTag + ": " + (sFgtOn ? "on" : "off") + " t+" + (now - sFgtFrom).ToString("0") + " " + s.FullName + (s == sFgtSims[0] ? " (leader)" : "") + (s.SimDescription.Child ? " (child)" : "")
@@ -297,6 +311,23 @@ namespace Ts3Agent
                 else if (now - idle > 30f) sFgtEnd = "the trip ended " + (now - sFgtFrom).ToString("0") + " min after the order";  // time to walk in from the car
                 if (now - sFgtFrom > 300f) sFgtEnd = "300 min are over";
             }
+        }
+
+        // What a Sim waits for on his route: EA's route action, the plan, the Sims around him.
+        static string FgtWaits(Sim s)
+        {
+            Sims3.Gameplay.Routing.RouteAction act = s.SimRoutingComponent.GetCurrentRouteAction();
+            Route way = s.SimRoutingComponent.GetCurrentRoute();
+            string near = "";
+            foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>(s.Position, 1.5f))
+            {
+                if (o == s || Math.Abs(o.Position.y - s.Position.y) > 1f) continue;
+                InteractionInstance i = o.CurrentInteraction;
+                Sims3.Gameplay.Routing.RouteAction his = o.SimRoutingComponent.GetCurrentRouteAction();
+                near += (near == "" ? "" : "; ") + o.FullName + " " + (o.Position - s.Position).Length().ToString("0.0") + " m, " + (i != null ? i.GetType().Name : "nothing") + (o.IsRouting ? " routing, " + (his != null ? his.GetType().Name : "no action") : "");
+            }
+            return "action " + (act != null ? act.GetType().Name : "none") + ", plan " + (way != null ? way.PlanResult.mType + " blocker " + way.PlanResult.mBlockerType : "none")
+                + ", exact " + s.Position.x.ToString("0.0") + "/" + s.Position.y.ToString("0.0") + "/" + s.Position.z.ToString("0.0") + " room " + s.RoomId + ", near " + (near == "" ? "nobody" : near);
         }
 
         static void FgtUndo()

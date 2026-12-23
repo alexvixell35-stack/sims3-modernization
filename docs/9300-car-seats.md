@@ -75,6 +75,7 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 With" on a community lot as a player gives it on the map. The test makes the scene and watches. ts3native.log gets a line per Sim every 3 sim-minutes: vehicle, seat, riding
 unseen, place. Off arm: somebody rides without a seat. On arm: nobody does and all four arrive, with all of them near, with one off the home lot (as far as EA's
 picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), with one in the middle of another order, and with one who is frightened on the way to the car.
+All four start on the ground floor and stand still until the order comes. A trip that ends before anybody got into a vehicle reads `verdict: NO CASE`: nothing of this page was asked.
 
 ## Runs
 
@@ -99,3 +100,12 @@ r22-tr1 (2026-12-22, Bridgeport): off arm BROKEN (two unseen). On arm: near and 
   without a way to anywhere.
 - In every on arm the leader stood at the curb until the second party had arrived (near: t+17 to t+94), because of the second order to get in.
 All three are repaired above. `groupcarsecond-force` is gone: it built a group by hand whose riders did not take their orders, and `grouptrip-force` shows the switch in a real trip.
+
+r22-tr2 (2026-12-23, Bridgeport), both `grouptrip` repros: off arm BROKEN (near and lost, one unseen in each). On arm: nine of ten trips FIXED, errors 0: near four times, far three times, busy
+and lost once each. One far trip read 0 of 4.
+- The leader never reached a car: no question for a vehicle was asked before the trip was over ("EA picks" is missing), so neither the choice of the car nor the taxi took part [verified in the log].
+- She and a rider stood 0.5 m apart in front of the lift on the upper floor of the flat (496.0/34.1/1551.4 and 1551.9), he just out of it and to go down again, from t+23 to t+43. Her route was
+  planned again 13 times, each time with success, and then failed; EA's `VisitCommunityLotWith` ends the whole trip with it [verified in the log]. 20 sim-minutes and one plan per cycle are EA's
+  stand-and-wait (docs/686) [inferred: the log did not name the route action]. `standwaitfix` was on and acts only on plans that fail.
+- The off arm had no such meeting in its two trips, so the log does not show the same end with the switches off.
+- The repro now keeps the lift out of it (see Repros), and a Sim who stands on his route for 3 sim-minutes gets a line with EA's route action, the plan and who is near. Not run in game since.
