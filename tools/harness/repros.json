@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "fireinsurecar-force",
+    "bug": "the insurance is worked out as the value of all objects on the lot when the fire starts, minus their value when the last flame is out. An object sold, or a car driven away, during the fire counts as burnt; an object bought or brought home during the fire hides a real loss (docs/12150)",
+    "fix": "ts3fixes FamilyFire.cs: fireinsurecar (default on, EA bug fix), docs/12150",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Somebody drives to work while the kitchen burns: the family gets half of the car's price and still has the car. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109800 up). on: 'verdict: FIXED' (fixed 109801 up). errors 109802 = 0.",
+    "switches": [
+      "fireinsurecar"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireinsurecar": false
+        },
+        "mustMatch": "\"fireinsurecar\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test chairs worth something on the home lot"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one chair burns, the other is sold during the fire, the fire goes out"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireinsurecarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireinsurecar": true
+        },
+        "mustMatch": "\"fireinsurecar\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test chairs worth something on the home lot"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one chair burns, the other is sold during the fire, the fire goes out"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireinsurecarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireinsurecar": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireinsurecar": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireinsurecar\":false": {
+        "match": [
+          "{\"fireinsurecar\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireinsurecar\":true}"
+        ]
+      },
+      "\"fireinsurecar\":true": {
+        "match": [
+          "{\"fireinsurecar\":true}"
+        ],
+        "noMatch": [
+          "{\"fireinsurecar\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireinsurecar result (switch off): would 109800=1, fixed 109801=0, errors 109802=0"
+        ],
+        "noMatch": [
+          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=0",
+          "fireinsurecar result (switch off): would 109800=0, fixed 109801=0, errors 109802=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=0"
+        ],
+        "noMatch": [
+          "fireinsurecar result (switch off): would 109800=1, fixed 109801=0, errors 109802=0",
+          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=2",
+          "fireinsurecar result (switch on): would 109800=1, fixed 109801=0, errors 109802=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireownedlot-force",
+    "bug": "the message, the change to normal speed and the insurance all ask for the household that lives on the lot. A second house has none, although EA lets fires start there for its owners (docs/12150)",
+    "fix": "ts3fixes FamilyFire.cs: fireownedlot (default on, EA bug fix), docs/12150",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The family spends a day in a house they bought; the stove burns, no message comes, and nothing is paid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109803 up). on: 'verdict: FIXED' (fixed 109804 up). errors 109805 = 0.",
+    "switches": [
+      "fireownedlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireownedlot": false
+        },
+        "mustMatch": "\"fireownedlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty house is made the family's and gets a test chair"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireownedlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireownedlot": true
+        },
+        "mustMatch": "\"fireownedlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty house is made the family's and gets a test chair"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireownedlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireownedlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireownedlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireownedlot\":false": {
+        "match": [
+          "{\"fireownedlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireownedlot\":true}"
+        ]
+      },
+      "\"fireownedlot\":true": {
+        "match": [
+          "{\"fireownedlot\":true}"
+        ],
+        "noMatch": [
+          "{\"fireownedlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireownedlot result (switch off): would 109803=1, fixed 109804=0, errors 109805=0"
+        ],
+        "noMatch": [
+          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=0",
+          "fireownedlot result (switch off): would 109803=0, fixed 109804=0, errors 109805=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=0"
+        ],
+        "noMatch": [
+          "fireownedlot result (switch off): would 109803=1, fixed 109804=0, errors 109805=0",
+          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=2",
+          "fireownedlot result (switch on): would 109803=1, fixed 109804=0, errors 109805=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firebravepanic-force",
+    "bug": "when the order to put out the burning Sim was queued, EA sets the answer to \"not helping\" (flag = !PushExtinguishSim). The caller then plays the panic, or a Daredevil gets a nearby flame put in front of the burning Sim (docs/12150)",
+    "fix": "ts3fixes FamilyFire.cs: firebravepanic (default on, EA bug fix), docs/12150",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Brave Sim or a firefighter sees somebody burn: he waves his arms before he helps. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109806 up). on: 'verdict: FIXED' (fixed 109807 up). errors 109808 = 0.",
+    "switches": [
+      "firebravepanic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebravepanic": false
+        },
+        "mustMatch": "\"firebravepanic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a brave Sim and a second Sim on one lot"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the second Sim burns for a moment and the first one's fire reaction asks whether he helps"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirebravepanicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebravepanic": true
+        },
+        "mustMatch": "\"firebravepanic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a brave Sim and a second Sim on one lot"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the second Sim burns for a moment and the first one's fire reaction asks whether he helps"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirebravepanicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebravepanic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firebravepanic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firebravepanic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firebravepanic\":false": {
+        "match": [
+          "{\"firebravepanic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firebravepanic\":true}"
+        ]
+      },
+      "\"firebravepanic\":true": {
+        "match": [
+          "{\"firebravepanic\":true}"
+        ],
+        "noMatch": [
+          "{\"firebravepanic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firebravepanic result (switch off): would 109806=1, fixed 109807=0, errors 109808=0"
+        ],
+        "noMatch": [
+          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=0",
+          "firebravepanic result (switch off): would 109806=0, fixed 109807=0, errors 109808=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=0"
+        ],
+        "noMatch": [
+          "firebravepanic result (switch off): would 109806=1, fixed 109807=0, errors 109808=0",
+          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=2",
+          "firebravepanic result (switch on): would 109806=1, fixed 109807=0, errors 109808=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firesafe-force",
+    "bug": "the reaction sends every Sim to 1.5 to 3 metres from the nearest flame, and children, who cannot fight a fire, then panic there until it is out or they burn. Dogs may stay and bark at the flames, cats hide under a bed or sofa of the burning house. EA's flight for pets ends with a jump to a safe place whenever the way fails or is broken off, in view too (docs/12150)",
+    "fix": "ts3fixes FamilyFire.cs: firesafe (default on, EA bug fix), docs/12150",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A bedroom burns at night: the child runs to the bed and waves beside it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109809 up). on: 'verdict: FIXED' (fixed 109810 up). errors 109811 = 0.",
+    "switches": [
+      "firesafe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firesafe": false
+        },
+        "mustMatch": "\"firesafe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child in a ground floor bedroom at home"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: the bed burns; 25 seconds pass"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FiresafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firesafe": true
+        },
+        "mustMatch": "\"firesafe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child in a ground floor bedroom at home"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: the bed burns; 25 seconds pass"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FiresafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firesafe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firesafe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firesafe\":false": {
+        "match": [
+          "{\"firesafe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firesafe\":true}"
+        ]
+      },
+      "\"firesafe\":true": {
+        "match": [
+          "{\"firesafe\":true}"
+        ],
+        "noMatch": [
+          "{\"firesafe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0"
+        ],
+        "noMatch": [
+          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=0",
+          "firesafe result (switch off): would 109809=0, fixed 109810=0, errors 109811=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=0"
+        ],
+        "noMatch": [
+          "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0",
+          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=2",
+          "firesafe result (switch on): would 109809=1, fixed 109810=0, errors 109811=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "orphanroommate-force",
+    "bug": "after a death EA counts every teen or older in the household, and a roommate is a household member. So neither the social worker nor the babysitter is called (docs/12150)",
+    "fix": "ts3fixes FamilyFire.cs: orphanroommate (default off), docs/12150",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The last parent dies while a roommate lives in the house: the children stay with nobody but the roommate, whom the player cannot control. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109812 up). on: 'verdict: FIXED' (fixed 109813 up). errors 109814 = 0.",
+    "switches": [
+      "orphanroommate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orphanroommate": false
+        },
+        "mustMatch": "\"orphanroommate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a family with a child"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: every grown-up of the family is listed as a roommate for a moment and EA's own count is asked"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OrphanroommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orphanroommate": true
+        },
+        "mustMatch": "\"orphanroommate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a family with a child"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: every grown-up of the family is listed as a roommate for a moment and EA's own count is asked"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OrphanroommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orphanroommate": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "orphanroommate": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "orphanroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"orphanroommate\":false": {
+        "match": [
+          "{\"orphanroommate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"orphanroommate\":true}"
+        ]
+      },
+      "\"orphanroommate\":true": {
+        "match": [
+          "{\"orphanroommate\":true}"
+        ],
+        "noMatch": [
+          "{\"orphanroommate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0"
+        ],
+        "noMatch": [
+          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0",
+          "orphanroommate result (switch off): would 109812=0, fixed 109813=0, errors 109814=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0"
+        ],
+        "noMatch": [
+          "orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0",
+          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=2",
+          "orphanroommate result (switch on): would 109812=1, fixed 109813=0, errors 109814=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fireinsurecar-force",
-    "bug": "the insurance is worked out as the value of all objects on the lot when the fire starts, minus their value when the last flame is out. An object sold, or a car driven away, during the fire counts as burnt; an object bought or brought home during the fire hides a real loss (docs/12150)",
-    "fix": "ts3fixes FamilyFire.cs: fireinsurecar (default on, EA bug fix), docs/12150",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Somebody drives to work while the kitchen burns: the family gets half of the car's price and still has the car. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109800 up). on: 'verdict: FIXED' (fixed 109801 up). errors 109802 = 0.",
-    "switches": [
-      "fireinsurecar"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireinsurecar": false
-        },
-        "mustMatch": "\"fireinsurecar\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two test chairs worth something on the home lot"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: one chair burns, the other is sold during the fire, the fire goes out"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireinsurecarCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireinsurecar": true
-        },
-        "mustMatch": "\"fireinsurecar\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two test chairs worth something on the home lot"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: one chair burns, the other is sold during the fire, the fire goes out"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireinsurecarCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireinsurecar": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fireinsurecar": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fireinsurecar_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireinsurecar force (switch off): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fireinsurecar force (switch on): one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fireinsurecar\":false": {
-        "match": [
-          "{\"fireinsurecar\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fireinsurecar\":true}"
-        ]
-      },
-      "\"fireinsurecar\":true": {
-        "match": [
-          "{\"fireinsurecar\":true}"
-        ],
-        "noMatch": [
-          "{\"fireinsurecar\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fireinsurecar result (switch off): would 109800=1, fixed 109801=0, errors 109802=0"
-        ],
-        "noMatch": [
-          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=0",
-          "fireinsurecar result (switch off): would 109800=0, fixed 109801=0, errors 109802=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=0"
-        ],
-        "noMatch": [
-          "fireinsurecar result (switch off): would 109800=1, fixed 109801=0, errors 109802=0",
-          "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=2",
-          "fireinsurecar result (switch on): would 109800=1, fixed 109801=0, errors 109802=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "fireownedlot-force",
-    "bug": "the message, the change to normal speed and the insurance all ask for the household that lives on the lot. A second house has none, although EA lets fires start there for its owners (docs/12150)",
-    "fix": "ts3fixes FamilyFire.cs: fireownedlot (default on, EA bug fix), docs/12150",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The family spends a day in a house they bought; the stove burns, no message comes, and nothing is paid. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109803 up). on: 'verdict: FIXED' (fixed 109804 up). errors 109805 = 0.",
-    "switches": [
-      "fireownedlot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireownedlot": false
-        },
-        "mustMatch": "\"fireownedlot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an empty house is made the family's and gets a test chair"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireownedlotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireownedlot": true
-        },
-        "mustMatch": "\"fireownedlot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an empty house is made the family's and gets a test chair"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireownedlotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireownedlot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fireownedlot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fireownedlot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireownedlot force (switch off): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fireownedlot force (switch on): a chair burnt in the second house, told in time False: insurance due 500, paid 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fireownedlot\":false": {
-        "match": [
-          "{\"fireownedlot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fireownedlot\":true}"
-        ]
-      },
-      "\"fireownedlot\":true": {
-        "match": [
-          "{\"fireownedlot\":true}"
-        ],
-        "noMatch": [
-          "{\"fireownedlot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fireownedlot result (switch off): would 109803=1, fixed 109804=0, errors 109805=0"
-        ],
-        "noMatch": [
-          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=0",
-          "fireownedlot result (switch off): would 109803=0, fixed 109804=0, errors 109805=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=0"
-        ],
-        "noMatch": [
-          "fireownedlot result (switch off): would 109803=1, fixed 109804=0, errors 109805=0",
-          "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=2",
-          "fireownedlot result (switch on): would 109803=1, fixed 109804=0, errors 109805=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firebravepanic-force",
-    "bug": "when the order to put out the burning Sim was queued, EA sets the answer to \"not helping\" (flag = !PushExtinguishSim). The caller then plays the panic, or a Daredevil gets a nearby flame put in front of the burning Sim (docs/12150)",
-    "fix": "ts3fixes FamilyFire.cs: firebravepanic (default on, EA bug fix), docs/12150",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Brave Sim or a firefighter sees somebody burn: he waves his arms before he helps. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109806 up). on: 'verdict: FIXED' (fixed 109807 up). errors 109808 = 0.",
-    "switches": [
-      "firebravepanic"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebravepanic": false
-        },
-        "mustMatch": "\"firebravepanic\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a brave Sim and a second Sim on one lot"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the second Sim burns for a moment and the first one's fire reaction asks whether he helps"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirebravepanicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebravepanic": true
-        },
-        "mustMatch": "\"firebravepanic\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a brave Sim and a second Sim on one lot"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the second Sim burns for a moment and the first one's fire reaction asks whether he helps"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirebravepanicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firebravepanic": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firebravepanic": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firebravepanic_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firebravepanic force (switch off): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firebravepanic force (switch on): a brave Sim beside a burning one: sent to put him out True, reaction counts as help False (False = he panics first); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firebravepanic\":false": {
-        "match": [
-          "{\"firebravepanic\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firebravepanic\":true}"
-        ]
-      },
-      "\"firebravepanic\":true": {
-        "match": [
-          "{\"firebravepanic\":true}"
-        ],
-        "noMatch": [
-          "{\"firebravepanic\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firebravepanic result (switch off): would 109806=1, fixed 109807=0, errors 109808=0"
-        ],
-        "noMatch": [
-          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=0",
-          "firebravepanic result (switch off): would 109806=0, fixed 109807=0, errors 109808=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=0"
-        ],
-        "noMatch": [
-          "firebravepanic result (switch off): would 109806=1, fixed 109807=0, errors 109808=0",
-          "firebravepanic result (switch on): would 109806=1, fixed 109807=1, errors 109808=2",
-          "firebravepanic result (switch on): would 109806=1, fixed 109807=0, errors 109808=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firesafe-force",
-    "bug": "the reaction sends every Sim to 1.5 to 3 metres from the nearest flame, and children, who cannot fight a fire, then panic there until it is out or they burn. Dogs may stay and bark at the flames, cats hide under a bed or sofa of the burning house. EA's flight for pets ends with a jump to a safe place whenever the way fails or is broken off, in view too (docs/12150)",
-    "fix": "ts3fixes FamilyFire.cs: firesafe (default on, EA bug fix), docs/12150",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A bedroom burns at night: the child runs to the bed and waves beside it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109809 up). on: 'verdict: FIXED' (fixed 109810 up). errors 109811 = 0.",
-    "switches": [
-      "firesafe"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firesafe": false
-        },
-        "mustMatch": "\"firesafe\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a child in a ground floor bedroom at home"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 25,
-        "note": "off arm: the bed burns; 25 seconds pass"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FiresafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firesafe": true
-        },
-        "mustMatch": "\"firesafe\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a child in a ground floor bedroom at home"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 25,
-        "note": "on arm: the bed burns; 25 seconds pass"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FiresafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firesafe": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firesafe": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firesafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firesafe force (switch off): a child in a burning bedroom, some minutes later: outside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firesafe force (switch on): a child in a burning bedroom, some minutes later: outside False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firesafe\":false": {
-        "match": [
-          "{\"firesafe\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firesafe\":true}"
-        ]
-      },
-      "\"firesafe\":true": {
-        "match": [
-          "{\"firesafe\":true}"
-        ],
-        "noMatch": [
-          "{\"firesafe\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0"
-        ],
-        "noMatch": [
-          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=0",
-          "firesafe result (switch off): would 109809=0, fixed 109810=0, errors 109811=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=0"
-        ],
-        "noMatch": [
-          "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0",
-          "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=2",
-          "firesafe result (switch on): would 109809=1, fixed 109810=0, errors 109811=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "orphanroommate-force",
-    "bug": "after a death EA counts every teen or older in the household, and a roommate is a household member. So neither the social worker nor the babysitter is called (docs/12150)",
-    "fix": "ts3fixes FamilyFire.cs: orphanroommate (default off), docs/12150",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The last parent dies while a roommate lives in the house: the children stay with nobody but the roommate, whom the player cannot control. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109812 up). on: 'verdict: FIXED' (fixed 109813 up). errors 109814 = 0.",
-    "switches": [
-      "orphanroommate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orphanroommate": false
-        },
-        "mustMatch": "\"orphanroommate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a family with a child"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: every grown-up of the family is listed as a roommate for a moment and EA's own count is asked"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OrphanroommateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orphanroommate": true
-        },
-        "mustMatch": "\"orphanroommate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a family with a child"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: every grown-up of the family is listed as a roommate for a moment and EA's own count is asked"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OrphanroommateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orphanroommate": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "orphanroommate": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "orphanroommate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"orphanroommate force (switch off): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"orphanroommate force (switch on): a family with a child where every grown-up is only a roommate: somebody there to look after the child True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"orphanroommate\":false": {
-        "match": [
-          "{\"orphanroommate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"orphanroommate\":true}"
-        ]
-      },
-      "\"orphanroommate\":true": {
-        "match": [
-          "{\"orphanroommate\":true}"
-        ],
-        "noMatch": [
-          "{\"orphanroommate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0"
-        ],
-        "noMatch": [
-          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0",
-          "orphanroommate result (switch off): would 109812=0, fixed 109813=0, errors 109814=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0"
-        ],
-        "noMatch": [
-          "orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0",
-          "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=2",
-          "orphanroommate result (switch on): would 109812=1, fixed 109813=0, errors 109814=0"
-        ]
-      }
-    }
   }
 ]
