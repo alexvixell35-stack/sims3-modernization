@@ -270679,6 +270679,187 @@
     ]
   },
   {
+    "id": "randomcallrecheck-force",
+    "bug": "Random chat / invitation calls pick their caller with CanCallSim when placed and never recheck it when answered: a caller who died or left town during the ring is chatted with, and a household-less invitation caller throws in GetQueryResponse (docs/3604)",
+    "fix": "ts3fixes RandomCallRecheck.cs: randomcallrecheck (default on, EA bug fix), docs/3604",
+    "save": "Baseline-BP-Spring (any world with an active Sim; the step builds its own call and caller record)",
+    "note": "Case trace: Phone.FindCallParticipants -> GetAppropriateCallers (CanCallSim at placement) -> PhoneService.PlaceCall(RandomChatCall / RandomInvitationCall, kRandomCallTimeout) -> Answer.Run -> Phone.AnswerCall -> PhoneCall.Pickup -> GetQueryResponse / OnChat / DoAnswerAction with no caller test. The force step builds EA's RandomChatCall with a stand-alone dead, household-less caller record (never placed on a phone) and calls EA's Pickup. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (picked up). on: 'verdict: FIXED' (hung up, no longer pending). errors 0. Counters: off would 35240 up; on fixed 35241 up; errors 35242 = 0.",
+    "switches": [
+      "randomcallrecheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomcallrecheck": false
+        },
+        "mustMatch": "\"randomcallrecheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RandomChatCall, callee the active Sim, caller dead with no household"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's PhoneCall.Pickup"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RandomCallRecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomcallrecheck": true
+        },
+        "mustMatch": "\"randomcallrecheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RandomChatCall, callee the active Sim, caller dead with no household"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's PhoneCall.Pickup"
+      },
+      {
+        "cmd": "randomcallrecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RandomCallRecheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomcallrecheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "randomcallrecheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"randomcallrecheck\":false": {
+        "match": [
+          "{\"randomcallrecheck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"randomcallrecheck\":true}"
+        ]
+      },
+      "\"randomcallrecheck\":true": {
+        "match": [
+          "{\"randomcallrecheck\":true}"
+        ],
+        "noMatch": [
+          "{\"randomcallrecheck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "randomcallrecheck result (switch off): would 35240=1, fixed 35241=0, errors 35242=0"
+        ],
+        "noMatch": [
+          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=0",
+          "randomcallrecheck result (switch off): would 35240=0, fixed 35241=0, errors 35242=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=0"
+        ],
+        "noMatch": [
+          "randomcallrecheck result (switch off): would 35240=1, fixed 35241=0, errors 35242=0",
+          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=2",
+          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=0, errors 35242=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,186 +274044,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "randomcallrecheck-force",
-    "bug": "Random chat / invitation calls pick their caller with CanCallSim when placed and never recheck it when answered: a caller who died or left town during the ring is chatted with, and a household-less invitation caller throws in GetQueryResponse (docs/3604)",
-    "fix": "ts3fixes RandomCallRecheck.cs: randomcallrecheck (default on, EA bug fix), docs/3604",
-    "save": "Baseline-BP-Spring (any world with an active Sim; the step builds its own call and caller record)",
-    "note": "Case trace: Phone.FindCallParticipants -> GetAppropriateCallers (CanCallSim at placement) -> PhoneService.PlaceCall(RandomChatCall / RandomInvitationCall, kRandomCallTimeout) -> Answer.Run -> Phone.AnswerCall -> PhoneCall.Pickup -> GetQueryResponse / OnChat / DoAnswerAction with no caller test. The force step builds EA's RandomChatCall with a stand-alone dead, household-less caller record (never placed on a phone) and calls EA's Pickup. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (picked up). on: 'verdict: FIXED' (hung up, no longer pending). errors 0. Counters: off would 35240 up; on fixed 35241 up; errors 35242 = 0.",
-    "switches": [
-      "randomcallrecheck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomcallrecheck": false
-        },
-        "mustMatch": "\"randomcallrecheck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's RandomChatCall, callee the active Sim, caller dead with no household"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's PhoneCall.Pickup"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RandomCallRecheckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomcallrecheck": true
-        },
-        "mustMatch": "\"randomcallrecheck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's RandomChatCall, callee the active Sim, caller dead with no household"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's PhoneCall.Pickup"
-      },
-      {
-        "cmd": "randomcallrecheck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RandomCallRecheckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomcallrecheck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "randomcallrecheck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"randomcallrecheck force (switch off): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"randomcallrecheck force (switch on): random chat call, caller dead with no household; Pickup = True; would 1, hung up 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"randomcallrecheck\":false": {
-        "match": [
-          "{\"randomcallrecheck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"randomcallrecheck\":true}"
-        ]
-      },
-      "\"randomcallrecheck\":true": {
-        "match": [
-          "{\"randomcallrecheck\":true}"
-        ],
-        "noMatch": [
-          "{\"randomcallrecheck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "randomcallrecheck result (switch off): would 35240=1, fixed 35241=0, errors 35242=0"
-        ],
-        "noMatch": [
-          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=0",
-          "randomcallrecheck result (switch off): would 35240=0, fixed 35241=0, errors 35242=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=0"
-        ],
-        "noMatch": [
-          "randomcallrecheck result (switch off): would 35240=1, fixed 35241=0, errors 35242=0",
-          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=1, errors 35242=2",
-          "randomcallrecheck result (switch on): would 35240=1, fixed 35241=0, errors 35242=0"
-        ]
-      }
-    }
   }
 ]
