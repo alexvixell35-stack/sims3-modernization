@@ -14168,7 +14168,7 @@
       "from": 12332,
       "to": 12332,
       "by": "pricecheck-build-1223",
-      "what": "venuerentprice, roundfunds, toyovenfunds, bribeexact",
+      "what": "venuerentprice, roundfunds, toyovenfunds, bribeexact, boardingfunds",
       "at": "2026-12-23T20:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 117304,
       "to": 117340,
       "by": "pricecheck-build-1223",
-      "what": "venuerentprice 117304-117308, roundfunds 117309-117312, toyovenfunds 117313-117315, bribeexact 117316-117318, the rest spare",
+      "what": "venuerentprice 117304-117308, roundfunds 117309-117312, toyovenfunds 117313-117315, bribeexact 117316-117318, boardingfunds 117319-117321, the rest spare",
       "at": "2026-12-23T20:00:00.000Z",
       "worktree": "<worktree>"
     }

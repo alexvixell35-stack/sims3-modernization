@@ -2,11 +2,15 @@ using System;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.ChildAndTeenUpdates;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.PerformanceObjects;
 using Sims3.Gameplay.Objects.Toys;
 using Sims3.Gameplay.Roles;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI;
@@ -22,15 +26,19 @@ namespace Ts3Fixes
     //   can be served, with the siblings' text.
     // toyovenfunds (ON): "Bake Plate Of..." at the toy oven shows a price and never asks for the money. Asks for it, with EA's text for recipes.
     // bribeexact (ON): the private eye's bribe is missing when the family has exactly its amount.
+    // boardingfunds (ON): the child at boarding school asks for money by phone. "Yes" without the money counts as a refusal without a word. Now EA's
+    //   text says that the money is missing. What follows (the relationship) stays EA's.
     // Counters: venuerentprice [117304] would (off), [117305] fixed (on), [117306] errors, [117307] free lot with a dead button (off), [117308] button
     //   back (on); roundfunds [117309] would, [117310] refused, [117311] errors, [117312] enough for the Sims served, though not for all on the lot;
-    //   toyovenfunds [117313] would, [117314] refused, [117315] errors; bribeexact [117316] would, [117317] offered, [117318] errors.
+    //   toyovenfunds [117313] would, [117314] refused, [117315] errors; bribeexact [117316] would, [117317] offered, [117318] errors; boardingfunds
+    //   [117319] a family that may not have the money was asked (off), [117320] "Yes" without the money, text shown (on), [117321] errors.
     public static partial class Fixes
     {
         const int kPrcVenWould = 117304, kPrcVenFixed = 117305, kPrcVenErr = 117306, kPrcFreeWould = 117307, kPrcFreeFixed = 117308;
         const int kPrcRndWould = 117309, kPrcRndFixed = 117310, kPrcRndErr = 117311, kPrcRndEnough = 117312;
         const int kPrcToyWould = 117313, kPrcToyFixed = 117314, kPrcToyErr = 117315;
         const int kPrcBriWould = 117316, kPrcBriFixed = 117317, kPrcBriErr = 117318;
+        const int kPrcBrdWould = 117319, kPrcBrdFixed = 117320, kPrcBrdErr = 117321;
         const BindingFlags kPrcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         delegate void PrcClick(WindowBase sender, UIButtonClickEventArgs args);
@@ -38,6 +46,7 @@ namespace Ts3Fixes
         static FieldInfo sPrcResult, sPrcCosts, sPrcExclusive, sPrcConfirm;
         static FieldInfo sPrcRecipe, sPrcMeal, sPrcPath, sPrcOven;
         static FieldInfo sPrcBribe;
+        static FieldInfo sPrcYes, sPrcNo;
 
         // Nothing may leave this step: an exception here would keep every later fix out
         static void ApplyPriceCheck()
@@ -78,6 +87,11 @@ namespace Ts3Fixes
             sPrcBribe = bribe == null ? null : bribe.GetField("mBribeAmount", kPrcAll);
             if (sPrcBribe == null) AppliedLog().Add("bribeexact: an EA member was not found, not patched");
             else Patch(bribe, "Test", test, typeof(PrcBribeHook), "Hook", "Orig");
+
+            sPrcYes = typeof(BoardingSchool).GetField("kLTRChangeNeedMoneyAccepted", kPrcAll);
+            sPrcNo = typeof(BoardingSchool).GetField("kLTRChangeNeedMoneyDenied", kPrcAll);
+            if (sPrcYes == null || sPrcNo == null) AppliedLog().Add("boardingfunds: an EA member was not found, not patched");
+            else Patch(typeof(BoardingSchool.PhoneCallBoardingSchoolNeedMoney), "OnAnswered", Type.EmptyTypes, typeof(PrcBoardHook), "Hook", "Orig");
         }
 
         // ---- venuerentprice
@@ -214,6 +228,54 @@ namespace Ts3Fixes
                 finally { if (changed) sPrcBribe.SetValue(me, amount); }
             }
             public bool Orig(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
+        }
+
+        // ---- boardingfunds
+        public class PrcBoardHook
+        {
+            public void Hook()
+            {
+                object me = this;
+                if (!PrcBoardAsked(me as BoardingSchool.PhoneCallBoardingSchoolNeedMoney)) Orig();
+            }
+            public void Orig() { }
+        }
+
+        // True: the call was answered here. The sum and the answer are not visible from outside EA's method, so a family that may not have the
+        // money is asked here, with EA's question, sum and consequences. Every other family stays with EA's method.
+        static bool PrcBoardAsked(BoardingSchool.PhoneCallBoardingSchoolNeedMoney call)
+        {
+            bool asked = false;
+            try
+            {
+                BoardingSchool.BoardingSchoolData school;
+                if (call == null || call.Actor == null || call.Target == null || call.Actor.BoardingSchool == null
+                    || !BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.TryGetValue(call.Actor.BoardingSchool.CurrentSchoolType, out school)) return false;
+                int from = school.PhoneCallNeedMoneyMin, to = school.PhoneCallNeedMoneyMax;
+                if (call.Target.FamilyFunds >= Math.Max(from, to)) return false;  // EA reads the range the wrong way round without boardingschoolmoney
+                if (!ShortcutOn("boardingfunds")) { PatchCounters()[kPrcBrdWould]++; return false; }
+                LongTermRelationship ltr = Relationship.Get(call.Target.SimDescription, call.Actor, true).LTR;
+                float yes = (int)sPrcYes.GetValue(null), no = (int)sPrcNo.GetValue(null);
+                int sum = RandomUtil.GetInt(from, to);
+                string text = Localization.LocalizeGenderString(school.PhoneCallNeedMoneyKey, call.Actor, call.Target, sum);
+                string ok = Localization.LocalizeString("Gameplay/ChildAndTeenUpdates/BoardingSchool/EnrollmentConfirmation:YesText");
+                string refuse = Localization.LocalizeString("Gameplay/ChildAndTeenUpdates/BoardingSchool/EnrollmentConfirmation:NoText");
+                asked = true;  // from here on EA's method must not ask a second time
+                bool given = TwoButtonDialog.Show(text, ok, refuse);
+                if (given && call.Target.FamilyFunds >= sum)
+                {
+                    call.Target.ModifyFunds(-sum);
+                    ltr.UpdateLiking(yes);
+                    return true;
+                }
+                ltr.UpdateLiking(no);
+                if (!given) return true;
+                PatchCounters()[kPrcBrdFixed]++;
+                call.Target.ShowTNSIfSelectable(Localization.LocalizeString(call.Target.IsFemale, "Gameplay/Interactions/InteractionInstance:CantAfford"), StyledNotification.NotificationStyle.kGameMessageNegative, ObjectGuid.InvalidObjectGuid, call.Target.ObjectId);
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kPrcBrdErr]++; return asked; }
         }
     }
 }

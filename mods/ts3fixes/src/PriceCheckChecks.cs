@@ -12,10 +12,11 @@ namespace Ts3Fixes
                 return PrcLine(c, "venuerentprice", kPrcVenWould, kPrcVenFixed, kPrcVenErr, PrcPart(c, ", free lot, button off ", kPrcFreeWould) + PrcPart(c, ", free lot, button back ", kPrcFreeFixed))
                     + "\n" + PrcLine(c, "roundfunds", kPrcRndWould, kPrcRndFixed, kPrcRndErr, PrcPart(c, ", enough for those served ", kPrcRndEnough))
                     + "\n" + PrcLine(c, "toyovenfunds", kPrcToyWould, kPrcToyFixed, kPrcToyErr, "")
-                    + "\n" + PrcLine(c, "bribeexact", kPrcBriWould, kPrcBriFixed, kPrcBriErr, "");
+                    + "\n" + PrcLine(c, "bribeexact", kPrcBriWould, kPrcBriFixed, kPrcBriErr, "")
+                    + "\n" + PrcLine(c, "boardingfunds", kPrcBrdWould, kPrcBrdFixed, kPrcBrdErr, "");
             if (what != "run") return "pricecheck <run|result>";
             string gone = "";
-            foreach (System.Type t in new System.Type[] { typeof(PrcVenueHook), typeof(PrcRoundHook), typeof(PrcToyHook), typeof(PrcBribeHook) })
+            foreach (System.Type t in new System.Type[] { typeof(PrcVenueHook), typeof(PrcRoundHook), typeof(PrcToyHook), typeof(PrcBribeHook), typeof(PrcBoardHook) })
                 if (EpSwapCount(t) == 0) gone += " " + t.Name;
             return "pricecheck: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; verdict: " + (gone.Length == 0 ? "OK" : "UNEXPECTED");
         }

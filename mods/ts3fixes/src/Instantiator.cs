@@ -1697,6 +1697,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRoundFunds = false;  // OFF by default; roundfunds (docs/12332): "Buy A Round" at a show venue needs the money for the Sims who can be served
         [Tunable] public static bool kToyOvenFunds = true;  // ON by default; toyovenfunds (docs/12332): a plate from the toy oven needs the money its row shows
         [Tunable] public static bool kBribeExact = true;  // ON by default; bribeexact (docs/12332): a private eye can bribe with exactly the money
+        [Tunable] public static bool kBoardingFunds = true;  // ON by default; boardingfunds (docs/12332): "Yes" to the boarding school's call for money without the money says so
 
         public const string Version = "0.1.1";
 

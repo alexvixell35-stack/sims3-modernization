@@ -1676,6 +1676,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRoundFunds value="False" />
     <kToyOvenFunds value="True" />
     <kBribeExact value="True" />
+    <kBoardingFunds value="True" />
   </Current_Tuning>
 </base>
 `;

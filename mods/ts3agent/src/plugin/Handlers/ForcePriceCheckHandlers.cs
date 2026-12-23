@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.ChildAndTeenUpdates;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.FoodObjects;
@@ -14,6 +15,7 @@ using Sims3.Gameplay.Objects.PerformanceObjects;
 using Sims3.Gameplay.Objects.Toys;
 using Sims3.Gameplay.Opportunities;
 using Sims3.Gameplay.Roles;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.UI;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -33,6 +35,7 @@ namespace Ts3Agent
             Dispatcher.Register("roundfunds_force", PrcfRound);
             Dispatcher.Register("toyovenfunds_force", PrcfToy);
             Dispatcher.Register("bribeexact_force", PrcfBribe);
+            Dispatcher.Register("boardingfunds_force", PrcfBoard);
         }
 
         const BindingFlags kPrcfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -72,6 +75,12 @@ namespace Ts3Agent
             return PrcfOp(a, "bribeexact");
         }
 
+        static object PrcfBoard(Args a)
+        {
+            RequireLive();
+            return PrcfOp(a, "boardingfunds");
+        }
+
         static object PrcfOp(Args a, string sw)
         {
             string op = a.Str("op", "read");
@@ -81,7 +90,7 @@ namespace Ts3Agent
             {
                 PrcfUndo();
                 sPrcfSwitch = sw;
-                sPrcfRun = (sw == "venuerentprice" ? PrcfVenues() : sw == "roundfunds" ? PrcfRounds() : sw == "toyovenfunds" ? PrcfBakes() : PrcfBribes()).GetEnumerator();
+                sPrcfRun = (sw == "venuerentprice" ? PrcfVenues() : sw == "roundfunds" ? PrcfRounds() : sw == "toyovenfunds" ? PrcfBakes() : sw == "bribeexact" ? PrcfBribes() : PrcfCalls()).GetEnumerator();
                 op = "step";
             }
             if (sPrcfSwitch != sw) throw new McpException(sw + "_force: run op start first");
@@ -125,7 +134,7 @@ namespace Ts3Agent
         {
             // a switch without a second pair looks at a spare slot
             return sPrcfSwitch == "venuerentprice" ? new int[] { 117304, 117307, 117305, 117308, 117306 } : sPrcfSwitch == "roundfunds" ? new int[] { 117309, 117340, 117310, 117340, 117311 }
-                : sPrcfSwitch == "toyovenfunds" ? new int[] { 117313, 117340, 117314, 117340, 117315 } : new int[] { 117316, 117340, 117317, 117340, 117318 };
+                : sPrcfSwitch == "toyovenfunds" ? new int[] { 117313, 117340, 117314, 117340, 117315 } : sPrcfSwitch == "bribeexact" ? new int[] { 117316, 117340, 117317, 117340, 117318 } : new int[] { 117319, 117340, 117320, 117340, 117321 };
         }
 
         static int[] PrcfCounters()
@@ -352,8 +361,16 @@ namespace Ts3Agent
             PrcfGo(me, lot); PrcfGo(keeper, lot); PrcfGo(guest, lot);
             foreach (string w in PrcfUntil("everybody is on the lot", 60f, delegate { return me.LotCurrent == lot && keeper.LotCurrent == lot && guest.LotCurrent == lot; })) yield return w;
             InteractionDefinition def = (InteractionDefinition)typeof(ShowStage).GetNestedType("BuyARoundInteraction", kPrcfAll).GetField("Singleton", kPrcfAll).GetValue(null);
-            int n = 0;
-            foreach (Sim s in lot.GetSims()) if (s != keeper && !s.SimDescription.ToddlerOrBelow) n++;
+            // EA's own list of those who get a glass on the buyer's bill, as the running order makes it; its delivery leaves out Sims on stage and visitors
+            role.SetDefaultCustomerList(true, me);
+            int n = 0, others = 0;
+            foreach (Proprietor.CustomerList c in role.Customers)
+            {
+                if (c.mDrinkBoughtForBy != me) others++;
+                else if (!c.mCustomer.SimDescription.ToddlerOrBelow && !Sims3.Gameplay.Passport.Passport.IsPassportSim(c.mCustomer) && (c.mCustomer.OccupationAsPerformanceCareer == null || !c.mCustomer.OccupationAsPerformanceCareer.IsPerformingAShow)) n++;
+            }
+            role.Customers.Clear();
+            if (others != 0 || n < 2) throw new McpException("EA's list has " + n + " guests on the buyer's bill and " + others + " on another");
             int bill = n * ShowStage.kCostPerDrink;
             string why;
             PrcfFunds(me, bill);
@@ -479,10 +496,111 @@ namespace Ts3Agent
             bool kept = (float)sum.GetValue(def) == amount;
             me.Household.SetFamilyFunds((int)amount - 1);
             bool poor = PrcfRow(def, other, me, out why);
+            // every size of the menu, usual and frugal: with exactly the whole number that is shown and taken, and with one less
+            int sizes = 0, exact = 0, less = 0;
+            float frugal = (float)t.GetField("kFrugalBribeAmountMultiplier", kPrcfAll).GetValue(null);
+            object op = def.GetType().GetField("Opportunity", kPrcfAll).GetValue(def);
+            foreach (float full in (float[])t.GetField("kBribeAmounts", kPrcfAll).GetValue(null))
+                foreach (float size in new float[] { full, full * frugal })
+                {
+                    InteractionDefinition one = (InteractionDefinition)Activator.CreateInstance(def.GetType(), new object[] { op, false, size });
+                    sizes++;
+                    me.Household.SetFamilyFunds((int)size);
+                    if (PrcfRow(one, other, me, out why)) exact++;
+                    me.Household.SetFamilyFunds((int)size - 1);
+                    if (PrcfRow(one, other, me, out why)) less++;
+                }
             PrcfTake();
-            sPrcfBug = !offered && !poor && kept;
-            sPrcfGood = offered && !poor && kept;
-            sPrcfWhat = "a bribe of " + (int)amount + ": offered with " + (int)amount + " " + offered + ", with " + ((int)amount - 1) + " " + poor + ", amount unchanged " + kept;
+            sPrcfBug = !offered && !poor && kept && exact == 0 && less == 0;
+            sPrcfGood = offered && !poor && kept && exact == sizes && less == 0;
+            sPrcfWhat = sizes + " sizes: offered with exactly the money " + exact + ", with one less " + less + "; a bribe of " + (int)amount + ": offered with " + (int)amount + " " + offered + ", with " + ((int)amount - 1) + " " + poor + ", amount unchanged " + kept;
+        }
+
+        // ---- boardingfunds: the call itself, picked up and answered; the runner's autopilot is kept off the question
+        static int PrcfTexts(string text)
+        {
+            int n = 0;
+            NotificationManager nm = NotificationManager.Instance;
+            if (nm == null) throw new McpException("no notifications in this game");
+            FieldInfo list = typeof(NotificationManager).GetField("mNotifications", kPrcfAll), format = typeof(StyledNotification).GetField("mFormat", kPrcfAll);
+            foreach (List<Notification> l in ((Dictionary<NotificationManager.TNSCategory, List<Notification>>)list.GetValue(nm)).Values)
+                foreach (Notification x in l)
+                    if (x is StyledNotification && ((StyledNotification.Format)format.GetValue(x)).mText == text) n++;
+            return n;
+        }
+
+        // Answers the call with button 2 (yes) or 3 (no) of EA's question. Three results: money taken, change of the relationship, EA's texts shown
+        static IEnumerable<string> PrcfCall(string name, Sim me, SimDescription student, bool yes, int[] result)
+        {
+            string text = Localization.LocalizeString(me.IsFemale, "Gameplay/Interactions/InteractionInstance:CantAfford");
+            LongTermRelationship ltr = Relationship.Get(me.SimDescription, student, true).LTR;
+            int money = me.FamilyFunds, texts = PrcfTexts(text);
+            float liking = ltr.Liking;
+            bool over = false, clicked = false;
+            string fault = null;
+            if (UIManager.GetModalWindow() != null) throw new McpException("another dialog is open");
+            BoardingSchool.PhoneCallBoardingSchoolNeedMoney call = new BoardingSchool.PhoneCallBoardingSchoolNeedMoney(me, student);
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                try { if (!call.Pickup() || !call.Answer()) fault = "the call was not answered"; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { fault = e.Message; }
+                over = true;
+            }));
+            for (int i = 0; !over; i++)
+            {
+                if (i > 60) throw new McpException(name + ": the call did not end");
+                WindowBase modal = UIManager.GetModalWindow();
+                if (modal != null && !clicked)
+                {
+                    clicked = true;
+                    Dictionary<string, object> button = Util.Obj();
+                    button["button"] = yes ? "#2" : "#3";
+                    RespondDialog(new Args(button));
+                }
+                yield return name;
+            }
+            if (fault != null) throw new McpException(name + ": " + fault);
+            if (!clicked) throw new McpException(name + ": EA's question did not appear, or something else answered it");
+            result[0] = money - me.FamilyFunds;
+            result[1] = (int)Math.Round(ltr.Liking - liking);
+            result[2] = PrcfTexts(text) - texts;
+        }
+
+        static IEnumerable<string> PrcfCalls()
+        {
+            Sim me = PrcfMe();
+            PrcfHold(me);
+            Sim other = PrcfPick(false);
+            SimDescription student = other.SimDescription;
+            if (BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList == null || BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.Count == 0) throw new McpException("no boarding schools in this game (Generations missing)");
+            BoardingSchool.BoardingSchoolData school = null;
+            foreach (BoardingSchool.BoardingSchoolData x in BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.Values) if (school == null) school = x;
+            // enrolled on paper only: no car, no alarm
+            BoardingSchool.BoardingSchoolInfo was = student.BoardingSchool, paper = new BoardingSchool.BoardingSchoolInfo(student, school.SchoolType);
+            paper.CurrentSchoolType = school.SchoolType;
+            student.BoardingSchool = paper;
+            sPrcfBack.Add(delegate { student.BoardingSchool = was; });
+            LongTermRelationship ltr = Relationship.Get(me.SimDescription, student, true).LTR;
+            float liking = ltr.Liking;
+            sPrcfBack.Add(delegate { ltr.UpdateLiking(liking - ltr.Liking); });
+            OwnDialogs(true);
+            sPrcfBack.Add(delegate { OwnDialogs(false); });
+            int most = Math.Max(school.PhoneCallNeedMoneyMin, school.PhoneCallNeedMoneyMax);
+            int[] r = new int[3];
+            PrcfFunds(me, most);
+            PrcfMark();
+            foreach (string w in PrcfCall("yes with the money", me, student, true, r)) yield return w;
+            PrcfControl("yes with the money: paid " + r[0] + " of at most " + most + ", relationship " + r[1] + ", texts " + r[2], r[0] > 0 && r[0] <= most && r[1] > 0 && r[2] == 0);
+            me.Household.SetFamilyFunds(0);
+            foreach (string w in PrcfCall("no without the money", me, student, false, r)) yield return w;
+            int loss = r[1];  // EA changes it by the traits of both, so "yes without the money" is held against this "no"
+            if (r[0] != 0 || loss >= 0 || r[2] != 0 || PrcfMoved(2) != 0) throw new McpException("control failed: no without the money: paid " + r[0] + ", relationship " + r[1] + ", texts " + r[2] + ", counted " + PrcfMoved(2));
+            foreach (string w in PrcfCall("yes without the money", me, student, true, r)) yield return w;
+            PrcfTake();
+            sPrcfBug = r[0] == 0 && Math.Abs(r[1] - loss) <= 1 && r[2] == 0;
+            sPrcfGood = r[0] == 0 && Math.Abs(r[1] - loss) <= 1 && r[2] == 1;
+            sPrcfWhat = "yes without the money: paid " + r[0] + ", relationship " + r[1] + ", EA's text shown " + r[2] + " times";
         }
     }
 }

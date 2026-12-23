@@ -270924,7 +270924,7 @@
     "bug": "\"Buy A Round\" at a show venue never asks for the money (docs/12332)",
     "fix": "ts3fixes PriceCheck.cs: roundfunds (default OFF, takes something away), docs/12332",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Showtime and an open community lot. A resident is made its keeper. Only EA's row is asked, no drink is served. The test: the row with exactly the money for the Sims there (control), then with one less. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Showtime and an open community lot. A resident is made its keeper. Only EA's row is asked, no drink is served. The test: the row with exactly the money for the Sims on EA's own list of customers (control), then with one less. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117309 up). on: 'verdict: FIXED' (117310 up).",
     "switches": [
       "roundfunds"
@@ -271406,7 +271406,7 @@
     "bug": "the private eye's bribe is missing when the family has exactly its amount (docs/12332)",
     "fix": "ts3fixes PriceCheck.cs: bribeexact (default ON: EA bug fix), docs/12332",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Ambitions; the selected Sim must be a grown-up human. He gets the hidden private eye trait for the test. The test: the row with one more than the amount (control), with exactly the amount, with one less. No bribe is paid. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Ambitions; the selected Sim must be a grown-up human. He gets the hidden private eye trait for the test. The test: the row with one more than the amount (control), with exactly the amount, with one less; then the same for every size of the menu, usual and frugal. No bribe is paid. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117316 up). on: 'verdict: FIXED' (117317 up).",
     "switches": [
       "bribeexact"
@@ -271606,20 +271606,20 @@
       },
       "bribeexact force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"bribeexact force (switch off): 8 sizes: offered with exactly the money 0, with one less 0; a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 9, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
-          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"bribeexact force (switch on): 8 sizes: offered with exactly the money 8, with one less 0; a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 9; verdict: FIXED\"}",
+          "{\"line\": \"bribeexact force (switch off): 8 sizes: offered with exactly the money 8, with one less 0; a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
       "bribeexact force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"bribeexact force (switch on): 8 sizes: offered with exactly the money 8, with one less 0; a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 9; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
-          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"bribeexact force (switch off): 8 sizes: offered with exactly the money 0, with one less 0; a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 9, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"bribeexact force (switch on): 8 sizes: offered with exactly the money 8, with one less 0; a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
       "bribeexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -271638,6 +271638,247 @@
         "noMatch": [
           "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=1, fixed 117317=0, errors 117318=0\"}",
           "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch off): would 117316=1, fixed 117317=1, errors 117318=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boardingfunds-force",
+    "bug": "the boarding school asks for money by phone: \"Yes\" without enough money counts as a refusal without a word (docs/12332)",
+    "fix": "ts3fixes PriceCheck.cs: boardingfunds (default ON: EA bug fix), docs/12332",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Generations; the selected Sim must be a grown-up human. A resident is a boarding school student on paper only; the call is picked up and answered, EA's question opens on screen and is clicked. The test: yes with the money (control: paid, relationship up), no without the money (control: relationship down, no text), yes without the money. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117319 up). on: 'verdict: FIXED' (117320 up).",
+    "switches": [
+      "boardingfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingfunds": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boardingfunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boardingfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boardingfunds force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boardingfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingfunds": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boardingfunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boardingfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boardingfunds force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boardingfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingfunds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardingfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "pricecheck: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "pricecheck: hooks missing: PrcToyHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"boardingfunds\":false": {
+        "match": [
+          "{\"boardingfunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardingfunds\":true}"
+        ]
+      },
+      "\"boardingfunds\":true": {
+        "match": [
+          "{\"boardingfunds\":true}"
+        ],
+        "noMatch": [
+          "{\"boardingfunds\":false}"
+        ]
+      },
+      "boardingfunds force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardingfunds force (switch off): yes without the money: paid 0, relationship -5, EA's text shown 0 times; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardingfunds force (switch on): yes without the money: paid 0, relationship -5, EA's text shown 1 times; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"boardingfunds force (switch off): yes without the money: paid 0, relationship -5, EA's text shown 1 times; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "boardingfunds force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardingfunds force (switch on): yes without the money: paid 0, relationship -5, EA's text shown 1 times; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardingfunds force (switch off): yes without the money: paid 0, relationship -5, EA's text shown 0 times; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"boardingfunds force (switch on): yes without the money: paid 0, relationship -5, EA's text shown 1 times; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "boardingfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch off): would 117319=1, fixed 117320=0, errors 117321=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch off): would 117319=0, fixed 117320=0, errors 117321=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch on): would 117319=1, fixed 117320=1, errors 117321=0\"}"
+        ]
+      },
+      "boardingfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch on): would 117319=1, fixed 117320=1, errors 117321=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch on): would 117319=1, fixed 117320=0, errors 117321=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nboardingfunds result (switch off): would 117319=1, fixed 117320=1, errors 117321=0\"}"
         ]
       }
     }

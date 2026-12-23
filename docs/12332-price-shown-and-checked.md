@@ -1,4 +1,4 @@
-# 12332: the price shown and checked: party venue, a round for everyone, toy oven, bribe
+# 12332: the price shown and checked: party venue, a round for everyone, toy oven, bribe, boarding school
 
 **Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/PriceCheck.cs`, checks `PriceCheckChecks.cs`
 (`PriceCheck run`, `PriceCheck result`), repro steps `mods/ts3agent/src/plugin/Handlers/ForcePriceCheckHandlers.cs`. No price and no tuning value changes.
@@ -10,8 +10,9 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call. "wo
 | `roundfunds` | **off** | 117309 would / 117310 refused / 117311 errors / 117312 enough for the Sims served, though not for all on the lot | "Buy A Round" at a show venue needs the money |
 | `toyovenfunds` | on | 117313 would / 117314 refused / 117315 errors | a plate from the toy oven needs the money its row shows |
 | `bribeexact` | on | 117316 would / 117317 offered / 117318 errors | a private eye can bribe with exactly the money |
+| `boardingfunds` | on | 117319 asked without the money (off) / 117320 text shown (on) / 117321 errors | "Yes" to the boarding school's call for money, without the money, is told that the money is missing |
 
-Slots 117304-117340 are reserved for this doc (`kCounterSlots` 117341). 117319-117339 are spare; 117340 stays unused, the repros read it.
+Slots 117304-117340 are reserved for this doc (`kCounterSlots` 117341). 117322-117339 are spare; 117340 stays unused, the repros read it.
 
 **`toyovenfunds` and `roundfunds` take away something that poor families got for free or too cheap by a bug.** To have it back: set `kToyOvenFunds` (or `kRoundFunds`) to `False` in the ts3fixes tuning. `roundfunds` is off unless somebody turns it on.
 
@@ -47,19 +48,29 @@ Slots 117304-117340 are reserved for this doc (`kCounterSlots` 117341). 117319-1
 - For frugal Sims EA shows and takes the whole number (22 of 22.5); that number is used.
 - Downside: none known.
 
+## boardingfunds (Generations)
+
+- Cause: a student at boarding school asks for money by phone (`PhoneCallBoardingSchoolNeedMoney.OnAnswered`). EA takes it only when the family has enough. "Yes" without enough money runs on as "No": the relationship drops and the player is told nothing.
+- Fix: the same, plus EA's own text "Your Sim cannot afford this." (`Gameplay/Interactions/InteractionInstance:CantAfford`, used at the hospital). The enrolment's text is wrong here, it speaks of the tuition.
+- The loss of relationship stays (shipped tuning: 5, before traits). EA has no sibling that spares it: the homesick call refused also costs relationship.
+- How: neither the sum nor the answer can be seen from outside EA's method. So only a family with less than the most the school can ask is asked by our method, with EA's question, sum and consequences. All others stay with EA's.
+- Counter 117319 counts such calls and not the answers: with the switch off nobody can see whether "Yes" or "No" was clicked.
+- `boardingschoolmoney` (`Batch582eLogic.cs`, already in main) corrects the range of the sum. It hooks nothing here, and both ranges work. #2018 (docs/12331) does not touch the boarding school.
+- Downside: none known.
+
 ## Tests
 
 | Repro | Queue | Off | On | Control |
 |---|---|---|---|---|
 | `venuerentprice-force` | `force-venuerentprice-1223` | plain price shown, exclusive taken: BROKEN | shown = taken, confirm off: FIXED | without the tick: shown = taken |
-| `roundfunds-force` | `force-roundfunds-1223` | one less than the bill: offered: BROKEN | refused with EA's text: FIXED | exactly the bill: offered |
+| `roundfunds-force` | `force-roundfunds-1223` | one less than the bill: offered: BROKEN | refused with EA's text: FIXED | exactly the bill, counted from EA's own list of customers: offered |
 | `toyovenfunds-force` | `force-toyovenfunds-1223` | one less than the price: baked, money 0: BROKEN | refused with EA's text: FIXED | exactly the price: baked and paid in full |
-| `bribeexact-force` | `force-bribeexact-1223` | exactly the amount: missing: BROKEN | offered: FIXED | one more: offered; one less: missing |
+| `bribeexact-force` | `force-bribeexact-1223` | exactly the amount: missing: BROKEN | offered: FIXED | one more: offered; one less: missing; every size of the menu, usual and frugal |
+| `boardingfunds-force` | `force-boardingfunds-1223` | yes without the money: no text: BROKEN | EA's text once, same loss: FIXED | yes with the money: paid; no: loss without a text |
 
-Not covered: a round that is served and paid, a bribe that is paid (the fix does not touch the payments), a real phone call for the venue, a played child at the toy oven, NPCs who buy a round on their own.
+Not covered: a round that is served and paid, a bribe that is paid (the fix does not touch the payments), a real phone call for the venue, a boarding school call that rings by itself, a played child at the toy oven, NPCs who buy a round on their own.
 Numbers of our own, only in the tests: plain fee plus 1 as money, 100000 for the renting that is measured, the rent date in 7 days, objects well inside the lot.
 
 ## Neighbours
 
 - Gumball machine refill with exactly the price: already `gumballexact` in open PR #2005.
-- Boarding school asks for money by phone, "Yes" without enough money counts as a refusal without a word: not built. EA's text there speaks of the tuition ("You don't have enough money to pay this school's tuition."); "Your Sim cannot afford this." (`Gameplay/Interactions/InteractionInstance:CantAfford`) fits better.
