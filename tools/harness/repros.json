@@ -271160,8 +271160,7 @@
         "args": {
           "op": "undo"
         },
-        "note": "test household and graves go",
-        "timeoutS": 120
+        "note": "test household and graves go"
       },
       {
         "cmd": "delete_scratch",
