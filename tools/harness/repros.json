@@ -275348,7 +275348,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "path": "Ts3Fixes.Fixes.AutographloadCheck1766",
           "args": [
             "result"
           ]
@@ -275400,7 +275400,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "path": "Ts3Fixes.Fixes.AutographloadCheck1766",
           "args": [
             "result"
           ]
