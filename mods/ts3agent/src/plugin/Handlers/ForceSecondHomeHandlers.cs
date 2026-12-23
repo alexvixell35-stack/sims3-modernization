@@ -49,6 +49,7 @@ namespace Ts3Agent
 
         static object SnhfCheckCmd(Args a)
         {
+            RequireLive();
             string missing = null;
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {

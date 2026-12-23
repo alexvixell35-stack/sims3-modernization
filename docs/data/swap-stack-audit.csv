@@ -1786,13 +1786,13 @@ RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 SnhScandalHook.ScandalHook,CelebrityManager,WoohooDisgraceChecks,SecondHome.cs,ScandalOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
-SnhMicrowaveHook.MicroHook,Microwave_Have.Definition,SpecificTest,SecondHome.cs,MicroOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
-SnhProcessorHook.ProcHook,FoodProcessor_Have.Definition,SpecificTest,SecondHome.cs,ProcOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
+SnhMicrowaveHook.MicroHook,micro,SpecificTest,SecondHome.cs,MicroOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
+SnhProcessorHook.ProcHook,proc,SpecificTest,SecondHome.cs,ProcOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
 SnhCarHook.CarHook,CarOwnable,CanBeUsedBy,SecondHome.cs,CarOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
 SnhBoatHook.BoatHook,BoatOwnable,CanBeUsedBy,SecondHome.cs,BoatOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
 SnhRideHook.RideHook,Sim,CanUseVehicleRightNow,SecondHome.cs,RideOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
 SnhOwnerHook.OwnerHook,GameObject,SimIsInOwnerHousehold,SecondHome.cs,OwnerOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
 SnhPocketHook.PocketHook,PutInInventory.Definition,Test,SecondHome.cs,PocketOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
-SnhStereoHook.StereoHook,PickUpStereo.Definition,Test,SecondHome.cs,StereoOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
-SnhPitHook.PitHook,PutAway.Definition,Test,SecondHome.cs,PitOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
-SnhGateHook.GateHook,ToggleGate.Definition,Test,SecondHome.cs,GateOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
+SnhStereoHook.StereoHook,stereo,Test,SecondHome.cs,StereoOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
+SnhPitHook.PitHook,pit,Test,SecondHome.cs,PitOrig,no,no path to a yield in 1 overload(s),SecondHome,keep
+SnhGateHook.GateHook,gate,Test,SecondHome.cs,GateOrig,no,no path to a yield in 1 overload(s),SecondHome,keep

@@ -437,10 +437,6 @@ namespace Ts3Fixes
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jiltbreakup": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "jiltbreakuphh": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
-                case "secondhomeowner": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnhOwnerHook), 1), EpLive(typeof(SnhPocketHook), 1)), EpLive(typeof(SnhStereoHook), 1)), EpLive(typeof(SnhPitHook), 1)), EpLive(typeof(SnhGateHook), 1));
-                case "villaboat": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(SnhCarHook), 1)), EpLive(typeof(SnhBoatHook), 1)), EpLive(typeof(SnhRideHook), 1));
-                case "secondkitchen": return EpJoin(EpLive(typeof(SnhMicrowaveHook), 1), EpLive(typeof(SnhProcessorHook), 1));
-                case "basecampprivate": return EpLive(typeof(SnhScandalHook), 1);
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldfp": return EpJoin(EpLive(typeof(FpYieldHook), 3), EpLive(typeof(RouteBackoffHook), 4));
                 case "jobyieldready": return EpLive(typeof(RouteBackoffHook), 4);
@@ -1027,6 +1023,7 @@ namespace Ts3Fixes
                 case "vhomewalk": return EpLive(typeof(VirtualHomeHook), 1);
                 case "viewerridehooks": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
                 case "viewerridehookshadow": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
+                case "villaboat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnhBoatHook), 0), EpLive(typeof(SnhCarHook), 0)), EpLive(typeof(SnhGateHook), 0)), EpLive(typeof(SnhMicrowaveHook), 0)), EpLive(typeof(SnhOwnerHook), 0)), EpLive(typeof(SnhPitHook), 0)), EpLive(typeof(SnhPocketHook), 0)), EpLive(typeof(SnhProcessorHook), 0)), EpLive(typeof(SnhRideHook), 0)), EpLive(typeof(SnhScandalHook), 0)), EpLive(typeof(SnhStereoHook), 0));
                 case "viproomrefresh": return EpLive(typeof(VipRefreshHook), 1);
                 case "virtualhome": return EpLive(typeof(VirtualHomeHook), 1);
                 case "virtualhomeshare": return EpLive(typeof(BVhHook), 1, "sVhShare", sVhShare, typeof(float), "sVhShare", sVhShare, "static");

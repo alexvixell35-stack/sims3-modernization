@@ -51,9 +51,9 @@ namespace Ts3Fixes
 
         internal static string SnhHooks = "";  // read by the check: which hooks are missing
 
-        static void SnhPatch(string sw, Type target, string method, Type[] args, Type hook, string to, string stub)
+        static void SnhGot(string sw, Type hook, bool done)
         {
-            if (target != null && Patch(target, method, args, hook, to, stub)) return;
+            if (done) return;
             SnhHooks += (SnhHooks.Length > 0 ? ", " : "") + sw + " " + hook.Name;
             AppliedLog().Add(sw + ": " + hook.Name + " not installed");
         }
@@ -79,23 +79,26 @@ namespace Ts3Fixes
         static void ApplySecondHome()
         {
             SnhHooks = "";
-            SnhPatch("basecampprivate", typeof(CelebrityManager), "WoohooDisgraceChecks", new Type[] { typeof(Sim), typeof(Sim) }, typeof(SnhScandalHook), "ScandalHook", "ScandalOrig");
+            SnhGot("basecampprivate", typeof(SnhScandalHook), Patch(typeof(CelebrityManager), "WoohooDisgraceChecks", new Type[] { typeof(Sim), typeof(Sim) }, typeof(SnhScandalHook), "ScandalHook", "ScandalOrig"));
 
             Type micro = SnhNested(typeof(Microwave).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Microwave_Have"), "Definition");
             Type proc = SnhNested(typeof(FoodProcessor), "FoodProcessor_Have", "Definition");
-            SnhPatch("secondkitchen", SnhMenuFields(0, micro) ? micro : null, "SpecificTest", null, typeof(SnhMicrowaveHook), "MicroHook", "MicroOrig");
-            SnhPatch("secondkitchen", SnhMenuFields(1, proc) ? proc : null, "SpecificTest", null, typeof(SnhProcessorHook), "ProcHook", "ProcOrig");
+            SnhGot("secondkitchen", typeof(SnhMicrowaveHook), SnhMenuFields(0, micro) && Patch(micro, "SpecificTest", null, typeof(SnhMicrowaveHook), "MicroHook", "MicroOrig"));
+            SnhGot("secondkitchen", typeof(SnhProcessorHook), SnhMenuFields(1, proc) && Patch(proc, "SpecificTest", null, typeof(SnhProcessorHook), "ProcHook", "ProcOrig"));
 
             // BoatOwnable.Park is hooked by BoatParkGone.cs, which asks SnhMoor
-            SnhPatch("villaboat", typeof(CarOwnable), "CanBeUsedBy", new Type[] { typeof(Sim), typeof(bool) }, typeof(SnhCarHook), "CarHook", "CarOrig");
-            SnhPatch("villaboat", typeof(BoatOwnable), "CanBeUsedBy", new Type[] { typeof(Sim), typeof(bool) }, typeof(SnhBoatHook), "BoatHook", "BoatOrig");
-            SnhPatch("villaboat", typeof(Sim), "CanUseVehicleRightNow", new Type[] { typeof(IOwnableVehicle), typeof(bool), typeof(bool) }, typeof(SnhRideHook), "RideHook", "RideOrig");
+            SnhGot("villaboat", typeof(SnhCarHook), Patch(typeof(CarOwnable), "CanBeUsedBy", new Type[] { typeof(Sim), typeof(bool) }, typeof(SnhCarHook), "CarHook", "CarOrig"));
+            SnhGot("villaboat", typeof(SnhBoatHook), Patch(typeof(BoatOwnable), "CanBeUsedBy", new Type[] { typeof(Sim), typeof(bool) }, typeof(SnhBoatHook), "BoatHook", "BoatOrig"));
+            SnhGot("villaboat", typeof(SnhRideHook), Patch(typeof(Sim), "CanUseVehicleRightNow", new Type[] { typeof(IOwnableVehicle), typeof(bool), typeof(bool) }, typeof(SnhRideHook), "RideHook", "RideOrig"));
 
-            SnhPatch("secondhomeowner", typeof(GameObject), "SimIsInOwnerHousehold", new Type[] { typeof(Sim) }, typeof(SnhOwnerHook), "OwnerHook", "OwnerOrig");
-            SnhPatch("secondhomeowner", typeof(PutInInventory.Definition), "Test", null, typeof(SnhPocketHook), "PocketHook", "PocketOrig");
-            SnhPatch("secondhomeowner", SnhNested(typeof(Stereo), "PickUpStereo", "Definition"), "Test", null, typeof(SnhStereoHook), "StereoHook", "StereoOrig");
-            SnhPatch("secondhomeowner", SnhNested(typeof(FirePit), "PutAway", "Definition"), "Test", null, typeof(SnhPitHook), "PitHook", "PitOrig");
-            SnhPatch("secondhomeowner", SnhNested(typeof(ElectronicGate), "ToggleGate", "Definition"), "Test", null, typeof(SnhGateHook), "GateHook", "GateOrig");
+            SnhGot("secondhomeowner", typeof(SnhOwnerHook), Patch(typeof(GameObject), "SimIsInOwnerHousehold", new Type[] { typeof(Sim) }, typeof(SnhOwnerHook), "OwnerHook", "OwnerOrig"));
+            SnhGot("secondhomeowner", typeof(SnhPocketHook), Patch(typeof(PutInInventory.Definition), "Test", null, typeof(SnhPocketHook), "PocketHook", "PocketOrig"));
+            Type stereo = SnhNested(typeof(Stereo), "PickUpStereo", "Definition");
+            SnhGot("secondhomeowner", typeof(SnhStereoHook), stereo != null && Patch(stereo, "Test", null, typeof(SnhStereoHook), "StereoHook", "StereoOrig"));
+            Type pit = SnhNested(typeof(FirePit), "PutAway", "Definition");
+            SnhGot("secondhomeowner", typeof(SnhPitHook), pit != null && Patch(pit, "Test", null, typeof(SnhPitHook), "PitHook", "PitOrig"));
+            Type gate = SnhNested(typeof(ElectronicGate), "ToggleGate", "Definition");
+            SnhGot("secondhomeowner", typeof(SnhGateHook), gate != null && Patch(gate, "Test", null, typeof(SnhGateHook), "GateHook", "GateOrig"));
         }
 
         static void SnhError(string sw, int slot, Exception e)
