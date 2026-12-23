@@ -270679,6 +270679,178 @@
     ]
   },
   {
+    "id": "pialarmstale-force",
+    "bug": "PrivateEye.OnStartup and OnSetupWorkDayAlarms re-arm the case-call alarm only when mOpportunitiesAlarmHandle == kInvalidHandle; the alarm is on the Sim object and dies with it while the persisted handle stays set, so no case call comes again (docs/4813)",
+    "fix": "ts3fixes PiAlarmStale.cs (switch pialarmstale, tuning kPiAlarmStale, default on): at both re-arm points a handle whose alarm AlarmManager.Global no longer holds is cleared, so EA's own ScheduleOpportunityCall runs; counters 42530 would, 42531 fixed, 42532 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: the trigger is the Sim object being destroyed and made again while the career keeps its saved handle (travel and return), which the harness cannot do in one load). Fixes.PiAlarmStaleCheck(\"probe\") builds a PrivateEye career object holding the handle of an alarm added to AlarmManager.Global and removed (as OnDispose does for a destroyed Sim) and runs the fix's test (PiaStale): EA's test (handle == kInvalidHandle) says no re-arm, the fixed test says re-arm. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm pialarmstale_would (42530) +1; on arm pialarmstale_fixed (42531) +1.",
+    "switches": [
+      "pialarmstale"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pialarmstale": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"pialarmstale\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (a Private Eye career holding the handle of a removed alarm): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pialarmstale": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"pialarmstale\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (a Private Eye career holding the handle of a removed alarm): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pialarmstale": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pialarmstale": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"pialarmstale\":false": {
+        "match": [
+          "{\"pialarmstale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pialarmstale\":true,\"x\":false}"
+        ]
+      },
+      "\"pialarmstale\":true": {
+        "match": [
+          "{\"pialarmstale\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"pialarmstale\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: FIXED\"",
+          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: BROKEN\"",
+          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0",
+          "\"pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0\""
+        ],
+        "noMatch": [
+          "pialarmstale result (switch off): would 42530=0, fixed 42531=0, errors 42532=0",
+          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0",
+          "\"pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0\""
+        ],
+        "noMatch": [
+          "pialarmstale result (switch on): would 42530=1, fixed 42531=0, errors 42532=0",
+          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=1",
+          "pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,177 +274035,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "pialarmstale-force",
-    "bug": "PrivateEye.OnStartup and OnSetupWorkDayAlarms re-arm the case-call alarm only when mOpportunitiesAlarmHandle == kInvalidHandle; the alarm is on the Sim object and dies with it while the persisted handle stays set, so no case call comes again (docs/4813)",
-    "fix": "ts3fixes PiAlarmStale.cs (switch pialarmstale, tuning kPiAlarmStale, default on): at both re-arm points a handle whose alarm AlarmManager.Global no longer holds is cleared, so EA's own ScheduleOpportunityCall runs; counters 42530 would, 42531 fixed, 42532 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Pure-check repro (a forced repro is not possible: the trigger is the Sim object being destroyed and made again while the career keeps its saved handle (travel and return), which the harness cannot do in one load). Fixes.PiAlarmStaleCheck(\"probe\") builds a PrivateEye career object holding the handle of an alarm added to AlarmManager.Global and removed (as OnDispose does for a destroyed Sim) and runs the fix's test (PiaStale): EA's test (handle == kInvalidHandle) says no re-arm, the fixed test says re-arm. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm pialarmstale_would (42530) +1; on arm pialarmstale_fixed (42531) +1.",
-    "switches": [
-      "pialarmstale"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pialarmstale": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off",
-        "mustMatch": "\"pialarmstale\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: pure check on constructed state (a Private Eye career holding the handle of a removed alarm): EA result and fixed result",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pialarmstale": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"pialarmstale\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: pure check on constructed state (a Private Eye career holding the handle of a removed alarm): EA result and fixed result",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PiAlarmStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pialarmstale": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pialarmstale": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"pialarmstale\":false": {
-        "match": [
-          "{\"pialarmstale\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pialarmstale\":true,\"x\":false}"
-        ]
-      },
-      "\"pialarmstale\":true": {
-        "match": [
-          "{\"pialarmstale\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"pialarmstale\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: BROKEN\""
-        ],
-        "noMatch": [
-          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: FIXED\"",
-          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: FIXED\""
-        ],
-        "noMatch": [
-          "\"pialarmstale probe (switch off): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: BROKEN\"",
-          "\"pialarmstale probe (switch on): Private Eye with the handle of a removed case-call alarm; EA re-arms False, fixed re-arms True; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0",
-          "\"pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0\""
-        ],
-        "noMatch": [
-          "pialarmstale result (switch off): would 42530=0, fixed 42531=0, errors 42532=0",
-          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0",
-          "\"pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=0\""
-        ],
-        "noMatch": [
-          "pialarmstale result (switch on): would 42530=1, fixed 42531=0, errors 42532=0",
-          "pialarmstale result (switch on): would 42530=1, fixed 42531=2, errors 42532=1",
-          "pialarmstale result (switch off): would 42530=1, fixed 42531=0, errors 42532=0"
-        ]
-      }
-    }
   }
 ]
