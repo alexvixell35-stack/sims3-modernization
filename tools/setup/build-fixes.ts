@@ -32,6 +32,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kThankyoulist value="True" />
     <kFieldtripend value="True" />
     <kFailwarnparent value="True" />
+    <kSimbroadcastreset value="True" />
+    <kSimbroadcastold value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

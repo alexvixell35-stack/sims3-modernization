@@ -712,6 +712,7 @@ namespace Ts3Fixes
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyMailStuck();          // MailStuck.cs (docs/12201): mailgonesender, mailleftover, thankyoulist; hooks only when on at load
             ApplySchoolTrips();        // SchoolTrips.cs (docs/12202): fieldtripend, failwarnparent; hooks only when on at load
+            ApplyBroadcastReset();     // BroadcastReset.cs (docs/12400): simbroadcastreset, simbroadcastold; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2056,7 +2057,8 @@ namespace Ts3Fixes
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [109030-109038] mailgonesender / mailleftover / thankyoulist (MailStuck.cs, docs/12201; block 109030-109059): would / fixed / errors each, in that order.
         // [109060-109065] fieldtripend / failwarnparent (SchoolTrips.cs, docs/12202; block 109060-109089): would / fixed / errors each, in that order.
-        const int kCounterSlots = 109090;
+        // [111000-111005] simbroadcastreset / simbroadcastold (BroadcastReset.cs, docs/12400; block 111000-111009): would / fixed / errors each, in that order.
+        const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2782,6 +2784,8 @@ namespace Ts3Fixes
                 case "thankyoulist": return Instantiator.kThankyoulist;  // MailStuck.cs (docs/12201): the givers of wedding gifts are listed for thank-you notes, ON (EA bug fix)
                 case "fieldtripend": return Instantiator.kFieldtripend;  // SchoolTrips.cs (docs/12202): a field trip that is still open an hour after school is ended, and its townies go home, ON (EA bug fix)
                 case "failwarnparent": return Instantiator.kFailwarnparent;  // SchoolTrips.cs (docs/12202): the failing grade warning leaves out a parent who is not in this world, ON (EA bug fix)
+                case "simbroadcastreset": return Instantiator.kSimbroadcastreset;  // BroadcastReset.cs (docs/12400): a Sim reset while vomiting, howling or streaking no longer makes everybody near him react for good, ON (EA bug fix)
+                case "simbroadcastold": return Instantiator.kSimbroadcastold;  // BroadcastReset.cs (docs/12400): the same for a trigger that sits in the save already, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

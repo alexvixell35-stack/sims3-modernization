@@ -28,6 +28,7 @@ namespace Ts3Agent
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceMailStuck(); // ForceMailStuckHandlers.cs, repros mailgonesender-force, mailleftover-force, thankyoulist-force (docs/12201)
             RegisterForceSchoolTrips(); // ForceSchoolTripsHandlers.cs, repros fieldtripend-force, failwarnparent-force (docs/12202)
+            RegisterForceBroadcastReset(); // ForceBroadcastResetHandlers.cs, repros simbroadcastreset-force, simbroadcastold-force (docs/12400)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
