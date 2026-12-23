@@ -270679,6 +270679,675 @@
     ]
   },
   {
+    "id": "poolpartyswim-force",
+    "bug": "the order into the pool is barred for guests also at a pool party: score -1250, and EA counts it as bad manners (docs/12391)",
+    "fix": "ts3fixes HomeGuests.cs: poolpartyswim (default on), docs/12391",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119311 up). on: 'verdict: FIXED' (fixed 119312 up). errors 119313 = 0.",
+    "switches": [
+      "poolpartyswim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolpartyswimCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "pure rows and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartyswim": false
+        },
+        "mustMatch": "\"poolpartyswim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolpartyswimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartyswim": true
+        },
+        "mustMatch": "\"poolpartyswim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolpartyswimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartyswim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolpartyswim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poolpartyswim force (switch off): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party -1250; EA's count of bad manners when he gets in +1.5; the guest is in the water now: False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolpartyswim force (switch on): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party 0; EA's count of bad manners when he gets in +0.0; order taken True; the guest is in the water now: True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolpartyswim force (switch off): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party -1250; EA's count of bad manners when he gets in +1.5; the guest is in the water now: False; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poolpartyswim force (switch on): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party 0; EA's count of bad manners when he gets in +0.0; order taken True; the guest is in the water now: True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poolpartyswim force (switch off): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party -1250; EA's count of bad manners when he gets in +1.5; the guest is in the water now: False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolpartyswim force (switch on): a stranger's score against getting into the pool: ordinary visit -1250, guest of the pool party 0; EA's count of bad manners when he gets in +0.0; order taken True; the guest is in the water now: True; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poolpartyswim\":false": {
+        "match": [
+          "{\"poolpartyswim\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poolpartyswim\":true}"
+        ]
+      },
+      "\"poolpartyswim\":true": {
+        "match": [
+          "{\"poolpartyswim\":true}"
+        ],
+        "noMatch": [
+          "{\"poolpartyswim\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0"
+        ],
+        "noMatch": [
+          "poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0",
+          "poolpartyswim result (switch off): would 119311=0, fixed 119312=0, errors 119313=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0"
+        ],
+        "noMatch": [
+          "poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0",
+          "poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=2",
+          "poolpartyswim result (switch on): would 119311=1, fixed 119312=0, errors 119313=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "poolpartyswim check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "poolpartyswim check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visitequal-force",
+    "bug": "free will bars an order whose value is equal to the guest's limit, the scolding only one above it (docs/12391)",
+    "fix": "ts3fixes HomeGuests.cs: visitequal (default on), docs/12391",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119314 up). on: 'verdict: FIXED' (fixed 119315 up). errors 119316 = 0.",
+    "switches": [
+      "visitequal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitequalCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "pure rows and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitequal": false
+        },
+        "mustMatch": "\"visitequal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitequalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitequal": true
+        },
+        "mustMatch": "\"visitequal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitequalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitequal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visitequal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visitequal force (switch off): score against WorkOut: stranger -900, friend -900; EA scolds the friend for it: False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitequal force (switch on): score against WorkOut: stranger -900, friend 0; EA scolds the friend for it: False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"visitequal force (switch off): score against WorkOut: stranger -900, friend -900; EA scolds the friend for it: False; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visitequal force (switch on): score against WorkOut: stranger -900, friend 0; EA scolds the friend for it: False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitequal force (switch off): score against WorkOut: stranger -900, friend -900; EA scolds the friend for it: False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"visitequal force (switch on): score against WorkOut: stranger -900, friend 0; EA scolds the friend for it: False; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"visitequal\":false": {
+        "match": [
+          "{\"visitequal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"visitequal\":true}"
+        ]
+      },
+      "\"visitequal\":true": {
+        "match": [
+          "{\"visitequal\":true}"
+        ],
+        "noMatch": [
+          "{\"visitequal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0"
+        ],
+        "noMatch": [
+          "visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0",
+          "visitequal result (switch off): would 119314=0, fixed 119315=0, errors 119316=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0"
+        ],
+        "noMatch": [
+          "visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0",
+          "visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=2",
+          "visitequal result (switch on): would 119314=1, fixed 119315=0, errors 119316=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "visitequal check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "visitequal check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visitlength-force",
+    "bug": "VisitLength and VisitLengthChange are loaded and never read (docs/12391)",
+    "fix": "ts3fixes HomeGuests.cs: visitlength (default on), docs/12391",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119317 up). on: 'verdict: FIXED' (fixed 119318 up). errors 119319 = 0.",
+    "switches": [
+      "visitlength"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitlengthCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "pure rows and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitlength": false
+        },
+        "mustMatch": "\"visitlength\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitlengthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitlength": true
+        },
+        "mustMatch": "\"visitlength\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitlengthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitlength": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visitlength": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visitlength force (switch off): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer False; balance -2.9 h after 5.5 h, sent home False; the guest is still at the house; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitlength force (switch on): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer True; balance -2.9 h after 5.5 h, sent home True, asked to stay: order taken back True, asked again True; the guest is gone; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"visitlength force (switch off): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer False; balance -2.9 h after 5.5 h, sent home False; the guest is still at the house; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visitlength force (switch on): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer True; balance -2.9 h after 5.5 h, sent home True, asked to stay: order taken back True, asked again True; the guest is gone; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitlength force (switch off): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer False; balance -2.9 h after 5.5 h, sent home False; the guest is still at the house; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"visitlength force (switch on): visit of 7 h without talks goes on True; balance +0.1 h, minimum stay longer True; balance -2.9 h after 5.5 h, sent home True, asked to stay: order taken back True, asked again True; the guest is gone; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"visitlength\":false": {
+        "match": [
+          "{\"visitlength\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"visitlength\":true}"
+        ]
+      },
+      "\"visitlength\":true": {
+        "match": [
+          "{\"visitlength\":true}"
+        ],
+        "noMatch": [
+          "{\"visitlength\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0"
+        ],
+        "noMatch": [
+          "visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0",
+          "visitlength result (switch off): would 119317=0, fixed 119318=0, errors 119319=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0"
+        ],
+        "noMatch": [
+          "visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0",
+          "visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=2",
+          "visitlength result (switch on): would 119317=1, fixed 119318=0, errors 119319=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "visitlength check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "visitlength check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

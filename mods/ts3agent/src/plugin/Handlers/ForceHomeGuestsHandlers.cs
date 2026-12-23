@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Pools;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.Controller;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12391 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // setup puts an NPC guest and a host at a lived-in house; trigger opens the visit and asks EA's own methods.
+    public static partial class Handlers
+    {
+        static void RegisterForceHomeGuests()
+        {
+            Dispatcher.Register("poolpartyswim_force", delegate (Args a) { return FhguRun(a, 0); });
+            Dispatcher.Register("visitequal_force", delegate (Args a) { return FhguRun(a, 1); });
+            Dispatcher.Register("visitlength_force", delegate (Args a) { return FhguRun(a, 2); });
+        }
+
+        static readonly string[] kFhguSwitch = { "poolpartyswim", "visitequal", "visitlength" };
+        static readonly int[] kFhguWould = { 119311, 119314, 119317 };
+        const BindingFlags kFhguAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFhguBase;
+        static bool sFhguSet, sFhguBad, sFhguControl;
+        static string sFhguLine;
+        static Sim sFhguGuest, sFhguHost;
+        static Lot sFhguLot;
+        static VisitSituation sFhguVisit;
+        static PoolParty sFhguParty;
+        static GameObject sFhguMade;
+        delegate void FhguVoidFn();
+        delegate bool FhguBoolFn();
+        delegate float FhguFloatFn(VisitSituation v);
+        delegate string FhguTextFn(VisitSituation v);
+
+        static bool FhguGood(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsMummy
+                && !s.SimDescription.IsImaginaryFriend && !s.SimDescription.IsEP11Bot && s.Service == null && s.SimDescription.AssignedRole == null && s.Household != null && !s.Household.IsSpecialHousehold && s.LotCurrent != null && !s.IsSleeping && s.Parent == null;
+        }
+
+        static void FhguSetup(int part)
+        {
+            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FhguGood(s) || s.LotHome == null || !s.LotHome.IsResidentialLot || part == 0 && s.LotHome.GetSwimmingPoolCount() == 0) continue;
+                if (sFhguHost == null || s.LotHome == home && sFhguLot != home) { sFhguHost = s; sFhguLot = s.LotHome; }
+            }
+            if (sFhguHost == null) throw new McpException(part == 0 ? "setup: nobody is in town who lives in a house with a pool" : "setup: no host in town");
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FhguGood(s) || s.IsSelectable || s.LotHome == null || s.Household == sFhguHost.Household || s.Motives.InMotiveDistress || s.HasTrait(TraitNames.Inappropriate) || s.HasTrait(TraitNames.InappropriateButInAGoodWay)
+                    || s.HasTrait(TraitNames.Hydrophobic) || s.Autonomy.SituationComponent.Situations.Count > 0) continue;
+                bool small = false;
+                foreach (Sim o in s.Household.Sims) small |= o.SimDescription.ToddlerOrBelow;
+                if (small) continue;
+                sFhguGuest = s;
+                break;
+            }
+            if (sFhguGuest == null) throw new McpException("setup: no idle NPC for a guest");
+            foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest })
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                if ((s == sFhguGuest || s.LotCurrent != sFhguLot) && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFhguLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim at the house");
+            }
+            sFhguGuest.GreetSimOnLot(sFhguLot);
+        }
+
+        static FieldInfo FhguField(Type t, string n)
+        {
+            FieldInfo f = t.GetField(n, kFhguAll);
+            if (f == null) throw new McpException(t.Name + "." + n + " not found");
+            return f;
+        }
+
+        static T FhguOwn<T>(string n) where T : class
+        {
+            MethodInfo m = typeof(VisitSituation).GetMethod(n, kFhguAll, null, Type.EmptyTypes, null);
+            if (m == null) throw new McpException("VisitSituation." + n + " not found");
+            return Delegate.CreateDelegate(typeof(T), sFhguVisit, m) as T;  // bind-ok: concrete methods of VisitSituation
+        }
+
+        // A public static method of HomeGuests.cs (the agent has no reference to ts3fixes).
+        static Delegate FhguOurs(string n, Type fn)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod(n, BindingFlags.Static | BindingFlags.Public);
+                if (m != null) return Delegate.CreateDelegate(fn, m);  // bind-ok: public static methods of ours
+            }
+            throw new McpException("Ts3Fixes.Fixes." + n + " not found (ts3fixes not loaded, or an older package)");
+        }
+
+        static float FhguChange() { return ((FhguFloatFn)FhguOurs("HguChange", typeof(FhguFloatFn)))(sFhguVisit); }
+
+        static void FhguAge(float hours)
+        {
+            FhguField(typeof(VisitSituation), "WhenInvitedIn").SetValue(sFhguVisit, new DateAndTime(SimClock.CurrentTicks - SimClock.ConvertToTicks(hours, TimeUnit.Hours)));
+        }
+
+        // EA's score of the checks alone: 0 = nothing speaks against the order.
+        static float FhguScore(InteractionObjectPair iop)
+        {
+            return sFhguGuest.Autonomy.ComputeCheckScore(iop.Checks, null, iop.Tradeoff, sFhguGuest, iop.Target);
+        }
+
+        static void FhguKnown(LongTermRelationshipTypes t, int limit)
+        {
+            Relationship.Get(sFhguHost, sFhguGuest, true).LTR.ForceChangeState(t);
+            FhguField(typeof(VisitSituation), "mMostFriendlyHost").SetValue(sFhguVisit, sFhguHost);
+            FhguOwn<FhguVoidFn>("UpdateInappropriatenessLevels")();
+            int now = LTRData.Get(Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest)).VisitorPriveleges;
+            if (now != limit) throw new McpException("setup: the guest's limit is " + now + ", the test needs " + limit);
+        }
+
+        static InteractionInstance FhguHome()
+        {
+            foreach (InteractionInstance i in sFhguGuest.InteractionQueue.InteractionList) if (i is GoHome || i is Sim.GoToVirtualHome) return i;
+            return null;
+        }
+
+        static object FhguRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFhguSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FhguUndo(); sFhguSet = true; FhguSetup(part); return r; }
+            if (op == "undo") { r["undone"] = sFhguSet; FhguUndo(); return r; }
+            if (!sFhguSet || sFhguGuest == null) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 119319) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                if (sFhguGuest.LotCurrent != sFhguLot) throw new McpException("setup: the guest is not at the house");
+                sFhguVisit = VisitSituation.Create(sFhguGuest, sFhguLot);
+                if (sFhguVisit == null) throw new McpException("setup: EA opened no visit");
+                sFhguVisit.SetStateSocializing();
+                FhguAge(0f);
+                sFhguLine = null; sFhguBad = false; sFhguControl = false;
+                sFhguBase = (int[])c.Clone();
+                if (part == 0) FhguPool(); else if (part == 1) FhguEqual(); else FhguLength();
+                r["line"] = sFhguLine;
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFhguBase == null || sFhguLine == null) throw new McpException(sw + "_force: run op trigger before read");
+            string later = "";
+            if (part == 0) later = "; the guest is in the water now: " + (sFhguGuest.Posture is SwimmingInPool);
+            if (part == 2) later = "; the guest is " + (sFhguGuest.LotCurrent == sFhguLot ? "still at the house" : "gone");
+            int ws = kFhguWould[part];
+            int would = c[ws] - sFhguBase[ws], fixd = c[ws + 1] - sFhguBase[ws + 1], err = c[ws + 2] - sFhguBase[ws + 2];
+            bool? on = ModOn(sw);
+            string verdict = err > 0 || !sFhguControl ? "NOBUG" : would > 0 && fixd == 0 && sFhguBad ? "BROKEN" : fixd > 0 && would == 0 && !sFhguBad ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFhguLine + later + "; " + (sFhguControl ? "control ok" : "control failed") + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FhguPool()
+        {
+            Pool pool = null;
+            foreach (Pool p in sFhguLot.GetObjects<Pool>()) { pool = p; break; }
+            if (pool == null) throw new McpException("setup: no pool at the house");
+            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            InteractionInstance swim = GetInPool.Singleton.CreateInstance(pool, sFhguGuest, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            float plain = FhguScore(swim.InteractionObjectPair);
+            sFhguParty = new PoolParty(sFhguLot, sFhguHost, new List<SimDescription>(), OutfitCategories.Swimwear, SimClock.CurrentTime());
+            sFhguParty.Guests.Add(sFhguGuest.AssignRole(sFhguParty));
+            float party = FhguScore(swim.InteractionObjectPair);
+            FieldInfo rude = FhguField(typeof(VisitSituation), "mGuestInappropriateness");
+            float was = (float)rude.GetValue(sFhguVisit);
+            sFhguGuest.Autonomy.SituationComponent.OnInteractionStarted(swim);
+            float scolded = (float)rude.GetValue(sFhguVisit) - was;
+            sFhguControl = plain < -100f;
+            sFhguBad = party < -100f || scolded > 0f;
+            bool taken = !sFhguBad && sFhguGuest.InteractionQueue.Add(swim);
+            sFhguLine = "a stranger's score against getting into the pool: ordinary visit " + plain.ToString("0") + ", guest of the pool party " + party.ToString("0") + "; EA's count of bad manners when he gets in +" + scolded.ToString("0.0") + (sFhguBad ? "" : "; order taken " + taken);
+        }
+
+        static void FhguEqual()
+        {
+            InteractionObjectPair train = null;
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("treadmill") < 0) continue;
+                GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                if (o == null) continue;
+                foreach (InteractionObjectPair i in o.Interactions)
+                    if (i.Checks != null) foreach (CheckWhat w in i.Checks) if (w.mType == CheckType.InappropriateForVisitor && w.mThreshold == 2f) train = i;
+                if (train != null) { sFhguMade = o; break; }
+                o.Destroy();
+            }
+            if (train == null) throw new McpException("setup: no treadmill order with EA's value 2");
+            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            float stranger = FhguScore(train);
+            FhguKnown(LongTermRelationshipTypes.Friend, 2);
+            float friend = FhguScore(train);
+            FieldInfo rude = FhguField(typeof(VisitSituation), "mGuestInappropriateness");
+            float was = (float)rude.GetValue(sFhguVisit);
+            sFhguGuest.Autonomy.SituationComponent.OnInteractionStarted(train.InteractionDefinition.CreateInstance(sFhguMade, sFhguGuest, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true));
+            float scolded = (float)rude.GetValue(sFhguVisit) - was;
+            sFhguControl = stranger < -10f && scolded == 0f;
+            sFhguBad = friend < -10f;
+            sFhguLine = "score against " + train.InteractionDefinition.GetType().DeclaringType.Name + ": stranger " + stranger.ToString("0") + ", friend " + friend.ToString("0") + "; EA scolds the friend for it: " + (scolded > 0f);
+        }
+
+        static void FhguLength()
+        {
+            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            FhguVoidFn ask = FhguOwn<FhguVoidFn>("CheckIfItsTimeToLeave");
+            FhguBoolFn young = FhguOwn<FhguBoolFn>("get_HasBeenInsideForLessThanMinVisitingTime");
+            float min = (float)FhguField(typeof(VisitSituation), "kMinVisitingTime").GetValue(null);
+            if (VisitSituation.IsTooLateToVisit() || sFhguGuest.Motives.InMotiveDistress) throw new McpException("setup: too late for a visit, or the guest is unwell");
+            Relationship rel = Relationship.Get(sFhguHost, sFhguGuest, true);
+            FhguAge(7f);
+            ask();
+            bool plainStays = FhguHome() == null, plainMin = !young();
+            // good talks first: EA's minimum stay grows
+            for (int i = 0; i < 6 && FhguChange() <= 0f; i++) rel.UpdateSTCFromOutsideConversation(sFhguHost, sFhguGuest, CommodityTypes.Friendly, 100f);
+            float good = FhguChange();
+            if (good <= 0f) throw new McpException("setup: a friendly talk gave no balance");
+            FhguAge(min + good / 2f);
+            bool longer = young();
+            // the host is rude to him
+            for (int i = 0; i < 20 && FhguChange() > -1f; i++) rel.UpdateSTCFromOutsideConversation(sFhguHost, sFhguGuest, CommodityTypes.Insulting, 100f);
+            float bad = FhguChange();
+            if (bad > -1f) throw new McpException("setup: rude talks gave a balance of " + bad);
+            FhguAge(5.5f);
+            string held = ((FhguTextFn)FhguOurs("HguHeld", typeof(FhguTextFn)))(sFhguVisit);
+            if (held != null) throw new McpException("setup: the guest is held: " + held);
+            ask();
+            bool goes = FhguHome() != null, called = true, again = goes;
+            if (goes)
+            {
+                sFhguVisit.AllowedToStayOver = true;  // the player asks him to stay
+                ((FhguBoolFn)FhguOurs("HguWatch", typeof(FhguBoolFn)))();
+                called = FhguHome() == null;
+                sFhguVisit.AllowedToStayOver = false;
+                ask();
+                again = FhguHome() != null;
+            }
+            sFhguControl = plainStays && plainMin && called;
+            sFhguBad = !(goes && again && longer);
+            sFhguLine = "visit of 7 h without talks goes on " + plainStays + "; balance +" + good.ToString("0.0") + " h, minimum stay longer " + longer + "; balance " + bad.ToString("0.0") + " h after 5.5 h, sent home " + goes + (goes ? ", asked to stay: order taken back " + called + ", asked again " + again : "");
+        }
+
+        static void FhguUndo()
+        {
+            sFhguSet = false;
+            sFhguBase = null;
+            sFhguLine = null;
+            try { if (sFhguParty != null) sFhguParty.Exit(); } catch (ResetException) { throw; } catch (Exception) { }
+            try { if (sFhguVisit != null) sFhguVisit.Exit(); } catch (ResetException) { throw; } catch (Exception) { }
+            if (sFhguGuest != null && !sFhguGuest.HasBeenDestroyed)
+            {
+                sFhguGuest.InteractionQueue.CancelAllInteractions();
+                if (sFhguGuest.LotHome != null) Sim.MakeSimGoHome(sFhguGuest, false);
+            }
+            if (sFhguMade != null && !sFhguMade.HasBeenDestroyed) sFhguMade.Destroy();
+            sFhguParty = null; sFhguVisit = null; sFhguMade = null; sFhguGuest = null; sFhguHost = null; sFhguLot = null;
+        }
+    }
+}

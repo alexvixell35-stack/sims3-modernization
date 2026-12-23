@@ -1,0 +1,229 @@
+{
+  "note": "Forced repros of docs/12391 (2026-12-23), any order: poolpartyswim, visitequal, visitlength. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-poolpartyswim",
+      "note": "[est 5 min] poolpartyswim off then on (default on): a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "poolpartyswim-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPoolpartyswim(, |$)": 1,
+        "^ts3fixes: poolpartyswim result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: poolpartyswim result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: poolpartyswim result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPoolpartyswim(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPoolpartyswim, kZzz",
+            "ts3fixes: settings on: kPoolpartyswim"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPoolpartyswimX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: poolpartyswim result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartyswim result (switch off): would 119311=0, fixed 119312=0, errors 119313=0",
+            "ts3fixes: poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0",
+            "poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0"
+          ]
+        },
+        "^ts3fixes: poolpartyswim result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartyswim result (switch on): would 119311=1, fixed 119312=0, errors 119313=0",
+            "ts3fixes: poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0",
+            "poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0"
+          ]
+        },
+        "^ts3fixes: poolpartyswim result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=2"
+          ],
+          "noMatch": [
+            "ts3fixes: poolpartyswim result (switch on): would 119311=1, fixed 119312=1, errors 119313=0",
+            "ts3fixes: poolpartyswim result (switch off): would 119311=1, fixed 119312=0, errors 119313=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-visitequal",
+      "note": "[est 5 min] visitequal off then on (default on): EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "visitequal-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVisitequal(, |$)": 1,
+        "^ts3fixes: visitequal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: visitequal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: visitequal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVisitequal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVisitequal, kZzz",
+            "ts3fixes: settings on: kVisitequal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVisitequalX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: visitequal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitequal result (switch off): would 119314=0, fixed 119315=0, errors 119316=0",
+            "ts3fixes: visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0",
+            "visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0"
+          ]
+        },
+        "^ts3fixes: visitequal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitequal result (switch on): would 119314=1, fixed 119315=0, errors 119316=0",
+            "ts3fixes: visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0",
+            "visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0"
+          ]
+        },
+        "^ts3fixes: visitequal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=2"
+          ],
+          "noMatch": [
+            "ts3fixes: visitequal result (switch on): would 119314=1, fixed 119315=1, errors 119316=0",
+            "ts3fixes: visitequal result (switch off): would 119314=1, fixed 119315=0, errors 119316=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-visitlength",
+      "note": "[est 5 min] visitlength off then on (default on): the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "visitlength-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVisitlength(, |$)": 1,
+        "^ts3fixes: visitlength result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: visitlength result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: visitlength result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVisitlength(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVisitlength, kZzz",
+            "ts3fixes: settings on: kVisitlength"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVisitlengthX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: visitlength result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitlength result (switch off): would 119317=0, fixed 119318=0, errors 119319=0",
+            "ts3fixes: visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0",
+            "visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0"
+          ]
+        },
+        "^ts3fixes: visitlength result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitlength result (switch on): would 119317=1, fixed 119318=0, errors 119319=0",
+            "ts3fixes: visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0",
+            "visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0"
+          ]
+        },
+        "^ts3fixes: visitlength result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=2"
+          ],
+          "noMatch": [
+            "ts3fixes: visitlength result (switch on): would 119317=1, fixed 119318=1, errors 119319=0",
+            "ts3fixes: visitlength result (switch off): would 119317=1, fixed 119318=0, errors 119319=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
