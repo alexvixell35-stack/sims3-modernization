@@ -101,6 +101,7 @@ namespace Ts3Agent
             RegisterForceMoodlets6(); // ForceMoodlets6Handlers.cs, repros betrayaltrip-force, heartbrokentrip-force, royalthumb-force, caravanpartner-force (docs/12255)
             RegisterForcePetFoodBowls(); // ForcePetFoodBowlsHandlers.cs, repros <switch>-force (docs/12257)
             RegisterForceMealsLeft(); // ForceMealsLeftHandlers.cs, repros platecancelspoil-force, platecancelspoil-save, putawaynohome-force, stovepotclear-force (docs/12258)
+            RegisterForceEatoutMeals(); // ForceEatoutMealsHandlers.cs, repros bistrochefloop-force, eatoutsidenotable-force, reviewgroupmeal-force, dinerfreefunds-force (docs/12259)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

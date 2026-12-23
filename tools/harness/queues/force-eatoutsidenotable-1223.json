@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro eatoutsidenotable-force (2026-12-23): eatoutsidenotable off then on (runtime switch, default on): one of them gets the order to eat outside alone at a bistro where all tables are taken; off = BROKEN (would 115463), on = FIXED (fixed 115464). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-eatoutsidenotable",
+      "note": "[est 16 min] eatoutsidenotable off then on (runtime switch, default on): one of them gets the order to eat outside alone at a bistro where all tables are taken; off = BROKEN (would 115463), on = FIXED (fixed 115464).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "eatoutsidenotable-force"
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEatoutsidenotable(, |$)": 1,
+        "^ts3fixes: eatoutsidenotable result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: eatoutsidenotable result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: eatoutsidenotable result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEatoutsidenotable(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEatoutsidenotable, kZzz",
+            "ts3fixes: settings on: kEatoutsidenotable"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEatoutsidenotableX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: eatoutsidenotable result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: eatoutsidenotable result (switch off): would 115463=0, fixed 115464=0, errors 115465=0",
+            "ts3fixes: eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0",
+            "eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0"
+          ]
+        },
+        "^ts3fixes: eatoutsidenotable result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: eatoutsidenotable result (switch on): would 115463=1, fixed 115464=0, errors 115465=0",
+            "ts3fixes: eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0",
+            "eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0"
+          ]
+        },
+        "^ts3fixes: eatoutsidenotable result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=2"
+          ],
+          "noMatch": [
+            "ts3fixes: eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0",
+            "ts3fixes: eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

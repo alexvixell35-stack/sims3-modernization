@@ -793,6 +793,7 @@ namespace Ts3Fixes
             ApplyMoodlets6();          // Moodlets6.cs (docs/12255): betrayaltrip, heartbrokentrip, royalthumb, caravanpartner; hooks only when on at load
             ApplyPetFoodBowls();       // PetFoodBowls.cs (docs/12257): catstealshare, gourmetused, babybowlagain, tipgone; each hook only when on at load
             ApplyMealsLeft();          // MealsLeft.cs (docs/12258): platecancelspoil, putawaynohome, stovepotclear; hooks only when on at load
+            ApplyEatoutMeals();        // EatoutMeals.cs (docs/12259): bistrochefloop, eatoutsidenotable, reviewgroupmeal, dinerfreefunds, bistrolastorder; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2150,7 +2151,8 @@ namespace Ts3Fixes
         // [115340-115351] betrayaltrip / heartbrokentrip / royalthumb / caravanpartner (Moodlets6.cs, docs/12255; block 115340-115369): would / fixed / errors each, in that order.
         // [115400-115411] catstealshare, gourmetused, babybowlagain, tipgone (PetFoodBowls.cs, docs/12257; block 115400-115429): would / fixed / errors each, in that order.
         // [115430-115438] platecancelspoil / putawaynohome / stovepotclear (MealsLeft.cs, docs/12258; block 115430-115459): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115460;
+        // [115460-115474] bistrochefloop / eatoutsidenotable / reviewgroupmeal / dinerfreefunds / bistrolastorder (EatoutMeals.cs, docs/12259; block 115460-115489): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115490;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3111,6 +3113,11 @@ namespace Ts3Fixes
                 case "platecancelspoil": return Instantiator.kPlatecancelspoil;  // MealsLeft.cs (docs/12258): a meal whose order is cancelled while it is plated gets its quality and spoils like any other, ON by default (EA bug fix)
                 case "putawaynohome": return Instantiator.kPutawaynohome;  // MealsLeft.cs (docs/12258): Put away leftovers is not offered where the fridge has no place for the food, ON by default (EA bug fix)
                 case "stovepotclear": return Instantiator.kStovepotclear;  // MealsLeft.cs (docs/12258): anybody may clean a burnt pot, pan or baking dish off a stove, OFF by default (EA excludes the stove on purpose)
+                case "bistrochefloop": return Instantiator.kBistrochefloop;  // EatoutMeals.cs (docs/12259): a guest who cancelled no longer keeps the chef of the industrial oven busy, ON (EA bug fix)
+                case "eatoutsidenotable": return Instantiator.kEatoutsidenotable;  // EatoutMeals.cs (docs/12259): who finds no free table at the bistro eats standing and pays, ON (EA bug fix)
+                case "reviewgroupmeal": return Instantiator.kReviewgroupmeal;  // EatoutMeals.cs (docs/12259): only an ordered review of a journalist counts as one, ON (EA bug fix)
+                case "dinerfreefunds": return Instantiator.kDinerfreefunds;  // EatoutMeals.cs (docs/12259): the price really asked decides whether a Sim can afford a restaurant, ON (EA bug fix)
+                case "bistrolastorder": return Instantiator.kBistrolastorder;  // EatoutMeals.cs (docs/12259): the chef serves the orders he has taken before he goes home, OFF (unclear whether EA wants it)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

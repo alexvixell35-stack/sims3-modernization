@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bistrochefloop-force (2026-12-23): bistrochefloop off then on (runtime switch, default on): a guest who is still deciding has the mark of the chef; EA is asked who waits for food; off = BROKEN (would 115460), on = FIXED (fixed 115461). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bistrochefloop",
+      "note": "[est 8 min] bistrochefloop off then on (runtime switch, default on): a guest who is still deciding has the mark of the chef; EA is asked who waits for food; off = BROKEN (would 115460), on = FIXED (fixed 115461).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bistrochefloop-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBistrochefloop(, |$)": 1,
+        "^ts3fixes: bistrochefloop result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bistrochefloop result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bistrochefloop result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBistrochefloop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBistrochefloop, kZzz",
+            "ts3fixes: settings on: kBistrochefloop"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBistrochefloopX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bistrochefloop result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bistrochefloop result (switch off): would 115460=0, fixed 115461=0, errors 115462=0",
+            "ts3fixes: bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0",
+            "bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0"
+          ]
+        },
+        "^ts3fixes: bistrochefloop result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bistrochefloop result (switch on): would 115460=1, fixed 115461=0, errors 115462=0",
+            "ts3fixes: bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0",
+            "bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0"
+          ]
+        },
+        "^ts3fixes: bistrochefloop result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0",
+            "ts3fixes: bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

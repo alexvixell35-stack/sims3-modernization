@@ -265,6 +265,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPlatecancelspoil value="True" />
     <kPutawaynohome value="True" />
     <kStovepotclear value="False" />
+    <kBistrochefloop value="True" />
+    <kEatoutsidenotable value="True" />
+    <kReviewgroupmeal value="True" />
+    <kDinerfreefunds value="True" />
+    <kBistrolastorder value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

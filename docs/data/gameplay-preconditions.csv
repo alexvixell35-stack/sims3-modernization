@@ -541,3 +541,7 @@ tipgone_force,ForcePetFoodBowlsHandlers,Live,"none: a pool table, a mural and ti
 platecancelspoil_force,ForceMealsLeftHandlers,Live,none: an NPC grills a meal at a grill placed for the test and his order is cancelled while he plates it (docs/12258 repro),stress,,handler,none
 putawaynohome_force,ForceMealsLeftHandlers,Live,none: a dish and a fridge are placed on a community lot and EA's test is asked (docs/12258 repro),stress,,handler,none
 stovepotclear_force,ForceMealsLeftHandlers,Live,none: a burnt pot is put on a stove placed near an NPC and EA's clean-up order is asked for and given (docs/12258 repro),stress,,handler,none
+bistrochefloop_force,ForceEatoutMealsHandlers,Live,none: an oven and a menu of EA's classes with another model are placed near an NPC (docs/12259 repro),stress,,handler,none
+eatoutsidenotable_force,ForceEatoutMealsHandlers,Live,none: an NPC gets EA's order for a meal outside at a bistro whose chairs count as taken (docs/12259 repro),stress,,handler,none
+reviewgroupmeal_force,ForceEatoutMealsHandlers,Live,none: EA's meal order is started for an NPC with company and cancelled (docs/12259 repro),stress,,handler,none
+dinerfreefunds_force,ForceEatoutMealsHandlers,Live,none: EA's restaurant test is called for an NPC without money (docs/12259 repro),stress,,handler,none

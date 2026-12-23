@@ -27,6 +27,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kPlatecancelspoil = true;  // ON by default (EA bug fix); platecancelspoil (docs/12258): a meal whose order is cancelled while it is plated gets its quality and spoils like any other
         [Tunable] public static bool kPutawaynohome = true;  // ON by default (EA bug fix); putawaynohome (docs/12258): Put away leftovers is not offered where the fridge has no place for the food
         [Tunable] public static bool kStovepotclear = false;  // OFF by default (EA excludes the stove on purpose); stovepotclear (docs/12258): anybody may clean a burnt pot, pan or baking dish off a stove
+        [Tunable] public static bool kBistrochefloop = true;  // ON by default (EA bug fix); bistrochefloop (docs/12259): a guest who cancelled no longer keeps the chef of the industrial oven busy
+        [Tunable] public static bool kEatoutsidenotable = true;  // ON by default (EA bug fix); eatoutsidenotable (docs/12259): who finds no free table at the bistro eats standing and pays
+        [Tunable] public static bool kReviewgroupmeal = true;  // ON by default (EA bug fix); reviewgroupmeal (docs/12259): only an ordered review of a journalist counts as one
+        [Tunable] public static bool kDinerfreefunds = true;  // ON by default (EA bug fix); dinerfreefunds (docs/12259): the price really asked decides whether a Sim can afford a restaurant
+        [Tunable] public static bool kBistrolastorder = false;  // OFF by default (unclear whether EA wants it); bistrolastorder (docs/12259): the chef serves the orders he has taken before he goes home
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
