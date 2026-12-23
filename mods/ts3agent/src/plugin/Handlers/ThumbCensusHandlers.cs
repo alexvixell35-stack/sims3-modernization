@@ -426,7 +426,7 @@ namespace Ts3Agent
                 if (minis != null)
                 {
                     int inst = 0;
-                    foreach (object o in new ArrayList(minis.Values))
+                    foreach (object o in minis.Values)
                     {
                         MiniSimDescription m = o as MiniSimDescription;
                         if (m != null && m.Instantiated) inst++;
