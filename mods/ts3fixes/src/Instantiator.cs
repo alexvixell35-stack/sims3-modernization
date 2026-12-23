@@ -1692,6 +1692,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kCowPlantVictim = true;  // ON by default; cowplantvictim (docs/12363): a lured Sim who has no order at the Store's cow plant any more no longer keeps it from luring somebody else
+        [Tunable] public static bool kDancerChild = true;  // ON by default; dancerchild (docs/12363): "no room" at the wall cat dancer looks at the places of whoever is to play there
 
         public const string Version = "0.1.1";
 
