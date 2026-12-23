@@ -824,6 +824,7 @@ namespace Ts3Fixes
             ApplyCareerCarryOn();      // CareerCarryOn.cs (docs/9103): carryonfire, carryonghost, carryonpi, carrychild, carrygnome, carrybanish, carryspirit, carrysnoop, carrydust, carryreport, carryonlog; hooks only when on at load
             ApplyJobClients();         // JobClients.cs (docs/9202): stylistoffer, stylistnoparent, stylistsolicit, makeoveragain, clienthold, renotraits, renodark, renoreview, selfemployedwish; hooks only when on at load
             ApplyPhoneDates();         // PhoneDates.cs (docs/12279): datenoword, datetripcancel, datemovingon, hostoutsidestuck, jamcancelstay; hooks only when on at load
+            ApplyCarSeats();           // CarSeats.cs (docs/9300): groupcarseats, groupcarsecond, vehrespecttrip, groupfollowback; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2211,6 +2212,7 @@ namespace Ts3Fixes
         // [78105-78137] carryonfire / carryonghost / carryonpi / carrychild / carrygnome / carrybanish / carryspirit / carrysnoop / carrydust / carryreport / carryonlog (CareerCarryOn.cs, docs/9103; block 78105-78149): would / fixed / errors each, in that order.
         // [79120-79146] stylistoffer / stylistnoparent / stylistsolicit / makeoveragain / clienthold / renotraits / renodark / renoreview / selfemployedwish (JobClients.cs, docs/9202; block 79120-79179): would / fixed / errors each, in that order.
         // [116003-116021] datenoword / datetripcancel / datemovingon / hostoutsidestuck / jamcancelstay (PhoneDates.cs, docs/12279; block 116003-116032): would / fixed / errors each, in that order.
+        // [80000-80011] groupcarseats / groupcarsecond / vehrespecttrip / groupfollowback (CarSeats.cs, docs/9300; block 80000-80029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3303,6 +3305,10 @@ namespace Ts3Fixes
                 case "datemovingon": return Instantiator.kDatemovingon;  // PhoneDates.cs (docs/12279): no word of leaving when both go on together, ON (EA bug fix)
                 case "hostoutsidestuck": return Instantiator.kHostoutsidestuck;  // PhoneDates.cs (docs/12279): a guest whose chat outside is broken off is asked in or leaves, ON (EA bug fix)
                 case "jamcancelstay": return Instantiator.kJamcancelstay;  // PhoneDates.cs (docs/12279): a jam the player cancelled is not ordered again, ON (EA bug fix)
+                case "groupcarseats": return Instantiator.kGroupcarseats;  // CarSeats.cs (docs/9300): the leader of a group takes the household car that seats the most of them, ON (better car logic)
+                case "groupcarsecond": return Instantiator.kGroupcarsecond;  // CarSeats.cs (docs/9300): riders without a seat take a second household car, or a taxi together, in place of riding unseen, ON (better car logic)
+                case "vehrespecttrip": return Instantiator.kVehrespecttrip;  // CarSeats.cs (docs/9300): a car another member drove to this lot is taken only when no other car will do, ON (better car logic)
+                case "groupfollowback": return Instantiator.kGroupfollowback;  // CarSeats.cs (docs/9300): a rider who loses the trip on the way is told to come after the group, ON (better car logic)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

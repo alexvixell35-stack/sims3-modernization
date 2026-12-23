@@ -480,8 +480,11 @@ namespace Ts3Fixes
                 case "gourmetused": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdCostHook), 0)), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "gradstuckbatch": return EpLive(typeof(GsbGraduateHook), 0);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
+                case "groupcarseats": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CstClockHook), 0), EpLive(typeof(CstLeaveHook), 0)), EpLive(typeof(CstLostHook), 0)), EpLive(typeof(CstPickHook), 0)), EpLive(typeof(CstRideHook), 0));
+                case "groupcarsecond": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CstAskHook), 0), EpLive(typeof(CstClockHook), 0)), EpLive(typeof(CstLeaveHook), 0)), EpLive(typeof(CstLostHook), 0)), EpLive(typeof(CstRideHook), 0));
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "groupkidsalong": return EpJoin(EpLive(typeof(FgrRowsHook), 0), EpLive(typeof(FgrStartHook), 0));
+                case "groupfollowback": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CstClockHook), 0), EpLive(typeof(CstLeaveHook), 0)), EpLive(typeof(CstLostHook), 0)), EpLive(typeof(CstRideHook), 0));
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
@@ -1350,6 +1353,7 @@ namespace Ts3Fixes
                 case "vehiclefxhelper": return EpLive(typeof(BVfHook), 2);
                 case "vehparkreserve": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehprotestcar": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
+                case "vehrespecttrip": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CstClockHook), 0), EpLive(typeof(CstLeaveHook), 0)), EpLive(typeof(CstLostHook), 0)), EpLive(typeof(CstPickHook), 0)), EpLive(typeof(CstRideHook), 0));
                 case "vehseatdestroy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "venueintensity": return EpLive(typeof(VenueIntensityHook), 1);
                 case "venuememo": return EpJoin(EpLive(typeof(TuningMemoHook), 0), EpLive(typeof(VenueScoreHook), 0));

@@ -370,6 +370,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kRenodark = true;  // ON by default (improvement: a missing message); renodark (docs/9202): the client says so when new rooms without a lamp cost points
         [Tunable] public static bool kRenoreview = true;  // ON by default (EA bug fix); renoreview (docs/9202): a client who is called away still gives the review of the renovation
         [Tunable] public static bool kSelfemployedwish = true;  // ON by default (EA bug fix); selfemployedwish (docs/9202): the wish and memory of self-employment come only when the Sim really took it up
+        [Tunable] public static bool kGroupcarseats = true;  // ON by default (better car logic); groupcarseats (docs/9300): the leader of a group takes the household car that seats the most of them
+        [Tunable] public static bool kGroupcarsecond = true;  // ON by default (better car logic); groupcarsecond (docs/9300): riders without a seat take a second household car, or a taxi together, in place of riding unseen
+        [Tunable] public static bool kVehrespecttrip = true;  // ON by default (better car logic); vehrespecttrip (docs/9300): a car another member drove to this lot is taken only when no other car will do
+        [Tunable] public static bool kGroupfollowback = true;  // ON by default (better car logic); groupfollowback (docs/9300): a rider who loses the trip on the way is told to come after the group
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
