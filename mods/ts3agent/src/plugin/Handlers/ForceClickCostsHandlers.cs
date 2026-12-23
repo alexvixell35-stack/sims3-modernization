@@ -17,6 +17,7 @@ using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.UI;
 using Sims3.UI.CAS;
@@ -36,6 +37,7 @@ namespace Ts3Agent
             Dispatcher.Register("swipetell_force", delegate (Args a) { return FckRun(a, 3); });
         }
 
+        static readonly ResourceKey kFckStation = new ResourceKey(0x000000000098DB1FUL, 0x02DC343F, 0x88000000);  // EA's research station (object key in University Life's package)
         static readonly string[] kFckSwitch = { "nearstation", "phonerefusenote", "freegamenote", "swipetell" };
         static readonly int[] kFckWould = { 114400, 114403, 114406, 114409 };
         const BindingFlags kFckAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -164,8 +166,8 @@ namespace Ts3Agent
                     sFckSim = a;
                     for (int n = 0; n < 2; n++)
                     {
-                        ScienceResearchStation s = GlobalFunctions.CreateObjectOutOfWorld("scienceResearchStation", ProductVersion.EP9) as ScienceResearchStation;
-                        if (s == null) throw new McpException("no research station (University Life is not installed)");
+                        ScienceResearchStation s = GlobalFunctions.CreateObjectOutOfWorld(kFckStation) as ScienceResearchStation;
+                        if (s == null) throw new McpException("setup: no research station came about; University Life installed: " + GameUtils.IsInstalled(ProductVersion.EP9));
                         sFckMade.Add(s);
                         Vector3 pos, fwd;
                         World.FindGoodLocationParams fp = new World.FindGoodLocationParams(a.Position);
@@ -215,6 +217,14 @@ namespace Ts3Agent
                     if (all.Length < 2) throw new McpException("only " + all.Length + " research station on the lot");
                     sFckBusy = all[0] as GameObject;
                     sFckBusy.AddToUseList(sFckSim);
+                    // The order asks for a Science level; undo puts the old one back.
+                    SkillManager sm = sFckSim.SkillManager;
+                    sFckSkillNew = sm.GetElement(SkillNames.Science) == null;
+                    if (sFckSkillNew) sm.AddElement(SkillNames.Science);
+                    sFckSkill = sm.GetElement(SkillNames.Science);
+                    if (sFckSkill == null) throw new McpException("setup: the active Sim cannot learn Science");
+                    sFckLevel = sFckSkill.SkillLevel;
+                    if (sFckLevel < Herb.HerbalMedicineExperiment.MinScienceSkillLevel) sFckSkill.SkillLevel = Herb.HerbalMedicineExperiment.MinScienceSkillLevel;
                     Herb h = null;
                     foreach (IngredientData d in IngredientData.IngredientDataList)
                     {
@@ -307,10 +317,20 @@ namespace Ts3Agent
             return sFckWhat;
         }
 
+        static Skill sFckSkill;  // Science for nearstation
+        static bool sFckSkillNew;
+        static int sFckLevel;
+
         static void FckUndo()
         {
             if (sFckBusy != null && sFckSim != null && sFckBusy.IsActorUsingMe(sFckSim)) sFckBusy.RemoveFromUseList(sFckSim);
             if (sFckJobSet && sFckSim != null) FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", sFckJob);
+            if (sFckSkill != null)
+            {
+                sFckSkill.SkillLevel = sFckLevel;
+                if (sFckSkillNew) sFckSim.SkillManager.RemoveElement(SkillNames.Science);
+            }
+            sFckSkill = null; sFckSkillNew = false; sFckLevel = 0;
             foreach (GameObject g in sFckMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFckMade.Clear();
             sFckSim = null; sFckOther = null; sFckBusy = null; sFckStadium = null; sFckJob = null; sFckJobSet = false; sFckWhat = null; sFckBug = false; sFckNote = false;
