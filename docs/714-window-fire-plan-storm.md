@@ -33,7 +33,7 @@ WindowFires) asks the same test. `ExtinguishBase.RemoveFire` (the firefighter's 
 burning window, and on a failure only starts EA's 15-minute self-extinguish alarm. The window still counts as
 extinguishable, so the next pass plans it again.
 
-## 3. Fix (`WindowReachMemo.cs`, `WindowReachMemoCore.cs`, default off)
+## 3. Fix (`WindowReachMemo.cs`, `ReachMemoCore.cs` (shared, docs/721, since #1021 at the v0.3.5 release merge), default ON since v0.3.5)
 
 `Windows.PlanRouteToExtinguish` remembers an answer whose final plan found **no destination** (geometry, not the
 router's path). The key is the window, the router and EA's cone side (whether the router is in the window's front
@@ -51,7 +51,7 @@ alarm. No teleport, no route change, no state of a Sim touched.
   (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. [8228] spread tests with no active Sim answered false (below). 8229 is spare. Live check: `WindowReachMemoCheck pick | probe N | reset`. Each skip saves two sync plans.
 - Expected effect on the logged case: after the first burst, each later burst drops from 110 plans (one spread pass)
   to none for 30 sim-minutes. Most of the 3.6 s of sync planning goes [inferred from the log, not measured].
-- Self-check: `node tools/selftest/windowreachmemo/run.ts`.
+- Self-check: `node tools/selftest/reachmemo/run.ts` (the shared reach memo, docs/721). #1021 moved the table onto the shared memo: entries now also drop when the lot stamp changes (build / buy); s2591 ran the #1019 table, before that move.
 - No active Sim [verified, decompiled; built from code, not yet run in game]: `TestCanBeSetOnFire` plans as
   `Sim.ActiveActor` and never checks it; `PlanRouteToExtinguish(null)` throws (`actor.RoomId`, `actor.CreateRoute`) out of
   the spread alarm (`SpreadWindowFire`) or `FireFightingJob`'s window setup during a load, household switch or edit town.
@@ -100,3 +100,22 @@ Built and self-checked (selftest 29 checks, build-fixes, swap-stack-audit, fix-r
 tuned-gate, ea-ini, pr-preflight). Not run in game: no agent step starts a firefighter emergency with spreading window
 fires, so a forced repro cannot show the off case. Natural test: a firefighter large fire on a tall Bridgeport
 apartment building. With the switch on, 8220 rises and the `routefail` window-goal bursts stop after the first one.
+
+## 6. Proof on the shared memo (2026-12-13, PASS on EA 1.69, job bp-windowreachmemo-proof-ea of 2026-12-12 22:27 UTC: the on arm skips 4 of 30 plans for NPCs with the same answers and 0 for the selected Sim)
+
+s2591 ran the code from before the memo moved to `ReachMemo.cs` (docs/721), so it does not prove the v0.3.5 code. Repro
+`windowreachmemo-probe` (queue `v035-proof-1213-ea`, EA 1.69, Baseline-BP, both arms in one load) is the same forced probe plus:
+
+- `sRm.Count` above 0 and [8237] (stale answers dropped) rising, which only the shared memo has: after the lot's portal version
+  moves (EA's `Lot.RefreshObjectCacheUsers`, what a door lock calls) and after 30 sim-minutes the windows are asked again.
+- The firefighter's own call, `PlanRouteToExtinguish`, for an NPC and for the selected Sim, with the new agent step
+  `window_reach`. NPC: second pass from the memo, same answers. Selected Sim: never from the memo (`windowreachmemohh` is off),
+  EA plans every time. Both write one `window_reach` line to ts3native.log.
+
+The fix is managed only, so no EA address is needed. It needs the test agent `ts3agent.package.earc-v035-proof-1213`. No window
+is lit and nobody walks, so the emergency itself stays untested. Off: `kWindowReachMemo` false in `Instantiator.cs` and `False`
+in `build-fixes.ts`.
+
+Pre-mortem: the NPC may leave the world or no NPC may be in it (hollow); a lot without an unreachable window is hollow too.
+
+Static review: `window_reach` only plans routes; its windows are the ones EA lets burn (level below 2, connected to room 0).

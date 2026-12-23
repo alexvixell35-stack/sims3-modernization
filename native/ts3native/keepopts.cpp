@@ -58,7 +58,7 @@ extern "C" int __cdecl KoKeep(const u8* cfg, const u8* rec, LONG left) {
         KoCopy(path, MAX_PATH, cfg + 0xF4);
         KoCopy(newDev, 64, cfg + 0x64);  // empty when a command-line level forced the flag (0x592AFA)
         if (path[0]) GetPrivateProfileStringW(L"options", L"lastdevice", L"", oldDev, 64, path);
-        Log("options: device changed %ls -> %ls, kept %ld gameplay keys, graphics re-detected (%ld keys + resolution; [EaCrashFixes] KeepOptionsOnGpuChange=1)",
+        Log("options: device changed %ls -> %ls, kept %ld gameplay keys, graphics re-detected (%ld keys + resolution; [EaCrashFixes] KeepOptionsOnGpuChange=1)",  // log-path: ok GPU device names
             oldDev[0] ? oldDev : L"?", newDev[0] ? newDev : L"?", k.koKept, k.koRedetected);
     }
     return detected ? 0 : 1;

@@ -1,0 +1,27 @@
+# Sibling rules for docs/876 (stairreset). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/stairnear-siblings.semgrep.yml <dir>
+rules:
+  - id: callback-wake-sleep-loop
+    # A task sleeps until a native callback clears a flag on an object's component (Stairs.OnPortalStart). When the
+    # callback looks the object up by id and the object is gone, nothing clears the flag: the task sleeps forever.
+    languages: [csharp]
+    severity: WARNING
+    message: sleep loop woken only by a callback flag; check that the owner's removal also ends it (docs/876 stairreset)
+    patterns:
+      - pattern: |
+          while ($E.$FLAG)
+          {
+            ...
+            Simulator.Sleep($N);
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $FLAG
+          regex: ^mb?(Sleeping|Waiting|Wait)
+  - id: camera-stair-mode-set
+    # A global camera mode set for a walk and undone only on the walk's normal returns (Stairs.OnPortalStart); a reset in
+    # the walk leaves it on. Lists every setter so a new one is checked for an undo in a finally.
+    languages: [csharp]
+    severity: WARNING
+    message: camera stair mode turned on; check it is undone on a reset too (docs/876 stairreset camera)
+    pattern: Camera.SetOnStairs(...)
