@@ -343,3 +343,10 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+babyclaim,ForceBabyNightsHandlers,Live,"none: a toddler made hungry and put into the high chair, a grown Sim ordered to feed it (test set-up)",stress,,handler,live
+babyneedfirst_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a very hungry baby on the floor next to a free crib, and a grown Sim; asks how much the Sim wants the crib and the bottle",stress,,handler,none
+babynight,ForceBabyNightsHandlers,Live,"none: a baby made with EA's MakeBaby next to the crib, needs of all set, one night counted (test set-up)",stress,,handler,live
+babyoneclaim_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a hungry baby and two grown Sims; sends one Sim to the baby and asks the other one",stress,,handler,none
+babywalkone_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a baby, a Sim next to it and one at the edge of the lot; lets one Sim go to the baby and the noise call the other one",stress,,handler,none
+backtobed_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a Sim who sleeps with Energy 60, and a baby; lets the baby cry once and waits",stress,,handler,none
+
