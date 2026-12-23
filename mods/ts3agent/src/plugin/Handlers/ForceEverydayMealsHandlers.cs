@@ -89,7 +89,7 @@ namespace Ts3Agent
             s.RemoveExitReason(ExitReason.Finished);
             try
             {
-                FevStep step = (FevStep)Delegate.CreateDelegate(typeof(FevStep), meal, "WaitForOthersLoopCallback");
+                FevStep step = (FevStep)Delegate.CreateDelegate(typeof(FevStep), meal, typeof(EatHeldFood).GetMethod("WaitForOthersLoopCallback", kFevAll));  // bind-ok: private concrete method of a concrete class
                 step(null, new InteractionInstance.LoopData());
                 return s.HasExitReason(ExitReason.Finished);
             }

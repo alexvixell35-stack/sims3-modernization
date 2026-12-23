@@ -1786,5 +1786,5 @@ RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 EvdMealHook.WaitHook,EatHeldFood,WaitForOthersLoopCallback,EverydayMeals.cs,WaitOrig,no,no path to a yield in 1 overload(s),EverydayMeals,keep
-EvdWashHook.DishHook,Dishwasher.UseDishwasher,Run,EverydayMeals.cs,DishOrig,yes,x,EverydayMeals,"keep, stub remap (SavedStacks.cs)"
-EvdSynthHook.SynHook,FutureFoodSynthesizer.WashDishes,Run,EverydayMeals.cs,SynOrig,yes,x,EverydayMeals,"keep, stub remap (SavedStacks.cs)"
+EvdWashHook.DishHook,Dishwasher.UseDishwasher,Run,EverydayMeals.cs,DishOrig,yes,read: UseDishwasher::Run > Dishwasher::RouteToDishwasher > SimQueue::WaitForTurn > .. > Simulator::Sleep,EverydayMeals,"keep, stub remap (SavedStacks.cs)"
+EvdSynthHook.SynHook,FutureFoodSynthesizer.WashDishes,Run,EverydayMeals.cs,SynOrig,yes,read: WashDishes::Run > FutureFoodSynthesizer::RouteToOpen > .. > Simulator::Sleep,EverydayMeals,"keep, stub remap (SavedStacks.cs)"
