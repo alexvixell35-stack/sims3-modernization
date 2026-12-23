@@ -14479,6 +14479,24 @@
       "what": "errandtowork 84080-84082, meetingunlockall 84083-84085, fakesickfired 84086-84088, jobpayevent 84089-84091, casesolvedtext 84092-84094, investwhy 84095-84097, doorlinecancel 84098-84100, drugstextsim 84101-84103, donatetext 84104-84106, careeruiskip 84107-84109, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-12760",
+      "kind": "fixes",
+      "from": 12760,
+      "to": 12839,
+      "by": "fix/ea-*-1221",
+      "what": "EA leftover-lead fixes 12-21, reserved by hand: 12760-12779 showtime (docs/2365), 12780-12789 occult masks (docs/2366), 12790-12809 fire and pool (docs/2367), 12810-12829 misc (docs/2368), 12830-12839 spare",
+      "at": "2026-12-21T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2365",
+      "kind": "doc",
+      "from": 2365,
+      "to": 2389,
+      "by": "fix/ea-*-1221",
+      "what": "EA leftover-lead fixes 12-21, reserved by hand: 2365 showtime, 2366 occult masks, 2367 fire and pool, 2368 misc, 2369-2389 spare",
+      "at": "2026-12-21T12:00:00.000Z"
     }
   ]
 }

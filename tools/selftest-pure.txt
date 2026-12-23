@@ -630,6 +630,7 @@ tools/harness/walk-target.ts PURE
 tools/selftest/savedlanding/run.ts PURE
 tools/selftest/ssremap/run.ts PURE
 tools/selftest/plantalarms/run.ts PURE
+tools/selftest/firepool/run.ts PURE
 tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
