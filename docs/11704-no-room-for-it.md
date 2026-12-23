@@ -51,3 +51,6 @@ A script had counted 195 places that look for room and 158 of them without any s
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`nospotword`: the note of the last failed search also ends when an earlier save is loaded (its time is then ahead of the clock). Without
+this the Sim's next failed order could show the balloon for the old search. Read in the code, not run in game.

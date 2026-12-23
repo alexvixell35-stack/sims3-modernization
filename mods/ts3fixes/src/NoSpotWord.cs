@@ -117,7 +117,8 @@ namespace Ts3Fixes
             {
                 Sim a = i.InstanceActor;
                 if (a == null || a.HasBeenDestroyed || !a.IsSelectable) return;
-                bool noted = a.ObjectId == sNspTask && SimClock.ConvertFromTicks(SimClock.CurrentTicks - sNspTicks, TimeUnit.Minutes) <= 1f;
+                long age = SimClock.CurrentTicks - sNspTicks;  // below 0: a note from before an earlier save was loaded
+                bool noted = a.ObjectId == sNspTask && age >= 0 && SimClock.ConvertFromTicks(age, TimeUnit.Minutes) <= 1f;
                 if (!NspSay(!i.Autonomous, succeeded, i.Cancelled || a.HasExitReason(ExitReason.CancelExternal), noted) || !NspListed(i.GetType())) return;
                 sNspTask = ObjectGuid.InvalidObjectGuid;
                 if (!NspTry("nospotword", kNspWord)) return;
