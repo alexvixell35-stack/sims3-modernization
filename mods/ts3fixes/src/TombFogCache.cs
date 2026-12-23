@@ -95,7 +95,7 @@ namespace Ts3Fixes
             if (!port && !adj) return;
             sTfcRcoFog = typeof(TombRoomManager).GetMethod("DoesObjectConnectAtLeastOneFoggedRoom", inst, null, new Type[] { typeof(RoomConnectionObject) }, null);
             sTfcStairsFog = typeof(TombRoomManager).GetMethod("DoesObjectConnectAtLeastOneFoggedRoom", inst, null, new Type[] { typeof(Stairs) }, null);
-            sTfcRoomFog = typeof(TombRoomManager).GetMethod("IsRoomFogged", inst, null, new Type[] { typeof(short) }, null);   // swapinvoke-ok: the hooked one is the overload with (short, bool)   // swapinvoke-ok: the hooked one is the overload with (short, bool)
+            sTfcRoomFog = typeof(TombRoomManager).GetMethod("IsRoomFogged", inst, null, new Type[] { typeof(short) }, null);   // swapinvoke-ok: the hooked one is the overload with (short, bool)   // swapinvoke-ok: the hooked one is the overload with (short, bool)   // swapinvoke-ok: the hooked one is the overload with (short, bool)
             sTfcTable = typeof(TombRoomManager).GetField("mTombRoomInfoTable", inst);
             if (sTfcRcoFog == null || sTfcStairsFog == null || sTfcRoomFog == null || sTfcTable == null)
             {
