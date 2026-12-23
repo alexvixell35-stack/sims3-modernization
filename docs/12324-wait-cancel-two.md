@@ -17,7 +17,7 @@ The same as in docs/12323, with its helper `WcnSkip`: EA's `Cleanup` is skipped 
 ## Who frees what
 In every row the kept thing belongs to an order that is still there. Its own Cleanup, which has started and so is always EA's, gives it back when it ends, is cancelled, when its Sim is reset, dies, leaves the lot, or when Build/Buy resets him.
 
-- `poolkeep`: the running order's `UnregisterSim` takes the Sim out of the players; the trick shot order destroys its props. A Sim still on the list of expected players goes through EA's body, else the others would wait for him.
+- `poolkeep`: the running order takes the Sim out of the players when it ends or is cancelled (`UnregisterSim` in its `Run`, not in its Cleanup); when he is reset the table is reset with him and empties its lists (`PoolTable.DoReset`), as in EA's game; the trick shot order destroys its props. A Sim still on the list of expected players goes through EA's body, else the others would wait for him.
 - `sparkeep`: the training or the other match ends its own skill gain and its own "watch" choice. Nothing is held by the waiting order.
 - `pingpongkeep`: the use list is left alone only when another ping pong order of the same Sim for this table has a first player noted; that order removes him. The order of a second player, whose place was taken for him in advance, always runs EA's body. The score display is ended by the first player's order.
 - `boardkeep`: boards and broadcaster go in the Cleanup of the running practice order.
