@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kExamcheatfreeze = true;  // ON by default (EA bug fix); examcheatfreeze (docs/12307): a Sim caught cheating in the last exam keeps his grade, as after any other last exam
+        [Tunable] public static bool kTermdonefee = true;  // ON by default (EA bug fix); termdonefee (docs/12307): leaving university after the term was counted costs no scholarship
+        [Tunable] public static bool kDropoutfail = true;  // ON by default (EA bug fix); dropoutfail (docs/12307): a failed way to the moving van is tried again from where the Sim stands, then he is taken home
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
