@@ -20,18 +20,18 @@ namespace Ts3Agent
     {
         static void RegisterForceMerchantGoLot() { Dispatcher.Register("merchantgolot_force", ForceMerchantGoLot); }
 
-        static Role sMgfRole;
-        static int[] sMgfBase, sMgfAfter;
-        static int sMgfCopies = -1;
+        static Role sMgfqRole;
+        static int[] sMgfqBase, sMgfqAfter;
+        static int sMgfqCopies = -1;
 
-        static int[] MgfCounters()
+        static int[] MgfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 39432) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static int MgfCopies(Sim s)
+        static int MgfqCopies(Sim s)
         {
             int n = 0;
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
@@ -45,7 +45,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sMgfRole = null; sMgfAfter = null; sMgfCopies = -1;
+                sMgfqRole = null; sMgfqAfter = null; sMgfqCopies = -1;
                 foreach (Role.RoleType t in new Role.RoleType[] { Role.RoleType.GenericMerchant, Role.RoleType.PetStoreMerchant, Role.RoleType.PotionShopMerchant })
                 {
                     List<Role> roles = RoleManager.GetRolesOfType(t);
@@ -53,16 +53,16 @@ namespace Ts3Agent
                     foreach (Role r in roles)
                     {
                         Sim s = r is RoleLocationMerchant && r.IsActive && r.RoleGivingObject != null ? r.SimInRole : null;
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.LotCurrent != null) { sMgfRole = r; break; }
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.LotCurrent != null) { sMgfqRole = r; break; }
                     }
-                    if (sMgfRole != null) break;
+                    if (sMgfqRole != null) break;
                 }
                 Dictionary<string, object> res = Util.Obj();
-                if (sMgfRole == null) { res["case"] = false; res["line"] = "merchantgolot force: no active location-merchant role with its Sim in the world: NOCASE"; return res; }
-                Sim m = sMgfRole.SimInRole;
+                if (sMgfqRole == null) { res["case"] = false; res["line"] = "merchantgolot force: no active location-merchant role with its Sim in the world: NOCASE"; return res; }
+                Sim m = sMgfqRole.SimInRole;
                 m.InteractionQueue.CancelAllInteractions();
                 string moved = "already off its lot";
-                if (m.LotCurrent == sMgfRole.RoleGivingObject.LotCurrent)
+                if (m.LotCurrent == sMgfqRole.RoleGivingObject.LotCurrent)
                 {
                     foreach (Lot l in LotManager.AllLots)
                         if (l != null && l.IsCommunityLot && l != m.LotCurrent)
@@ -74,31 +74,31 @@ namespace Ts3Agent
                             break;
                         }
                 }
-                sMgfBase = (int[])MgfCounters().Clone();
-                res["case"] = m.LotCurrent != sMgfRole.RoleGivingObject.LotCurrent; res["sim"] = m.FullName; res["role"] = sMgfRole.Type.ToString(); res["moved"] = moved;
+                sMgfqBase = (int[])MgfqCounters().Clone();
+                res["case"] = m.LotCurrent != sMgfqRole.RoleGivingObject.LotCurrent; res["sim"] = m.FullName; res["role"] = sMgfqRole.Type.ToString(); res["moved"] = moved;
                 return res;
             }
-            if (sMgfRole == null || sMgfBase == null) throw new McpException("merchantgolot_force: run op setup first");
-            Sim sim = sMgfRole.SimInRole;
+            if (sMgfqRole == null || sMgfqBase == null) throw new McpException("merchantgolot_force: run op setup first");
+            Sim sim = sMgfqRole.SimInRole;
             if (op == "trigger")
             {
-                sMgfBase = (int[])MgfCounters().Clone();
-                sMgfRole.SimulateRole(30f);
-                sMgfRole.SimulateRole(30f);
-                sMgfAfter = (int[])MgfCounters().Clone();
-                sMgfCopies = sim == null ? -1 : MgfCopies(sim);
+                sMgfqBase = (int[])MgfqCounters().Clone();
+                sMgfqRole.SimulateRole(30f);
+                sMgfqRole.SimulateRole(30f);
+                sMgfqAfter = (int[])MgfqCounters().Clone();
+                sMgfqCopies = sim == null ? -1 : MgfqCopies(sim);
                 Dictionary<string, object> t = Util.Obj();
-                t["copies"] = sMgfCopies;
+                t["copies"] = sMgfqCopies;
                 return t;
             }
             if (op != "read") throw new McpException("merchantgolot_force: op setup|trigger|read");
-            if (sMgfAfter == null) throw new McpException("merchantgolot_force: run op trigger before read");
-            int would = sMgfAfter[39431] - sMgfBase[39431], fixedN = sMgfAfter[39430] - sMgfBase[39430], err = sMgfAfter[39432] - sMgfBase[39432];
+            if (sMgfqAfter == null) throw new McpException("merchantgolot_force: run op trigger before read");
+            int would = sMgfqAfter[39431] - sMgfqBase[39431], fixedN = sMgfqAfter[39430] - sMgfqBase[39430], err = sMgfqAfter[39432] - sMgfqBase[39432];
             bool? on = ModOn("merchantgolot");
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixedN == 0 && sMgfCopies >= 2 ? "BROKEN" : fixedN > 0 && would == 0 && sMgfCopies == 1 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixedN == 0 && sMgfqCopies >= 2 ? "BROKEN" : fixedN > 0 && would == 0 && sMgfqCopies == 1 ? "FIXED" : "NOBUG";
             Dictionary<string, object> o = Util.Obj();
-            o["line"] = "merchantgolot force (switch " + (on == true ? "on" : "off") + "): " + (sim == null ? "?" : sim.FullName) + " (" + sMgfRole.Type
-                + "), GoToLotThatSatisfiesMyRole copies queued " + sMgfCopies + "; would " + would + ", fixed " + fixedN + ", errors " + err + "; verdict: " + verdict;
+            o["line"] = "merchantgolot force (switch " + (on == true ? "on" : "off") + "): " + (sim == null ? "?" : sim.FullName) + " (" + sMgfqRole.Type
+                + "), GoToLotThatSatisfiesMyRole copies queued " + sMgfqCopies + "; would " + would + ", fixed " + fixedN + ", errors " + err + "; verdict: " + verdict;
             o["would_39431"] = would; o["fixed_39430"] = fixedN; o["errors_39432"] = err;
             return o;
         }
