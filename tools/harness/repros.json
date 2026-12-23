@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "mosquitocount-force",
+    "bug": "BuffMosquitoBite counts repeat bites in a field of the Buff object, which all Sims share and nothing resets: after five repeat bites anywhere every second bite makes the moodlet worse (docs/12247)",
+    "fix": "ts3fixes Moodlets3.cs: mosquitocount (default on, EA bug fix), docs/12247",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is bitten twice on a day after others were bitten and has the moodlet of six bites. Control: six bites on one Sim give the next stage in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115110 up). on: 'verdict: FIXED' (fixed 115111 up). errors 115112 = 0.",
+    "switches": [
+      "mosquitocount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mosquitocount": false
+        },
+        "mustMatch": "\"mosquitocount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one Sim is bitten six times, then another one twice"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MosquitocountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mosquitocount": true
+        },
+        "mustMatch": "\"mosquitocount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one Sim is bitten six times, then another one twice"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MosquitocountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mosquitocount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mosquitocount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mosquitocount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mosquitocount\":false": {
+        "match": [
+          "{\"mosquitocount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mosquitocount\":true}"
+        ]
+      },
+      "\"mosquitocount\":true": {
+        "match": [
+          "{\"mosquitocount\":true}"
+        ],
+        "noMatch": [
+          "{\"mosquitocount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mosquitocount result (switch off): would 115110=1, fixed 115111=0, errors 115112=0"
+        ],
+        "noMatch": [
+          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=0",
+          "mosquitocount result (switch off): would 115110=0, fixed 115111=0, errors 115112=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=0"
+        ],
+        "noMatch": [
+          "mosquitocount result (switch off): would 115110=1, fixed 115111=0, errors 115112=0",
+          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=2",
+          "mosquitocount result (switch on): would 115110=1, fixed 115111=0, errors 115112=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kelpplague-force",
+    "bug": "Good Mermadic Kelp removes Sick and Tired, and BuffSickAndTired.OnRemoval then adds the Pestilence Plague, which is not on the kelp's list (docs/12247)",
+    "fix": "ts3fixes Moodlets3.cs: kelpplague (default on, EA bug fix), docs/12247",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a fairy who is Sick and Tired eats good kelp and gets the plague. The repro makes the kelp's call without the eating animation. Control: Sick and Tired that ends by itself still becomes the plague. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115113 up). on: 'verdict: FIXED' (fixed 115114 up). errors 115115 = 0.",
+    "switches": [
+      "kelpplague"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kelpplague": false
+        },
+        "mustMatch": "\"kelpplague\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the negative moodlets of a Sim who is Sick and Tired are removed as the good kelp does it"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KelpplagueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kelpplague": true
+        },
+        "mustMatch": "\"kelpplague\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the negative moodlets of a Sim who is Sick and Tired are removed as the good kelp does it"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KelpplagueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kelpplague": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kelpplague": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kelpplague_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kelpplague\":false": {
+        "match": [
+          "{\"kelpplague\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kelpplague\":true}"
+        ]
+      },
+      "\"kelpplague\":true": {
+        "match": [
+          "{\"kelpplague\":true}"
+        ],
+        "noMatch": [
+          "{\"kelpplague\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kelpplague result (switch off): would 115113=1, fixed 115114=0, errors 115115=0"
+        ],
+        "noMatch": [
+          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=0",
+          "kelpplague result (switch off): would 115113=0, fixed 115114=0, errors 115115=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=0"
+        ],
+        "noMatch": [
+          "kelpplague result (switch off): would 115113=1, fixed 115114=0, errors 115115=0",
+          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=2",
+          "kelpplague result (switch on): would 115113=1, fixed 115114=0, errors 115115=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plaguehoneychili-force",
+    "bug": "BuffLifeIsSweet looks for a spicy moodlet and cures the plague; the spicy moodlets don't look for honey, so chili after honey does nothing (docs/12247)",
+    "fix": "ts3fixes Moodlets3.cs: plaguehoneychili (default on, EA bug fix), docs/12247",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim with the plague drinks honey, then eats a Ghost Chili, and stays ill. Control: chili, then honey cures in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115116 up). on: 'verdict: FIXED' (fixed 115117 up). errors 115118 = 0.",
+    "switches": [
+      "plaguehoneychili"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguehoneychili": false
+        },
+        "mustMatch": "\"plaguehoneychili\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Sims with the plague have honey, then chili"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaguehoneychiliCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguehoneychili": true
+        },
+        "mustMatch": "\"plaguehoneychili\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Sims with the plague have honey, then chili"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaguehoneychiliCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguehoneychili": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plaguehoneychili": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plaguehoneychili_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plaguehoneychili\":false": {
+        "match": [
+          "{\"plaguehoneychili\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plaguehoneychili\":true}"
+        ]
+      },
+      "\"plaguehoneychili\":true": {
+        "match": [
+          "{\"plaguehoneychili\":true}"
+        ],
+        "noMatch": [
+          "{\"plaguehoneychili\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0"
+        ],
+        "noMatch": [
+          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0",
+          "plaguehoneychili result (switch off): would 115116=0, fixed 115117=0, errors 115118=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0"
+        ],
+        "noMatch": [
+          "plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0",
+          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=2",
+          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=0, errors 115118=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plagueonecure-force",
+    "bug": "the text of the Pestilence Plague names sunlight, honey or a chili pepper as cures; EA's code wants honey and spice together (docs/12247)",
+    "fix": "ts3fixes Moodlets3.cs: plagueonecure (default off), docs/12247",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim with the plague drinks honey as the moodlet says and stays ill. Control: Sick and Tired with honey only stays, since the text is about the plague. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115119 up). on: 'verdict: FIXED' (fixed 115120 up). errors 115121 = 0.",
+    "switches": [
+      "plagueonecure"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plagueonecure": false
+        },
+        "mustMatch": "\"plagueonecure\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Sims with the plague have honey only, or chili only"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlagueonecureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plagueonecure": true
+        },
+        "mustMatch": "\"plagueonecure\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three Sims are made for the test"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Sims with the plague have honey only, or chili only"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlagueonecureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plagueonecure": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plagueonecure": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plagueonecure_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plagueonecure\":false": {
+        "match": [
+          "{\"plagueonecure\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plagueonecure\":true}"
+        ]
+      },
+      "\"plagueonecure\":true": {
+        "match": [
+          "{\"plagueonecure\":true}"
+        ],
+        "noMatch": [
+          "{\"plagueonecure\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plagueonecure result (switch off): would 115119=1, fixed 115120=0, errors 115121=0"
+        ],
+        "noMatch": [
+          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=0",
+          "plagueonecure result (switch off): would 115119=0, fixed 115120=0, errors 115121=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=0"
+        ],
+        "noMatch": [
+          "plagueonecure result (switch off): would 115119=1, fixed 115120=0, errors 115121=0",
+          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=2",
+          "plagueonecure result (switch on): would 115119=1, fixed 115120=0, errors 115121=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "mosquitocount-force",
-    "bug": "BuffMosquitoBite counts repeat bites in a field of the Buff object, which all Sims share and nothing resets: after five repeat bites anywhere every second bite makes the moodlet worse (docs/12247)",
-    "fix": "ts3fixes Moodlets3.cs: mosquitocount (default on, EA bug fix), docs/12247",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim is bitten twice on a day after others were bitten and has the moodlet of six bites. Control: six bites on one Sim give the next stage in both arms. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115110 up). on: 'verdict: FIXED' (fixed 115111 up). errors 115112 = 0.",
-    "switches": [
-      "mosquitocount"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mosquitocount": false
-        },
-        "mustMatch": "\"mosquitocount\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: one Sim is bitten six times, then another one twice"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MosquitocountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mosquitocount": true
-        },
-        "mustMatch": "\"mosquitocount\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: one Sim is bitten six times, then another one twice"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MosquitocountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mosquitocount": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mosquitocount": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mosquitocount_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mosquitocount force (switch off): one Sim is bitten six times, then another one twice: the second Sim's moodlet mid; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mosquitocount force (switch on): one Sim is bitten six times, then another one twice: the second Sim's moodlet low; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mosquitocount\":false": {
-        "match": [
-          "{\"mosquitocount\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mosquitocount\":true}"
-        ]
-      },
-      "\"mosquitocount\":true": {
-        "match": [
-          "{\"mosquitocount\":true}"
-        ],
-        "noMatch": [
-          "{\"mosquitocount\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mosquitocount result (switch off): would 115110=1, fixed 115111=0, errors 115112=0"
-        ],
-        "noMatch": [
-          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=0",
-          "mosquitocount result (switch off): would 115110=0, fixed 115111=0, errors 115112=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=0"
-        ],
-        "noMatch": [
-          "mosquitocount result (switch off): would 115110=1, fixed 115111=0, errors 115112=0",
-          "mosquitocount result (switch on): would 115110=1, fixed 115111=1, errors 115112=2",
-          "mosquitocount result (switch on): would 115110=1, fixed 115111=0, errors 115112=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "kelpplague-force",
-    "bug": "Good Mermadic Kelp removes Sick and Tired, and BuffSickAndTired.OnRemoval then adds the Pestilence Plague, which is not on the kelp's list (docs/12247)",
-    "fix": "ts3fixes Moodlets3.cs: kelpplague (default on, EA bug fix), docs/12247",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a fairy who is Sick and Tired eats good kelp and gets the plague. The repro makes the kelp's call without the eating animation. Control: Sick and Tired that ends by itself still becomes the plague. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115113 up). on: 'verdict: FIXED' (fixed 115114 up). errors 115115 = 0.",
-    "switches": [
-      "kelpplague"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kelpplague": false
-        },
-        "mustMatch": "\"kelpplague\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the negative moodlets of a Sim who is Sick and Tired are removed as the good kelp does it"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KelpplagueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kelpplague": true
-        },
-        "mustMatch": "\"kelpplague\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the negative moodlets of a Sim who is Sick and Tired are removed as the good kelp does it"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KelpplagueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kelpplague": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "kelpplague": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "kelpplague_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kelpplague force (switch off): the kelp's cure for a Sim who is Sick and Tired: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"kelpplague force (switch on): the kelp's cure for a Sim who is Sick and Tired: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"kelpplague\":false": {
-        "match": [
-          "{\"kelpplague\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"kelpplague\":true}"
-        ]
-      },
-      "\"kelpplague\":true": {
-        "match": [
-          "{\"kelpplague\":true}"
-        ],
-        "noMatch": [
-          "{\"kelpplague\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "kelpplague result (switch off): would 115113=1, fixed 115114=0, errors 115115=0"
-        ],
-        "noMatch": [
-          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=0",
-          "kelpplague result (switch off): would 115113=0, fixed 115114=0, errors 115115=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=0"
-        ],
-        "noMatch": [
-          "kelpplague result (switch off): would 115113=1, fixed 115114=0, errors 115115=0",
-          "kelpplague result (switch on): would 115113=1, fixed 115114=1, errors 115115=2",
-          "kelpplague result (switch on): would 115113=1, fixed 115114=0, errors 115115=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plaguehoneychili-force",
-    "bug": "BuffLifeIsSweet looks for a spicy moodlet and cures the plague; the spicy moodlets don't look for honey, so chili after honey does nothing (docs/12247)",
-    "fix": "ts3fixes Moodlets3.cs: plaguehoneychili (default on, EA bug fix), docs/12247",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim with the plague drinks honey, then eats a Ghost Chili, and stays ill. Control: chili, then honey cures in both arms. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115116 up). on: 'verdict: FIXED' (fixed 115117 up). errors 115118 = 0.",
-    "switches": [
-      "plaguehoneychili"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguehoneychili": false
-        },
-        "mustMatch": "\"plaguehoneychili\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Sims with the plague have honey, then chili"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlaguehoneychiliCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguehoneychili": true
-        },
-        "mustMatch": "\"plaguehoneychili\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Sims with the plague have honey, then chili"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlaguehoneychiliCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguehoneychili": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plaguehoneychili": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plaguehoneychili_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plaguehoneychili force (switch off): a Sim with the plague has honey, then chili: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plaguehoneychili force (switch on): a Sim with the plague has honey, then chili: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plaguehoneychili\":false": {
-        "match": [
-          "{\"plaguehoneychili\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plaguehoneychili\":true}"
-        ]
-      },
-      "\"plaguehoneychili\":true": {
-        "match": [
-          "{\"plaguehoneychili\":true}"
-        ],
-        "noMatch": [
-          "{\"plaguehoneychili\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0"
-        ],
-        "noMatch": [
-          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0",
-          "plaguehoneychili result (switch off): would 115116=0, fixed 115117=0, errors 115118=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=0"
-        ],
-        "noMatch": [
-          "plaguehoneychili result (switch off): would 115116=1, fixed 115117=0, errors 115118=0",
-          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=1, errors 115118=2",
-          "plaguehoneychili result (switch on): would 115116=1, fixed 115117=0, errors 115118=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plagueonecure-force",
-    "bug": "the text of the Pestilence Plague names sunlight, honey or a chili pepper as cures; EA's code wants honey and spice together (docs/12247)",
-    "fix": "ts3fixes Moodlets3.cs: plagueonecure (default off), docs/12247",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim with the plague drinks honey as the moodlet says and stays ill. Control: Sick and Tired with honey only stays, since the text is about the plague. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 115119 up). on: 'verdict: FIXED' (fixed 115120 up). errors 115121 = 0.",
-    "switches": [
-      "plagueonecure"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plagueonecure": false
-        },
-        "mustMatch": "\"plagueonecure\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Sims with the plague have honey only, or chili only"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlagueonecureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plagueonecure": true
-        },
-        "mustMatch": "\"plagueonecure\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three Sims are made for the test"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Sims with the plague have honey only, or chili only"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlagueonecureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plagueonecure": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plagueonecure": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plagueonecure_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plagueonecure force (switch off): a Sim with the plague has honey only: plague; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plagueonecure force (switch on): a Sim with the plague has honey only: immune; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plagueonecure\":false": {
-        "match": [
-          "{\"plagueonecure\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plagueonecure\":true}"
-        ]
-      },
-      "\"plagueonecure\":true": {
-        "match": [
-          "{\"plagueonecure\":true}"
-        ],
-        "noMatch": [
-          "{\"plagueonecure\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plagueonecure result (switch off): would 115119=1, fixed 115120=0, errors 115121=0"
-        ],
-        "noMatch": [
-          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=0",
-          "plagueonecure result (switch off): would 115119=0, fixed 115120=0, errors 115121=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=0"
-        ],
-        "noMatch": [
-          "plagueonecure result (switch off): would 115119=1, fixed 115120=0, errors 115121=0",
-          "plagueonecure result (switch on): would 115119=1, fixed 115120=1, errors 115121=2",
-          "plagueonecure result (switch on): would 115119=1, fixed 115120=0, errors 115121=0"
-        ]
-      }
-    }
   }
 ]
