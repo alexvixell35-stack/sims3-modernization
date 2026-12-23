@@ -152,7 +152,8 @@ namespace Ts3Fixes
                 if (L1On() && !GameUtils.IsOnVacation() && L1.GoToWorkDue(FcNowH(), c.StartTime, (int)c.DaysOfWeekToWork & 0x7F, sim, c.IsAtWork))
                 {
                     L1RemoveByCallback(c, sL1GoToWorkH.Name);
-                    sL1TwoHour.Invoke(c, null);   // EA's virtual handler: holiday day off, ProSports game day, carpool, else CreateGoToWorkHandle
+                    // bound to the job class's own override, not Invoke: School's is hooked in main (snow days), Invoke would throw
+                    ((AlarmTimerCallback)Fixes.Bind(typeof(AlarmTimerCallback), c, Fixes.BodyOn(c.GetType(), sL1TwoHour)))();   // EA's virtual handler: holiday day off, ProSports game day, carpool, else CreateGoToWorkHandle
                     L1Count(L1GoToWork, 1); done += " gotowork";
                 }
                 string line = "l1 rearm sim=" + d.FullName + " kinds=" + L1.MaskName(m) + " did=" + (done.Length == 0 ? "none" : done.Substring(1).Replace(' ', '+'));
