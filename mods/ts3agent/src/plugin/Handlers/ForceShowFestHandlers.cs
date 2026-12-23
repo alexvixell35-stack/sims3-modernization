@@ -130,7 +130,7 @@ namespace Ts3Agent
                 case "simfestcrowd":
                 {
                     foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && !t.InUse && !t.ShowInProgress && !t.InSimFest) { sFsfwStage = t; break; }
-                    if (sFsfwStage == null) throw new McpException("simfestcrowd_force: no free show stage (the repro's buy_object step buys one)");
+                    if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
                     foreach (Sim s in sFsfwStage.LotCurrent.GetSims()) { sFsfwSims[0] = s; break; }
                     if (sFsfwSims[0] == null) throw new McpException("simfestcrowd_force: nobody is on the lot of the stage");
                     sFsfwHost = sFsfwStage.OwnerProprietor;
@@ -139,7 +139,7 @@ namespace Ts3Agent
                 case "performerjobs":
                 {
                     foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld) { sFsfwStage = t; break; }
-                    if (sFsfwStage == null) throw new McpException("performerjobs_force: no show stage (the repro's buy_object step buys one)");
+                    if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
                     int jobs = 0, free = 0;
                     foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (!(d.Occupation is PerformanceCareer)) jobs++; }
                     if (jobs == 0 || free == 0) throw new McpException("performerjobs_force: townies with a job " + jobs + ", without " + free);

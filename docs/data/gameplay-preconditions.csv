@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+proprietorjuice_force,ForceShowFestHandlers,Live,"none (no forced repro, the step only stops with the reason; docs/8605)",stress,,handler,none
+grouptickets_force,ForceShowFestHandlers,Live,"none (forced repro, test set-up): a theatre or stadium and two adults of an NPC household; lets a leader with free entry ask for the price of the group (docs/8605)",stress,,handler,none
+simfestcrowd_force,ForceShowFestHandlers,Live,"none (forced repro, test set-up): a stage and somebody who stands in for the proprietor; asks for one guest more than there are on the lot, with the host among them (docs/8605)",stress,,handler,none
+performerjobs_force,ForceShowFestHandlers,Live,"none (forced repro, test set-up): a stage, and townies with and without a job; asks for NPC performers for a SimFest until a townie with a job is taken, at most 25 times (docs/8605)",stress,,handler,none
