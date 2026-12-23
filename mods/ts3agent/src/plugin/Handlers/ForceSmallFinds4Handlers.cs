@@ -9,6 +9,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
@@ -260,7 +261,7 @@ namespace Ts3Agent
         {
             Sim s = SfkfPick(null);
             SfkfHeal();  // leftovers of this save, so that they don't count below
-            SleepingBag bag = SfkfPut(GlobalFunctions.CreateObjectOutOfWorld("SleepingBagClassic"), s) as SleepingBag;
+            SleepingBag bag = SfkfPut(GlobalFunctions.CreateObjectOutOfWorld("SleepingBagClassicRoll", ProductVersion.EP4), s) as SleepingBag;
             if (bag == null) throw new McpException("setup: this is not a sleeping bag");
             sSfkfBack.Add(delegate { if (!s.HasBeenDestroyed && s.IsSleeping) s.SetIsSleeping(false, false); });
 
