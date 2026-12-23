@@ -3942,6 +3942,15 @@ namespace Ts3Fixes
             catch (Exception) { return 0; }  // no readable body: nothing the transform could inline
         }
 
+        // The transform never inlines a virtual callee reached by callvirt (docs/293 §2), so the shape of such a body does not
+        // matter. Only `call` sites (base.X()) could be moved, and Patch cannot list those: a getter comes in here one by one,
+        // after a look at every call of it in EA's assemblies. HorseJump.JumpTuning (docs/12226): 22 calls, all callvirt on the
+        // abstract property, and an override cannot call base on it.
+        static bool CallvirtOnly(MethodInfo t)
+        {
+            return t.IsVirtual && t.Name == "get_JumpTuning" && typeof(Sims3.Gameplay.Objects.HobbiesSkills.HorseJump).IsAssignableFrom(t.DeclaringType);
+        }
+
         // Why m has no IL body to swap (abstract, pinvoke, icall / runtime / native implementation), null when it has one.
         internal static string NoBody(MethodInfo m)
         {
@@ -3978,7 +3987,7 @@ namespace Ts3Fixes
                 // 0x58D9B6: the game dies on the first call, buycellrecycle v1/v2 2026-11-11), so refuse such pairs
                 PatchSigCheck(t, r, "hook");
                 // docs/293: never move the callers' saved frame offsets (counter [1263] = swaps refused for it)
-                int moved = SwapMovesLayout(t);
+                int moved = CallvirtOnly(t) ? 0 : SwapMovesLayout(t);
                 if (moved != 0) { PatchCounters()[1263]++; throw new InvalidOperationException("REFUSED: the game inlines this method at its call sites (shape " + moved + "), a hook would move saved task frames (docs/293)"); }
                 moved = SwapMovesLayout(r);
                 if (moved != 0) { PatchCounters()[1263]++; throw new InvalidOperationException("REFUSED: the hook body " + r.Name + " would be inlined at the call sites (shape " + moved + "), that would move saved task frames (docs/293)"); }

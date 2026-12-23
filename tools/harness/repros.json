@@ -271645,20 +271645,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll refused by 8 of 8 jumps (FireRingJump 1.40 against 0.35, OxerJump 1.40 against 0.90); would 8, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll refused by 0 of 8 jumps (FireRingJump 1.40 against 1000.30, OxerJump 1.40 against 1000.80); would 0, fixed 8, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll refused by 8 of 8 jumps (FireRingJump 1.40 against 0.35, OxerJump 1.40 against 0.90); would 8, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll refused by 0 of 8 jumps (FireRingJump 1.40 against 1000.30, OxerJump 1.40 against 1000.80); would 0, fixed 8, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll 1.40 against 0.35 for a FireRingJump: refused True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"neverrefuse force (switch off): Frequent Flyer complete, worst roll refused by 8 of 8 jumps (FireRingJump 1.40 against 0.35, OxerJump 1.40 against 0.90); would 8, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"neverrefuse force (switch on): Frequent Flyer complete, worst roll refused by 0 of 8 jumps (FireRingJump 1.40 against 1000.30, OxerJump 1.40 against 1000.80); would 0, fixed 8, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"neverrefuse\":false": {

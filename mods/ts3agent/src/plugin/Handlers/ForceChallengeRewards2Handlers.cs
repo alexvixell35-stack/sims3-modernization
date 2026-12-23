@@ -89,7 +89,7 @@ namespace Ts3Agent
         static InsectData sFctqFly;
         static float sFctqChance;
         static InsectJig sFctqJig;
-        static HorseJump sFctqJump;
+        static HorseJump[] sFctqJumps;
         static int sFctqLevel, sFctqCaught;
         static bool sFctqHad, sFctqBug;
         static string sFctqWhat;
@@ -160,11 +160,17 @@ namespace Ts3Agent
             }
             protected override bool Run()
             {
-                HorseJumpTuning t = sFctqJump.JumpTuning;
-                int level = sFctqHorse.SkillLevel;
-                float sum = t.HighSuccessChances[level] + t.LowSuccessChances[level], worst = 1f + t.HatesJumpingModifier + 100f * t.MoodModifier;
-                sFctqBug = worst >= sum;
-                sFctqWhat = "Frequent Flyer complete, worst roll " + worst.ToString("0.00") + " against " + sum.ToString("0.00") + " for a " + sFctqJump.GetType().Name + ": refused " + sFctqBug;
+                int level = sFctqHorse.SkillLevel, refused = 0;
+                string all = "";
+                foreach (HorseJump j in sFctqJumps)
+                {
+                    HorseJumpTuning t = j.JumpTuning;
+                    float sum = t.HighSuccessChances[level] + t.LowSuccessChances[level], worst = 1f + t.HatesJumpingModifier + 100f * t.MoodModifier;
+                    if (worst >= sum) refused++;
+                    all += (all == "" ? "" : ", ") + j.GetType().Name + " " + worst.ToString("0.00") + " against " + sum.ToString("0.00");
+                }
+                sFctqBug = refused > 0;
+                sFctqWhat = "Frequent Flyer complete, worst roll refused by " + refused + " of " + sFctqJumps.Length + " jumps (" + all + ")";
                 return true;
             }
         }
@@ -251,8 +257,10 @@ namespace Ts3Agent
                     sFctqHigh = FctqGet(sFctqHorse, typeof(Jumping), "mHighSuccesses");
                     FctqSet(sFctqHorse, typeof(Jumping), "mHighSuccesses", Convert.ChangeType(100000, sFctqHigh.GetType()));
                     if (!sFctqHorse.IsFrequentFlyer()) throw new McpException("the setup of the challenge did not take");
-                    sFctqJump = new FireRingJump();  // out of the world: only its numbers are asked
-                    r["jump"] = sFctqJump.GetType().Name;
+                    // one of each kind neverrefuse hooks (the oxer stands for the two with a high and a low state), out of the world:
+                    // only their numbers are asked
+                    sFctqJumps = new HorseJump[] { new FireRingJump(), new FireWallJump(), new GateJump(), new WaterJump(), new Cavaletti(), new ScaryJump(), new WallJump(), new OxerJump() };
+                    r["jumps"] = sFctqJumps.Length;
                     break;
                 }
             }
@@ -357,7 +365,7 @@ namespace Ts3Agent
                 sFctqPetMade.Dispose();
             }
             sFctqSim = null; sFctqPetMade = null; sFctqNet = null; sFctqCat = null; sFctqBugs = null; sFctqHorse = null; sFctqPrey = null; sFctqFlies = null; sFctqHigh = null;
-            sFctqFly = null; sFctqJig = null; sFctqJump = null; sFctqWhat = null; sFctqBug = false; sFctqHad = false;
+            sFctqFly = null; sFctqJig = null; sFctqJumps = null; sFctqWhat = null; sFctqBug = false; sFctqHad = false;
             sFctqSet = false; sFctqBase = null;
         }
     }

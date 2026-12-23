@@ -75,7 +75,8 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("neverrefuse"))
             {
-                // one hook class each: a stub can hold one original only
+                // one hook class each: a stub can hold one original only. Seven of the eight bodies only return a static field, a shape
+                // Patch refuses; they go in because the game never inlines them (Fixes.CallvirtOnly)
                 Patch(typeof(FireWallJump), "get_JumpTuning", Type.EmptyTypes, typeof(ChtFireWallJumpHook), "TuningHook", "TuningOrig");
                 Patch(typeof(GateJump), "get_JumpTuning", Type.EmptyTypes, typeof(ChtGateJumpHook), "TuningHook", "TuningOrig");
                 Patch(typeof(WaterJump), "get_JumpTuning", Type.EmptyTypes, typeof(ChtWaterJumpHook), "TuningHook", "TuningOrig");
