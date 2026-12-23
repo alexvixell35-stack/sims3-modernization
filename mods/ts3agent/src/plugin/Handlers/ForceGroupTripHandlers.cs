@@ -60,7 +60,7 @@ namespace Ts3Agent
         static readonly Dictionary<Sim, string> sFgtRode = new Dictionary<Sim, string>();
         static CarOwnable sFgtCar;
         static Lot sFgtTo;
-        static string sFgtWho;
+        static string sFgtWho1762;
         static int[] sFgtBase;
         static bool sFgtOn;
         static int sFgtUnseen, sFgtRun;
@@ -77,7 +77,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kFgtBack + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "setup") { FgtSetup(a.Str("who", "near"), a); r["lot"] = sFgtTo.Name; r["who"] = sFgtWho; return r; }
+            if (op == "setup") { FgtSetup(a.Str("who", "near"), a); r["lot"] = sFgtTo.Name; r["who"] = sFgtWho1762; return r; }
             if (op == "undo") { FgtUndo(); return r; }
             if (sFgtTo == null) throw new McpException("grouptrip_force: run op setup first");
             if (op == "trigger") { sFgtBase = (int[])c.Clone(); FgtTrigger(); return r; }
@@ -87,7 +87,7 @@ namespace Ts3Agent
             int would = c[kFgtWould] - sFgtBase[kFgtWould], fixd = c[kFgtWould + 1] - sFgtBase[kFgtWould + 1], err = c[kFgtWould + 2] - sFgtBase[kFgtWould + 2] + c[kFgtSeats + 2] - sFgtBase[kFgtSeats + 2];
             int backWould = c[kFgtBack] - sFgtBase[kFgtBack], backFixed = c[kFgtBack + 1] - sFgtBase[kFgtBack + 1];
             err += c[kFgtBack + 2] - sFgtBase[kFgtBack + 2];
-            bool all = sFgtArrived.Count == sFgtSims.Count, lost = sFgtWho == "lost";
+            bool all = sFgtArrived.Count == sFgtSims.Count, lost = sFgtWho1762 == "lost";
             string rode = "";
             foreach (Sim s in sFgtSims)
             {
@@ -97,7 +97,7 @@ namespace Ts3Agent
             bool noCase = sFgtEnd != null && err == 0 && would == 0 && fixd == 0 && backWould == 0 && backFixed == 0 && sFgtRode.Count == 0 && !all;
             string verdict = noCase ? "NO CASE (the trip ended before anybody got into a vehicle)" : err > 0 || sFgtEnd == null ? "NOBUG" : !sFgtOn && fixd == 0 && backFixed == 0 && (lost ? backWould > 0 && !all : would > 0 && sFgtUnseen > 0) ? "BROKEN"
                 : sFgtOn && fixd > 0 && would == 0 && backWould == 0 && (!lost || backFixed > 0) && sFgtUnseen == 0 && all ? "FIXED" : "NOBUG";
-            string line = "grouptrip force (switch " + (sFgtOn ? "on" : "off") + "): " + sFgtWho + ", four in a car with one passenger seat, riding unseen " + sFgtUnseen + ", arrived " + sFgtArrived.Count + " of " + sFgtSims.Count
+            string line = "grouptrip force (switch " + (sFgtOn ? "on" : "off") + "): " + sFgtWho1762 + ", four in a car with one passenger seat, riding unseen " + sFgtUnseen + ", arrived " + sFgtArrived.Count + " of " + sFgtSims.Count
                 + " (" + rode + "; " + (sFgtEnd ?? "still under way") + "); would " + would + ", fixed " + fixd + ", told to come after " + backFixed + " (would " + backWould + "), errors " + err + "; verdict: " + verdict;
             DiagLine(line);
             r["line"] = line; r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -189,7 +189,7 @@ namespace Ts3Agent
             foreach (Sim s in four) state += ", " + s.FullName + " " + s.Position.x.ToString("0") + "/" + s.Position.y.ToString("0.0") + "/" + s.Position.z.ToString("0") + " room " + s.RoomId + (s.IsAtHome ? " at home" : " away");
             sFgtTag = "grouptrip-" + who + "-" + ++sFgtTrips;
             DiagLine(sFgtTag + ": start (switch groupcarsecond " + (ModOn("groupcarsecond") == true ? "on" : "off") + "), to " + to.Name + ", car " + (parked ? "parked at home" : "in the leader's pocket") + ", other vehicles held " + sFgtHeld.Count + state);
-            sFgtWho = who; sFgtTo = to;
+            sFgtWho1762 = who; sFgtTo = to;
         }
 
         static int FgtOrder(Sim s) { return s == PlumbBob.SelectedActor && s.SimDescription.YoungAdultOrAbove ? 0 : s.SimDescription.YoungAdultOrAbove ? 1 : s.SimDescription.Teen ? 2 : 3; }
@@ -246,7 +246,7 @@ namespace Ts3Agent
             AppDomain.CurrentDomain.SetData("ts3fixes.carseats.trace", "on");  // ts3fixes says which way each rider goes ("carseats: ..." lines)
             Sim leader = sFgtSims[0];
             InteractionInstance trip = FgtOrderFor(sFgtTo, sFgtSims);
-            foreach (Sim s in sFgtSims) if (!(sFgtWho == "busy" && s == sFgtSims[3])) s.InteractionQueue.CancelAllInteractions();  // the wait of setup
+            foreach (Sim s in sFgtSims) if (!(sFgtWho1762 == "busy" && s == sFgtSims[3])) s.InteractionQueue.CancelAllInteractions();  // the wait of setup
             if (!leader.InteractionQueue.Add(trip)) throw new McpException("grouptrip_force: the leader takes no order");
             int run = ++sFgtRun;
             Simulator.AddObject(new OneShotFunctionTask(delegate { FgtWatch(run, trip); }));
@@ -259,7 +259,7 @@ namespace Ts3Agent
             Dictionary<Sim, string> doing = new Dictionary<Sim, string>();
             Dictionary<Sim, Vector3> stood = new Dictionary<Sim, Vector3>();
             Dictionary<Sim, float> since = new Dictionary<Sim, float>();
-            bool frightened = sFgtWho != "lost";
+            bool frightened = sFgtWho1762 != "lost";
             while (run == sFgtRun && sFgtEnd == null)
             {
                 Simulator.Sleep(5u);
@@ -353,7 +353,7 @@ namespace Ts3Agent
             }
             foreach (IOwnableVehicle v in sFgtHeld) if (v != null && !v.HasBeenDestroyed) v.PendingUse = false;
             sFgtSims.Clear(); sFgtHeld.Clear(); sFgtArrived.Clear(); sFgtRode.Clear();
-            sFgtCar = null; sFgtTo = null; sFgtBase = null; sFgtWho = null; sFgtEnd = null;
+            sFgtCar = null; sFgtTo = null; sFgtBase = null; sFgtWho1762 = null; sFgtEnd = null;
         }
     }
 }
