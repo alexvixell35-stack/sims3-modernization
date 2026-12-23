@@ -59,5 +59,7 @@ otherwise.
 
 ## Repros
 
+`homeworkall-force` gave no verdict in its first run in game: three seconds after the setup the first pupil no longer had his homework in his pocket. Homework is exempt from the rule that destroys what an unplayed Sim is given, so that was not the cause; most likely he took it out to work on his own accord (not proven). The setup now switches that off for the three test pupils and checks each pocket, orders a Sim gives himself don't count as told any more, and the order to the second pupil is waited for (up to 180 s, a number of our own).
+
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.

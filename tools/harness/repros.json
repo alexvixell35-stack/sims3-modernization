@@ -291973,7 +291973,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -291982,7 +291983,8 @@
         },
         "mustMatch": "\"homeworkall\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "homeworkall_force",
@@ -291997,8 +291999,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "off arm: the first one asks the others; as many are ticked as the menu allows"
+        "waitS": 1,
+        "note": "off arm: the first one asks the others; as many are ticked as the menu allows",
+        "until": {
+          "cmd": "homeworkall_force",
+          "args": {
+            "op": "told"
+          },
+          "all": [
+            {
+              "path": "second",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180,
+          "timeoutS": 60
+        }
       },
       {
         "cmd": "homeworkall_force",
@@ -292017,7 +292034,8 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
+        "note": "off arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "homeworkall_force",
@@ -292034,7 +292052,8 @@
         },
         "mustMatch": "\"homeworkall\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "homeworkall_force",
@@ -292049,8 +292068,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "on arm: the first one asks the others; as many are ticked as the menu allows"
+        "waitS": 1,
+        "note": "on arm: the first one asks the others; as many are ticked as the menu allows",
+        "until": {
+          "cmd": "homeworkall_force",
+          "args": {
+            "op": "told"
+          },
+          "all": [
+            {
+              "path": "second",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180,
+          "timeoutS": 60
+        }
       },
       {
         "cmd": "homeworkall_force",
@@ -292069,7 +292103,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "note": "on arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "homeworkall_force",
@@ -292084,7 +292119,8 @@
         "args": {
           "homeworkall": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [

@@ -46,6 +46,7 @@ namespace Ts3Agent
         static Sim sFfgA, sFfgB, sFfgC;
         static int sFfgRows;
         static bool sFfgBug;
+        static bool sFfgSecond, sFfgThird;  // homeworkall: seen with the order since trigger
         static string sFfgWhat;
 
         static Delegate FfgFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFfgAll)); }  // bind-ok: EA's concrete method
@@ -81,9 +82,22 @@ namespace Ts3Agent
             return s;
         }
 
+        // An order may be over again before the answer is read, so it is remembered.
+        static void FfgLook()
+        {
+            if (FfgTold(sFfgB)) sFfgSecond = true;
+            if (FfgTold(sFfgC)) sFfgThird = true;
+        }
+
+        static string FfgWhere(Homework hw)
+        {
+            if (hw == null) return "there is none";
+            return "destroyed " + hw.HasBeenDestroyed + ", in a pocket " + hw.InInventory + ", in use by " + hw.UseCount;
+        }
+
         static bool FfgTold(Sim s)
         {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.Target == s.School.OwnersHomework) return true;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.Target == s.School.OwnersHomework && !i.Autonomous) return true;
             return false;
         }
 
@@ -98,7 +112,14 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 113111) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFfgBase = (int[])c.Clone(); FfgTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "told" && sw == "homeworkall")
+            {
+                if (sFfgBase == null) throw new McpException(sw + "_force: run op trigger before told");
+                FfgLook();
+                r["second"] = sFfgSecond; r["third"] = sFfgThird;
+                return r;
+            }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|told|read|undo");
             if (sFfgBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFfgWould[part];
             int would = c[ws] - sFfgBase[ws], fixd = c[ws + 1] - sFfgBase[ws + 1], err = c[ws + 2] - sFfgBase[ws + 2];
@@ -151,10 +172,14 @@ namespace Ts3Agent
                     sFfgC = FfgMake(CASAgeGenderFlags.Child, h, me, 3);
                     foreach (Sim s in new Sim[] { sFfgA, sFfgB, sFfgC })
                     {
+                        // Else a pupil may take his homework out on his own accord before the order, and that is no order of the first one.
+                        s.Autonomy.IncrementAutonomyDisabled();
                         if (s.School == null) s.SimDescription.AssignSchool();
                         if (s.School == null) throw new McpException("the test pupil has no school (no school in this town)");
                         s.School.AddHomeworkToStudent(false);
                         if (s.School.OwnersHomework == null) throw new McpException("no homework was made");
+                        if (!s.Inventory.Contains(s.School.OwnersHomework)) s.Inventory.TryToAddTemporary(s.School.OwnersHomework);
+                        if (!s.Inventory.Contains(s.School.OwnersHomework)) throw new McpException("the homework does not go into the pupil's pocket: " + FfgWhere(s.School.OwnersHomework));
                         s.School.OwnersHomework.PercentComplete = 0f;
                     }
                     break;
@@ -215,8 +240,9 @@ namespace Ts3Agent
                 case "homeworkall":
                 {
                     Homework hw = sFfgA.School.OwnersHomework;
-                    if (!sFfgA.Inventory.Contains(hw)) throw new McpException("the first pupil does not carry the homework");
-                    sFfgA.InteractionQueue.CancelAllInteractions();
+                    if (!sFfgA.Inventory.Contains(hw)) throw new McpException("the first pupil does not carry the homework any more: " + FfgWhere(hw));
+                    sFfgSecond = false; sFfgThird = false;
+                    foreach (Sim s in new Sim[] { sFfgA, sFfgB, sFfgC }) s.InteractionQueue.CancelAllInteractions();
                     InteractionDefinition def = FfgDef(typeof(Homework.GetHomeworkForDoWith), "DefinitionDoHomeworkWith");
                     FieldInfo work = typeof(Homework).GetNestedType("DoHomeworkWith", kFfgAll).GetField("Singleton", kFfgAll);
                     FfgSet(def, def.GetType(), "IntDef", work.GetValue(null));
@@ -239,7 +265,8 @@ namespace Ts3Agent
         {
             if (kFfgSwitch[part] == "homeworkall")
             {
-                bool second = FfgTold(sFfgB), third = FfgTold(sFfgC);
+                FfgLook();
+                bool second = sFfgSecond, third = sFfgThird;
                 if (!second) throw new McpException("EA's own order for the second pupil did not come: read too early, or the first one found no place to work");
                 sFfgBug = !third;
                 sFfgWhat = "three pupils at home, the first asks the others: may tick " + sFfgRows + ", second one told " + second + ", third one told " + third;
@@ -263,7 +290,7 @@ namespace Ts3Agent
             sFfgMade.Clear();
             foreach (Household h in sFfgHomes) h.Destroy();
             sFfgHomes.Clear();
-            sFfgA = null; sFfgB = null; sFfgC = null; sFfgRows = 0; sFfgWhat = null; sFfgBug = false;
+            sFfgA = null; sFfgB = null; sFfgC = null; sFfgRows = 0; sFfgWhat = null; sFfgBug = false; sFfgSecond = false; sFfgThird = false;
             sFfgSet = false; sFfgBase = null;
         }
     }
