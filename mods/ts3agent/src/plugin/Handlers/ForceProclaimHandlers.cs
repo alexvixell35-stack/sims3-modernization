@@ -26,6 +26,8 @@ namespace Ts3Agent
     // the lot, one of them inside the house). trigger asks EA's own menu test and lets EA fill its own list; nothing is clicked.
     // lecturelisten_force, case = left (one of two watchers is reset and walks away) | stay (both keep watching): EA's lecture at a podium, the
     // chances of the microphone's feedback are 0 until the measured moment and then 1. setup needs time: wait until read says ready.
+    // proclaimwait_force, case = late (the other Sim stands far away) | near | cancel (far away; the player clicks the order away in the wait):
+    // EA's order from the inventory to its end. For late and cancel EA's proclaiming time is shortened for the run (undo restores it).
     // read prints "<switch> force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
     public static partial class Handlers
     {
@@ -33,6 +35,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("proclaimaway_force", FplvAwayRun);
             Dispatcher.Register("lecturelisten_force", FplvLectureRun);
+            Dispatcher.Register("proclaimwait_force", FplvWaitRun);
         }
 
         delegate bool FplvTest(Sim a, Megaphone target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
@@ -171,6 +174,7 @@ namespace Ts3Agent
         {
             sFplvRound++;
             FplvChancesBack();
+            FplvLoopBack();
             bool any = sFplvOwner != null;
             foreach (Sim s in new Sim[] { sFplvActor, sFplvOther, sFplvFar }) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue.Count > 0) s.SetObjectToReset();
             if (any) RemoveSims(new Args(Util.Obj()));
@@ -181,6 +185,7 @@ namespace Ts3Agent
             sFplvLot = null; sFplvActor = sFplvOther = sFplvFar = null; sFplvHorn = null;
             sFplvOffered = false; sFplvListed = null;
             sFplvPodium = null; sFplvLectureOrder = null; sFplvReady = sFplvCutA = sFplvCutB = sFplvArrived = sFplvOnList = false; sFplvWalk = 0f;
+            sFplvOrder = sFplvListen = null; sFplvAnswer = -1; sFplvAnswerAt = sFplvClickAt = sFplvEndAt = -1f; sFplvClickTook = sFplvRomantic = sFplvHornBack = sFplvFree = false;
         }
 
         // ---- proclaimaway ------------------------------------------------------------------------------------------------
@@ -447,6 +452,148 @@ namespace Ts3Agent
             sFplvOnList = sFplvPodium.mWatchers.Contains(sFplvOther);
             sFplvArrived = walk != null && (sFplvOther.Position - goal).Length() < 2f;
             FplvChancesBack();
+            sFplvDone = true;
+        }
+
+        // ---- proclaimwait ------------------------------------------------------------------------------------------------
+        // sFplvActor = the proclaimer, sFplvOther = the Sim he picked. Times are sim-minutes since the proclaimer took the megaphone; -1 = never
+
+        const float kFplvSlack = 10f;                // our number: cancel clicks this long after EA's proclaiming time, so that the megaphone animation and EA's own loop are over
+        static InteractionInstance sFplvOrder, sFplvListen;
+        static int sFplvAnswer = -1;                 // EA's ProclaimationResponse, 0 and 1 = refused; -1 = the listener got no order
+        static float sFplvAnswerAt = -1f, sFplvClickAt = -1f, sFplvEndAt = -1f;
+        static bool sFplvClickTook, sFplvRomantic, sFplvHornBack, sFplvFree;
+        static float sFplvLoopWas = -1f;             // EA's kLoopTime as shipped, below 0 = not changed
+
+        static FieldInfo FplvLoopTime()
+        {
+            Type t = typeof(Megaphone).GetNestedType("ProclaimLove", kFplvAll);
+            FieldInfo f = t == null ? null : t.GetField("kLoopTime", kFplvAll);
+            if (f == null) throw new McpException("setup: EA's kLoopTime not found");
+            return f;
+        }
+
+        static void FplvLoopBack()
+        {
+            if (sFplvLoopWas < 0f) return;
+            FplvLoopTime().SetValue(null, sFplvLoopWas);
+            sFplvLoopWas = -1f;
+        }
+
+        static object FplvWaitRun(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { r["undone"] = sFplvOwner != null; FplvUndo(); return r; }
+            FplvCounters();
+            if (op == "setup")
+            {
+                FplvUndo();
+                string kind = a.Str("case", "late");
+                if (kind != "late" && kind != "near" && kind != "cancel") throw new McpException("proclaimwait_force: case late|near|cancel");
+                sFplvOwner = "proclaimwait_force"; sFplvCase = kind;
+                FplvWaitSetup();
+                r["case"] = kind; r["metres"] = Math.Round(sFplvWalk);
+                return r;
+            }
+            if (op == "trigger")
+            {
+                FplvNeed("proclaimwait_force", false);
+                if (sFplvActor.LotCurrent != sFplvLot || sFplvOther.LotCurrent != sFplvLot) throw new McpException("setup: a test Sim is not on the lot");
+                if (Relationship.Get(sFplvActor, sFplvOther, true).AreRomantic()) throw new McpException("setup: the two are romantic already");
+                InteractionInstance order = FplvSingleton(typeof(Megaphone), "ProclaimLove").CreateInstance(sFplvHorn, sFplvActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                order.SelectedObjects = new List<object> { sFplvOther };  // what the menu's list hands over
+                int[] was = (int[])FplvCounters().Clone();
+                if (!sFplvActor.InteractionQueue.Add(order)) throw new McpException("setup: the order was not accepted");
+                sFplvOrder = order; sFplvBase = was;
+                FplvWatch(FplvWaitWatch);
+                r["started"] = true;
+                return r;
+            }
+            if (op != "read") throw new McpException("proclaimwait_force: op setup|trigger|read|undo");
+            FplvNeed("proclaimwait_force", true);
+
+            bool on = ModOn("proclaimwait") == true, yes = sFplvAnswer == 2 || sFplvAnswer == 3;
+            int would = FplvDiff(116756), fixd = FplvDiff(116757), err = FplvDiff(116758), none = FplvDiff(116765);
+            bool clean = err == 0 && sFplvDone && sFplvError == null && sFplvFree && sFplvHornBack;
+            string verdict = !clean ? "NOBUG"
+                : sFplvCase == "near" ? (yes && sFplvRomantic && would + fixd + none == 0 ? "CONTROL" : "NOBUG")
+                : sFplvCase == "cancel" ? (on && sFplvClickTook && sFplvEndAt - sFplvClickAt < 10f && !sFplvRomantic && would == 0 && fixd == 0 && none == 1 ? "CANCELLED" : "NOBUG")
+                : !on && yes && !sFplvRomantic && would == 1 && fixd + none == 0 ? "BROKEN"
+                : on && yes && sFplvRomantic && fixd == 1 && would + none == 0 ? "FIXED" : "NOBUG";
+            r["done"] = sFplvDone; r["error"] = sFplvError ?? "none";
+            r["line"] = "proclaimwait force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + Math.Round(sFplvWalk) + " m apart, proclaiming time " + Math.Round((float)FplvLoopTime().GetValue(null), 1)
+                + "; answer " + (sFplvAnswer < 0 ? "none" : yes ? "yes" : "no") + " at " + Math.Round(sFplvAnswerAt, 1) + ", cancel click at " + Math.Round(sFplvClickAt, 1) + ", order over at " + Math.Round(sFplvEndAt, 1)
+                + "; romantic " + FplvYes(sFplvRomantic) + ", megaphone back " + FplvYes(sFplvHornBack) + ", listener free " + FplvYes(sFplvFree) + "; error " + (sFplvError ?? "none")
+                + "; would " + would + ", fixed " + fixd + ", errors " + err + ", no answer " + none + "; verdict: " + verdict;
+            return r;
+        }
+
+        static void FplvWaitSetup()
+        {
+            sFplvLot = FplvFindLot(false);
+            sFplvActor = FplvMake(CASAgeGenderFlags.Male, "Caller");
+            sFplvOther = FplvMake(CASAgeGenderFlags.Female, "Loved");
+            sFplvHorn = FplvGiveHorn(sFplvActor);
+            FplvLike(sFplvActor, sFplvOther, 90f);  // above EA's threshold for a yes (75)
+            List<Vector3> free = FplvPoints(sFplvActor, 150);
+            // Our numbers: far enough that the walk outlasts the shortened proclaiming time, near enough that it ends within the wait
+            float want = sFplvCase == "near" ? 4f : 38f;
+            Vector3 at = FplvPick(free, sFplvLot.GetCenterPosition(), sFplvCase != "near"), other = FplvPickAt(free, at, want);
+            sFplvWalk = (other - at).Length();
+            if (sFplvCase == "near" ? sFplvWalk > 10f || sFplvWalk < 1f : sFplvWalk < 30f || sFplvWalk > 46f) throw new McpException("setup: no two fitting points on the lot, best " + Math.Round(sFplvWalk) + " m apart");
+            sFplvActor.SetPosition(at); sFplvOther.SetPosition(other);
+            Camera.FocusOnLot(sFplvLot.LotId, 0f);
+            if (sFplvCase == "near") return;  // EA's own time
+            FieldInfo loop = FplvLoopTime();
+            sFplvLoopWas = (float)loop.GetValue(null);
+            loop.SetValue(null, 2f);
+        }
+
+        // The click on the order in the queue on screen. EA's code works on the Sim the player has selected, so the test Sim is that one for this call.
+        static bool FplvClickAway()
+        {
+            Sims3.Gameplay.UI.HudModel hud = Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
+            FieldInfo one = typeof(PlumbBob).GetField("sSingleton", kFplvAll), sel = typeof(PlumbBob).GetField("mSelectedActor", kFplvAll);
+            object bob = one == null ? null : one.GetValue(null);
+            if (hud == null || bob == null || sel == null) throw new McpException("the queue on screen was not found");
+            object was = sel.GetValue(bob);
+            try { sel.SetValue(bob, sFplvActor); return hud.CancelInteraction(sFplvOrder.Id); }
+            finally { sel.SetValue(bob, was); }
+        }
+
+        static void FplvWaitWatch(int round)
+        {
+            FieldInfo answer = null;
+            DateAndTime from = SimClock.CurrentTime();
+            while (!sFplvHorn.ActorsUsingMe.Contains(sFplvActor))
+            {
+                if (!FplvTick(round)) return;
+                if (!sFplvActor.InteractionQueue.HasInteraction(sFplvOrder) || FplvMinutes(from) > 60f) throw new McpException("the proclaimer did not begin");
+            }
+            from = SimClock.CurrentTime();
+            float clickAt = (float)FplvLoopTime().GetValue(null) + kFplvSlack;
+            Type listening = typeof(Megaphone).GetNestedType("ListenToLoveProclaimation", kFplvAll);
+            if (listening != null) answer = listening.GetField("mAcceptedProclaimation", kFplvAll);
+            if (answer == null) throw new McpException("EA's listening order not found");
+            while (true)
+            {
+                if (sFplvListen == null)
+                    foreach (InteractionInstance i in sFplvOther.InteractionQueue.InteractionList) if (listening.IsInstanceOfType(i)) sFplvListen = i;
+                float now = FplvMinutes(from);
+                bool runs = sFplvActor.InteractionQueue.HasInteraction(sFplvOrder), listens = sFplvListen != null && sFplvOther.InteractionQueue.HasInteraction(sFplvListen);
+                if (sFplvAnswerAt < 0f && listens && sFplvOther.SynchronizationTarget == sFplvActor && sFplvOther.SynchronizationRole == Sim.SyncRole.Receiver && sFplvOther.SynchronizationLevel >= Sim.SyncLevel.Routed) sFplvAnswerAt = now;
+                if (sFplvCase == "cancel" && runs && sFplvClickAt < 0f && sFplvAnswerAt < 0f && now >= clickAt) { sFplvClickAt = now; sFplvClickTook = FplvClickAway(); }
+                if (!runs && sFplvEndAt < 0f) sFplvEndAt = now;
+                if (!runs && !listens) break;
+                if (now > 200f) throw new McpException(runs ? "the order does not end" : "the listener stays bound");
+                if (!FplvTick(round)) return;
+            }
+            sFplvFree = true;
+            sFplvAnswer = sFplvListen == null ? -1 : Convert.ToInt32(answer.GetValue(sFplvListen));
+            sFplvRomantic = Relationship.Get(sFplvActor, sFplvOther, true).AreRomantic();
+            sFplvHornBack = sFplvActor.Inventory.Contains(sFplvHorn);
             sFplvDone = true;
         }
     }
