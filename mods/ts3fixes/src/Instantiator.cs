@@ -101,6 +101,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimfestwishtown = true;  // ON by default (EA bug fix); simfestwishtown (docs/12141): the SimFest wishes are offered in every town that can hold a SimFest
         [Tunable] public static bool kWishplaceexists = true;  // ON by default (EA bug fix); wishplaceexists (docs/12141): no new wish to visit or use a place this town does not have
         [Tunable] public static bool kPetgnomedowntown = false;  // off by default; petgnomedowntown (docs/12141): the cat and dog gnomes can appear in Bridgeport too
+        [Tunable] public static bool kDigslope = true;  // ON by default (EA bug fix); digslope (docs/12213): a dig site on a slope of a lot can be dug
+        [Tunable] public static bool kTubbrokenfx = true;  // ON by default (EA bug fix); tubbrokenfx (docs/12213): two Island Paradise hot tubs show the effect of a broken tub
+        [Tunable] public static bool kConsignlistnull = true;  // ON by default (EA bug fix); consignlistnull (docs/12213): a consignment shop whose list is missing after a load works again
+        [Tunable] public static bool kTreeorphan = true;  // ON by default (EA bug fix); treeorphan (docs/12213): a Tree of Prosperity that is gone does not start its loop again
+        [Tunable] public static bool kOppskillmax = true;  // ON by default (EA bug fix); oppskillmax (docs/12213): a "gain a level" step of an opportunity counts as met when the skill is at its top
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

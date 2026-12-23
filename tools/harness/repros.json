@@ -297300,5 +297300,1052 @@
         ]
       }
     }
+  },
+  {
+    "id": "digslope-force",
+    "bug": "on a lot, a Sim who is to dig looks for a standing spot at three distances. All three searches leave out the flag AllowOnSlopes, so on a slope they can all find nothing, and the Sim gives up with a route failure before he walks (docs/12213)",
+    "fix": "ts3fixes Reported3.cs: digslope (default on, EA bug fix), docs/12213",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dig site on uneven ground of a lot, such as a tomb lot. Dig sites outside lots use another way to walk there and are not affected. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112600 up). on: 'verdict: FIXED' (fixed 112601 up). errors 112602 = 0.",
+    "switches": [
+      "digslope"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the clock must run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digslope": false
+        },
+        "mustMatch": "\"digslope\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dig site on a slope where the search finds no standing spot, and an NPC on flat ground of the same lot"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: the NPC is told to excavate the site"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigslopeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digslope": true
+        },
+        "mustMatch": "\"digslope\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dig site on a slope where the search finds no standing spot, and an NPC on flat ground of the same lot"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: the NPC is told to excavate the site"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigslopeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digslope": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "digslope": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "digslope_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"digslope force (switch off): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digslope force (switch on): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"digslope force (switch off): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"digslope force (switch on): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digslope force (switch off): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"digslope force (switch on): a Sim is told to dig at a site on a slope: digging False, 6.0 m from it; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"digslope\":false": {
+        "match": [
+          "{\"digslope\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"digslope\":true}"
+        ]
+      },
+      "\"digslope\":true": {
+        "match": [
+          "{\"digslope\":true}"
+        ],
+        "noMatch": [
+          "{\"digslope\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0"
+        ],
+        "noMatch": [
+          "digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0",
+          "digslope result (switch off): would 112600=0, fixed 112601=0, errors 112602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0"
+        ],
+        "noMatch": [
+          "digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0",
+          "digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=2",
+          "digslope result (switch on): would 112600=1, fixed 112601=0, errors 112602=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubbrokenfx-force",
+    "bug": "the classes HotTubGrottoTIGranite and HotTubGrottoLightRim name the effect \"ep3hottubgrottbroken\". The effect is called \"ep3hottubgrottobroken\", so nothing is found and nothing is drawn (docs/12213)",
+    "fix": "ts3fixes Reported3.cs: tubbrokenfx (default on, EA bug fix), docs/12213",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One of these two hot tubs breaks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112603 up). on: 'verdict: FIXED' (fixed 112604 up). errors 112605 = 0.",
+    "switches": [
+      "tubbrokenfx"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubbrokenfx": false
+        },
+        "mustMatch": "\"tubbrokenfx\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one hot tub of each of the two classes and one of the class they are made from"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: all three are asked for the name of their \"broken\" effect"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubbrokenfxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubbrokenfx": true
+        },
+        "mustMatch": "\"tubbrokenfx\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one hot tub of each of the two classes and one of the class they are made from"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: all three are asked for the name of their \"broken\" effect"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubbrokenfxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubbrokenfx": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tubbrokenfx": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tubbrokenfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tubbrokenfx force (switch off): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubbrokenfx force (switch on): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tubbrokenfx force (switch off): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tubbrokenfx force (switch on): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubbrokenfx force (switch off): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tubbrokenfx force (switch on): effect names: granite tub ep3hottubgrottbroken, light rim tub ep3hottubgrottbroken, the tub they are made from ep3hottubgrottobroken; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tubbrokenfx\":false": {
+        "match": [
+          "{\"tubbrokenfx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tubbrokenfx\":true}"
+        ]
+      },
+      "\"tubbrokenfx\":true": {
+        "match": [
+          "{\"tubbrokenfx\":true}"
+        ],
+        "noMatch": [
+          "{\"tubbrokenfx\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubbrokenfx result (switch off): would 112603=1, fixed 112604=0, errors 112605=0"
+        ],
+        "noMatch": [
+          "tubbrokenfx result (switch on): would 112603=1, fixed 112604=1, errors 112605=0",
+          "tubbrokenfx result (switch off): would 112603=0, fixed 112604=0, errors 112605=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tubbrokenfx result (switch on): would 112603=1, fixed 112604=1, errors 112605=0"
+        ],
+        "noMatch": [
+          "tubbrokenfx result (switch off): would 112603=1, fixed 112604=0, errors 112605=0",
+          "tubbrokenfx result (switch on): would 112603=1, fixed 112604=1, errors 112605=2",
+          "tubbrokenfx result (switch on): would 112603=1, fixed 112604=0, errors 112605=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "consignlistnull-force",
+    "bug": "the consignment register and the potion shop register keep the goods of all Sims in one static list each. EA sets it to null just before the trip home from another world, and reads it later without a test. The bot shop register makes its list new when it is missing; these two do not (docs/12213)",
+    "fix": "ts3fixes Reported3.cs: consignlistnull (default on, EA bug fix), docs/12213",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A trip home that leaves the list missing. Then the shop cannot be opened, and nothing can be consigned. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112606 up). on: 'verdict: FIXED' (fixed 112607 up). errors 112608 = 0.",
+    "switches": [
+      "consignlistnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlistnull": false
+        },
+        "mustMatch": "\"consignlistnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: both lists of consigned goods are noted, and each register shows its goods once as a control"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: both lists are set to null, the pass that follows a load is run, and both registers are asked for their goods"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignlistnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlistnull": true
+        },
+        "mustMatch": "\"consignlistnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: both lists of consigned goods are noted, and each register shows its goods once as a control"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: both lists are set to null, the pass that follows a load is run, and both registers are asked for their goods"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignlistnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlistnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlistnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "consignlistnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"consignlistnull force (switch off): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consignlistnull force (switch on): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consignlistnull force (switch off): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"consignlistnull force (switch on): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consignlistnull force (switch off): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consignlistnull force (switch on): the goods are asked for with a list that was null: script error at the consignment register NullReferenceException, at the potion shop register NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"consignlistnull\":false": {
+        "match": [
+          "{\"consignlistnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consignlistnull\":true}"
+        ]
+      },
+      "\"consignlistnull\":true": {
+        "match": [
+          "{\"consignlistnull\":true}"
+        ],
+        "noMatch": [
+          "{\"consignlistnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0"
+        ],
+        "noMatch": [
+          "consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0",
+          "consignlistnull result (switch off): would 112606=0, fixed 112607=0, errors 112608=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0"
+        ],
+        "noMatch": [
+          "consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0",
+          "consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=2",
+          "consignlistnull result (switch on): would 112606=1, fixed 112607=0, errors 112608=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "treeorphan-force",
+    "bug": "the loop of the tree answers every exception, also the one that ends it, with a reset of the tree. The reset of a tree that has just been removed starts the loop and the fruit alarm again, for an object that no longer exists (docs/12213)",
+    "fix": "ts3fixes Reported3.cs: treeorphan (default on, EA bug fix), docs/12213",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Tree of Prosperity (Store) is sold, moved to the inventory of the family or deleted while its loop waits. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112609 up). on: 'verdict: FIXED' (fixed 112610 up). errors 112611 = 0.",
+    "switches": [
+      "treeorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the clock must run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeorphan": false
+        },
+        "mustMatch": "\"treeorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a Tree of Prosperity with a stand-in for its loop"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: the tree is removed"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeorphan": true
+        },
+        "mustMatch": "\"treeorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a Tree of Prosperity with a stand-in for its loop"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: the tree is removed"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treeorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treeorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treeorphan force (switch off): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeorphan force (switch on): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treeorphan force (switch off): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treeorphan force (switch on): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeorphan force (switch off): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treeorphan force (switch on): a tree is removed: destroyed True, its loop ended by a ResetException, a new loop started True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treeorphan\":false": {
+        "match": [
+          "{\"treeorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treeorphan\":true}"
+        ]
+      },
+      "\"treeorphan\":true": {
+        "match": [
+          "{\"treeorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"treeorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treeorphan result (switch off): would 112609=1, fixed 112610=0, errors 112611=0"
+        ],
+        "noMatch": [
+          "treeorphan result (switch on): would 112609=1, fixed 112610=1, errors 112611=0",
+          "treeorphan result (switch off): would 112609=0, fixed 112610=0, errors 112611=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treeorphan result (switch on): would 112609=1, fixed 112610=1, errors 112611=0"
+        ],
+        "noMatch": [
+          "treeorphan result (switch off): would 112609=1, fixed 112610=0, errors 112611=0",
+          "treeorphan result (switch on): would 112609=1, fixed 112610=1, errors 112611=2",
+          "treeorphan result (switch on): would 112609=1, fixed 112610=0, errors 112611=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppskillmax-force",
+    "bug": "the step waits for the event \"skill level gained\". A Sim at the top level cannot gain one, and the opportunity has no test for this. EA's own wish \"improve a skill\" does have it and counts as met at the top level (docs/12213)",
+    "fix": "ts3fixes Reported3.cs: oppskillmax (default on, EA bug fix), docs/12213",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with the skill at its top gets such an opportunity, for example the second martial arts step of the athletic career. It can only be cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112612 up). on: 'verdict: FIXED' (fixed 112613 up). errors 112614 = 0.",
+    "switches": [
+      "oppskillmax"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the clock must run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppskillmax": false
+        },
+        "mustMatch": "\"oppskillmax\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult of the active household with martial arts at the top level"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: EA gives him the athletic career opportunity \"learn martial arts\", whose step is one more level"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppskillmaxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppskillmax": true
+        },
+        "mustMatch": "\"oppskillmax\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult of the active household with martial arts at the top level"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: EA gives him the athletic career opportunity \"learn martial arts\", whose step is one more level"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppskillmaxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppskillmax": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppskillmax": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppskillmax_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppskillmax force (switch off): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppskillmax force (switch on): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppskillmax force (switch off): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppskillmax force (switch on): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppskillmax force (switch off): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppskillmax force (switch on): a Sim at the top of martial arts gets the step 'gain a level': step met False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppskillmax\":false": {
+        "match": [
+          "{\"oppskillmax\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppskillmax\":true}"
+        ]
+      },
+      "\"oppskillmax\":true": {
+        "match": [
+          "{\"oppskillmax\":true}"
+        ],
+        "noMatch": [
+          "{\"oppskillmax\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppskillmax result (switch off): would 112612=1, fixed 112613=0, errors 112614=0"
+        ],
+        "noMatch": [
+          "oppskillmax result (switch on): would 112612=1, fixed 112613=1, errors 112614=0",
+          "oppskillmax result (switch off): would 112612=0, fixed 112613=0, errors 112614=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppskillmax result (switch on): would 112612=1, fixed 112613=1, errors 112614=0"
+        ],
+        "noMatch": [
+          "oppskillmax result (switch off): would 112612=1, fixed 112613=0, errors 112614=0",
+          "oppskillmax result (switch on): would 112612=1, fixed 112613=1, errors 112614=2",
+          "oppskillmax result (switch on): would 112612=1, fixed 112613=0, errors 112614=0"
+        ]
+      }
+    }
   }
 ]

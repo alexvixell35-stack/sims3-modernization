@@ -118,6 +118,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSimfestwishtown value="True" />
     <kWishplaceexists value="True" />
     <kPetgnomedowntown value="False" />
+    <kDigslope value="True" />
+    <kTubbrokenfx value="True" />
+    <kConsignlistnull value="True" />
+    <kTreeorphan value="True" />
+    <kOppskillmax value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

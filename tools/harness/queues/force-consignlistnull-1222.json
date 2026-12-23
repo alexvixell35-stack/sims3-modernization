@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro consignlistnull-force (2026-12-22): consignlistnull off then on (runtime switch, default on): both lists are set to null, the pass that follows a load is run, and both registers are asked for their goods; off = BROKEN (would 112606), on = FIXED (fixed 112607). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-consignlistnull",
+      "note": "[est 8 min] consignlistnull off then on (runtime switch, default on): both lists are set to null, the pass that follows a load is run, and both registers are asked for their goods; off = BROKEN (would 112606), on = FIXED (fixed 112607).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "consignlistnull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kConsignlistnull(, |$)": 1,
+        "^ts3fixes: consignlistnull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: consignlistnull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: consignlistnull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kConsignlistnull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kConsignlistnull, kZzz",
+            "ts3fixes: settings on: kConsignlistnull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kConsignlistnullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: consignlistnull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: consignlistnull result (switch off): would 112606=0, fixed 112607=0, errors 112608=0",
+            "ts3fixes: consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0",
+            "consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0"
+          ]
+        },
+        "^ts3fixes: consignlistnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: consignlistnull result (switch on): would 112606=1, fixed 112607=0, errors 112608=0",
+            "ts3fixes: consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0",
+            "consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0"
+          ]
+        },
+        "^ts3fixes: consignlistnull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=2"
+          ],
+          "noMatch": [
+            "ts3fixes: consignlistnull result (switch on): would 112606=1, fixed 112607=1, errors 112608=0",
+            "ts3fixes: consignlistnull result (switch off): would 112606=1, fixed 112607=0, errors 112608=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
