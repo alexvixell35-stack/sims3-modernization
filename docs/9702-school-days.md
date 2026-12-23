@@ -26,7 +26,7 @@ otherwise.
 
 - Cause: homework competes with all other things to do and does not know that the evening ends; sleep wins once the Sim is tired.
 - When: The child plays all evening, goes to bed, and the homework is late in the morning, unless the player gives the order each day.
-- Fix: when free will is about to put a child or teen to bed at home, EA's own "Do Homework" goes first. Once an evening, only when a school day follows, the homework is in the pocket and not done, the Sim is not tired or exhausted (EA's own two moodlets), EA's stress test passes, there is no party and no order waits. Couch Potatoes, Rebellious Sims and Slobs go to bed as before. An order to sleep is never touched.
+- Fix: when free will is about to put a child or teen to bed at home, EA's own "Do Homework" goes first. Once an evening, only when a school day follows, the homework is in the pocket and not done, the Sim is not tired or exhausted (EA's own two moodlets), EA's stress test passes, there is no party and no order waits. Couch Potatoes, Rebellious Sims and Slobs go to bed as before. An order to sleep is never touched. The note "asked this evening" is forgotten when the world is left, so an earlier save of the same day asks again.
 
 ## homeworkwithcount
 
