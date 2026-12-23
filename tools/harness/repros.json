@@ -270679,6 +270679,418 @@
     ]
   },
   {
+    "id": "botmovechip-force",
+    "bug": "EA's Household.AddServobotToHouseholdFixup (run on every plumbot move) adds a new Ability To Learn chip with TraitChipManager.AddTraitChip, which drops the old same-name chip from the name table but not from its slot: each move leaves a ghost chip holding a slot (docs/2058)",
+    "fix": "ts3fixes PlumbotFix1215.cs: botmovechip (+hh, default on), docs/2058",
+    "save": "Baseline-BP-Spring (Into the Future loaded; any world with a selected Sim)",
+    "note": "Case trace: AddServobotToHouseholdFixup removes all traits, runs ResetAllInstalledChips (re-applies the installed chips), then for the first non-hidden skill takes GetOpenTraitChipSlot and, if a slot is open, AddTraitChip(CreateTraitChip(AbilityToLearn), slot). AddTraitChip calls RemoveElement(name) (name table only) and writes the new chip into the open slot; nothing nulls the old slot, and there is no other path. The force step makes an NPC plumbot (OccultRobot.MakeRobot + Genetics.InstantiateRobotAndGrantPhone, own household), makes sure one Ability To Learn chip is installed (EA's fix-up once if none), keeps a slot open, then runs EA's fix-up again per arm on a fresh bot. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (a ghost chip in a slot). on: 'verdict: FIXED' (no ghost, duplicate add skipped). errors 0. Counters: off would 24280 up; on fixed 24282 up; errors 24283 = 0.",
+    "switches": [
+      "botmovechip",
+      "botmovechiphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, the selected Sim in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botmovechip": false
+        },
+        "mustMatch": "\"botmovechip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a fresh NPC plumbot with one Ability To Learn chip installed and an open slot"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Household.AddServobotToHouseholdFixup on the bot"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: remove the bot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
+          "args": [
+            "result botmovechip"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botmovechip": true,
+          "botmovechiphh": true
+        },
+        "mustMatch": "\"botmovechip\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a fresh NPC plumbot with one Ability To Learn chip installed and an open slot"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Household.AddServobotToHouseholdFixup on the bot"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: remove the bot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
+          "args": [
+            "result botmovechip"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botmovechip": true,
+          "botmovechiphh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botmovechip": true,
+          "botmovechiphh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "botmovechip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the bot if one is left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 1, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: BROKEN\",\"would_24280\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 1, ghosts emptied 0, errors 0; verdict: FIXED\",\"would_24280\":0}",
+          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: NOBUG\",\"would_24280\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 1, ghosts emptied 0, errors 0; verdict: FIXED\",\"would_24280\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 1, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: BROKEN\",\"would_24280\":1}",
+          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 0, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: NOBUG\",\"would_24280\":0}"
+        ]
+      },
+      "\"botmovechip\":false": {
+        "match": [
+          "{\"botmovechip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botmovechip\":true}"
+        ]
+      },
+      "\"botmovechip\":true": {
+        "match": [
+          "{\"botmovechip\":true,\"botmovechiphh\":true}"
+        ],
+        "noMatch": [
+          "{\"botmovechip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+        ],
+        "noMatch": [
+          "botmovechip result (switch on): would 24280=0, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0",
+          "botmovechip result (switch off): would 24280=0, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0"
+        ],
+        "noMatch": [
+          "botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0",
+          "botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=2",
+          "botmovechip result (switch on): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brokeemotionmode-force",
+    "bug": "EA's BuffServobotBrokeEmotion.OnAddition removes the three Servobot mode buffs but not the paired hidden traits Bot{Happy,Angry,Sad}ModeHiddenTrait (OnRemoval adds Happy mode without its trait), so a broke bot keeps the mode trait that drives its face VFX and socials (docs/2058)",
+    "fix": "ts3fixes PlumbotFix1215.cs: brokeemotionmode (+hh, default on), docs/2058",
+    "save": "Baseline-BP-Spring (Into the Future loaded; any world with a selected Sim)",
+    "note": "Case trace: BuffServobotBrokeEmotion.OnAddition only calls bm.RemoveElement on ServobotHappyMode / AngryMode / SadMode; no buff OnRemoval of those removes the hidden trait either (only Sim.cs's mode interactions move buff and trait together), so nothing else clears it. The force step makes an NPC plumbot, gives it Bot Happy Mode Hidden Trait with EA's AddHiddenElement, and calls EA's OnAddition of the ServobotBrokeEmotion buff (from BuffManager.BuffDictionary) on the bot, a fresh bot per arm. The OnRemoval half stays selftest only (needs the Human Emotion chip and Maintenance above -30). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (Happy mode trait still set). on: 'verdict: FIXED' (trait removed). errors 0. Counters: off would 24284 up; on fixed 24285 up; errors 24286 = 0.",
+    "switches": [
+      "brokeemotionmode",
+      "brokeemotionmodehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, the selected Sim in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brokeemotionmode": false
+        },
+        "mustMatch": "\"brokeemotionmode\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a fresh NPC plumbot with Bot Happy Mode Hidden Trait"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffServobotBrokeEmotion.OnAddition on the bot"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: remove the bot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
+          "args": [
+            "result brokeemotionmode"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brokeemotionmode": true,
+          "brokeemotionmodehh": true
+        },
+        "mustMatch": "\"brokeemotionmode\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a fresh NPC plumbot with Bot Happy Mode Hidden Trait"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffServobotBrokeEmotion.OnAddition on the bot"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: remove the bot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
+          "args": [
+            "result brokeemotionmode"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brokeemotionmode": true,
+          "brokeemotionmodehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brokeemotionmode": true,
+          "brokeemotionmodehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "brokeemotionmode_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the bot if one is left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 1, mode traits changed 0, errors 0; verdict: BROKEN\",\"would_24284\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait removed; would 0, mode traits changed 1, errors 0; verdict: FIXED\",\"would_24284\":0}",
+          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 0, mode traits changed 0, errors 0; verdict: NOBUG\",\"would_24284\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait removed; would 0, mode traits changed 1, errors 0; verdict: FIXED\",\"would_24284\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 1, mode traits changed 0, errors 0; verdict: BROKEN\",\"would_24284\":1}",
+          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 0, mode traits changed 0, errors 0; verdict: NOBUG\",\"would_24284\":0}"
+        ]
+      },
+      "\"brokeemotionmode\":false": {
+        "match": [
+          "{\"brokeemotionmode\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brokeemotionmode\":true}"
+        ]
+      },
+      "\"brokeemotionmode\":true": {
+        "match": [
+          "{\"brokeemotionmode\":true,\"brokeemotionmodehh\":true}"
+        ],
+        "noMatch": [
+          "{\"brokeemotionmode\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0"
+        ],
+        "noMatch": [
+          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0",
+          "brokeemotionmode result (switch off): would 24284=0, fixed 24285=0, errors 24286=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0"
+        ],
+        "noMatch": [
+          "brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0",
+          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=2",
+          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=0, errors 24286=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,417 +274275,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "botmovechip-force",
-    "bug": "EA's Household.AddServobotToHouseholdFixup (run on every plumbot move) adds a new Ability To Learn chip with TraitChipManager.AddTraitChip, which drops the old same-name chip from the name table but not from its slot: each move leaves a ghost chip holding a slot (docs/2058)",
-    "fix": "ts3fixes PlumbotFix1215.cs: botmovechip (+hh, default on), docs/2058",
-    "save": "Baseline-BP-Spring (Into the Future loaded; any world with a selected Sim)",
-    "note": "Case trace: AddServobotToHouseholdFixup removes all traits, runs ResetAllInstalledChips (re-applies the installed chips), then for the first non-hidden skill takes GetOpenTraitChipSlot and, if a slot is open, AddTraitChip(CreateTraitChip(AbilityToLearn), slot). AddTraitChip calls RemoveElement(name) (name table only) and writes the new chip into the open slot; nothing nulls the old slot, and there is no other path. The force step makes an NPC plumbot (OccultRobot.MakeRobot + Genetics.InstantiateRobotAndGrantPhone, own household), makes sure one Ability To Learn chip is installed (EA's fix-up once if none), keeps a slot open, then runs EA's fix-up again per arm on a fresh bot. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (a ghost chip in a slot). on: 'verdict: FIXED' (no ghost, duplicate add skipped). errors 0. Counters: off would 24280 up; on fixed 24282 up; errors 24283 = 0.",
-    "switches": [
-      "botmovechip",
-      "botmovechiphh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, the selected Sim in the world"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botmovechip": false
-        },
-        "mustMatch": "\"botmovechip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a fresh NPC plumbot with one Ability To Learn chip installed and an open slot"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Household.AddServobotToHouseholdFixup on the bot"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: remove the bot"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
-          "args": [
-            "result botmovechip"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botmovechip": true,
-          "botmovechiphh": true
-        },
-        "mustMatch": "\"botmovechip\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin on too)"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a fresh NPC plumbot with one Ability To Learn chip installed and an open slot"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Household.AddServobotToHouseholdFixup on the bot"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: remove the bot"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
-          "args": [
-            "result botmovechip"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botmovechip": true,
-          "botmovechiphh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "botmovechip": true,
-          "botmovechiphh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "botmovechip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the bot if one is left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 1, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: BROKEN\",\"would_24280\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 1, ghosts emptied 0, errors 0; verdict: FIXED\",\"would_24280\":0}",
-          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: NOBUG\",\"would_24280\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 1, ghost chips 0; would 0, duplicate add skipped 1, ghosts emptied 0, errors 0; verdict: FIXED\",\"would_24280\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"botmovechip force (switch off): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 1, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: BROKEN\",\"would_24280\":1}",
-          "{\"line\":\"botmovechip force (switch on): Robo after EA's AddServobotToHouseholdFixup: slots filled 2, ghost chips 1; would 0, duplicate add skipped 0, ghosts emptied 0, errors 0; verdict: NOBUG\",\"would_24280\":0}"
-        ]
-      },
-      "\"botmovechip\":false": {
-        "match": [
-          "{\"botmovechip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"botmovechip\":true}"
-        ]
-      },
-      "\"botmovechip\":true": {
-        "match": [
-          "{\"botmovechip\":true,\"botmovechiphh\":true}"
-        ],
-        "noMatch": [
-          "{\"botmovechip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
-        ],
-        "noMatch": [
-          "botmovechip result (switch on): would 24280=0, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0",
-          "botmovechip result (switch off): would 24280=0, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0"
-        ],
-        "noMatch": [
-          "botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0",
-          "botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=2",
-          "botmovechip result (switch on): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "brokeemotionmode-force",
-    "bug": "EA's BuffServobotBrokeEmotion.OnAddition removes the three Servobot mode buffs but not the paired hidden traits Bot{Happy,Angry,Sad}ModeHiddenTrait (OnRemoval adds Happy mode without its trait), so a broke bot keeps the mode trait that drives its face VFX and socials (docs/2058)",
-    "fix": "ts3fixes PlumbotFix1215.cs: brokeemotionmode (+hh, default on), docs/2058",
-    "save": "Baseline-BP-Spring (Into the Future loaded; any world with a selected Sim)",
-    "note": "Case trace: BuffServobotBrokeEmotion.OnAddition only calls bm.RemoveElement on ServobotHappyMode / AngryMode / SadMode; no buff OnRemoval of those removes the hidden trait either (only Sim.cs's mode interactions move buff and trait together), so nothing else clears it. The force step makes an NPC plumbot, gives it Bot Happy Mode Hidden Trait with EA's AddHiddenElement, and calls EA's OnAddition of the ServobotBrokeEmotion buff (from BuffManager.BuffDictionary) on the bot, a fresh bot per arm. The OnRemoval half stays selftest only (needs the Human Emotion chip and Maintenance above -30). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (Happy mode trait still set). on: 'verdict: FIXED' (trait removed). errors 0. Counters: off would 24284 up; on fixed 24285 up; errors 24286 = 0.",
-    "switches": [
-      "brokeemotionmode",
-      "brokeemotionmodehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, the selected Sim in the world"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brokeemotionmode": false
-        },
-        "mustMatch": "\"brokeemotionmode\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a fresh NPC plumbot with Bot Happy Mode Hidden Trait"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's BuffServobotBrokeEmotion.OnAddition on the bot"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: remove the bot"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
-          "args": [
-            "result brokeemotionmode"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brokeemotionmode": true,
-          "brokeemotionmodehh": true
-        },
-        "mustMatch": "\"brokeemotionmode\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin on too)"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a fresh NPC plumbot with Bot Happy Mode Hidden Trait"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's BuffServobotBrokeEmotion.OnAddition on the bot"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: remove the bot"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlumbotFix1215Check",
-          "args": [
-            "result brokeemotionmode"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brokeemotionmode": true,
-          "brokeemotionmodehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "brokeemotionmode": true,
-          "brokeemotionmodehh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "brokeemotionmode_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the bot if one is left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 1, mode traits changed 0, errors 0; verdict: BROKEN\",\"would_24284\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait removed; would 0, mode traits changed 1, errors 0; verdict: FIXED\",\"would_24284\":0}",
-          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 0, mode traits changed 0, errors 0; verdict: NOBUG\",\"would_24284\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait removed; would 0, mode traits changed 1, errors 0; verdict: FIXED\",\"would_24284\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"brokeemotionmode force (switch off): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 1, mode traits changed 0, errors 0; verdict: BROKEN\",\"would_24284\":1}",
-          "{\"line\":\"brokeemotionmode force (switch on): Robo after EA's BuffServobotBrokeEmotion.OnAddition: Happy mode buff gone, Bot Happy Mode trait still set; would 0, mode traits changed 0, errors 0; verdict: NOBUG\",\"would_24284\":0}"
-        ]
-      },
-      "\"brokeemotionmode\":false": {
-        "match": [
-          "{\"brokeemotionmode\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"brokeemotionmode\":true}"
-        ]
-      },
-      "\"brokeemotionmode\":true": {
-        "match": [
-          "{\"brokeemotionmode\":true,\"brokeemotionmodehh\":true}"
-        ],
-        "noMatch": [
-          "{\"brokeemotionmode\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0"
-        ],
-        "noMatch": [
-          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0",
-          "brokeemotionmode result (switch off): would 24284=0, fixed 24285=0, errors 24286=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0"
-        ],
-        "noMatch": [
-          "brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0",
-          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=2",
-          "brokeemotionmode result (switch on): would 24284=1, fixed 24285=0, errors 24286=0"
-        ]
-      }
-    }
   }
 ]
