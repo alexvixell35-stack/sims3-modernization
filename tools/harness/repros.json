@@ -270679,6 +270679,579 @@
     ]
   },
   {
+    "id": "travel-newcar",
+    "bug": "Every car that travels with the household (Sim or family inventory) is created again on arrival and on the return; CarOwnable.OnCreation sets TimeOfPurchase = now, so the car counts as new for 4 days and gives New Car Smell to anyone who gets in, after every trip, with nothing bought (player report 1219)",
+    "fix": "ts3fixes TravelNewCar.cs (switches travelnewcar + travelnewcarhh, docs/2217): StoreBuffsForTravel records each car's age, a car created while GameStates.IsTravelling takes it back; counters 12050 recorded, 12051 restored, 12052 no record, 12053 errors, 16254 would",
+    "save": "any home world with a household that can travel (needs World Adventures; run 12-19: Sunset Valley new-world household)",
+    "note": "Two round trips to France in one load, switch off then on. Setup puts the case in place: a car 10 days old in the active Sim's inventory and a control car bought 2 days ago in the family inventory, each of a type the household owns no other car of (travel_car add); the trip creates both again and the label follows the type. Off arm: TncRecord only counts the cars (would), EA's OnCreation gives both cars now as purchase time, so the old car counts as new (BROKEN). On arm: the old car keeps 10 days, the control keeps its 2 days (FIXED). Every trip waits for in_travel false before the next world switch (12-19: the trip home was refused while the first switch still ran, because job steps have no until). trip_watch records each Sim's moodlets with minutes left, Energy, New Car Smell / New Stuff and the bills before leaving, on arrival and after the return (raw data; Power Nap + Energy 20 shows travelbuffsideeffects on a real trip).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm travelnewcar_would (16254) up; on arm travelnewcar_restored (12051) up, travelnewcar_errors (12053) 0.",
+    "switches": [
+      "travelnewcar",
+      "travelnewcarhh"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "add",
+          "label": "old",
+          "days": 10
+        },
+        "max": 600,
+        "setup": true,
+        "note": "a 10-day-old car in the active Sim's inventory (EA: not new)"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "add",
+          "label": "fresh",
+          "days": 2,
+          "family": true
+        },
+        "max": 600,
+        "setup": true,
+        "note": "control: a car bought 2 days ago in the family inventory (2 new-car days left)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelnewcar": false,
+          "travelnewcarhh": false,
+          "travelbuffsideeffects": false,
+          "travelbuffsideeffectshh": false
+        },
+        "waitS": 1,
+        "show": "travel",
+        "mustMatch": "\"travelnewcarhh\":false",
+        "note": "arm off (hooks installed at load: the switches are on by default)"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "action": "add",
+          "moodlet": "PowerNap"
+        },
+        "optional": true,
+        "waitS": 1,
+        "note": "travelbuffsideeffects raw data: Power Nap on the active Sim"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Energy",
+          "value": 20
+        },
+        "optional": true,
+        "waitS": 1,
+        "note": "Energy 20 under Power Nap (EA's OnRemoval on leaving maxes it)"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "off arm: moodlets, Energy and bills before leaving"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "off arm: out to France (in_travel false = the switch has finished)"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off arm: live mode in France"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "off arm: moodlets, Energy on arrival"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "max": 800,
+        "optional": true,
+        "note": "travelbuffsideeffects count (raw)"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "check",
+          "arm": "off"
+        },
+        "max": 1200,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm in France: the travelled cars"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a short stay"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "off arm: no world switch running before the trip home (the 12-19 refusal)"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "off arm: back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off arm: live mode at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "half a minute at home"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "off arm: moodlets (New Stuff, New Car Smell), Energy and bills after the return"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "check",
+          "arm": "off"
+        },
+        "max": 1200,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm at home: the cars after the round trip"
+      },
+      {
+        "cmd": "patches",
+        "max": 600,
+        "show": "travelnewcar_",
+        "mustMatch": "\"travelnewcar_would\":[1-9]",
+        "note": "off arm counters: would up"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelnewcar": true,
+          "travelnewcarhh": true,
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "waitS": 1,
+        "show": "travel",
+        "mustMatch": "\"travelnewcarhh\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "age",
+          "arm": "on"
+        },
+        "max": 1200,
+        "note": "the labelled cars back to 10 and 2 days for the second trip"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "action": "add",
+          "moodlet": "PowerNap"
+        },
+        "optional": true,
+        "waitS": 1,
+        "note": "travelbuffsideeffects raw data: Power Nap on the active Sim"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Energy",
+          "value": 20
+        },
+        "optional": true,
+        "waitS": 1,
+        "note": "Energy 20 under Power Nap (EA's OnRemoval on leaving maxes it)"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "on arm: moodlets, Energy and bills before leaving"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "on arm: out to France (in_travel false = the switch has finished)"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on arm: live mode in France"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "on arm: moodlets, Energy on arrival"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "max": 800,
+        "optional": true,
+        "note": "travelbuffsideeffects count (raw)"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "check",
+          "arm": "on"
+        },
+        "max": 1200,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm in France: the travelled cars"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a short stay"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "on arm: no world switch running before the trip home (the 12-19 refusal)"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "on arm: back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on arm: live mode at home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "half a minute at home"
+      },
+      {
+        "cmd": "trip_watch",
+        "args": {
+          "op": "report"
+        },
+        "max": 20000,
+        "note": "on arm: moodlets (New Stuff, New Car Smell), Energy and bills after the return"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "check",
+          "arm": "on"
+        },
+        "max": 1200,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm at home: the cars after the round trip"
+      },
+      {
+        "cmd": "patches",
+        "max": 600,
+        "show": "travelnewcar_",
+        "mustMatch": "\"travelnewcar_restored\":[1-9].*\"travelnewcar_errors\":0\\b|\"travelnewcar_errors\":0\\b.*\"travelnewcar_restored\":[1-9]",
+        "note": "on arm counters: restored up, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelNewCarCheck"
+        },
+        "max": 600,
+        "mustMatch": "errors 0$",
+        "note": "check line, errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "travelnewcar": true,
+          "travelnewcarhh": true,
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "travel_car (switch off): old car CarSedan (inventory of A B) age 0.01 d, new True; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world France, travelling False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world France, travelling False; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: WRONG (control: the fresh car lost its remaining new days)"
+        ]
+      },
+      "\"travelnewcar_would\":[1-9]": {
+        "match": [
+          "{\"travelnewcar_recorded\":0,\"travelnewcar_restored\":0,\"travelnewcar_norecord\":0,\"travelnewcar_errors\":0,\"travelnewcar_would\":2}"
+        ],
+        "noMatch": [
+          "{\"travelnewcar_recorded\":0,\"travelnewcar_restored\":0,\"travelnewcar_norecord\":0,\"travelnewcar_errors\":0,\"travelnewcar_would\":0}"
+        ]
+      },
+      "errors 0$": {
+        "match": [
+          "travelnewcar: household cars 3, new 0; Sims with NewCarSmell 0, NewStuff 0; switch True/True, ready True, travelling False; recorded 2, restored 4, no record 0, errors 0"
+        ],
+        "noMatch": [
+          "travelnewcar: household cars 3, new 0; Sims with NewCarSmell 0, NewStuff 0; switch True/True, ready True, travelling False; recorded 2, restored 4, no record 0, errors 10"
+        ]
+      },
+      "\"travelnewcarhh\":true": {
+        "match": [
+          "{\"travelnewcar\":true,\"travelnewcarhh\":true}"
+        ],
+        "noMatch": [
+          "{\"travelnewcar\":true,\"travelnewcarhh\":false}"
+        ]
+      },
+      "\"travelnewcarhh\":false": {
+        "match": [
+          "{\"travelnewcar\":false,\"travelnewcarhh\":false}"
+        ],
+        "noMatch": [
+          "{\"travelnewcar\":false,\"travelnewcarhh\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,578 +274436,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "travel-newcar",
-    "bug": "Every car that travels with the household (Sim or family inventory) is created again on arrival and on the return; CarOwnable.OnCreation sets TimeOfPurchase = now, so the car counts as new for 4 days and gives New Car Smell to anyone who gets in, after every trip, with nothing bought (player report 1219)",
-    "fix": "ts3fixes TravelNewCar.cs (switches travelnewcar + travelnewcarhh, docs/2217): StoreBuffsForTravel records each car's age, a car created while GameStates.IsTravelling takes it back; counters 12050 recorded, 12051 restored, 12052 no record, 12053 errors, 16254 would",
-    "save": "any home world with a household that can travel (needs World Adventures; run 12-19: Sunset Valley new-world household)",
-    "note": "Two round trips to France in one load, switch off then on. Setup puts the case in place: a car 10 days old in the active Sim's inventory and a control car bought 2 days ago in the family inventory, each of a type the household owns no other car of (travel_car add); the trip creates both again and the label follows the type. Off arm: TncRecord only counts the cars (would), EA's OnCreation gives both cars now as purchase time, so the old car counts as new (BROKEN). On arm: the old car keeps 10 days, the control keeps its 2 days (FIXED). Every trip waits for in_travel false before the next world switch (12-19: the trip home was refused while the first switch still ran, because job steps have no until). trip_watch records each Sim's moodlets with minutes left, Energy, New Car Smell / New Stuff and the bills before leaving, on arrival and after the return (raw data; Power Nap + Energy 20 shows travelbuffsideeffects on a real trip).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm travelnewcar_would (16254) up; on arm travelnewcar_restored (12051) up, travelnewcar_errors (12053) 0.",
-    "switches": [
-      "travelnewcar",
-      "travelnewcarhh"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "add",
-          "label": "old",
-          "days": 10
-        },
-        "max": 600,
-        "setup": true,
-        "note": "a 10-day-old car in the active Sim's inventory (EA: not new)"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "add",
-          "label": "fresh",
-          "days": 2,
-          "family": true
-        },
-        "max": 600,
-        "setup": true,
-        "note": "control: a car bought 2 days ago in the family inventory (2 new-car days left)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "travelnewcar": false,
-          "travelnewcarhh": false,
-          "travelbuffsideeffects": false,
-          "travelbuffsideeffectshh": false
-        },
-        "waitS": 1,
-        "show": "travel",
-        "mustMatch": "\"travelnewcarhh\":false",
-        "note": "arm off (hooks installed at load: the switches are on by default)"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "moodlet",
-        "args": {
-          "action": "add",
-          "moodlet": "PowerNap"
-        },
-        "optional": true,
-        "waitS": 1,
-        "note": "travelbuffsideeffects raw data: Power Nap on the active Sim"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "motive": "Energy",
-          "value": 20
-        },
-        "optional": true,
-        "waitS": 1,
-        "note": "Energy 20 under Power Nap (EA's OnRemoval on leaving maxes it)"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "off arm: moodlets, Energy and bills before leaving"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "off arm: out to France (in_travel false = the switch has finished)"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "off arm: live mode in France"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "off arm: moodlets, Energy on arrival"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffFixCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "max": 800,
-        "optional": true,
-        "note": "travelbuffsideeffects count (raw)"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "check",
-          "arm": "off"
-        },
-        "max": 1200,
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm in France: the travelled cars"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a short stay"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "off arm: no world switch running before the trip home (the 12-19 refusal)"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "off arm: back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "off arm: live mode at home"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 30,
-        "note": "half a minute at home"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "off arm: moodlets (New Stuff, New Car Smell), Energy and bills after the return"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "check",
-          "arm": "off"
-        },
-        "max": 1200,
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm at home: the cars after the round trip"
-      },
-      {
-        "cmd": "patches",
-        "max": 600,
-        "show": "travelnewcar_",
-        "mustMatch": "\"travelnewcar_would\":[1-9]",
-        "note": "off arm counters: would up"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "travelnewcar": true,
-          "travelnewcarhh": true,
-          "travelbuffsideeffects": true,
-          "travelbuffsideeffectshh": true
-        },
-        "waitS": 1,
-        "show": "travel",
-        "mustMatch": "\"travelnewcarhh\":true",
-        "note": "arm on"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "age",
-          "arm": "on"
-        },
-        "max": 1200,
-        "note": "the labelled cars back to 10 and 2 days for the second trip"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "moodlet",
-        "args": {
-          "action": "add",
-          "moodlet": "PowerNap"
-        },
-        "optional": true,
-        "waitS": 1,
-        "note": "travelbuffsideeffects raw data: Power Nap on the active Sim"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "motive": "Energy",
-          "value": 20
-        },
-        "optional": true,
-        "waitS": 1,
-        "note": "Energy 20 under Power Nap (EA's OnRemoval on leaving maxes it)"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "on arm: moodlets, Energy and bills before leaving"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "on arm: out to France (in_travel false = the switch has finished)"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "on arm: live mode in France"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "on arm: moodlets, Energy on arrival"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffFixCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "max": 800,
-        "optional": true,
-        "note": "travelbuffsideeffects count (raw)"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "check",
-          "arm": "on"
-        },
-        "max": 1200,
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm in France: the travelled cars"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a short stay"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "on arm: no world switch running before the trip home (the 12-19 refusal)"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "on arm: back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "on arm: live mode at home"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 30,
-        "note": "half a minute at home"
-      },
-      {
-        "cmd": "trip_watch",
-        "args": {
-          "op": "report"
-        },
-        "max": 20000,
-        "note": "on arm: moodlets (New Stuff, New Car Smell), Energy and bills after the return"
-      },
-      {
-        "cmd": "travel_car",
-        "args": {
-          "op": "check",
-          "arm": "on"
-        },
-        "max": 1200,
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm at home: the cars after the round trip"
-      },
-      {
-        "cmd": "patches",
-        "max": 600,
-        "show": "travelnewcar_",
-        "mustMatch": "\"travelnewcar_restored\":[1-9].*\"travelnewcar_errors\":0\\b|\"travelnewcar_errors\":0\\b.*\"travelnewcar_restored\":[1-9]",
-        "note": "on arm counters: restored up, errors 0"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TravelNewCarCheck"
-        },
-        "max": 600,
-        "mustMatch": "errors 0$",
-        "note": "check line, errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "travelnewcar": true,
-          "travelnewcarhh": true,
-          "travelbuffsideeffects": true,
-          "travelbuffsideeffectshh": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "travel_car (switch off): old car CarSedan (inventory of A B) age 0.01 d, new True; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world France, travelling False; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world France, travelling False; verdict: FIXED"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: FIXED"
-        ],
-        "noMatch": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: WRONG (control: the fresh car lost its remaining new days)"
-        ]
-      },
-      "\"travelnewcar_would\":[1-9]": {
-        "match": [
-          "{\"travelnewcar_recorded\":0,\"travelnewcar_restored\":0,\"travelnewcar_norecord\":0,\"travelnewcar_errors\":0,\"travelnewcar_would\":2}"
-        ],
-        "noMatch": [
-          "{\"travelnewcar_recorded\":0,\"travelnewcar_restored\":0,\"travelnewcar_norecord\":0,\"travelnewcar_errors\":0,\"travelnewcar_would\":0}"
-        ]
-      },
-      "errors 0$": {
-        "match": [
-          "travelnewcar: household cars 3, new 0; Sims with NewCarSmell 0, NewStuff 0; switch True/True, ready True, travelling False; recorded 2, restored 4, no record 0, errors 0"
-        ],
-        "noMatch": [
-          "travelnewcar: household cars 3, new 0; Sims with NewCarSmell 0, NewStuff 0; switch True/True, ready True, travelling False; recorded 2, restored 4, no record 0, errors 10"
-        ]
-      },
-      "\"travelnewcarhh\":true": {
-        "match": [
-          "{\"travelnewcar\":true,\"travelnewcarhh\":true}"
-        ],
-        "noMatch": [
-          "{\"travelnewcar\":true,\"travelnewcarhh\":false}"
-        ]
-      },
-      "\"travelnewcarhh\":false": {
-        "match": [
-          "{\"travelnewcar\":false,\"travelnewcarhh\":false}"
-        ],
-        "noMatch": [
-          "{\"travelnewcar\":false,\"travelnewcarhh\":true}"
-        ]
-      }
-    }
   }
 ]
