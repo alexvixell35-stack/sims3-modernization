@@ -46,7 +46,7 @@ remove-by-reference never touches the pad; it is removed in a finally. If EA has
 | 1 `PlayInSand.GetBuriedObjectOrRandomReward` | EA's own fallback right after: `GetRandomReward()` | exact EA null path |
 | 2 `ResortBuffetTable.DineHere.Run` | Run returns false; nobody is pushed (the throw comes before the first push) | no food, nobody sent to the table |
 | — `ResortBuffetTable.ConsumeMoreFood` and our copy in `EpBatch1aLogic.cs` | no change | our `buffetemptypick` already draws only among tables holding servings, in the same frame; no bug in our copy |
-| 3 `SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion` | guard before the call: EA's `OnAdoptionDialogFailure` (the worker leaves) | EA would first create the child's SimDescription and leak it; hh only |
+| 3 `SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion` | guard before the call: EA's notice `RouteToLot:NoAdultOnLot`, the worker drives off, no charge | EA's own ending when she arrives and no teen or older is there; EA would first create the child's SimDescription and leak it; hh only |
 | 4 `MailboxWall.MoveIn` | return with no door (nothing changed before the pick) | the method's own "nothing to assign" return |
 | 5 `GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost` | the method's own "no room" value 36863 | exact EA alternative return |
 | 6 `MovingSituation.CreateGoToLotWithFollowersInstance` (four child Init / WaveFinished callers) | the moving situation exits | what EA's `OnParticipantDeleted` does when the last mover goes |
@@ -54,6 +54,14 @@ remove-by-reference never touches the pad; it is removed in a finally. If EA has
 | — `ParentsLeavingTownSituation` (lead 2) | no fix | traced: `OnParticipantDeleted` -> `ParentsNeedToReturn` first calls `RemoveAlarms` (reminder, early-return and police alarms, the only `GetAnOwnerTeen` / `mTeens[0]` users) and `ParentsAreBack` never picks a teen; no reachable empty pick found |
 
 Site 7 beside a gameplay core mod: a widely used one (simler90's Gameplay Core Mod) replaces `FutureDescendantService.UpdateHouseholdHomeLot`. It moves the family out of the old home before the new one, and its pick from the empty list throws like EA's. The hook runs the installed body and finishes it only after that throw; its ending frees the old home too, so nothing of the mod's is lost.
+
+Site 3, corrected 2026-12-23: the ending was EA's `OnAdoptionDialogFailure`. That goes to `Leave`, whose first step is
+`ChargeForService`: the played family paid the fee (with too little money the worker took an object instead), got no child and
+saw no message. Now nothing is charged and EA's notice says why. The guard runs before the child is made, so no child is lost or
+left without a family; the visit ends as after EA's "no child picked", so the adoption has to be ordered again. It is the only one of the eight sites with a
+service fee. Pet adoption is another class (`SocialWorkerPetAdoptionSituation`) and is not touched here. `petadoptcaller` (#1982)
+hooks the same adult test but changes its answer only for pet adoptions. Built from code; this ending has not run in game and has
+no forced repro yet.
 
 Gate: emptypickend acts for NPCs and Sim-less callbacks; household / selected Sims (and the active household's mailbox,
 moves, ghost hunter, adoption) only with emptypickendhh.

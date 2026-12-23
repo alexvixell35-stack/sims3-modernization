@@ -42,8 +42,10 @@ namespace Ts3Fixes
     //           which draws only among tables that hold servings.)
     //   site 3  SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion: picks an adult on the lot to
     //           receive the child; every adult can have left during the dialog. Guard before the call (EA would first
-    //           create the child's SimDescription and leak it): EA's own failure path for this dialog,
-    //           OnAdoptionDialogFailure (the social worker leaves, no child). Household: emptypickendhh only.
+    //           create the child's SimDescription and leak it; it joins the family only after the pick). Ending: what EA does
+    //           when she arrives and no teen or older is there (RouteToLot.OnRoute): its notice "NoAdultOnLot", she drives
+    //           off, nothing is charged. Not EA's OnAdoptionDialogFailure: that goes to Leave, which charges the family.
+    //           Household: emptypickendhh only.
     //   site 4  MailboxWall.MoveIn (apartments): with no unused door EA reassigns a random assigned one; an apartment
     //           with no door at all throws inside the move-in. Fix: no door for the household (the method's own
     //           "nothing to assign" return, as for a virtual household); nothing was changed before the pick.
@@ -68,7 +70,7 @@ namespace Ts3Fixes
         static readonly MethodInfo sPeReward = typeof(PlayInSandJig.PlayInSand).GetMethod("GetRandomReward", kInstAll);
         static readonly FieldInfo sPeSandbox = typeof(PlayInSandJig.PlayInSand).GetField("Sandbox", kInstAll);
         static readonly Type sPeDine = typeof(ResortBuffetTable).GetNestedType("DineHere", kPeNested);
-        static readonly MethodInfo sPeAdoptFail = typeof(SocialWorkerAdoptionSituation.InstantiateNewKid).GetMethod("OnAdoptionDialogFailure", kInstAll);
+        static readonly MethodInfo sPeAdoptEnd = typeof(SocialWorkerAdoptionSituation.InstantiateNewKid).GetMethod("OnDriveAwayRouteOrFail", kInstAll);
         static readonly MethodInfo sPeIsAdult = typeof(SocialWorkerSituation).GetMethod("IsAdultSimOnLot", kInstAll, null, new Type[] { typeof(GameObject) }, null);
         static readonly FieldInfo sPeAdoptResult = typeof(SocialWorkerAdoptionSituation).GetField("mAdoptResult", kInstAll);
         static readonly FieldInfo sPeUnused = typeof(MailboxWall).GetField("mUnusedDoors", kInstAll);
@@ -85,7 +87,7 @@ namespace Ts3Fixes
             else Patch(typeof(PlayInSandJig.PlayInSand), "GetBuriedObjectOrRandomReward", Type.EmptyTypes, typeof(EpeSandHook), "PickHook", "PickOrig");
             if (sPeDine == null) sPeMissing += "ResortBuffetTable.DineHere ";
             else Patch(sPeDine, "Run", Type.EmptyTypes, typeof(EpeDineHook), "RunHook", "RunOrig");
-            if (sPeAdoptFail == null || sPeIsAdult == null || sPeAdoptResult == null) sPeMissing += "adoption members ";
+            if (sPeAdoptEnd == null || sPeIsAdult == null || sPeAdoptResult == null) sPeMissing += "adoption members ";
             else Patch(typeof(SocialWorkerAdoptionSituation.InstantiateNewKid), "OnAdoptionDialogCompletion", new Type[] { typeof(Sim), typeof(float) }, typeof(EpeAdoptHook), "DoneHook", "DoneOrig");
             if (sPeUnused == null || sPeAssigned == null) sPeMissing += "MailboxWall doors ";
             else Patch(typeof(MailboxWall), "MoveIn", new Type[] { typeof(Household), typeof(bool) }, typeof(EpeMailboxHook), "MoveInHook", "MoveInOrig");
@@ -240,6 +242,15 @@ namespace Ts3Fixes
 
         delegate bool PeAdultFn(GameObject o);
 
+        // The drive away and its callback are those of EA's "no child picked" branch in the same method (the situation ends there).
+        static void PeAdoptLeave(SocialWorkerAdoptionSituation.InstantiateNewKid me, Sim worker)
+        {
+            Callback end = (Callback)Bind(typeof(Callback), me, sPeAdoptEnd);
+            StyledNotification.Show(new StyledNotification.Format(Localization.LocalizeString("Gameplay/Services/SocialWorkerAdoptionSituation/RouteToLot:NoAdultOnLot"),
+                ObjectGuid.InvalidObjectGuid, worker.ObjectId, StyledNotification.NotificationStyle.kGameMessageNegative));
+            me.ForceSituationSpecificInteraction(me.Lot, worker, new DriveAwayInServiceCar.Definition(me.Parent.SocialWorkerCar), null, end, end);
+        }
+
         public class EpeAdoptHook
         {
             public void DoneHook(Sim actor, float x)
@@ -258,7 +269,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { PatchCounters()[7622]++; fail = false; }
-                if (fail) { sPeAdoptFail.Invoke(this, new object[] { actor, x }); return; }  // EA's failure path of this dialog
+                if (fail) { PeAdoptLeave((object)this as SocialWorkerAdoptionSituation.InstantiateNewKid, actor); return; }
                 DoneOrig(actor, x);
             }
             public void DoneOrig(Sim actor, float x) { } // receives SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion
