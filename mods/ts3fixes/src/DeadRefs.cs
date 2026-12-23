@@ -116,7 +116,116 @@ namespace Ts3Fixes
         // phases array index -> the phase number of the header list (index 12 is phase 14, cooking; 13 is phase 13)
         static readonly int[] kDrPhaseNo = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 13, 15 };
 
-        static bool DrCadence() { return ShortcutOn("deadrefcadence"); }
+        // docs/334 deadrefexact (default OFF, LC-1 of docs/333; needs deadrefcadence on, which it refines): exact cuts, the same
+        // items and removals as the cadence pass:
+        //  (a) one pass over the world snapshot fills the Sim, Fish, car / boat, horseshoe and dartboard lists (each in snapshot
+        //      order, as each filter made it) instead of five filter passes; the pass is sliced like the phases (clock every
+        //      kDeadRefClockEvery items, Sleep(0) and the unsafe re-check between slices, so a pass can now stop there, flags
+        //      re-set by the finally as at any slice) and timed to the phase that asks first; only on passes that run the Sim
+        //      group (a description-only pass keeps the fish filter);
+        //  (b) the merged object step reads ObjectDisposed and builds its invocation list once for the handler and cooking
+        //      holders, again only when the handler holder changed the field (LoopCostCore.SharedDrop, each part its own try);
+        //  (c) the deadrefcooking switch and the counter array are read once per slice, not per object: a flip applies from the
+        //      next slice. sDrC / sDrCookOn are set before every slice of the merged step, its only caller.
+        // [1658] partition passes, [1659] objects in the last one, [1660] objects whose cooking part reused the handler part's
+        // list, [1661] re-reads after a handler removal.
+        static bool DrExact() { return ShortcutOn("deadrefexact"); }
+        static bool sDrCookOn;
+        static int[] sDrC;
+        static readonly LoopCostCore.EvGet sDrEvGet = delegate(object h) { return sObjDisposed.GetValue(h) as Delegate; };
+        static readonly LoopCostCore.EvSet sDrEvSet = delegate(object h, Delegate v) { sObjDisposed.SetValue(h, v); };
+        static readonly LoopCostCore.EvTest sDrRelGone = delegate(Delegate d, object h) { GameObjectRelationship r = d.Target as GameObjectRelationship; return r != null && RelGone(r); };
+        static readonly LoopCostCore.EvTest sDrCpStale = delegate(Delegate d, object h) { CookingProcess cp = d.Target as CookingProcess; return cp != null && CpStale(cp, h as GameObject); };
+        static readonly LoopCostCore.EvDropped sDrCpDropped = delegate(Delegate d, object h)
+        {
+            CookingProcess cp = (CookingProcess)d.Target;
+            GameObject o = (GameObject)h;
+            if (cp.ObjectClickedOn == o) cp.ObjectClickedOn = null; // dead process: what EA's handler does at disposal
+            if (cp.ObjectClickedOn == null) CpDropListener(cp);
+        };
+
+        // phase index (p) whose list comes from the partition: 4 Sims, 5 fish, 6 vehicles, 7 horseshoe, 8 darts, 13 celebrity, 14 convo
+        static bool DrTypedPhase(int p) { return (p >= 4 && p <= 8) || p == 13 || (p == 14 && ShortcutOn("deadrefconvo")); }
+
+        // the partition list bits, in the order of the lists: Sim, Fish, CarOwnable or BoatOwnable, HorseshoeCourt, Dartboard
+        static int DrTypeMask(object o)
+        {
+            int m = 0;
+            if (o is Sim) m |= 1;
+            if (o is Fish) m |= 2;
+            if (o is CarOwnable || o is BoatOwnable) m |= 4;
+            if (o is HorseshoeCourt) m |= 8;
+            if (o is Dartboard) m |= 16;
+            return m;
+        }
+
+        // (a): false when the state turned unsafe between slices (the caller stops the pass)
+        static bool DrPartition(List<object> all, List<object>[] parts, int[] c)
+        {
+            for (int i = 0; i < parts.Length; i++) parts[i] = new List<object>();
+            // an index loop, no per-item delegate: the list is the pass's own snapshot and never changes
+            for (int i = 0, n = all.Count; i < n; i++)
+            {
+                object o = all[i];
+                int m = DrTypeMask(o);
+                if (m != 0) LoopCostCore.PartitionAdd(o, m, parts);
+                // the last part-slice runs on into the phase's first slice, as the gather did
+                if (i + 1 < n && (i + 1) % kDeadRefClockEvery == 0 && sDeadRefWatch.GetElapsedTime() >= EaSpreadCore.kSliceUs)
+                {
+                    DeadRefSliceDone(c);
+                    Simulator.Sleep(0);
+                    if (DeadRefUnsafe(false) != null) return false;
+                    sDeadRefWatch.Restart();
+                }
+            }
+            c[1658]++;
+            c[1659] = all.Count;
+            if (ShortcutOn("deadrefexactverify")) DrPartitionVerify(all, parts, c);
+            return true;
+        }
+
+        // deadrefexactverify (default OFF, test only): the five filter passes of the cadence pass run as well, unsliced, and
+        // each must equal its partition list (same items, same order; household Sims included). [1669] lists compared,
+        // [1670] lists that differed (must stay 0).
+        static void DrPartitionVerify(List<object> all, List<object>[] parts, int[] c)
+        {
+            List<object> v = new List<object>();
+            foreach (object o in all) if (o is CarOwnable || o is BoatOwnable) v.Add(o);
+            List<object>[] want = { DrOfType<Sim>(all), DrOfType<Fish>(all), v, DrOfType<HorseshoeCourt>(all), DrOfType<Dartboard>(all) };
+            for (int k = 0; k < want.Length; k++) { c[1669]++; if (!LoopCostCore.SameItems(want[k], parts[k])) c[1670]++; }
+        }
+
+        static bool DrCadence() { return !sDrTravelOff && ShortcutOn("deadrefcadence"); }
+
+        // LC-7g (docs/336 §16): our deadref hooks that run inside EA's travel import (InWorldState.Startup:
+        // ImportTravellingHousehold .. PostTravelingFixUp, one catch (Exception) {} in EA, so a throw or a stop there leaves
+        // the return home half done). Each logs its first enter / done per travel load to ts3native.log, so the last line is
+        // the last step reached. A throw of our bookkeeping is logged once and turns the cadence work (delta, per-lot, desc
+        // index) off for the session: the sweep then walks everything, as with deadrefcadence off. The game's call is unchanged.
+        static readonly Dictionary<string, bool> sDrTravelSteps = new Dictionary<string, bool>();
+        static bool sDrTravelOff;
+        static void DrTravelStep(string hook, string step)
+        {
+            try
+            {
+                if (!GameStates.IsTravelling || sDrTravelSteps.Count >= 64 || !DrIndexSwitches()) return;
+                string k = hook + " " + step;
+                if (sDrTravelSteps.ContainsKey(k)) return;
+                sDrTravelSteps[k] = true;
+                if (!DiagLine("deadref travel step: " + k)) ShortcutLog("deadref travel step: " + k);
+            }
+            catch (Exception) { PatchCounters()[410]++; }
+        }
+        static bool DrIndexSwitches() { return ShortcutOn("deadrefdelta") || ShortcutOn("deadrefperlot") || ShortcutOn("deadrefdescrev"); } // steps only with an index switch on
+        static void DrTravelImported() { DrTravelStep("PostTravelingFixUp", "reached (import done)"); } // GameStates.TravelComplete
+        static void DrTravelFail(string hook, Exception e)
+        {
+            PatchCounters()[410]++;
+            if (sDrTravelOff) return;
+            sDrTravelOff = true;
+            string l = "deadref travel FAIL: " + hook + ": " + e.GetType().Name + ": " + e.Message + "; deadref cadence work off for the session (full walks, as deadrefcadence off)";
+            try { if (!DiagLine(l)) ShortcutLog(l); } catch (Exception) { ShortcutLog(l); }
+        }
         static bool DrDescPhase(int p) { return p <= 2 || p == 5; }
 
         // every removal counter of the sweep's phases: a run that moved one found something
@@ -143,6 +252,9 @@ namespace Ts3Fixes
             Patch(typeof(Relationship), "Get", new Type[] { typeof(SimDescription) }, typeof(RelGetHook), "GetHook", "GetOrig");
             Patch(typeof(AgingManager), "IsAgingStateValid", typeof(AgingValidHook), "ValidHook", "ValidOrig");
             Patch(typeof(Political), "PoliticalTakeARisk", typeof(TakeARiskHook), "Hook", "Orig");  // TakeARiskGuard.cs, docs/529 §4
+            ApplyDeadRefDelta();  // DeadRefsDelta.cs, docs/336
+            ApplyDeadRefPerLot();  // DeadRefsPerLot.cs, docs/336 §9
+            ApplyDeadRefDescRev();  // DeadRefsDescRev.cs, docs/333 LC-7
         }
 
         static bool DescGone(SimDescription d) { return d == null || !d.IsValidDescription; }
@@ -191,6 +303,11 @@ namespace Ts3Fixes
             if (sDeadRefDisposedListener != null) EventTracker.RemoveListener(sDeadRefDisposedListener);
             sDeadRefDestroyedListener = EventTracker.AddListener(EventTypeId.kSimDestroyed, OnDeadRefObjEvent);
             sDeadRefDisposedListener = EventTracker.AddListener(EventTypeId.kSimDescriptionDisposed, OnDeadRefDescEvent);
+            if (sDdPregListener != null) EventTracker.RemoveListener(sDdPregListener);
+            sDdPregListener = EventTracker.AddListener(EventTypeId.kGotPregnant, OnDdPregEvent); // LC-7b: a pregnancy start notes the mother
+            sDrTravelSteps.Clear(); // LC-7g: steps are logged once per load
+            if (GameStates.IsTravelling && DrIndexSwitches()) { DrTravelStep("ImportTravellingHousehold", "load finished"); GameStates.TravelComplete += DrTravelImported; } // EA clears the event with the travel data
+            DrIdxLoadReset(); DdLoadReset(); // docs/336, docs/333 LC-7: a new world; the first object pass walks every object and seeds the index
             DrAllDue(); // descriptions a load left invalid (no Fixup) sent no event: the first pass runs everything
             sDeadRefAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Hours, delegate { DeadRefSweepStart(); }, 1f, TimeUnit.Hours, "Ts3Fixes.DeadRefSweep", AlarmType.NeverPersisted, null);
         }
@@ -208,6 +325,14 @@ namespace Ts3Fixes
             return null;
         }
 
+        // docs/205 §2.3b (audit 2026-11-23): paused, or the clock stopped (minimized window), the pass waits a frame at a time and
+        // keeps its place and due flags, so it resumes after unpause; leaving live mode (CAS, Buy/Build, Edit Town, travel)
+        // still ends it. -1 = unsafe (stop), 0 = act now, 1 = acted after waiting. [1727] frames waited.
+        static int DrWaitWhileFrozen(int[] c)
+        {
+            return WaitWhileFrozen(1727, delegate { return DeadRefUnsafe(false) != null; });
+        }
+
         // Starts the spread pass (the hourly alarm, or the agent). False when one is running or the state is unsafe.
         public static bool DeadRefSweepStart()
         {
@@ -220,6 +345,7 @@ namespace Ts3Fixes
         // Sim.Destroy (a townie leaving, a reset) and SimDescription.Dispose: the next pass walks the objects.
         static ListenerAction OnDeadRefObjEvent(Sims3.Gameplay.EventSystem.Event e)
         {
+            DrIdxMarkEvent(e); DdMarkEvent(e); // docs/336, LC-7: that Sim's holders are due on the next delta pass
             sDeadRefObjDue = true;
             sDrSimDirty = true;
             return ListenerAction.Keep;
@@ -227,6 +353,7 @@ namespace Ts3Fixes
 
         static ListenerAction OnDeadRefDescEvent(Sims3.Gameplay.EventSystem.Event e)
         {
+            DrIdxMarkEvent(e); DdMarkEvent(e); // docs/336, LC-7
             sDeadRefObjDue = true;
             sDrSimDirty = sDrDescDirty = true;
             return ListenerAction.Keep;
@@ -238,10 +365,38 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             if (sDeadRefWatch == null) sDeadRefWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
-            bool cad = DrCadence();
+            bool cad = DrCadence(), exact = cad && DrExact();
+            bool delta = cad && ShortcutOn("deadrefdelta"); // docs/336
+            if (!delta && (sDrIdx.Seeded || sDrIdx.Seeding)) sDrIdx.Reset(); // the hooks add nothing while off
+            bool deltaPass = false;
             List<object> objs = null, sims = null;
-            Gather objWalk = delegate { if (objs == null) { objs = Objects<GameObject>(); if (cad) { c[1575]++; c[1576] = objs.Count; } else c[2055]++; } return objs; };
-            Gather simList = delegate { if (!cad) return Objects<Sim>(); if (sims == null) sims = DrOfType<Sim>(objWalk()); return sims; };
+            List<object>[] parts = exact ? new List<object>[5] : null; // filled by DrPartition before the first typed phase
+            bool perlot = cad && ShortcutOn("deadrefperlot"); // docs/336 §9: typed phases gather from per-lot lists
+            if (!perlot && sPl.Seeded) { sPl.Reset(); DrPlGauges(c); }
+            List<object>[] typed = null, snapTyped = null;
+            Gather objWalk = delegate
+            {
+                if (objs == null)
+                {
+                    objs = Objects<GameObject>();
+                    if (cad) { c[1575]++; c[1576] = objs.Count; } else c[2055]++;
+                    if (perlot) snapTyped = DrPlSeed(objs); // every snapshot re-seeds: the floor walk catches bypass writers
+                }
+                return objs;
+            };
+            Converter<int, List<object>> typedOf = delegate(int k)
+            {
+                if (typed == null)
+                {
+                    bool verify = ShortcutOn("deadrefdeltaverify");
+                    if (!sPl.Seeded || objs != null) { objWalk(); typed = snapTyped; } // unseeded, or this pass already has the snapshot
+                    else if (!verify) typed = DrPlGather();
+                    else { List<object>[] mine = DrPlGather(); objWalk(); typed = snapTyped; DrPlVerify(mine, typed, objs.Count); }
+                    if (sPl.Seeded && c[1576] > 0 && sPl.OverCap(c[1576])) DrPlGauges(c); // the next typed gather takes a snapshot
+                }
+                return typed[k];
+            };
+            Gather simList = delegate { if (!cad) return Objects<Sim>(); if (exact && parts[0] != null) return parts[0]; if (perlot) return typedOf(0); if (sims == null) sims = DrOfType<Sim>(objWalk()); return sims; };
             bool objByEvent = sDeadRefObjDue, objOpen = false;
             float nowH = SimClock.ElapsedTime(TimeUnit.Hours);
             bool objRun = objByEvent || nowH - sDeadRefObjLastH >= kDeadRefObjHours;
@@ -256,16 +411,18 @@ namespace Ts3Fixes
                 delegate { return ToObjects(Relationship.sAllRelationships.Keys); },
                 delegate { return AgingStatesToCheck(); },
                 delegate { return AlarmOwnersToCheck(); },
-                delegate { return ToObjects(Household.EverySimDescription()); },
+                delegate { return DdGather(cad); }, // docs/333 LC-7: every description, or only the holders due (deadrefdescrev)
                 simList,
-                delegate { return cad ? DrOfType<Fish>(objWalk()) : Objects<Fish>(); },
+                delegate { return exact && parts[0] != null ? parts[1] : cad ? (perlot ? typedOf(1) : DrOfType<Fish>(objWalk())) : Objects<Fish>(); },
                 delegate
                 {
+                    if (exact && parts[0] != null) return parts[2];
+                    if (perlot) return typedOf(2);
                     if (cad) { List<object> v = new List<object>(); foreach (object o in objWalk()) if (o is CarOwnable || o is BoatOwnable) v.Add(o); return v; }
                     List<object> l = Objects<CarOwnable>(); l.AddRange(Objects<BoatOwnable>()); return l;
                 },
-                delegate { return cad ? DrOfType<HorseshoeCourt>(objWalk()) : Objects<HorseshoeCourt>(); },
-                delegate { return cad ? DrOfType<Dartboard>(objWalk()) : Objects<Dartboard>(); },
+                delegate { return exact && parts[0] != null ? parts[3] : cad ? (perlot ? typedOf(3) : DrOfType<HorseshoeCourt>(objWalk())) : Objects<HorseshoeCourt>(); },
+                delegate { return exact && parts[0] != null ? parts[4] : cad ? (perlot ? typedOf(4) : DrOfType<Dartboard>(objWalk())) : Objects<Dartboard>(); },
                 objWalk,
                 objWalk,
                 objWalk,
@@ -282,6 +439,13 @@ namespace Ts3Fixes
                         if (!objRun) continue;
                         if (cad && p > 9) continue; // run inside phase 10's merged step
                         if (p == 9) { sDeadRefObjDue = false; objOpen = true; objUs0 = sDeadRefTotalUs; if (cad) c[2055]++; } // an event from here on asks again
+                        if (p == 9 && delta)
+                        {
+                            bool slim = ShortcutOn("deadrefslimuse");
+                            deltaPass = DeadRefsCore.UseIndex(true, sDrIdx.Seeded && sDrIdx.SeedSlim == slim, objByEvent); // a use set kept for the other slim setting re-seeds
+                            if (deltaPass) DrDeltaBegin(slim, c[1576]);
+                            else sDrIdx.BeginSeed(slim); // first pass after a load, 24 h floor, or unseeded
+                        }
                     }
                     else if (cad)
                     {
@@ -293,7 +457,9 @@ namespace Ts3Fixes
                     int got0 = DrRemovedSum(c);
                     sDrPhase = p;
                     sDeadRefWatch.Restart();
-                    List<object> items = phases[p]();
+                    // only when the Sim group runs: a description-only pass needs the fish list alone and keeps its one filter
+                    if (exact && simRun && parts[0] == null && DrTypedPhase(p) && !DrPartition(objWalk(), parts, c)) { c[410]++; return; }
+                    List<object> items = deltaPass && p == 9 ? DrDeltaItems(objWalk) : phases[p]();
                     if (p < 3)
                     {
                         int gone = 0;
@@ -305,22 +471,25 @@ namespace Ts3Fixes
                     SlicedPass<object> pass = new SlicedPass<object>(items);
                     int phase = p;
                     bool merged = cad && p == 9;
-                    Action<object> step = merged ? (Action<object>)DrObjectStep : delegate(object o) { DeadRefStep(phase, o); };
+                    Action<object> step = merged ? (deltaPass ? (Action<object>)DrDeltaStep : exact ? (Action<object>)DrObjectStepExact : DrObjectStep) : delegate(object o) { DeadRefStep(phase, o); };
                     while (true)
                     {
+                        int w = DrWaitWhileFrozen(c);
+                        if (w < 0) { c[410]++; return; } // left live mode (or unsafe): stop; the finally keeps the groups due
+                        if (w > 0) sDeadRefWatch.Restart(); // the wait is not slice time
+                        if (merged && exact) { sDrCookOn = ShortcutOn("deadrefcooking"); sDrC = c; } // (c): once per slice
                         int n = cad ? pass.RunSliceEvery(step, int.MaxValue, EaSpreadCore.kSliceUs, delegate { return sDeadRefWatch.GetElapsedTime(); }, kDeadRefClockEvery)
                                     : pass.RunSlice(step, int.MaxValue, EaSpreadCore.kSliceUs, delegate { return sDeadRefWatch.GetElapsedTime(); });
                         c[1557 + kDrPhaseNo[p]] += n;
                         DeadRefSliceDone(c);
                         if (pass.Done) break;
                         Simulator.Sleep(0);
-                        if (DeadRefUnsafe(false) != null) { c[410]++; return; } // re-check before acting again
-                        sDeadRefWatch.Restart();
+                        sDeadRefWatch.Restart(); // the re-check before acting again is DrWaitWhileFrozen at the loop top
                     }
                     sDrPhase = -1;
                     int got = DrRemovedSum(c) - got0;
                     if (DrDescPhase(p)) descGot += got; else if (p < 9 || p > 12) simGot += got;
-                    if (p == 3) c[392] = sNoOutfitSeen; // #100 end state, counted here so the count is spread too
+                    if (p == 3) { if (!DdDeltaOpen()) c[392] = sNoOutfitSeen; DdPhaseEnd(); } // #100 end state (full walks only), counted here so the count is spread too
                     if (p == 12 || merged)
                     {
                         objOpen = false;
@@ -328,6 +497,8 @@ namespace Ts3Fixes
                         sDeadRefObjUs += sDeadRefTotalUs - objUs0;
                         c[2056] = (int)(sDeadRefObjUs / 1000);
                         if (objByEvent) c[2057]++;
+                        if (sDrIdx.Seeding) { if (ShortcutOn("deadrefdelta")) { sDrIdx.EndSeed(); c[1676]++; } else sDrIdx.Reset(); DrIdxGauges(c); }
+                        if (deltaPass) DrDeltaEnd();
                     }
                     Simulator.Sleep(0);
                     if (DeadRefUnsafe(false) != null) { c[410]++; return; }
@@ -342,6 +513,9 @@ namespace Ts3Fixes
                 sDeadRefTask = ObjectGuid.InvalidObjectGuid;
                 sDrPhase = -1;
                 if (objOpen) sDeadRefObjDue = true; // stopped inside phases 10-12 or 14: walk again next pass
+                DdStopped(); // LC-7: a stopped phase 4 leaves its index unseeded
+                if (sDrIdx.Seeding) sDrIdx.Reset(); // a stopped seed walk leaves the index unseeded: the next pass walks again
+                if (objOpen && deltaPass) { sDrIdx.Reset(); DrDeltaEnd(); } // a stopped delta pass took keys it did not finish: walk again
                 if (descOpen) sDrDescDirty = true;  // stopped inside a group: it runs again next pass
                 if (simOpen) sDrSimDirty = true;
             }
@@ -358,6 +532,19 @@ namespace Ts3Fixes
             try { OwnerBody(o); } catch (Exception) { c[410]++; }
             try { HandlerBody(o); } catch (Exception) { c[410]++; }
             try { if (ShortcutOn("deadrefcooking")) CookingBody(o); } catch (Exception) { c[410]++; }
+            try { if (sDrIdx.Seeding) DrIdxSeedNote(o); } catch (Exception) { c[410]++; } // docs/336 seed walk
+        }
+
+        // DrObjectStep with the deadrefexact cuts (b) and (c): the same holders in the same order and the same tries.
+        static void DrObjectStepExact(object x)
+        {
+            GameObject o = x as GameObject;
+            int[] c = sDrC;
+            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception) { c[410]++; return; }
+            try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception) { c[410]++; }
+            try { OwnerBody(o); } catch (Exception) { c[410]++; }
+            if (sObjDisposed == null) return; // HandlerBody and CookingBody both stood down
+            LoopCostCore.SharedDrop(o, sDrEvGet, sDrEvSet, sRelDesc != null ? sDrRelGone : null, sDrCookOn ? sDrCpStale : null, sDrCpDropped, c, 2048, 994, 410, 1660, 1661);
         }
 
         static void DeadRefSliceDone(int[] c)
@@ -420,7 +607,7 @@ namespace Ts3Fixes
                     case 0: if (DescGone(o as SimDescription)) RelRemoveKey(o as SimDescription); else RelDropGoneEntries(o as SimDescription); break;
                     case 1: AgingRemove(o as AgingState); break;
                     case 2: AlarmOwnerClear(o as SimDescription); break;
-                    case 3: DescriptionHolders(o as SimDescription); break;
+                    case 3: DdStep(o as SimDescription); break; // DescriptionHolders + LC-7 bookkeeping
                     case 4: SimHolders(o as Sim); break;
                     case 5: FishHolder(o as Fish); break;
                     case 6: VehicleHolders(o); break;
@@ -483,26 +670,30 @@ namespace Ts3Fixes
             PatchCounters()[398]++;
         }
 
-        static void DescriptionHolders(SimDescription d)
+        static void DescriptionHolders(SimDescription d) { DescriptionHolders(d, DescWriterScan.KAll); }
+
+        // kinds: DescWriterScan.K* bits (docs/336 §11: an untrusted kind is stepped alone on every description); KAll also
+        // counts the #100 empty outfit
+        static void DescriptionHolders(SimDescription d, int kinds)
         {
             if (DescGone(d)) return;
             int[] c = PatchCounters();
-            CareerManager cm = d.CareerManager;
+            CareerManager cm = (kinds & (DescWriterScan.KCoworkers | DescWriterScan.KFormerBoss)) != 0 ? d.CareerManager : null;
             if (cm != null)
             {
                 foreach (Occupation job in new Occupation[] { cm.Occupation, cm.School })
                 {
                     if (job == null) continue;
-                    c[400] += DeadRefsCore.DropAll(job.Coworkers, DescGone); // not RemoveCoworker: its other side reaches the dead one's CareerManager
-                    if (job.FormerBoss != null && DescGone(job.FormerBoss)) { job.FormerBoss = null; c[400]++; }
+                    if ((kinds & DescWriterScan.KCoworkers) != 0) c[400] += DeadRefsCore.DropAll(job.Coworkers, DescGone); // not RemoveCoworker: its other side reaches the dead one's CareerManager
+                    if ((kinds & DescWriterScan.KFormerBoss) != 0 && job.FormerBoss != null && DescGone(job.FormerBoss)) { job.FormerBoss = null; c[400]++; }
                 }
             }
-            if (d.SkillManager != null)
+            if ((kinds & DescWriterScan.KChess) != 0 && d.SkillManager != null)
             {
                 LogicSkill logic = d.SkillManager.GetSkill<LogicSkill>(SkillNames.Logic);
                 if (logic != null && logic.mChessRankingNextChallenger != null && DescGone(logic.mChessRankingNextChallenger)) { logic.mChessRankingNextChallenger = null; c[400]++; } // the getter repicks
             }
-            Pregnancy preg = d.Pregnancy;
+            Pregnancy preg = (kinds & DescWriterScan.KPregnancy) != 0 ? d.Pregnancy : null;
             if (preg != null && sPregDad != null)
             {
                 Sim dad = sPregDad.GetValue(preg) as Sim;
@@ -513,7 +704,7 @@ namespace Ts3Fixes
                     c[403]++;
                 }
             }
-            if (d.IsValidDescription && d.GetOutfitCount(Sims3.SimIFace.CAS.OutfitCategories.Naked) == 0 && d.GetOutfitCount(Sims3.SimIFace.CAS.OutfitCategories.Everyday) == 0)
+            if (kinds == DescWriterScan.KAll && d.IsValidDescription && d.GetOutfitCount(Sims3.SimIFace.CAS.OutfitCategories.Naked) == 0 && d.GetOutfitCount(Sims3.SimIFace.CAS.OutfitCategories.Everyday) == 0)
                 sNoOutfitSeen++;
         }
         static int sNoOutfitSeen;
@@ -792,6 +983,7 @@ namespace Ts3Fixes
         {
             if (!jig.AddComponent<ObjectOwnerComponent>(new object[0]) || jig.ObjectOwnerComponent == null) throw new InvalidOperationException("owner seed: AddComponent<ObjectOwnerComponent> refused on " + jig.GetType().Name);
             sOwnerOwner.SetValue(jig.ObjectOwnerComponent, s);
+            DrIdxNote(jig); // our own writer bypasses SetRewardGiver: index it as the hooks do (docs/336)
         }
 
         public static object DeadRefOwnerCheck(string what)
@@ -1389,8 +1581,25 @@ namespace Ts3Fixes
                 }
                 case "sweep": DrAllDue(); return "sweep: started " + DeadRefSweepStart() + " (" + (DeadRefUnsafe(false) ?? "safe") + ")";
                 case "savepass": return DeadRefSavePass();
-                default: return "unknown check " + what + " (count, relget, aging, sweep, savepass; dartboards: DeadRefDartCheck, use lists: DeadRefUseListCheck, owner components: DeadRefOwnerCheck, disposed handlers: DeadRefHandlerCheck, celebrity reactors: DeadRefCelebrityCheck, cooking handlers: DeadRefCookingCheck, conversations: DeadRefConversationCheck)";
+                case "pausemark": sDrPauseMark = DrPauseNow(); return "pausemark: " + DrPauseState();
+                case "pausestate": return "pausestate: " + DrPauseState(); // pause-cas-buy-check: counts since the last pausemark
+                default: return "unknown check " + what + " (count, relget, aging, sweep, savepass, pausemark, pausestate; dartboards: DeadRefDartCheck, use lists: DeadRefUseListCheck, owner components: DeadRefOwnerCheck, disposed handlers: DeadRefHandlerCheck, celebrity reactors: DeadRefCelebrityCheck, cooking handlers: DeadRefCookingCheck, conversations: DeadRefConversationCheck)";
             }
+        }
+
+        static int[] sDrPauseMark = new int[5];
+        static int[] DrPauseNow()
+        {
+            int[] k = PatchCounters();
+            Household hh = Household.ActiveHousehold;
+            return new int[] { k[406], k[405], k[410], k[1727], hh != null ? hh.AllSimDescriptions.Count : -1 };
+        }
+
+        static string DrPauseState()
+        {
+            int[] n = DrPauseNow(), m = sDrPauseMark;
+            return "slices +" + (n[0] - m[0]) + ", passes +" + (n[1] - m[1]) + ", refused +" + (n[2] - m[2]) + ", pausedwaits +" + (n[3] - m[3]) + ", household " + m[4] + "->" + n[4]
+                + ", task " + (TaskAlive(sDeadRefTask) ? "alive" : "none") + ", frozen " + SimFrozenOrNotLive() + " | " + (DeadRefUnsafe(false) ?? "safe");
         }
 
         static string DeadRefCounts()

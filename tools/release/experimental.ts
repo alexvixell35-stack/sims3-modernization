@@ -1,5 +1,5 @@
 // Daily experimental pre-release for testers (docs/279): latest master, every switch whose correctness gate PASSED on.
-//   node tools/release/experimental.ts [--dry-run] [--ref master] [--switches <json>] [--ignore-busy] [--force] [--keep 7]
+//   node tools/release/experimental.ts [--dry-run] [--ref <branch, default master or main>] [--switches <json>] [--ignore-busy] [--force] [--keep 7]
 //   node tools/release/experimental.ts --self-check
 // Steps: while a chain / queue / job / the game runs (track.ts status), skip only when the running job is a timing job
 // (queue.ts isTimingJob; the scheduled task retries hourly) unless --ignore-busy; skip when the last experimental pre-release was built from the same commit and switch list (unless --force)
@@ -20,12 +20,14 @@ import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 import { zip, unzip, vet } from '../mts-zip.ts';
 import { holdOwner } from '../harness/hold.ts';
+import { defaultBranch } from '../default-branch.ts';
+import { atlasKitProblem, selfCheck as atlasKitSelfCheck } from './atlas-kit.ts';
 import { leftovers, enabledSections } from '../publish-public.ts';
 import { TYPE_S3SA, fnv64, s3saEncode, writePackage } from '../dbpf.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const TYPE_XML = 0x0333406c; // tools/setup/build-fixes.ts
-const EXP_TAG = /^v(\d+)\.(\d+)\.(\d+)-exp\.(\d{8})$/;
+const EXP_TAG = /^v(\d+)\.(\d+)\.(\d+)-exp\.(\d{8})(?:\.\d+)?$/; // .N = extra same-day release (--force)
 
 type Values = { ini?: Record<string, Record<string, string>>; tunables?: Record<string, string> };
 export type Entry = { id: string; status: 'verified' | 'blocked' | 'unverified'; on?: Values; off?: Values; evidence?: string[]; reason?: string };
@@ -144,6 +146,8 @@ export function runningTiming(): string {
 }
 
 // personal names / home paths (publish-public scrub list) in any file, emails in text files
+// mutant: ["personal paths not found", "leftovers(s).map(", "[].map("]
+// mutant: ["email check off", "if (text) for (const m of", "if (false) for (const m of"]
 export function personal(name: string, b: Buffer, text: boolean): string[] {
   const s = b.toString('latin1');
   const hits = leftovers(s).map(p => `${name}: matches ${p}`);
@@ -207,10 +211,11 @@ const gh = (args: string[], timeout = 120_000) => run('gh', args, { env: ghEnv()
 function main() {
   const { values: a } = parseArgs({ options: {
     'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' }, 'ignore-busy': { type: 'boolean' }, force: { type: 'boolean' },
-    ref: { type: 'string', default: 'master' }, switches: { type: 'string' }, keep: { type: 'string', default: '7' },
+    ref: { type: 'string' }, switches: { type: 'string' }, keep: { type: 'string', default: '7' },
     repo: { type: 'string', default: 'rodneypantonial/sims3-modernization' }, work: { type: 'string', default: join(ROOT, 'probe-out', 'experimental') },
   } });
   if (a['self-check']) return selfCheck();
+  const REF = a.ref ?? defaultBranch(ROOT); // master, or main in a public clone
   const work = resolve(a.work!), wt = join(work, 'wt'), dry = !!a['dry-run'];
   mkdirSync(work, { recursive: true }); LOG = join(work, 'experimental.log');
   if (process.platform !== 'win32') throw new Error('the build needs Windows (MSVC for ts3native, csc for ts3fixes)');
@@ -225,11 +230,12 @@ function main() {
     log(`busy, no timing job running, building anyway: ${b}`);
   } else if (b) log(`busy but --ignore-busy: ${b}`);
 
-  const sha = run('git', ['rev-parse', a.ref!], { cwd: ROOT });
+  const sha = run('git', ['rev-parse', REF], { cwd: ROOT });
   const rels: Rel[] = JSON.parse(gh(['release', 'list', '-R', a.repo!, '-L', '100', '--json', 'tagName,isPrerelease,isDraft,createdAt']));
   const stable = newestStable(rels); if (!stable) throw new Error('no stable release found');
-  const tag = nextTag(stable, Date.now());
-  log(`source ${a.ref} = ${sha}, stable ${stable}, tag ${tag}${dry ? ' (dry run)' : ''}`);
+  let tag = nextTag(stable, Date.now());
+  if (a.force) { const base = tag; for (let n = 2; rels.some(r => r.tagName === tag); n++) tag = `${base}.${n}`; } // same-day extra release on request
+  log(`source ${REF} = ${sha}, stable ${stable}, tag ${tag}${dry ? ' (dry run)' : ''}`);
 
   if (!existsSync(wt)) run('git', ['worktree', 'add', '-q', '--detach', wt, sha], { cwd: ROOT, timeout: 300_000 });
   else { run('git', ['checkout', '-q', '--force', '--detach', sha], { cwd: wt, timeout: 300_000 }); run('git', ['clean', '-fdxq'], { cwd: wt, timeout: 300_000 }); }
@@ -323,6 +329,7 @@ function selfCheck() {
   assert.deepEqual(toPrune(rels, 7), ['v0.2.13-exp.20261111', 'v0.2.13-exp.20261110']);
   assert.deepEqual(toPrune(rels, 20), []);
   assert.equal(expReleases(rels)[0].tagName, 'v0.2.13-exp.20261118');
+  assert.equal(expReleases([...rels, r('v0.2.13-exp.20261118.2', true, '2026-11-18T22')])[0].tagName, 'v0.2.13-exp.20261118.2', 'same-day .N release counts');
   assert.deepEqual(readSource(`x\n${marker('1aefcef8f'.padEnd(40, '0'), 'abcdef0123456789')}\n`), { sha: '1aefcef8f'.padEnd(40, '0'), sw: 'abcdef0123456789' });
   assert.equal(readSource('no marker'), null);
   assert.equal(busy('hold:        -\njob:         -\ngame:        -\nchains:      -\nqueues:      -\nmain.lock:   -'), '');
@@ -346,7 +353,7 @@ function selfCheck() {
     } finally { rmSync(t, { recursive: true, force: true }); }
   }
   assert.equal(timingJob('other', qf), '');
-  const home = ['C:', 'Users', 'som' + 'eone', 'x'].join('\\');
+  const home = ['C:', 'Users', 'some' + 'one1', 'x'].join('\\');
   assert.equal(personal('a', Buffer.from(home), false).length, 1, 'home path');
   assert.equal(personal('a', Buffer.from('mail: a.b' + '@example.com'), true).length, 1, 'email');
   assert.deepEqual(personal('a', Buffer.from('C:\\Users\\Public\\x [GC] Enabled=1'), true), []);
@@ -356,6 +363,8 @@ function selfCheck() {
   assert.doesNotMatch(n, /\*\*u\*\*/);
   assert.match(n, /- k1\n/);
   assert.deepEqual(readSource(n), { sha: 'c'.repeat(40), sw: 'd'.repeat(16) });
+  atlasKitSelfCheck();
+  assert.equal(atlasKitProblem(readFileSync(import.meta.filename, 'utf8')), '', 'Atlas staged here needs [Kit] Release=1');
   console.log('experimental self-check ok');
 }
 

@@ -34,7 +34,7 @@ struct WorldPreCounters {
     volatile LONG wxTabSearches;     // +0x14 of them: ran with a table
     volatile LONG wxBusy;            // +0x18 not: another thread's search held the tables
     volatile LONG wxNoSlot;          // +0x1C not: grid too large or no memory
-    volatile LONG wxScope;           // +0x20 not: router scope (household / selected / unknown) with WaterScanAll=0
+    volatile LONG wxScope;           // +0x20 unused since 2026-12-17 (every router takes the table, docs/1024); slot kept
     volatile LONG wxClean;           // +0x24 refresh: both grids as at the last search
     volatile LONG wxInc;             // +0x28 refresh: changed cells updated in place
     volatile LONG wxIncCells;        // +0x2C
@@ -107,7 +107,6 @@ static WxSlot g_wxSlot[WX_SLOTS];
 static DWORD g_wxUse;
 static SRWLOCK g_wxLock = SRWLOCK_INIT;  // the slots; held by a search for its whole run
 static volatile LONG g_wxGridGen;        // moved by every refresh that found a change (the probe's "unchanged" for water)
-static bool g_wxAll;                     // WaterScanAll=1 (or HouseholdToo): every router's searches take the table
 
 struct WxTh {
     const unsigned short* tab;  // the running search's table, NULL outside one
@@ -165,13 +164,8 @@ static WxSlot* WxSlotFor(const u8* g1, const u8* g2, DWORD w, DWORD h) {
     return pick;
 }
 
-static LONG (*g_wxScope)(bool*) = PccScopeNow;  // plancand.cpp: the sim session's or the worker job's router scope (a test swaps it)
-static bool WxScopeOk() {
-    if (g_wxAll) return true;
-    bool worker = false;
-    const LONG s = g_wxScope(&worker);
-    return s == 2 || s == 3;
-}
+// Household rule (Rodney 2026-12-17, docs/1024): the table gives the walk's own answer, so every router (household, selected,
+// unknown) takes it; WaterScanAll is dead (no teleport, fake or save change here).
 
 // Start of a water search on this thread: true = t_wx holds a table that matches the two grids as they are now.
 static bool WxTableBegin(const u8* g1, const u8* g2, DWORD w, DWORD h, LONG mode) {
@@ -181,10 +175,6 @@ static bool WxTableBegin(const u8* g1, const u8* g2, DWORD w, DWORD h, LONG mode
     InterlockedIncrement(&k.wxSearches);
     if (!g1 || !g2 || w < 2 || h < 1 || w > 0x8000 || h > 0x8000 || (unsigned long long)w * h > (unsigned long long)WX_MAXCELLS) {
         InterlockedIncrement(&k.wxNoSlot);
-        return false;
-    }
-    if (!WxScopeOk()) {
-        InterlockedIncrement(&k.wxScope);
         return false;
     }
     if (!t.held) {
@@ -252,7 +242,7 @@ static void WxShadowNote(DWORD walk, DWORD tab, const WjCtx& c, DWORD goal, DWOR
     if (walk == tab) return;
     InterlockedIncrement(&k.wxMismatch);
     if (InterlockedIncrement(&k.wxLines) <= 10)
-        Log("WATER SCAN TABLE MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu boxes %d,%d %d,%d -> table %lu, walk %lu (the walk's result is used)",
+        Log("WATER SCAN TABLE MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu boxes %d,%d %d,%d -> table %lu, walk %lu (the walk's result is used)",  // log-path: ok dir = step direction
             c.w, c.h, goal, cell, dir, flag & 0xFF, c.o[4], c.o[5], c.o[6], c.o[7], tab, walk);
 }
 
@@ -497,14 +487,13 @@ static void InstallWxPass3(DWORD p3) {
 static void InstallWorldPre(const wchar_t* ini) {
     InstallWorldAlt(ini);  // worldalt.cpp (docs/676 §14): its own key, independent of the two below
     WorldPreCounters& c = ts3native_worldpre;
-    const int scan = Clamp(GetPrivateProfileIntW(L"WorldPrecompute", L"WaterScanTable", 0, ini), 0, 2);
+    const int scan = Clamp(GetPrivateProfileIntW(L"WorldPrecompute", L"WaterScanTable", 1, ini), 0, 2);
     const int probe = GetPrivateProfileIntW(L"WorldPrecompute", L"Probe", 0, ini) ? 1 : 0;
     if (!scan && !probe) { Log("world precompute off ([WorldPrecompute] WaterScanTable=0, Probe=0)"); return; }
     // EA 1.69: both function addresses have table rows; the call sites inside them are offsets and are accepted only by
     // the checks below (an E8 whose target holds the jump call; 19 E8 calls), so another layout logs SKIP
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     c.wxSlots = Clamp(GetPrivateProfileIntW(L"WorldPrecompute", L"WaterScanSlots", 4, ini), 1, WX_SLOTS);
-    g_wxAll = GetPrivateProfileIntW(L"WorldPrecompute", L"WaterScanAll", 0, ini) != 0 || g_hhToo == 1;
     // the search's call site: an E8 whose target is the function that holds [WaterJps]'s jump call (0x6207FB in 0x620560)
     DWORD target = 0;
     if (!WxCallAt(WX_SEARCH_SITE, &target) || WJ_CALL < target || WJ_CALL - target > 0x800) {
@@ -535,9 +524,9 @@ static void InstallWorldPre(const wchar_t* ini) {
     if (scan && !scanOk) Log("SKIP world precompute water scan table: needs the search call site and [WaterJps] Enabled=1 (ready 0x%lX)", c.wxReady);
     c.wxScanMode = scanOk ? scan : 0;
     c.wxProbe = probe;
-    Log("OK   world precompute: ready 0x%lX; WaterScanTable=%ld (%s, %s, at most %ld tables), Probe=%d (water searches%s%s; unchanged = %s)",
+    Log("OK   world precompute: ready 0x%lX; WaterScanTable=%ld (%s, every router, at most %ld tables), Probe=%d (water searches%s%s; unchanged = %s)",
         c.wxReady, c.wxScanMode, c.wxScanMode == 2 ? "shadow: the walk's result is used" : c.wxScanMode ? "straight rays from the table" : "off",
-        g_wxAll ? "every router" : "NPC routers only", c.wxSlots, probe, (c.wxReady & 4) ? ", world A* searches" : "; world A* needs CandidateSplit=1",
+        c.wxSlots, probe, (c.wxReady & 4) ? ", world A* searches" : "; world A* needs CandidateSplit=1",
         (c.wxReady & 16) ? ", post pass by node pass and pass 3 by callee" : (c.wxReady & 8) ? ", post pass by node pass" : "", g_snOn ? "[RouteSnap] write sequence, our grid compare for water with the table on" : "[RouteSnap] counting is off: only water with the table on");
 }
 

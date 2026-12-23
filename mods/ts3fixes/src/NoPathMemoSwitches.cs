@@ -62,6 +62,15 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             string counters = "4240 honoured " + c[4240] + ", 4241 not honoured " + c[4241] + ", 4242 commands marked " + c[4242]
                 + ", 4243 errors " + c[4243];
+            if (what == "result")
+            {
+                // The memo's would / fixed counts are native (ts3native.log "route nopath memo: fuzzy ... recorded N served N");
+                // this side only forwards the switches (op 38) and marks player commands (op 39).
+                string line = "npmfuzzy result (switch " + (ShortcutOn("npmfuzzy") ? "on" : "off") + ", npmhousehold " + (ShortcutOn("npmhousehold") ? "on" : "off")
+                    + "): honoured 4240=" + c[4240] + ", not honoured 4241=" + c[4241] + ", commands marked 4242=" + c[4242] + ", errors 4243=" + c[4243];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "npm <run|result>: " + counters;
             bool flagsOk = NpmFlags(false, false) == 0 && NpmFlags(true, false) == 1 && NpmFlags(false, true) == 2 && NpmFlags(true, true) == 3;
             bool cmdOk = NpmIsPlayerCommand(true, false, true, false)

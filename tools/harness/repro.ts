@@ -10,20 +10,33 @@
 //   watch.kind "native": PASS when the ts3native counter deltas (steps + watch.minutes) meet every watch.checks entry.
 // Steps are agent commands (place_sim, sim_go_home, do_interaction, patches {name:false}, ...), run in order.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { mayBeStuck } from './stuck-rule.ts';
-import { stallGuard, watchGame } from './game-alive.ts';
+import { logTail, stallGuard, watchGame } from './game-alive.ts';
+import { BIN, GAME_EXE } from './game-exe.ts';
+import { cloudedSweep, type Deps as SweepDeps } from './clouded-sweep.ts';
+import { recloudAll } from './recloud-all.ts';
+import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, stepRange } from './queue-rewind.ts';
+import { pidOf } from './rewind-smoke.ts';
+import { readSwitches } from './session-reuse.ts';
+import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
+import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { deleteScratch } from './scratch-files.ts';
+import { homedir } from 'node:os';
+import { probeReader, readLine } from './read-chain.ts';
+import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
+import { runTiers, TIER_HOLLOW } from './tiers.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'), 'utf8')) as any[];
 const [cmd, id] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
-const ag = async (c: string, args?: object): Promise<any> => {
-  const q = new URLSearchParams({ cmd: c, timeout: '8000' });
+const ag = async (c: string, args?: object, timeoutS = 8): Promise<any> => { // timeoutS: a step's own reply timeout, as profile-world.ts
+  const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
-  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(20000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
+  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
 };
 
 if (cmd === 'list' || !cmd) {
@@ -53,10 +66,57 @@ if (cmd === 'run-many') {
     expect: 'every repro passes' };
 } else r = LIB.find(x => x.id === id);
 if ((cmd !== 'run' && cmd !== 'run-many') || !r) { console.error('usage: repro.ts list | run <id> | run-many <id,id,...> [--no-load] [--set ...]'); process.exit(2); }
+// check for the mutants (no self-check of its own; the wiring checks live there): --check "node tools/harness/repro-loop.ts && node tools/selftest/reprostep/run.ts"
+// mutant: ["an ignored step key runs", "if (ignored.length)", "if (false)"]
+const ignored = ignoredKeys(r, 'repro'); // a key this runner passes over makes a hollow PASS
+if (ignored.length) { console.error(`FAIL: repro ${r.id}: keys repro.ts ignores: ${ignored.join('; ')}`); process.exit(2); }
+
+// clouded_sweep rewind isolation + crash-safe progress (clouded-sweep.ts, docs/370 §77.2): the game-side deps; a resume job
+// (queue.ts <id>-resumeN) passes --sweep-resume
+const probeGet = async (p: string, ms = 20000): Promise<any> => { try { return await (await fetch(`http://127.0.0.1:47891/${p}`, { signal: AbortSignal.timeout(ms) })).json(); } catch (e) { return { error: String(e) }; } };
+const userDir = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
+function sweepDeps(a: any): Partial<SweepDeps> {
+  const nlog = join(BIN, 'ts3native.log'), conf = join(BIN, 'bridge.conf'), pf = join(ROOT, 'probe-out', 'queue', 'clouded-sweep', `${r.id}.jsonl`);
+  const nativeLog = () => existsSync(nlog) ? readFileSync(nlog, 'latin1') : '';
+  return {
+    rewind: () => {
+      let bridgeRuns = true;
+      try { pidOf('NvRemixBridge.exe'); } catch { bridgeRuns = false; }
+      const why = rewindReady({ exe: rewindExeState(), conf: existsSync(conf) ? readFileSync(conf, 'utf8') : null, bridgeRuns, log: nativeLog() });
+      if (why) return why;
+      const kept = COMBASE_KEPT.test(nativeLog());   // as queue.ts rwSnapshot: combase patched = no idle-end wait
+      return rewindSession(pidOf(GAME_EXE), { agent: ag, get: probeGet, log: l => console.log(`${stamp()} sweep ${l}`), settleS: kept ? 0 : SETTLE_S, settleBusy: kept });
+    },
+    switches: () => readSwitches({ ag, get: p => probeGet(p) }),
+    scriptErrors: () => { try { return readdirSync(userDir).filter(n => /^ScriptError_.*\.xml$/i.test(n)).length; } catch { return 0; } },
+    progress: {
+      read: () => existsSync(pf) ? readFileSync(pf, 'utf8') : '',
+      append: x => { mkdirSync(dirname(pf), { recursive: true }); appendFileSync(pf, JSON.stringify({ ...x, at: new Date().toISOString() }) + '\n'); },
+      reset: () => rmSync(pf, { force: true }) },
+    alive: async () => (await ag('game_state'))?.ok === true,
+    // args.reload: the born-clouded load steps (main_menu, load_world, picker_play, ...): cmd + args, optional until / mustMatch
+    reload: Array.isArray(a.reload) ? async () => {
+      for (const s of a.reload) {
+        const res = await ag(s.cmd, s.args, s.timeoutS), mm = mustMatchFail(s, res);
+        if (!res?.ok && !s.until) return `${s.cmd}: ${res?.error ?? 'failed'}`;
+        if (mm) return mm;
+        if (s.waitS) await sleep(s.waitS * 1000);
+        if (!s.until) continue;
+        const u = s.until, t0 = Date.now(), get = (o: any, p: string) => p ? p.split('.').reduce((x, k) => x?.[k], o) : o;
+        for (;;) {
+          const x = await ag(u.cmd, u.args ?? {}, u.timeoutS);
+          if (x?.ok && u.all.every((c: any) => condMet(c, get(x.result, c.path)))) break;
+          if (Date.now() - t0 > (u.maxS ?? 300) * 1000) return `${hollowTag(u)}${s.cmd} until not met in ${u.maxS ?? 300} s`;
+          await sleep((u.everyS ?? 5) * 1000);
+        }
+      }
+      return '';
+    } : undefined };
+}
 
 console.log(`${stamp()} ${r.id}: ${r.bug}\n  fix under test: ${r.fix}`);
 if (!process.argv.includes('--no-load'))
-  execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${r.save}.sims3`], { stdio: 'inherit' });
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${r.save}.sims3`], { windowsHide: true, stdio: 'inherit' });
 const alive = watchGame(); // FAIL as soon as the game dies, never a PASS on a dead game
 await ag('autopilot', { enabled: true, speed: 'ultra', dialogs: true });
 // --set a=true,b=false: switch fixes for this run (patches command), e.g. to bisect which one causes a bug
@@ -67,6 +127,7 @@ if (set > 0) {
 }
 // tell stuck-scan.ts which Sims this repro uses, so it does not report them as new cases
 const ACTIVE = join(ROOT, 'probe-out', 'repro-active.json');
+mkdirSync(dirname(ACTIVE), { recursive: true });  // a fresh checkout has no probe-out/: ENOENT here made s2350's combo checks VOID
 writeFileSync(ACTIVE, JSON.stringify({ id: r.id, sims: [...new Set([...(r.watch?.sims ?? []), ...(r.steps ?? []).map((x: any) => x.args?.sim).filter(Boolean)])] }));
 process.on('exit', () => rmSync(ACTIVE, { force: true }));
 // counter baseline before the steps: a step can trigger the counted event itself (bp-overwatch-stuckcheck)
@@ -79,8 +140,10 @@ const native = async (): Promise<any> => {
 const nativeStart = r.watch?.kind === 'native' ? await native() : null;
 // "memory": true on the entry logs the probe's /memory (commitMB, privateMB, largest free block) before the steps and after each,
 // plus allocations >= 32 MB from /allocations that are new or gone since the previous log (docs/08 M9)
+// "reads": [{name, chain, bytes?}] (read-chain.ts) logs one "reads <what>: name=value ..." line at the same points, read-only
 let allocs: Map<string, any> | null = null;
 const mem = async (what: string) => {
+  if (r.reads) console.log(`${stamp()} reads ${what}: ${await readLine(probeReader(), r.reads)}`);
   if (!r.memory) return;
   try {
     const m: any = await (await fetch('http://127.0.0.1:47891/memory', { signal: AbortSignal.timeout(20000) })).json();
@@ -99,48 +162,138 @@ const mem = async (what: string) => {
 await mem('before');
 // "cleanup": [{cmd, args?, max?}] (max: reply chars logged, default 160) runs before a FAIL exit, e.g. window_restore so a failed clock-minimize-pause never leaves the
 // game minimized (and paused) for the next job
+// "soft": true on a step (docs/370 §37): its failure (step error, mustMatch, until timeout) is logged as "SOFT FAIL" and the
+// repro goes on, so one run reaches the save, the reload and the round trip and reports every difference; the run ends FAIL
+// listing them. Crash, hang (stallGuard, watchGame) and a hard step stay immediate stops.
+const softFails: string[] = [];
 const fail = async (msg: string) => {
+  if (softFails.length) console.log(`${stamp()} soft failures before this stop (${softFails.length}): ${softFails.join(' | ').slice(0, 1500)}`);
   console.log(msg);
-  for (const c of r.cleanup ?? []) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); }
+  for (const c of r.cleanup ?? []) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); if (c.waitS && res.ok) await sleep(c.waitS * 1000); }
   process.exit(1);
 };
-let prev: any = null;
-for (const s of r.steps ?? []) {
+const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // true = soft: recorded, the caller goes on
+  if (!softGate(softFails, s, i, msg)) { await fail(msg); return false; }
+  console.log(`${stamp()} SOFT FAIL step ${i} ${s.cmd}: ${msg.slice(0, 900)}`);
+  return true;
+};
+// --steps a:b (docs/270 §42): only steps a..b-1; queue.ts menu-prefix rewind groups run 0:cut (the shared prefix, then the snapshot)
+// and cut: (the job's own steps, after the prefix or a rewind). A rewound game's agent forgot later dialog_expect calls: replay them
+const [stepFrom, stepTo] = stepRange(process.argv.includes('--steps') ? process.argv[process.argv.indexOf('--steps') + 1] : undefined, (r.steps ?? []).length);
+for (const s of stepFrom ? (r.steps as any[]).slice(0, stepFrom).filter(x => x.cmd === 'dialog_expect') : []) { const x = await ag(s.cmd, s.args); console.log(`${stamp()} replay ${s.cmd}: ${x.ok ? 'ok' : 'ERROR ' + x.error}`); }
+let prev: any = null, stepNo = stepFrom - 1;
+// "keep": {name: path} keeps a value of this step's answer; a later step's args, until and mustMatch name it as {{name}}
+// (walk-target.ts keepVars / fillStep: make_household's lot for walk_target). A name no earlier step kept fails that step.
+const vars: Record<string, string> = {};
+for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
+  stepNo++;
+  let s: any = s0;
+  // mutant: ["{{name}} is not filled in", "try { s = fillStep(s0, vars); }", "try { s = s0; }"]
+  try { s = fillStep(s0, vars); } catch (e: any) { if (await bad(s0, stepNo, `FAIL: ${e.message}`)) continue; }
+  // "probe": "<ts3probe path?query>" instead of cmd: one probe call (e.g. squeeze?targetMB=300, Atlas docs/040 §8); an error reply fails
+  if (s.probe) {
+    let j: any; try { j = await (await fetch(`http://127.0.0.1:47891/${s.probe}`, { signal: AbortSignal.timeout(60000) })).json(); } catch (e) { j = { error: String(e) }; }
+    console.log(`${stamp()} step probe ${s.probe}: ${JSON.stringify(j).slice(0, s.max ?? 300)}`);
+    if (!j || j.error) await bad(s, stepNo, 'FAIL: probe step failed');
+    if (s.waitS) await new Promise(res => setTimeout(res, s.waitS * 1000));
+    await mem(`after probe ${s.probe}`);
+    continue;
+  }
   // "keysFromPrev": true fills args.keys with the keys of the previous step's items (e.g. cas_parts -> wear_parts)
   const args = s.keysFromPrev && prev?.items ? { ...s.args, keys: prev.items.map((x: any) => x.key) } : s.args;
-  const res = await ag(s.cmd, args);
+  // "delete_scratch" runs here, not in the game: removes Repro-* scratch saves and Atlas placement sidecars (scratch-files.ts)
+  // "clouded_sweep" runs here too: the per-world page-in / re-cloud loop over every clouded lot (clouded-sweep.ts, docs/370 §77)
+  // "waitUntil" (+ minS, maxS, sameMaxS): repro-loop.ts armWait, counted from before the step; a cap is a FAIL here
+  const guardW = s.waitUntil ? stallGuard(`${s.cmd} waitUntil`) : null;
+  const armed = await armWait({ ...s, args }, { ag: (c, a, ms) => ag(c, a as object, ms && ms / 1000), step: async () => null, now: Date.now, halted: () => false,
+    sleep: async ms => { const why = await guardW?.(); if (why) await fail(`${stamp()} FAIL: ${why}`); await sleep(ms); } }, [], true)
+    .catch(async (e: Error) => { await fail(`${stamp()} FAIL: ${e.message}`); throw e; });
+  const res0 = s.cmd === 'clouded_sweep'
+    ? await cloudedSweep({ ...(args ?? {}), resume: process.argv.includes('--sweep-resume') || args?.resume }, { ...sweepDeps(args ?? {}), ag, out: l => console.log(`${stamp()} ${l}`), sleep, now: Date.now, logSince: from => logTail(1 << 22, from),
+      logEnd: () => { try { return statSync(join(BIN, 'ts3native.log')).size; } catch { return 0; } } })
+    : s.cmd === 'recloud_all' // docs/270 §43: re-cloud every eligible lot (snapshot S2), one managed op at a time
+    ? await recloudAll(args ?? {}, { ag, sleep, now: Date.now, out: l => console.log(`${stamp()} ${l}`) })
+    : s.cmd === 'walk_target' // a routable Go Here target on the made lot, route-tested first (walk-target.ts)
+    ? await walkTarget(args, { ag, log: l => console.log(`${stamp()} ${l}`), now: Date.now })
+    : s.cmd === 'delete_scratch'
+    ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
+    : s.tiers ? await runTiers(s.cmd, s.tiers, a => ag(s.cmd, a as object, s.timeoutS), l => console.log(`${stamp()} ${l}`)) // tiers.ts: run-time pick, then the hard-coded target, else hollow
+    : await ag(s.cmd, args, s.timeoutS);
+  // set_speed while a dialog locks the speed (recloud-rc1i 2026-12-05: Smart Phone tutorial right after Play): retry as profile-world.ts
+  const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args, s.timeoutS), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
+    dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) }) : res0;
   // "show": "<prefix>" prints only the result keys with that prefix (the 160-char cut hid the compaction_* counters, 2026-11-02); "max": chars logged
-  const show = (v: any, prefix?: string) => prefix && v && typeof v === 'object' && !Array.isArray(v)
-    ? Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith(prefix))) : v;
-  console.log(`${stamp()} step ${s.cmd} ${JSON.stringify(args ?? {}).slice(0, 200)}: ${res.ok ? JSON.stringify(show(res.result, s.show)).slice(0, s.max ?? (s.show ? 1200 : 160)) : 'ERROR ' + res.error}`);
+  const shown = res.ok ? JSON.stringify(show(res.result, s.show)) : '', cutAt = s.max ?? (s.show ? 1200 : 160);
+  const vm = /verdict: [A-Z][A-Z ]*[A-Z]/.exec(shown), vTail = vm && vm.index + vm[0].length > cutAt ? ` ... ${vm[0]}` : ''; // a cut verdict stays readable
+  console.log(`${stamp()} step ${s.cmd} ${JSON.stringify(args ?? {}).slice(0, 200)}: ${res.ok ? shown.slice(0, cutAt) + vTail : 'ERROR ' + res.error}`);
   // a step with "until" lets the poll decide: its own command may get no reply when the game is between worlds (the
   // compaction's direct route after a save or an answered offer, 2026-11-02 20:23 / 20:36); the poll tolerates a silent agent
   // "expectError": "<text>": the step must fail with that text (negative check: the arm without the mod proves the action can fail)
-  if (s.expectError) { if (res.ok || !String(res.error).includes(s.expectError)) await fail(`FAIL: step should fail with '${s.expectError}'`); continue; }
-  if (!res.ok && !s.optional && !s.until) await fail('FAIL: step failed');
-  if (res.ok) prev = res.result;
-  if (s.waitS) await sleep(s.waitS * 1000);
+  if (s.expectError) { if (res.ok || !String(res.error).includes(s.expectError)) await bad(s, stepNo, `FAIL: step should fail with '${s.expectError}'`); continue; }
+  // walk_target's own "hollow: ..." (no routable target, not the made lot): the FAIL says hollow, as an until's hollow does
+  // mutant: ["walk_target's hollow reads as a plain step failure","const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) ||","const walkHollow = (false) ||"]
+  const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
+  if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
+  // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
+  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
+  if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
+  // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
+  const vf = verdictFail(r.expect, resF);
+  if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
+  if (resF.ok) prev = resF.result;
+  if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
+  // mutant: ["waitUntil not waited for", "const waited = await armed.wait()", "const waited = await Promise.resolve({ t0: 0, why: 'signal' })"]
+  const waited = await armed.wait().catch(async (e: Error) => { await bad(s, stepNo, `${stamp()} FAIL: ${e.message}`); return null; });
+  if (waited && s.waitUntil) console.log(`${stamp()}   waitUntil met after ${((Date.now() - waited.t0) / 1000).toFixed(0)} s`);
   // "until": poll an agent command until every condition holds (fail-fast: give up after maxS with a FAIL), e.g. the
   // warm-up waits for temperature instead of a fixed time and the save step for save_in_progress false (2026-10-17);
+  // "hollow": "<text>": a timed-out poll says the condition under test never happened (FAIL: hollow repro: <text>)
   // "failOn": "<path>": a truthy value there is a FAIL at once (the wrong outcome is already known, e.g. compat_visit_status failed)
   if (s.until) {
-    const u = s.until, t0 = Date.now(), get = (o: any, path: string) => path.split('.').reduce((x, k) => x?.[k], o);
-    const ok = (res: any) => res?.ok && u.all.every((c: any) => { const v = get(res.result, c.path);
-      return c.equals !== undefined ? v === c.equals : c.atLeast !== undefined ? v >= c.atLeast : c.atMost !== undefined ? v <= c.atMost : !!v; });
-    let last: any = null;
+    const u = s.until, t0 = Date.now(), get = (o: any, path: string) => path ? path.split('.').reduce((x, k) => x?.[k], o) : o;  // path "": the whole answer (a bare reflect_call value)
+    // "moves": {times?, minM?, x?, z?} (walk-target.ts): met only once the polled position also changed on `times` polls in a row
+    const mv = u.moves ? newMoves() : null;
+    // mutant: ["until ignores moves", "const moved = mv ? movesSeen(mv, u.moves, res, Date.now()) : true;", "const moved = true;"]
+    const ok = (res: any) => { const moved = mv ? movesSeen(mv, u.moves, res, Date.now()) : true; return moved && res?.ok && u.all.every((c: any) => condMet(c, get(res.result, c.path))); };
+    let last: any = null, met = true;
+    const seenSame: { v?: string; since?: number } = {};
     const guard = stallGuard(`${s.cmd} until`); // progress every 30 s, two misses fail (docs/236 #18)
-    while (!ok(last = await ag(u.cmd, u.args ?? {}))) {
+    while (!ok(last = await ag(u.cmd, u.args ?? {}, u.timeoutS))) {
       const why = await guard();
       if (why) await fail(`${stamp()} FAIL: ${why}`);
-      if (u.failOn && get(last?.result, u.failOn)) await fail(`${stamp()} FAIL: ${s.cmd} ${u.failOn}: ${JSON.stringify(last.result).slice(0, 400)}`);
-      if (Date.now() - t0 > (u.maxS ?? 300) * 1000) await fail(`${stamp()} FAIL: ${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 200)}`);
+      // mutant: ["sameMaxS ignored", "if (same && await bad(", "if (false && await bad("]
+      // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
+      if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's
+      // "sameMaxS": the polled value (all[0].path) unchanged that long fails the wait, not after maxS; a hollow until says so here too (hollowTag)
+      const same = u.sameMaxS && last?.ok ? sameStuck(seenSame, get(last.result, u.all[0]?.path ?? ''), Date.now(), u.sameMaxS) : '';
+      // mutant: ["sameMaxS stop drops the hollow text", "if (same && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}", "if (same && await bad(s, stepNo, `${stamp()} FAIL: "]
+      if (same && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)}: ${same}`)) { met = false; break; }
+      // "retryOn": {"path","matches","maxS"}: a failOn answer whose text at path matches is a transient refusal (P1 page-out of a lot a Sim is routing near): re-send the step every everyS until maxS, then FAIL as before
+      const ro = u.retryOn, rt = ro && u.failOn && get(last?.result, u.failOn) ? String(get(last.result, ro.path) ?? '') : '';
+      if (ro && rt && new RegExp(ro.matches).test(rt) && Date.now() - t0 <= (ro.maxS ?? 60) * 1000) {
+        console.log(`${stamp()}   retry: ${rt.slice(0, 200)}`);
+        await sleep((u.everyS ?? 5) * 1000);
+        await ag(s.cmd, args, s.timeoutS);
+        await sleep(2000); // let State leave the refused answer
+        continue;
+      }
+      if (u.failOn && get(last?.result, u.failOn) && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} ${u.failOn}: ${JSON.stringify(last.result).slice(0, 400)}`)) { met = false; break; }
+      // mutant: ["maxS stop drops the hollow text", "* 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}", "* 1000 && await bad(s, stepNo, `${stamp()} FAIL: "]
+      if (Date.now() - t0 > (u.maxS ?? 300) * 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s${mv ? ` (moves: ${mv.line || 'no move seen'})` : ''}: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 2000)}`)) { met = false; break; } // 2000: a timed-out poll keeps the whole state (travel_state travel_phase / inworld_post_init were cut at 200)
       await sleep((u.everyS ?? 5) * 1000);
     }
-    console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
+    if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
+    if (met && mv) console.log(`${stamp()}   ${mv.line}`);
   }
   await mem(`after ${s.cmd}`);
 }
 
+if (stepTo < (r.steps ?? []).length) { // a prefix run: no watch, no verdict line; soft failures fail it (the snapshot needs a clean prefix)
+  await alive.check();
+  if (softFails.length) await fail(`${stamp()} FAIL: prefix steps ${stepFrom}-${stepTo - 1}: soft failures: ${softFails.join(' | ').slice(0, 1500)}`);
+  console.log(`${stamp()} ${r.id}: prefix steps ${stepFrom}-${stepTo - 1} done`);
+  process.exit(0);
+}
 const w = r.watch ?? { kind: 'none' }, t0 = Date.now(); // no watch: a steps-only repro (e.g. making a base save)
 let verdict = w.kind === 'none' ? 'PASS: steps done (no watch)' : '';
 if (w.kind === 'counter') {
@@ -189,5 +342,9 @@ if (w.kind === 'counter') {
   verdict = stuck.size ? `FAIL: ${stuck.size} stuck` : answered < 2 ? `UNKNOWN: sims_activity answered ${answered} times, stuck check not done` : 'PASS'; // docs/236
 }
 await alive.check();
+if (softFails.length) { // docs/370 §37: the run went on past soft steps; it ends FAIL with every one listed
+  console.log(`${stamp()} soft failures (${softFails.length}): ${softFails.join(' | ').slice(0, 3000)}`);
+  verdict = softVerdict(verdict, softFails);
+}
 console.log(`${stamp()} ${r.id}: ${verdict} (expected: ${r.expect})`);
 process.exit(verdict.startsWith('PASS') ? 0 : 1);
