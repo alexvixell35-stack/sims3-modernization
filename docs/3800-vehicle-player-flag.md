@@ -58,3 +58,7 @@ Forced repro `vehplayerflag-force`, queue `tools/harness/queues/force-vehplayerf
 and 36404 show it in normal play. Built from code, not yet run in game.
 
 Unbounded worlds: the switch resync walks the world's vehicles once per household switch; the release check is per vehicle.
+
+## Another save in the same session
+
+The noted flags are emptied when the world is left. Before, a vehicle of a save loaded afterwards could count as already set and was skipped at a household switch. Read in the code, not tried in the game.

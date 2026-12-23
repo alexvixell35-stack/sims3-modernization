@@ -42,6 +42,7 @@ namespace Ts3Fixes
 
         static void ApplyVehPlayerFlag()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sVpfShadow.Clear(); };  // flags of the vehicles of the game played before
             if (!ShortcutOn("vehplayerflag")) return;
             Patch(typeof(Car), "OnSimAddedToCar", new Type[] { typeof(Sim) }, typeof(VpfCarAddHook), "AddHook", "AddOrig");
             Patch(typeof(Boat), "OnSimAddedToBoat", new Type[] { typeof(Sim) }, typeof(VpfBoatAddHook), "AddHook", "AddOrig");
