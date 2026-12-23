@@ -23,7 +23,10 @@ namespace Ts3Agent
     //                          BROKEN = the light still has the wrong strength.
     //   harvestmoonwish_force: the job calls Fixes.HarvestMoonWishSync (what a world load runs) and reads the wish's event.
     //                          BROKEN = the harvest wish waits for a rock.
-    // undo frees the NPCs. The dial keeps its light, which the next morning's event sets anyway.
+    //                          EA's tuning allows the freak-out only on the Sim's own home lot, so in job r22-rt3a the second arm was refused
+    //                          after he had walked away. Both arms take the same pair on the same two spots; op ready: both stand there idle
+    //                          and EA allows it (whoever left is put back).
+    // undo frees the NPCs and puts them back. The dial keeps its light, which the next morning's event sets anyway.
     public static partial class Handlers
     {
         static void RegisterForceMoonSmall()
@@ -42,6 +45,8 @@ namespace Ts3Agent
         static Sim sSmfqA, sSmfqB;
         static MoonDial sSmfqDial;
         static bool sSmfqReacted, sSmfqHeld;
+        static ulong sSmfqKeepA, sSmfqKeepB;               // the pair of the last arm, its two spots, and where the witness came from
+        static Vector3 sSmfqAtA, sSmfqAtB, sSmfqFromB;
         static string sSmfqSeen;
 
         // Watches the witness for 12 s: any interaction that was not there before counts, its autonomy is off.
@@ -63,10 +68,11 @@ namespace Ts3Agent
             if (op == "setup") { SmfqUndo(); sSmfqSet = true; SmfqSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sSmfqSet; SmfqUndo(); return r; }
             if (!sSmfqSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "ready" && part == 0) { string not = SmfqNotReady(); r["ready"] = not == null; r["why"] = not; return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 56108) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sSmfqBase = (int[])c.Clone(); SmfqTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|ready|trigger|read|undo");
             if (sSmfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kSmfqWould[part];
             int would = c[ws] - sSmfqBase[ws], fixd = c[ws + 1] - sSmfqBase[ws + 1], err = c[ws + 2] - sSmfqBase[ws + 2];
@@ -97,7 +103,11 @@ namespace Ts3Agent
                 return;
             }
             string no = null;
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            Sim[] all = Sims3.Gameplay.Queries.GetObjects<Sim>();
+            Sim keepA = SmfqById(all, sSmfqKeepA), keepB = SmfqById(all, sSmfqKeepB);
+            bool again = keepA != null && keepB != null;  // an id that is not in this world is just not found
+            if (again) { sSmfqA = keepA; sSmfqB = keepB; }
+            else foreach (Sim s in all)
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null
                     || s.SimDescription.AssignedRole != null || s.IsSleeping || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsOutside) continue;
@@ -110,7 +120,32 @@ namespace Ts3Agent
             r["sim"] = sSmfqA.FullName; r["witness"] = sSmfqB.FullName;
             foreach (Sim s in new Sim[] { sSmfqA, sSmfqB }) { s.Autonomy.IncrementAutonomyDisabled(); s.InteractionQueue.CancelAllInteractions(); }
             sSmfqHeld = true;
+            sSmfqFromB = sSmfqB.Position;
+            if (again) { sSmfqA.SetPosition(sSmfqAtA); sSmfqB.SetPosition(sSmfqAtB); return; }
             if (!GlobalFunctions.PlaceAtGoodLocation(sSmfqB, new World.FindGoodLocationParams(sSmfqA.Position), false)) throw new McpException(sw + "_force: no free spot next to " + sSmfqA.FullName);
+            sSmfqAtA = sSmfqA.Position; sSmfqAtB = sSmfqB.Position;
+            sSmfqKeepA = sSmfqA.SimDescription.SimDescriptionId; sSmfqKeepB = sSmfqB.SimDescription.SimDescriptionId;
+        }
+
+        static Sim SmfqById(Sim[] all, ulong id)
+        {
+            if (id != 0) foreach (Sim s in all) if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.SimDescriptionId == id) return s;
+            return null;
+        }
+
+        // Null when both stand on their spots with nothing to do and EA allows the freak-out; else why not, after a push in that direction.
+        static string SmfqNotReady()
+        {
+            string not = null;
+            foreach (Sim s in new Sim[] { sSmfqA, sSmfqB })
+            {
+                if (s == null || s.HasBeenDestroyed) throw new McpException("lunacywitness_force: one of the two NPCs is gone");
+                InteractionInstance now = s.InteractionQueue.GetHeadInteraction();
+                if (now != null) { not = s.FullName + " is busy with " + now.GetType().Name; s.InteractionQueue.CancelAllInteractions(); continue; }
+                Vector3 at = s == sSmfqA ? sSmfqAtA : sSmfqAtB;
+                if ((s.Position - at).Length() > 0.5f) { not = s.FullName + " was away and is put back"; s.SetPosition(at); }
+            }
+            return not ?? ForceHelp.Refused(SmfqFreakOut(sSmfqA));
         }
 
         static void SmfqTrigger(int part, Dictionary<string, object> r)
@@ -143,7 +178,7 @@ namespace Ts3Agent
 
         static void SmfqUndo()
         {
-            if (sSmfqHeld) foreach (Sim s in new Sim[] { sSmfqA, sSmfqB }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
+            if (sSmfqHeld) foreach (Sim s in new Sim[] { sSmfqA, sSmfqB }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); s.SetPosition(s == sSmfqA ? sSmfqAtA : sSmfqFromB); }
             sSmfqA = null; sSmfqB = null; sSmfqDial = null; sSmfqReacted = false; sSmfqHeld = false; sSmfqSeen = null;
             sSmfqSet = false; sSmfqBase = null;
         }

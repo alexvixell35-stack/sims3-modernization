@@ -270712,8 +270712,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 4,
-        "note": "off arm: two idle NPCs next to each other outside"
+        "note": "off arm: the same two NPCs in both arms, idle on their spots next to each other outside, on the home lot of the one who freaks out",
+        "until": {
+          "cmd": "lunacywitness_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "lunacywitness_force",
@@ -270764,8 +270777,21 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 4,
-        "note": "on arm: two idle NPCs next to each other outside"
+        "note": "on arm: the same two NPCs in both arms, idle on their spots next to each other outside, on the home lot of the one who freaks out",
+        "until": {
+          "cmd": "lunacywitness_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "lunacywitness_force",
