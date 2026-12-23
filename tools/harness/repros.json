@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "sciencefairprize-force",
+    "bug": "the win text of the Science Fair (science career) promises a cash bonus, no money comes (docs/12337)",
+    "fix": "ts3fixes SmallFinds5.cs: sciencefairprize (default off, the amount is borrowed), docs/12337",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a scientist wins the Science Fair and reads about cash. The test: a copy of the task ends for a resident with a job, by EA's own method: lost, then won while a mod pays 7 (controls), then won. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117507 up). on: 'verdict: FIXED' (117508 up).",
+    "switches": [
+      "sciencefairprize"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; prize of the other science tasks \\d+; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sciencefairprize": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sciencefairprize\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sciencefairprize_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a copy of the task ends for a resident with a job, by EA's own method: lost, then won while a mod pays 7 (controls), then won"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sciencefairprize force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sciencefairprize result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sciencefairprize": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sciencefairprize\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sciencefairprize_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a copy of the task ends for a resident with a job, by EA's own method: lost, then won while a mod pays 7 (controls), then won"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sciencefairprize force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sciencefairprize result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sciencefairprize": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sciencefairprize_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"sciencefairprize\":false": {
+        "match": [
+          "{\"sciencefairprize\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sciencefairprize\":true}"
+        ]
+      },
+      "\"sciencefairprize\":true": {
+        "match": [
+          "{\"sciencefairprize\":true}"
+        ],
+        "noMatch": [
+          "{\"sciencefairprize\":false}"
+        ]
+      },
+      "sciencefairprize force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sciencefairprize force (switch off): the fair is won: +0 (the other science task pays 1000); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sciencefairprize force (switch off): the fair is won: +0 (the other science task pays 1000); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sciencefairprize force (switch on): the fair is won: +1000 (the other science task pays 1000); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "sciencefairprize force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sciencefairprize force (switch on): the fair is won: +1000 (the other science task pays 1000); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sciencefairprize force (switch on): the fair is won: +0 (the other science task pays 1000); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sciencefairprize force (switch off): the fair is won: +0 (the other science task pays 1000); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "sciencefairprize result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"sciencefairprize result (switch off): would 117507=1, fixed 117508=0, errors 117509=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sciencefairprize result (switch off): would 117507=0, fixed 117508=0, errors 117509=0\"}",
+          "{\"result\": \"sciencefairprize result (switch on): would 117507=1, fixed 117508=0, errors 117509=0\"}"
+        ]
+      },
+      "sciencefairprize result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"sciencefairprize result (switch on): would 117507=0, fixed 117508=1, errors 117509=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sciencefairprize result (switch on): would 117507=0, fixed 117508=0, errors 117509=0\"}",
+          "{\"result\": \"sciencefairprize result (switch off): would 117507=0, fixed 117508=1, errors 117509=0\"}"
+        ]
+      },
+      "hooks missing: none; prize of the other science tasks \\d+; verdict: OK": {
+        "match": [
+          "smallfinds5 check: hooks missing: none; prize of the other science tasks 1000; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds5 check: hooks missing: SfvqKeyHook; prize of the other science tasks 1000; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "robotclapend-force",
+    "bug": "a Sim who comes too late for a Plumbot's dance claps until the player cancels (docs/12337)",
+    "fix": "ts3fixes SmallFinds5.cs: robotclapend (default on, EA bug fix), docs/12337",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Plumbot dances for a Sim who is still busy; when he comes, the dance is over. The test: a dance ended by EA (control), then a watch order after the dance, then a dance broken off by a reset. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117501 up). on: 'verdict: FIXED' (117502 up).",
+    "switches": [
+      "robotclapend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; prize of the other science tasks \\d+; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotclapend": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"robotclapend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "robotclapend_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a dance ended by EA (control), then a watch order after the dance, then a dance broken off by a reset"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "robotclapend force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "robotclapend result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotclapend": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"robotclapend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "robotclapend_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a dance ended by EA (control), then a watch order after the dance, then a dance broken off by a reset"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "robotclapend force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "robotclapend result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "robotclapend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "robotclapend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"robotclapend\":false": {
+        "match": [
+          "{\"robotclapend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"robotclapend\":true}"
+        ]
+      },
+      "\"robotclapend\":true": {
+        "match": [
+          "{\"robotclapend\":true}"
+        ],
+        "noMatch": [
+          "{\"robotclapend\":false}"
+        ]
+      },
+      "robotclapend force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"robotclapend force (switch off): 10 minutes after the Sim came too late for the dance: still going; 10 minutes after a dance he saw was broken off: still going; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"robotclapend force (switch off): 10 minutes after the Sim came too late for the dance: still going; 10 minutes after a dance he saw was broken off: still going; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"robotclapend force (switch on): 10 minutes after the Sim came too late for the dance: not done; 10 minutes after a dance he saw was broken off: done; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "robotclapend force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"robotclapend force (switch on): 10 minutes after the Sim came too late for the dance: not done; 10 minutes after a dance he saw was broken off: done; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"robotclapend force (switch on): 10 minutes after the Sim came too late for the dance: still going; 10 minutes after a dance he saw was broken off: still going; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"robotclapend force (switch off): 10 minutes after the Sim came too late for the dance: still going; 10 minutes after a dance he saw was broken off: still going; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "robotclapend result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"robotclapend result (switch off): would 117501=1, fixed 117502=0, errors 117503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"robotclapend result (switch off): would 117501=0, fixed 117502=0, errors 117503=0\"}",
+          "{\"result\": \"robotclapend result (switch on): would 117501=1, fixed 117502=0, errors 117503=0\"}"
+        ]
+      },
+      "robotclapend result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"robotclapend result (switch on): would 117501=0, fixed 117502=1, errors 117503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"robotclapend result (switch on): would 117501=0, fixed 117502=0, errors 117503=0\"}",
+          "{\"result\": \"robotclapend result (switch off): would 117501=0, fixed 117502=1, errors 117503=0\"}"
+        ]
+      },
+      "hooks missing: none; prize of the other science tasks \\d+; verdict: OK": {
+        "match": [
+          "smallfinds5 check: hooks missing: none; prize of the other science tasks 1000; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds5 check: hooks missing: SfvqKeyHook; prize of the other science tasks 1000; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "devicedoorstep-force",
+    "bug": "the mysterious device is open and the key is gone, but the order does not count when the walk inside fails (docs/12337)",
+    "fix": "ts3fixes SmallFinds5.cs: devicedoorstep (default on, EA bug fix), docs/12337",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim opens the mysterious device with the key and the player cancels while it opens. The test: the order cancelled before the key is used (control), then cancelled while the device opens. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117504 up). on: 'verdict: FIXED' (117505 up).",
+    "switches": [
+      "devicedoorstep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; prize of the other science tasks \\d+; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "devicedoorstep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"devicedoorstep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "devicedoorstep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the order cancelled before the key is used (control), then cancelled while the device opens"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "devicedoorstep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "devicedoorstep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "devicedoorstep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"devicedoorstep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "devicedoorstep_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the order cancelled before the key is used (control), then cancelled while the device opens"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "devicedoorstep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallFinds5Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "devicedoorstep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "devicedoorstep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "devicedoorstep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"devicedoorstep\":false": {
+        "match": [
+          "{\"devicedoorstep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"devicedoorstep\":true}"
+        ]
+      },
+      "\"devicedoorstep\":true": {
+        "match": [
+          "{\"devicedoorstep\":true}"
+        ],
+        "noMatch": [
+          "{\"devicedoorstep\":false}"
+        ]
+      },
+      "devicedoorstep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"devicedoorstep force (switch off): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as not done; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"devicedoorstep force (switch off): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as not done; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"devicedoorstep force (switch on): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as done; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "devicedoorstep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"devicedoorstep force (switch on): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as done; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"devicedoorstep force (switch on): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as not done; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"devicedoorstep force (switch off): the key is gone and the device was opened, the player cancelled meanwhile: the order counts as not done; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "devicedoorstep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"devicedoorstep result (switch off): would 117504=1, fixed 117505=0, errors 117506=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"devicedoorstep result (switch off): would 117504=0, fixed 117505=0, errors 117506=0\"}",
+          "{\"result\": \"devicedoorstep result (switch on): would 117504=1, fixed 117505=0, errors 117506=0\"}"
+        ]
+      },
+      "devicedoorstep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"devicedoorstep result (switch on): would 117504=0, fixed 117505=1, errors 117506=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"devicedoorstep result (switch on): would 117504=0, fixed 117505=0, errors 117506=0\"}",
+          "{\"result\": \"devicedoorstep result (switch off): would 117504=0, fixed 117505=1, errors 117506=0\"}"
+        ]
+      },
+      "hooks missing: none; prize of the other science tasks \\d+; verdict: OK": {
+        "match": [
+          "smallfinds5 check: hooks missing: none; prize of the other science tasks 1000; verdict: OK"
+        ],
+        "noMatch": [
+          "smallfinds5 check: hooks missing: SfvqKeyHook; prize of the other science tasks 1000; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

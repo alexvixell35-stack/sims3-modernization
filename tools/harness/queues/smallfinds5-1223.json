@@ -1,0 +1,200 @@
+{
+  "note": "The three forced repros of docs/12337 in one game session (2026-12-23), each off then on (runtime switches; sciencefairprize is off by default and ends off). robotclapend and devicedoorstep need Into the Future. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sciencefairprize",
+      "note": "[est 6 min] sciencefairprize off then on (runtime switch, default off): a copy of the task ends for a resident with a job, by EA's own method: lost, then won while a mod pays 7 (controls), then won; off = BROKEN (would 117507), on = FIXED (117508).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sciencefairprize-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: sciencefairprize result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: sciencefairprize result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: sciencefairprize result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: sciencefairprize result (switch off): would 117507=1, fixed 117508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sciencefairprize result (switch off): would 117507=0, fixed 117508=0",
+            "ts3fixes: sciencefairprize result (switch on): would 117507=1, fixed 117508=1",
+            "sciencefairprize result (switch off): would 117507=1, fixed 117508=0"
+          ]
+        },
+        "^ts3fixes: sciencefairprize result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: sciencefairprize result (switch on): would 117507=1, fixed 117508=1"
+          ],
+          "noMatch": [
+            "ts3fixes: sciencefairprize result (switch on): would 117507=1, fixed 117508=0",
+            "ts3fixes: sciencefairprize result (switch off): would 117507=1, fixed 117508=1",
+            "sciencefairprize result (switch on): would 117507=1, fixed 117508=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-robotclapend",
+      "note": "[est 9 min] robotclapend off then on (runtime switch, default on): a dance ended by EA (control), then a watch order after the dance, then a dance broken off by a reset; off = BROKEN (would 117501), on = FIXED (117502).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "robotclapend-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRobotClapEnd(, |$)": 1,
+        "^ts3fixes: robotclapend result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: robotclapend result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRobotClapEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRobotClapEnd, kZzz",
+            "ts3fixes: settings on: kRobotClapEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRobotClapEndX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: robotclapend result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: robotclapend result (switch off): would 117501=1, fixed 117502=0"
+          ],
+          "noMatch": [
+            "ts3fixes: robotclapend result (switch off): would 117501=0, fixed 117502=0",
+            "ts3fixes: robotclapend result (switch on): would 117501=1, fixed 117502=1",
+            "robotclapend result (switch off): would 117501=1, fixed 117502=0"
+          ]
+        },
+        "^ts3fixes: robotclapend result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: robotclapend result (switch on): would 117501=1, fixed 117502=1"
+          ],
+          "noMatch": [
+            "ts3fixes: robotclapend result (switch on): would 117501=1, fixed 117502=0",
+            "ts3fixes: robotclapend result (switch off): would 117501=1, fixed 117502=1",
+            "robotclapend result (switch on): would 117501=1, fixed 117502=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-devicedoorstep",
+      "note": "[est 8 min] devicedoorstep off then on (runtime switch, default on): the order cancelled before the key is used (control), then cancelled while the device opens; off = BROKEN (would 117504), on = FIXED (117505).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "devicedoorstep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDeviceDoorStep(, |$)": 1,
+        "^ts3fixes: devicedoorstep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: devicedoorstep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDeviceDoorStep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDeviceDoorStep, kZzz",
+            "ts3fixes: settings on: kDeviceDoorStep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDeviceDoorStepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: devicedoorstep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: devicedoorstep result (switch off): would 117504=1, fixed 117505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: devicedoorstep result (switch off): would 117504=0, fixed 117505=0",
+            "ts3fixes: devicedoorstep result (switch on): would 117504=1, fixed 117505=1",
+            "devicedoorstep result (switch off): would 117504=1, fixed 117505=0"
+          ]
+        },
+        "^ts3fixes: devicedoorstep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: devicedoorstep result (switch on): would 117504=1, fixed 117505=1"
+          ],
+          "noMatch": [
+            "ts3fixes: devicedoorstep result (switch on): would 117504=1, fixed 117505=0",
+            "ts3fixes: devicedoorstep result (switch off): would 117504=1, fixed 117505=1",
+            "devicedoorstep result (switch on): would 117504=1, fixed 117505=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
