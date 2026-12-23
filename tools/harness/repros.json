@@ -270679,6 +270679,1376 @@
     ]
   },
   {
+    "id": "proclaimwait-force",
+    "bug": "Proclaim Love: when the other Sim needs longer to walk over than the proclaiming lasts, his later yes is taken as a refusal and the two do not become romantic (docs/12315)",
+    "fix": "ts3fixes ProclaimFix.cs: proclaimwait (default on, EA bug fix), docs/12315",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: two test Sims on the largest empty lot, relationship 90, EA's own order from the inventory runs to its end. Cases late and cancel: about 38 m apart and EA's proclaiming time shortened to 2 sim-minutes for the run (our numbers, so that the walk surely takes longer; undo restores the time). Case near: EA's own time. Case cancel clicks the order away in the queue on screen 10 sim-minutes after the proclaiming time (our number); for that one call the test Sim is the selected Sim. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, late: 'verdict: BROKEN' (would +1, the answer is yes but comes too late, not romantic). on, late: 'verdict: FIXED' (fixed +1, romantic). on, near: CONTROL (romantic, no counter moves). on, cancel: CANCELLED (no answer 116765 +1, not romantic, the order ends soon after the click, the megaphone is back). errors 116758 = 0.",
+    "switches": [
+      "proclaimwait"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimwait": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimwait\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "setup",
+          "case": "late"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, late: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "proclaimwait_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, late: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimwait force late \\(switch off\\).*verdict: BROKEN",
+        "note": "off, late verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimwait result \\(switch off\\): would 116756=[1-9]\\d*, fixed 116757=0, errors 116758=0\\b",
+        "note": "off, late counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, late: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimwait": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimwait\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "setup",
+          "case": "late"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, late: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "proclaimwait_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, late: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimwait force late \\(switch on\\).*verdict: FIXED",
+        "note": "on, late verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed 116757=[1-9]\\d*, errors 116758=0\\b",
+        "note": "on, late counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, late: undo the setup"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "setup",
+          "case": "near"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, near: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "proclaimwait_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, near: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimwait force near \\(switch on\\).*verdict: CONTROL",
+        "note": "on, near verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116758=0\\b",
+        "note": "on, near counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, near: undo the setup"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, cancel: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "proclaimwait_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, cancel: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimwait force cancel \\(switch on\\).*verdict: CANCELLED",
+        "note": "on, cancel verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116758=0, no answer 116765=[1-9]",
+        "note": "on, cancel counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, cancel: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimwait": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimwait\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimwait": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "proclaimwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"proclaimwait\":false": {
+        "match": [
+          "{\"proclaimwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"proclaimwait\":true}"
+        ]
+      },
+      "\"proclaimwait\":true": {
+        "match": [
+          "{\"proclaimwait\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"proclaimwait\":false}"
+        ]
+      },
+      "proclaimwait force late \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"proclaimwait force late (switch off): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 14.2; romantic no, megaphone back yes, listener free yes; error none; would 1, fixed 0, errors 0, no answer 0; verdict: BROKEN\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimwait force late (switch on): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 32.1; romantic yes, megaphone back yes, listener free yes; error none; would 0, fixed 1, errors 0, no answer 0; verdict: FIXED\", \"done\": true}",
+          "{\"line\": \"proclaimwait force late (switch off): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 14.2; romantic no, megaphone back yes, listener free yes; error none; would 1, fixed 0, errors 0, no answer 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimwait result \\(switch off\\): would 116756=[1-9]\\d*, fixed 116757=0, errors 116758=0\\b": {
+        "match": [
+          "proclaimwait result (switch off): would 116756=1, fixed 116757=0, errors 116758=0, no answer 116765=0"
+        ],
+        "noMatch": [
+          "proclaimwait result (switch off): would 116756=0, fixed 116757=0, errors 116758=0, no answer 116765=0",
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=0",
+          "proclaimwait result (switch off): would 116756=1, fixed 116757=0, errors 116758=2, no answer 116765=0"
+        ]
+      },
+      "proclaimwait force late \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"proclaimwait force late (switch on): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 32.1; romantic yes, megaphone back yes, listener free yes; error none; would 0, fixed 1, errors 0, no answer 0; verdict: FIXED\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimwait force late (switch off): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 14.2; romantic no, megaphone back yes, listener free yes; error none; would 1, fixed 0, errors 0, no answer 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimwait force late (switch on): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 32.1; romantic yes, megaphone back yes, listener free yes; error none; would 0, fixed 1, errors 0, no answer 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed 116757=[1-9]\\d*, errors 116758=0\\b": {
+        "match": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=0"
+        ],
+        "noMatch": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=0, errors 116758=0, no answer 116765=0",
+          "proclaimwait result (switch off): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=0",
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=2, no answer 116765=0"
+        ]
+      },
+      "proclaimwait force near \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"proclaimwait force near (switch on): 4 m apart, proclaiming time 15; answer yes at 3.1, cancel click at -1, order over at 24.5; romantic yes, megaphone back yes, listener free yes; error none; would 0, fixed 0, errors 0, no answer 0; verdict: CONTROL\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimwait force late (switch off): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 14.2; romantic no, megaphone back yes, listener free yes; error none; would 1, fixed 0, errors 0, no answer 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimwait force near (switch on): 4 m apart, proclaiming time 15; answer yes at 3.1, cancel click at -1, order over at 24.5; romantic yes, megaphone back yes, listener free yes; error none; would 0, fixed 0, errors 0, no answer 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116758=0\\b": {
+        "match": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=0"
+        ],
+        "noMatch": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=1, no answer 116765=0",
+          "proclaimwait result (switch off): would 116756=1, fixed 116757=0, errors 116758=0, no answer 116765=0"
+        ]
+      },
+      "proclaimwait force cancel \\(switch on\\).*verdict: CANCELLED": {
+        "match": [
+          "{\"line\": \"proclaimwait force cancel (switch on): 38 m apart, proclaiming time 2; answer yes at 27.9, cancel click at 12, order over at 16.3; romantic no, megaphone back yes, listener free yes; error none; would 0, fixed 0, errors 0, no answer 1; verdict: CANCELLED\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimwait force late (switch off): 38 m apart, proclaiming time 2; answer yes at 27.4, cancel click at -1, order over at 14.2; romantic no, megaphone back yes, listener free yes; error none; would 1, fixed 0, errors 0, no answer 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimwait force cancel (switch on): 38 m apart, proclaiming time 2; answer yes at 27.9, cancel click at 12, order over at 16.3; romantic no, megaphone back yes, listener free yes; error none; would 0, fixed 0, errors 0, no answer 1; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimwait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116758=0, no answer 116765=[1-9]": {
+        "match": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=1"
+        ],
+        "noMatch": [
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=0, no answer 116765=0",
+          "proclaimwait result (switch on): would 116756=1, fixed 116757=1, errors 116758=1, no answer 116765=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "proclaimaway-force",
+    "bug": "Proclaim Love lists Sims who are on another lot; picked, they never hear it and the proclaimer is heartbroken (docs/12315)",
+    "fix": "ts3fixes ProclaimFix.cs: proclaimaway (default on, EA bug fix), docs/12315",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: test Sims at a furnished house where nobody lives; EA's own menu test and EA's own list are asked, nothing is clicked. Needs such a house in the save, else setup says so. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, away and nobody: 'verdict: BROKEN' (the Sim elsewhere is listed, would +1). on, away: 'verdict: FIXED' (only the Sim on the lot, fixed +1). on, nobody: FIXED (the order is not offered). here, off and on: CONTROL (both listed, one of them inside the house, no counter moves). errors 116761 = 0.",
+    "switches": [
+      "proclaimaway"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimaway": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimaway\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "away"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, away: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, away: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force away \\(switch off\\).*verdict: BROKEN",
+        "note": "off, away verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch off\\): would 116759=[1-9]\\d*, fixed 116760=0, errors 116761=0\\b",
+        "note": "off, away counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, away: undo the setup"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "nobody"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, nobody: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, nobody: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force nobody \\(switch off\\).*verdict: BROKEN",
+        "note": "off, nobody verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch off\\): would 116759=[1-9]\\d*, fixed 116760=0, errors 116761=0\\b",
+        "note": "off, nobody counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, nobody: undo the setup"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "here"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "off, here: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, here: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force here \\(switch off\\).*verdict: CONTROL",
+        "note": "off, here verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116761=0\\b",
+        "note": "off, here counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, here: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimaway": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimaway\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "away"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, away: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, away: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force away \\(switch on\\).*verdict: FIXED",
+        "note": "on, away verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch on\\): would \\d+=\\d+, fixed 116760=[1-9]\\d*, errors 116761=0\\b",
+        "note": "on, away counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, away: undo the setup"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "nobody"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, nobody: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, nobody: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force nobody \\(switch on\\).*verdict: FIXED",
+        "note": "on, nobody verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch on\\): would \\d+=\\d+, fixed 116760=[1-9]\\d*, errors 116761=0\\b",
+        "note": "on, nobody counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, nobody: undo the setup"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "setup",
+          "case": "here"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "note": "on, here: test Sims and their places"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, here: EA's own code runs"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "proclaimaway force here \\(switch on\\).*verdict: CONTROL",
+        "note": "on, here verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProclaimawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "proclaimaway result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116761=0\\b",
+        "note": "on, here counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, here: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimaway": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"proclaimaway\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "proclaimaway": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "proclaimaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"proclaimaway\":false": {
+        "match": [
+          "{\"proclaimaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"proclaimaway\":true}"
+        ]
+      },
+      "\"proclaimaway\":true": {
+        "match": [
+          "{\"proclaimaway\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"proclaimaway\":false}"
+        ]
+      },
+      "proclaimaway force away \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force nobody (switch off): order offered yes, Sim on the lot listed none there, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway result \\(switch off\\): would 116759=[1-9]\\d*, fixed 116760=0, errors 116761=0\\b": {
+        "match": [
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=0, errors 116761=0"
+        ],
+        "noMatch": [
+          "proclaimaway result (switch off): would 116759=0, fixed 116760=0, errors 116761=0",
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=1, errors 116761=0",
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=0, errors 116761=2"
+        ]
+      },
+      "proclaimaway force nobody \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"proclaimaway force nobody (switch off): order offered yes, Sim on the lot listed none there, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force nobody (switch off): order offered yes, Sim on the lot listed none there, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway force here \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"proclaimaway force here (switch off): order offered yes, Sim on the lot listed yes, Sim inside the house listed yes; would 0, fixed 0, errors 0; verdict: CONTROL\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force here (switch off): order offered yes, Sim on the lot listed yes, Sim inside the house listed yes; would 0, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116761=0\\b": {
+        "match": [
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=0, errors 116761=0"
+        ],
+        "noMatch": [
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=1, errors 116761=1",
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=0, errors 116761=0"
+        ]
+      },
+      "proclaimaway force away \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"proclaimaway force away (switch on): order offered yes, Sim on the lot listed yes, Sim elsewhere listed no; would 0, fixed 1, errors 0; verdict: FIXED\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force away (switch on): order offered yes, Sim on the lot listed yes, Sim elsewhere listed no; would 0, fixed 1, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway result \\(switch on\\): would \\d+=\\d+, fixed 116760=[1-9]\\d*, errors 116761=0\\b": {
+        "match": [
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=1, errors 116761=0"
+        ],
+        "noMatch": [
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=0, errors 116761=0",
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=1, errors 116761=0",
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=1, errors 116761=2"
+        ]
+      },
+      "proclaimaway force nobody \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"proclaimaway force nobody (switch on): order offered no, Sim on the lot listed none there, Sim elsewhere listed no; would 0, fixed 1, errors 0; verdict: FIXED\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force nobody (switch on): order offered no, Sim on the lot listed none there, Sim elsewhere listed no; would 0, fixed 1, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway force here \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"proclaimaway force here (switch on): order offered yes, Sim on the lot listed yes, Sim inside the house listed yes; would 0, fixed 0, errors 0; verdict: CONTROL\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"proclaimaway force away (switch off): order offered yes, Sim on the lot listed yes, Sim elsewhere listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"proclaimaway force here (switch on): order offered yes, Sim on the lot listed yes, Sim inside the house listed yes; would 0, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "proclaimaway result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116761=0\\b": {
+        "match": [
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=1, errors 116761=0"
+        ],
+        "noMatch": [
+          "proclaimaway result (switch on): would 116759=1, fixed 116760=1, errors 116761=1",
+          "proclaimaway result (switch off): would 116759=1, fixed 116760=0, errors 116761=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lecturelisten-force",
+    "bug": "a Sim who was watching a lecture and was reset stays on the watcher list; the microphone feedback then cancels whatever he does next (docs/12315)",
+    "fix": "ts3fixes ProclaimFix.cs: lecturelisten (default on, EA bug fix), docs/12315",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a lecturer and two watchers made for the test at a podium on the largest empty lot, EA's own lecture and watching orders. The chances of the feedback are 0 until both watch and 1 at the measured moment (undo restores them). Case left: one watcher is reset and sent about 30 m away (our number). The watcher who stays must be cancelled by EA in both arms. Training posts are not covered. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
+    "switches": [
+      "lecturelisten"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturelisten": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lecturelisten\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "setup",
+          "case": "left"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off, left: test Sims, wait until both watch the lecture"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off, left: EA's own code runs"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lecturelisten force left \\(switch off\\).*verdict: BROKEN",
+        "note": "off, left verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lecturelisten result \\(switch off\\): would 116762=[1-9]\\d*, fixed 116763=0, errors 116764=0\\b",
+        "note": "off, left counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, left: undo the setup"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "setup",
+          "case": "stay"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off, stay: test Sims, wait until both watch the lecture"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off, stay: EA's own code runs"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lecturelisten force stay \\(switch off\\).*verdict: CONTROL",
+        "note": "off, stay verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lecturelisten result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116764=0\\b",
+        "note": "off, stay counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, stay: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturelisten": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lecturelisten\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "setup",
+          "case": "left"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on, left: test Sims, wait until both watch the lecture"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on, left: EA's own code runs"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lecturelisten force left \\(switch on\\).*verdict: FIXED",
+        "note": "on, left verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lecturelisten result \\(switch on\\): would \\d+=\\d+, fixed 116763=[1-9]\\d*, errors 116764=0\\b",
+        "note": "on, left counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, left: undo the setup"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "setup",
+          "case": "stay"
+        },
+        "waitS": 2,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on, stay: test Sims, wait until both watch the lecture"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lecturelisten_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on, stay: EA's own code runs"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lecturelisten force stay \\(switch on\\).*verdict: CONTROL",
+        "note": "on, stay verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturelistenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lecturelisten result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116764=0\\b",
+        "note": "on, stay counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, stay: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturelisten": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lecturelisten\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturelisten": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturelisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"lecturelisten\":false": {
+        "match": [
+          "{\"lecturelisten\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturelisten\":true}"
+        ]
+      },
+      "\"lecturelisten\":true": {
+        "match": [
+          "{\"lecturelisten\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturelisten\":false}"
+        ]
+      },
+      "lecturelisten force left \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturelisten force left (switch off): watcher who left: new order cancelled by the lecture yes, reached his goal no (30 m), still on the watcher list yes; watcher who stayed cancelled by the lecture yes; error none; would 3, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturelisten force stay (switch off): first watcher cancelled by the lecture yes; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 0, errors 0; verdict: CONTROL\", \"done\": true}",
+          "{\"line\": \"lecturelisten force left (switch off): watcher who left: new order cancelled by the lecture yes, reached his goal no (30 m), still on the watcher list yes; watcher who stayed cancelled by the lecture yes; error none; would 3, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "lecturelisten result \\(switch off\\): would 116762=[1-9]\\d*, fixed 116763=0, errors 116764=0\\b": {
+        "match": [
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+        ],
+        "noMatch": [
+          "lecturelisten result (switch off): would 116762=0, fixed 116763=0, errors 116764=0",
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0",
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=2"
+        ]
+      },
+      "lecturelisten force stay \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"lecturelisten force stay (switch off): first watcher cancelled by the lecture yes; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 0, errors 0; verdict: CONTROL\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturelisten force left (switch off): watcher who left: new order cancelled by the lecture yes, reached his goal no (30 m), still on the watcher list yes; watcher who stayed cancelled by the lecture yes; error none; would 3, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"lecturelisten force stay (switch off): first watcher cancelled by the lecture yes; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "lecturelisten result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116764=0\\b": {
+        "match": [
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+        ],
+        "noMatch": [
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=1, errors 116764=1",
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=0, errors 116764=0"
+        ]
+      },
+      "lecturelisten force left \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturelisten force left (switch on): watcher who left: new order cancelled by the lecture no, reached his goal yes (30 m), still on the watcher list no; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 1, errors 0; verdict: FIXED\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturelisten force left (switch off): watcher who left: new order cancelled by the lecture yes, reached his goal no (30 m), still on the watcher list yes; watcher who stayed cancelled by the lecture yes; error none; would 3, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"lecturelisten force left (switch on): watcher who left: new order cancelled by the lecture no, reached his goal yes (30 m), still on the watcher list no; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "lecturelisten result \\(switch on\\): would \\d+=\\d+, fixed 116763=[1-9]\\d*, errors 116764=0\\b": {
+        "match": [
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0"
+        ],
+        "noMatch": [
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=0, errors 116764=0",
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=1, errors 116764=0",
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=2"
+        ]
+      },
+      "lecturelisten force stay \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"lecturelisten force stay (switch on): first watcher cancelled by the lecture yes; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 0, errors 0; verdict: CONTROL\", \"done\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturelisten force left (switch off): watcher who left: new order cancelled by the lecture yes, reached his goal no (30 m), still on the watcher list yes; watcher who stayed cancelled by the lecture yes; error none; would 3, fixed 0, errors 0; verdict: BROKEN\", \"done\": true}",
+          "{\"line\": \"lecturelisten force stay (switch on): first watcher cancelled by the lecture yes; watcher who stayed cancelled by the lecture yes; error none; would 0, fixed 0, errors 0; verdict: NOBUG\", \"done\": true}"
+        ]
+      },
+      "lecturelisten result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors 116764=0\\b": {
+        "match": [
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0"
+        ],
+        "noMatch": [
+          "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=1",
+          "lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

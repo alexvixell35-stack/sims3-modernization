@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lecturelisten-force (2026-12-23), docs/12315: lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lecturelisten",
+      "note": "[est 20 min] lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lecturelisten-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLecturelisten(, |$)": 1,
+        "^ts3fixes: lecturelisten result \\(switch off\\): would \\d+=[1-9]": 2,
+        "^ts3fixes: lecturelisten result \\(switch on\\): .*fixed \\d+=[1-9]": 2
+      },
+      "logForbid": {
+        "^ts3fixes: lecturelisten result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLecturelisten(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLecturelisten, kZzz",
+            "ts3fixes: settings on: kLecturelisten"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLecturelistenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lecturelisten result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturelisten result (switch off): would 116762=0, fixed 116763=0, errors 116764=0",
+            "ts3fixes: lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0",
+            "lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+          ]
+        },
+        "^ts3fixes: lecturelisten result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturelisten result (switch on): would 116762=1, fixed 116763=0, errors 116764=0",
+            "ts3fixes: lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0",
+            "lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0"
+          ]
+        },
+        "^ts3fixes: lecturelisten result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturelisten result (switch on): would 116762=1, fixed 116763=1, errors 116764=0",
+            "ts3fixes: lecturelisten result (switch off): would 116762=1, fixed 116763=0, errors 116764=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
