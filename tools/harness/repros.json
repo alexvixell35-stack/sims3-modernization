@@ -270679,6 +270679,181 @@
     ]
   },
   {
+    "id": "textdedupe-force",
+    "bug": "Phone.SendTextBase.OnCallFinished queues a new UserDirected ViewText on the recipient for every sent text with InteractionQueue.Add, with no check for an identical one from the same sender still waiting, so repeated texts stack identical Receive Text entries (docs/3609)",
+    "fix": "ts3fixes TextDedupe.cs: textdedupe (default on, queue smoothing), docs/3609",
+    "save": "Baseline-BP-Spring (active Sim with a smart phone and another Sim instantiated)",
+    "note": "Case trace: SendChatText (and every SendTextBase subclass) -> OnCallFinished -> recipient PhoneSmart -> new ViewText.Init(sender, ViewReaction, icons, null, ViewBuff) -> InteractionQueue.Add. The force step runs EA's SendChatText.OnCallFinished twice from another Sim to the active Sim, counts the waiting ViewTexts from that sender and removes them again. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (two waiting copies, would 35300). on: 'verdict: FIXED' (one waiting copy, fixed 35301). errors 0.",
+    "switches": [
+      "textdedupe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "textdedupe": false
+        },
+        "mustMatch": "\"textdedupe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "textdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "off arm: two identical chat texts to the active Sim"
+      },
+      {
+        "cmd": "textdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TextDedupeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "textdedupe": true
+        },
+        "mustMatch": "\"textdedupe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "textdedupe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "on arm: two identical chat texts to the active Sim"
+      },
+      {
+        "cmd": "textdedupe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TextDedupeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "textdedupe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "textdedupe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"textdedupe\":false": {
+        "match": [
+          "{\"textdedupe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"textdedupe\":true}"
+        ]
+      },
+      "\"textdedupe\":true": {
+        "match": [
+          "{\"textdedupe\":true}"
+        ],
+        "noMatch": [
+          "{\"textdedupe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "textdedupe result (switch off): would 35300=1, fixed 35301=0, errors 35302=0"
+        ],
+        "noMatch": [
+          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=0",
+          "textdedupe result (switch off): would 35300=0, fixed 35301=0, errors 35302=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=0"
+        ],
+        "noMatch": [
+          "textdedupe result (switch off): would 35300=1, fixed 35301=0, errors 35302=0",
+          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=2",
+          "textdedupe result (switch on): would 35300=1, fixed 35301=0, errors 35302=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"views\":2}"
+        ],
+        "noMatch": [
+          "{\"case\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,180 +274038,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "textdedupe-force",
-    "bug": "Phone.SendTextBase.OnCallFinished queues a new UserDirected ViewText on the recipient for every sent text with InteractionQueue.Add, with no check for an identical one from the same sender still waiting, so repeated texts stack identical Receive Text entries (docs/3609)",
-    "fix": "ts3fixes TextDedupe.cs: textdedupe (default on, queue smoothing), docs/3609",
-    "save": "Baseline-BP-Spring (active Sim with a smart phone and another Sim instantiated)",
-    "note": "Case trace: SendChatText (and every SendTextBase subclass) -> OnCallFinished -> recipient PhoneSmart -> new ViewText.Init(sender, ViewReaction, icons, null, ViewBuff) -> InteractionQueue.Add. The force step runs EA's SendChatText.OnCallFinished twice from another Sim to the active Sim, counts the waiting ViewTexts from that sender and removes them again. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (two waiting copies, would 35300). on: 'verdict: FIXED' (one waiting copy, fixed 35301). errors 0.",
-    "switches": [
-      "textdedupe"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "textdedupe": false
-        },
-        "mustMatch": "\"textdedupe\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "textdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "off arm: two identical chat texts to the active Sim"
-      },
-      {
-        "cmd": "textdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TextDedupeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "textdedupe": true
-        },
-        "mustMatch": "\"textdedupe\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "textdedupe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "on arm: two identical chat texts to the active Sim"
-      },
-      {
-        "cmd": "textdedupe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TextDedupeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "textdedupe": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "textdedupe": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"textdedupe force (switch off): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"textdedupe force (switch on): two identical chat texts from Ann Lee; waiting views 2; would 1, removed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"textdedupe\":false": {
-        "match": [
-          "{\"textdedupe\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"textdedupe\":true}"
-        ]
-      },
-      "\"textdedupe\":true": {
-        "match": [
-          "{\"textdedupe\":true}"
-        ],
-        "noMatch": [
-          "{\"textdedupe\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "textdedupe result (switch off): would 35300=1, fixed 35301=0, errors 35302=0"
-        ],
-        "noMatch": [
-          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=0",
-          "textdedupe result (switch off): would 35300=0, fixed 35301=0, errors 35302=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=0"
-        ],
-        "noMatch": [
-          "textdedupe result (switch off): would 35300=1, fixed 35301=0, errors 35302=0",
-          "textdedupe result (switch on): would 35300=1, fixed 35301=1, errors 35302=2",
-          "textdedupe result (switch on): would 35300=1, fixed 35301=0, errors 35302=0"
-        ]
-      },
-      "\"case\":true": {
-        "match": [
-          "{\"case\":true,\"views\":2}"
-        ],
-        "noMatch": [
-          "{\"case\":false}"
-        ]
-      }
-    }
   }
 ]
