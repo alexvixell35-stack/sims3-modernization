@@ -17215,6 +17215,26 @@
       "what": "sculptopppay 69000-69002, sculptfinishedkeep 69003-69005, icemeltkeep 69006-69008, sculptstuckdone 69009-69011, sculptclockreset 69012-69014, npcsculptsell 69015-69017, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-32200",
+      "kind": "fixes",
+      "from": 32200,
+      "to": 32215,
+      "by": "events-1222",
+      "what": "events-1222 core block: evremoveskip 32200-32204 (32205-32207 spare), evthrowkeep 32208-32211 (32212-32215 spare); registry.ts reserve refuses (contributor blocks full), entered by hand",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-3100",
+      "kind": "doc",
+      "from": 3100,
+      "to": 3100,
+      "by": "events-1222",
+      "what": "evremoveskip/evthrowkeep (fix/evremoveskip-1222)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

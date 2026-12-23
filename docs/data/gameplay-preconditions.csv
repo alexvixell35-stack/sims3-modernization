@@ -898,3 +898,5 @@ sculptclockreset_force,ForceSculptureHandlers,Live,"none (forced repro, test set
 sculptfinishedkeep_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an adult NPC; exports a finished sculpture and imports it into another object, as a trip does",stress,,handler,none
 sculptopppay_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): the active Sim; hands in a stone sculpture that is a chair, table or the like and is worth 1000, as EA completes 'deliver a stone sculpture",stress,,handler,none
 sculptstuckdone_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an empty sculpting station on a community lot and an adult NPC; starts a clay sculpture, puts the station in its last stage and resets it",stress,,handler,none
+evremove_force,ForceEvRemoveHandlers,Live,"none (forced repro, test set-up): three listeners on an unused event id, the first removes the second, one send",stress,,handler,live
+

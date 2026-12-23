@@ -469,6 +469,7 @@ namespace Ts3Fixes
             ApplyBookInterest();  // BookHabits.cs (docs/10103): the book score of readwritten, before EA binds the scoring functions
             ApplyToddlerCribScore();  // ToddlerBed.cs (docs/10400): the crib score of floortocrib, on top of the one above
             ApplySculptureReward();  // Sculpture.cs (docs/8200): the hand-in pay of sculptopppay, before EA binds the variable rewards
+            ApplyEvRemoveHooks();  // EvRemove.cs (docs/3100): both RemoveListener overloads, before EA's start-up calls them
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -903,6 +904,7 @@ namespace Ts3Fixes
             ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
+            ApplyEvRemove();  // EvRemove.cs (docs/3100): evremoveskip (on), evthrowkeep (off); arms the hooks ApplyEvRemoveHooks put in
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -2308,6 +2310,8 @@ namespace Ts3Fixes
         // [91000-91017] infantexitfair / letthemsleep / servefoodhungry / cribchoice / toddlerbookgone / nokidsfast (ChildCare.cs, docs/10400; block 91000-91059): would / fixed / errors each, in that order.
         // [91020-91022] floortocrib (ToddlerBed.cs, docs/10400; block 91020-91059): would / fixed / errors each, in that order.
         // [69000-69017] sculptopppay / sculptfinishedkeep / icemeltkeep / sculptstuckdone / sculptclockreset / npcsculptsell (Sculpture.cs, docs/8200; block 69000-69029): would / fixed / errors each, in that order.
+        // [32200-32204] evremoveskip (EvRemove.cs, docs/3100): would (removed by other code during a walk, switch off) / the same, place held by the no-op listener (on) / calls EA would have made to a removed listener / errors / removals by the walk itself tombed.
+        // [32208-32211] evthrowkeep (EvRemove.cs, docs/3100): would (listener dropped after a throw, switch off) / kept after a throw (on) / dropped at the third throw / errors.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4152,6 +4156,8 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
+                case "evremoveskip": return Instantiator.kEvRemoveSkip;  // ON (EvRemove.cs, docs/3100)
+                case "evthrowkeep": return Instantiator.kEvThrowKeep;  // off (EvRemove.cs, docs/3100)
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
                 case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)
