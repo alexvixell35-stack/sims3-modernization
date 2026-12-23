@@ -225,12 +225,26 @@ namespace Ts3Agent
             sWtbA.OccultManager.RemoveOccultType(OccultTypes.Witch); sWtbWitch = false;
         }
 
+        // What the broom stand step needs and no longer has.
+        static string WtbGone()
+        {
+            List<string> l = new List<string>();
+            if (sWtbStand == null) l.Add("the stand"); else if (sWtbStand.HasBeenDestroyed) l.Add("the stand (destroyed)");
+            if (sWtbB1 == null) l.Add("the first broom"); else if (sWtbB1.HasBeenDestroyed) l.Add("the first broom (destroyed)");
+            if (sWtbB2 == null) l.Add("the second broom"); else if (sWtbB2.HasBeenDestroyed) l.Add("the second broom (destroyed)");
+            if (sWtbA == null) l.Add("the NPC"); else if (sWtbA.HasBeenDestroyed) l.Add("the NPC (destroyed)"); else if (sWtbA.Inventory == null) l.Add("the NPC's inventory");
+            return string.Join(", ", l.ToArray());
+        }
+
         static string WtbRead(int part, out bool bug)
         {
             if (part == 0)
             {
+                string gone = WtbGone();  // seen once in the second round (r22-asn5): a null here between trigger and read
+                if (sWtbStand == null || sWtbB1 == null || sWtbB2 == null) throw new McpException("broomstandlink_force: gone before the read: " + gone);
                 bug = sWtbStand.ReservedBroom != sWtbB1;
-                return "stand linked to " + (sWtbStand.ReservedBroom == sWtbB1 ? "its broom" : sWtbStand.ReservedBroom == sWtbB2 ? "the second broom" : "none") + ", second broom " + (sWtbB2.Parent == sWtbStand ? "in the taken stand" : sWtbA.Inventory.Contains(sWtbB2) ? "in the inventory" : "elsewhere");
+                return "stand linked to " + (sWtbStand.ReservedBroom == sWtbB1 ? "its broom" : sWtbStand.ReservedBroom == sWtbB2 ? "the second broom" : "none") + ", second broom " + (sWtbB2.Parent == sWtbStand ? "in the taken stand" : sWtbA != null && sWtbA.Inventory != null && sWtbA.Inventory.Contains(sWtbB2) ? "in the inventory" : "elsewhere")
+                    + (gone.Length > 0 ? ", gone: " + gone : "");
             }
             if (part == 1)
             {
