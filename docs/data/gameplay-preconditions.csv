@@ -909,3 +909,4 @@ sculptopppay_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up)
 sculptstuckdone_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an empty sculpting station on a community lot and an adult NPC; starts a clay sculpture, puts the station in its last stage and resets it",stress,,handler,none
 evremove_force,ForceEvRemoveHandlers,Live,"none (forced repro, test set-up): three listeners on an unused event id, the first removes the second, one send",stress,,handler,live
 
+repro_lockeyremap,ReproLocKeyRemapHandlers,Live,none (read: two localized texts; no Sim or save data),harness,,handler,live

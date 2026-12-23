@@ -412908,5 +412908,165 @@
         ]
       }
     }
+  },
+  {
+    "id": "lockeyremap-forced",
+    "bug": "Two texts EA's code asks for have no text in any installed pack: the notice when a Sim drops a BFF and the video game console's Nerd influence tooltip stay empty; EA's text for the same message is under a sibling key (docs/2202)",
+    "fix": "ts3fixes LocKeyRemap.cs: lockeyremap hooks the private LocalizeString of LongTermRelationship and VideoGameSystemBase.PlayVideoGameSystem and looks up the sibling key that holds EA's text",
+    "save": "any world (Baseline-BP)",
+    "note": "Case trace: LongTermRelationship.FindAndRemoveBFF and the console's Definition.Test get their text from their class's private LocalizeString(name, ...), the hooked methods; repro_lockeyremap calls both through a delegate in each arm. The notice and tooltip themselves are not shown. Off: EA's empty text (empty:true), would 16250; on: the sibling's text (empty:false), swapped 11800. The first version hooked Localization.GetLocalizeSpeciesString, which the game refused in every load; hooks moved 2026-12-23, not yet run in game.",
+    "expect": "off: both texts empty, lockeyremap_would >= 2; on: both texts there, lockeyremap_swapped >= 2; lockeyremap_errors 0",
+    "fixesRequire": "lockeyremap_would>=2,lockeyremap_swapped>=2,lockeyremap_errors<1",
+    "switches": [
+      "lockeyremap"
+    ],
+    "regexCases": {
+      "\"lockeyremap\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_would\":0}"
+        ]
+      },
+      "\"lockeyremap\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_swapped\":0}"
+        ]
+      },
+      "\"lockeyremap_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":1,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_would\":12,\"lockeyremap_swapped\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":0,\"lockeyremap_errors\":0}"
+        ]
+      },
+      "\"lockeyremap_swapped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":2,\"lockeyremap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":0,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_swappedx\":3}"
+        ]
+      },
+      "\"lockeyremap_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_errors\":0,\"lockeyremap_swapped\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":1}",
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":10}"
+        ]
+      },
+      "\"empty\":false": {
+        "match": [
+          "{\"which\":\"bff\",\"text\":\"x gave up\",\"empty\":false}"
+        ],
+        "noMatch": [
+          "{\"which\":\"bff\",\"text\":\"\",\"empty\":true}"
+        ]
+      },
+      "\"empty\":true": {
+        "match": [
+          "{\"which\":\"game\",\"text\":\"\",\"empty\":true}"
+        ],
+        "noMatch": [
+          "{\"which\":\"game\",\"text\":\"x\",\"empty\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "which": "bff"
+        },
+        "waitS": 1,
+        "mustMatch": "\"empty\":true",
+        "note": "off: EA's empty text, bff"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "which": "game"
+        },
+        "waitS": 1,
+        "mustMatch": "\"empty\":true",
+        "note": "off: EA's empty text, game"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "which": "bff"
+        },
+        "waitS": 1,
+        "mustMatch": "\"empty\":false",
+        "note": "on: the sibling's text, bff"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "which": "game"
+        },
+        "waitS": 1,
+        "mustMatch": "\"empty\":false",
+        "note": "on: the sibling's text, game"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_swapped\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
   }
 ]

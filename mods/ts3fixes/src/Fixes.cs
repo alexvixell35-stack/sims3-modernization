@@ -547,6 +547,7 @@ namespace Ts3Fixes
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
             ApplyBuffFix();  // docs/2041: fulfilledaxis, zeromoodbuffs, meditatementalcat, singedreact, travelbuffsideeffects (+ hh), EA buff and moodlet bugs
             ApplySocialRel();  // docs/2026: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (+ hh), EA social and relationship bugs
+            ApplyLocKeyRemap();  // docs/2202 (LocKeyRemap.cs): lockeyremap, on by default; the private LocalizeString of LongTermRelationship and VideoGameSystemBase.PlayVideoGameSystem; early, the switch is read per call
             ApplyMathScan();  // docs/2028: consignfeedbackscale, hecklefailscale, ufogemweights, horsethoughtballoon (+ hh), EA chance-scale and weight-list bugs
             ApplyReactions();  // docs/2029: vampiredangeronenter (off), shycountfilter (off), evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (+ hh), EA reaction and behaviour bugs
             ApplySocialAvail();  // docs/2032: saaallgroups, akttfix, juicedromance, frankentopicbot (+ hh), EA social availability bugs
@@ -2315,6 +2316,8 @@ namespace Ts3Fixes
         // [32200-32204] evremoveskip (EvRemove.cs, docs/3100): would (removed by other code during a walk, switch off) / the same, place held by the no-op listener (on) / calls EA would have made to a removed listener / errors / removals by the walk itself tombed.
         // [32208-32211] evthrowkeep (EvRemove.cs, docs/3100): would (listener dropped after a throw, switch off) / kept after a throw (on) / dropped at the third throw / errors.
         // [64040-64066] photocollections / phototripcount / photoworldname / photosubjectgone / photoscorestuck / photorawscore / phototellnow / photoand / photofastscore (PhotoFixes.cs, docs/7501; block 64040-64079): would / fixed / errors each, in that order.
+        // [11800-11802] lockeyremap (LocKeyRemap.cs, docs/2202): missing localization keys swapped for the sibling with EA's text / asked key kept (it has text) / errors.
+        // [16250] lockeyremap (LocKeyRemap.cs): would (switch off: a listed key without text asked, EA's empty text kept).
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3795,6 +3798,7 @@ namespace Ts3Fixes
                 case "beeperend": return Instantiator.kBeeperEnd;  // ON in the v0.3.4 RC Career2.cs (docs/978): the end of a pager call-out no longer cancels what a Sim outside the work interaction is doing
                 case "beeperendhh": return Instantiator.kBeeperEndHousehold;  // Career2.cs (docs/978): beeperend for household Sims, off
                 case "skipworkstale": return Instantiator.kSkipWorkStale;  // ON in the v0.3.4 RC Career2.cs (docs/978 section 4): the skipping-work alarm of a left school or part-time job is dropped
+                case "lockeyremap": return Instantiator.kLocKeyRemap;  // LocKeyRemap.cs, ON (EA intent, 2026-12-21)
                 case "medalarmnull": return Instantiator.kMedAlarmNull;  // ON in the v0.3.4 RC Career2.cs (docs/979): Medical.RemoveLotAlarm with no Sim object clears the handle instead of throwing
                 case "gotoworkstale": return Instantiator.kGoToWorkStale;
                 case "workleadclamp": return Instantiator.kWorkLeadClamp;  // WorkLeadClamp.cs (docs/2815): the go-to-work push lead is capped inside EA's show-up-early window, ON (restores EA intent)

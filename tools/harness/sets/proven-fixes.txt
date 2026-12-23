@@ -65,6 +65,8 @@ reachmemofirehh
 
 # evremoveskip (docs/3100), built 2026-12-22: default ON (EA bug fix, exact for listeners that were not removed), so not listed.
 
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): lockeyremap.
+
 # ---- excluded (default off, not in the set), by reason
 # mailgonesender, mailleftover, thankyoulist (docs/12201), built 2026-12-22: default ON, so not listed.
 # fieldtripend, failwarnparent (docs/12202), built 2026-12-22: default ON, so not listed.
@@ -615,3 +617,4 @@ reachmemofirehh
 # loadleftovers (docs/12289), built 2026-12-23: default ON, so not listed.
 # cleanwishdone, rabbitwoohoofx, scratchwear (docs/12293), built 2026-12-23: default ON, so not listed.
 # caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset (docs/12299), built 2026-12-23: default ON, so not listed.
+# lockeyremap (docs/2202), hooks replaced 2026-12-23, not yet run in game:
