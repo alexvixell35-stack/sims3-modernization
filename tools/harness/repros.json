@@ -270679,6 +270679,470 @@
     ]
   },
   {
+    "id": "petloverdraw-force",
+    "bug": "The AnimalLover, CatPerson and DogPerson trait rows have no CommodityName, so EA's AddElement creates no trait motive although TraitAnimalLover / TraitCatPerson / TraitDogPerson have motive tuning and 7 / 8 / 5 ITUN advertisers (pet play, brushing, praise, watching): the Pets traits add no autonomous pull toward pets",
+    "fix": "ts3fixes TraitCommodityRows.cs: petloverdraw (default on, restores EA intent), docs/2907",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: Trait.Commodity comes only from the row's CommodityName (ParseTraitData -> Trait ctor); AddElement (not during CharacterImport) calls OnTraitAddition (UpdateMotiveTunings) and then Motives.CreateMotive(commodity) only when it is not None. Setup syncs the dictionary rows to the runtime switch (off: EA's empty row, on: EA's commodity), the trigger is EA's own AddElement(CatPerson) for an NPC without it, read checks Motives.HasMotive(TraitCatPerson).",
+    "expect": "off: 'verdict: BROKEN' (would 30612 up, no TraitCatPerson motive). on: 'verdict: FIXED' (fixed 30610 up, EA's motive created). errors 30613 = 0. Pure check rows=True.",
+    "switches": [
+      "petloverdraw"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petloverdraw": false
+        },
+        "mustMatch": "\"petloverdraw\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "result-pet"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petloverdraw": true
+        },
+        "mustMatch": "\"petloverdraw\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "result-pet"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and, per row, the dictionary master's commodity, EA's tuning and Sims holding the trait without its motive"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petloverdraw": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petloverdraw": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "pet",
+          "op": "undo"
+        },
+        "note": "EA's RemoveElement of the added trait"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}",
+          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: NOBUG\",\"would\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}",
+          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\"petloverdraw\":false": {
+        "match": [
+          "{\"petloverdraw\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petloverdraw\":true}"
+        ]
+      },
+      "\"petloverdraw\":true": {
+        "match": [
+          "{\"petloverdraw\":true}"
+        ],
+        "noMatch": [
+          "{\"petloverdraw\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petloverdraw result (switch off): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0"
+        ],
+        "noMatch": [
+          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=0",
+          "petloverdraw result (switch off): would 30612=0, fixed 30610=0, sims 30611=0, errors 30613=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=0"
+        ],
+        "noMatch": [
+          "petloverdraw result (switch off): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0",
+          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=1",
+          "petloverdraw result (switch on): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=True; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
+        ],
+        "noMatch": [
+          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=False; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "culturedraw-force",
+    "bug": "The CultureEgypt and CultureFrance hidden trait rows (World Adventures locals) have no CommodityName, so EA's AddElement creates no trait motive although TraitEgyptianCulture / TraitFrenchCulture have motive tuning and ITUN advertisers (sandbox play, OrderDrink)",
+    "fix": "ts3fixes TraitCommodityRows.cs: culturedraw (default on, restores EA intent), docs/2907",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: as petloverdraw; the culture trait is hidden (CasGroup None), so EA's AddElement is called with hidden=true and the TraitsMaxed check does not apply (AgeSpeciesVisible None). Setup syncs the rows to the runtime switch, trigger is EA's own AddElement(CultureEgypt, hidden) for an NPC without it, read checks Motives.HasMotive(TraitEgyptianCulture).",
+    "expect": "off: 'verdict: BROKEN' (would 30616 up, no TraitEgyptianCulture motive). on: 'verdict: FIXED' (fixed 30614 up, EA's motive created). errors 30617 = 0. Pure check rows=True.",
+    "switches": [
+      "culturedraw"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "culturedraw": false
+        },
+        "mustMatch": "\"culturedraw\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "result-culture"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "culturedraw": true
+        },
+        "mustMatch": "\"culturedraw\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "result-culture"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and, per row, the dictionary master's commodity, EA's tuning and Sims holding the trait without its motive"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "culturedraw": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "culturedraw": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitcommodityrows_force",
+        "args": {
+          "which": "culture",
+          "op": "undo"
+        },
+        "note": "EA's RemoveElement of the added trait"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}",
+          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: NOBUG\",\"would\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}",
+          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: NOBUG\",\"would\":0}"
+        ]
+      },
+      "\"culturedraw\":false": {
+        "match": [
+          "{\"culturedraw\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"culturedraw\":true}"
+        ]
+      },
+      "\"culturedraw\":true": {
+        "match": [
+          "{\"culturedraw\":true}"
+        ],
+        "noMatch": [
+          "{\"culturedraw\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
+        ],
+        "noMatch": [
+          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0",
+          "culturedraw result (switch off): would 30616=0, fixed 30614=0, sims 30615=0, errors 30617=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0"
+        ],
+        "noMatch": [
+          "culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0",
+          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=1",
+          "culturedraw result (switch on): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=True; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
+        ],
+        "noMatch": [
+          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=False; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,469 +274327,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "petloverdraw-force",
-    "bug": "The AnimalLover, CatPerson and DogPerson trait rows have no CommodityName, so EA's AddElement creates no trait motive although TraitAnimalLover / TraitCatPerson / TraitDogPerson have motive tuning and 7 / 8 / 5 ITUN advertisers (pet play, brushing, praise, watching): the Pets traits add no autonomous pull toward pets",
-    "fix": "ts3fixes TraitCommodityRows.cs: petloverdraw (default on, restores EA intent), docs/2907",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: Trait.Commodity comes only from the row's CommodityName (ParseTraitData -> Trait ctor); AddElement (not during CharacterImport) calls OnTraitAddition (UpdateMotiveTunings) and then Motives.CreateMotive(commodity) only when it is not None. Setup syncs the dictionary rows to the runtime switch (off: EA's empty row, on: EA's commodity), the trigger is EA's own AddElement(CatPerson) for an NPC without it, read checks Motives.HasMotive(TraitCatPerson).",
-    "expect": "off: 'verdict: BROKEN' (would 30612 up, no TraitCatPerson motive). on: 'verdict: FIXED' (fixed 30610 up, EA's motive created). errors 30613 = 0. Pure check rows=True.",
-    "switches": [
-      "petloverdraw"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petloverdraw": false
-        },
-        "mustMatch": "\"petloverdraw\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "result-pet"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petloverdraw": true
-        },
-        "mustMatch": "\"petloverdraw\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "result-pet"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "decision rows and, per row, the dictionary master's commodity, EA's tuning and Sims holding the trait without its motive"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "petloverdraw": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "petloverdraw": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "pet",
-          "op": "undo"
-        },
-        "note": "EA's RemoveElement of the added trait"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}"
-        ],
-        "noMatch": [
-          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}",
-          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: NOBUG\",\"would\":2}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"petloverdraw force (switch off): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}",
-          "{\"line\":\"petloverdraw force (switch on): Ann Lee got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 2, would 0, errors 0; verdict: NOBUG\",\"would\":0}"
-        ]
-      },
-      "\"petloverdraw\":false": {
-        "match": [
-          "{\"petloverdraw\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"petloverdraw\":true}"
-        ]
-      },
-      "\"petloverdraw\":true": {
-        "match": [
-          "{\"petloverdraw\":true}"
-        ],
-        "noMatch": [
-          "{\"petloverdraw\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "petloverdraw result (switch off): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0"
-        ],
-        "noMatch": [
-          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=0",
-          "petloverdraw result (switch off): would 30612=0, fixed 30610=0, sims 30611=0, errors 30613=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=0"
-        ],
-        "noMatch": [
-          "petloverdraw result (switch off): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0",
-          "petloverdraw result (switch on): would 30612=2, fixed 30610=2, sims 30611=0, errors 30613=1",
-          "petloverdraw result (switch on): would 30612=2, fixed 30610=0, sims 30611=0, errors 30613=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=True; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
-        ],
-        "noMatch": [
-          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=False; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "culturedraw-force",
-    "bug": "The CultureEgypt and CultureFrance hidden trait rows (World Adventures locals) have no CommodityName, so EA's AddElement creates no trait motive although TraitEgyptianCulture / TraitFrenchCulture have motive tuning and ITUN advertisers (sandbox play, OrderDrink)",
-    "fix": "ts3fixes TraitCommodityRows.cs: culturedraw (default on, restores EA intent), docs/2907",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: as petloverdraw; the culture trait is hidden (CasGroup None), so EA's AddElement is called with hidden=true and the TraitsMaxed check does not apply (AgeSpeciesVisible None). Setup syncs the rows to the runtime switch, trigger is EA's own AddElement(CultureEgypt, hidden) for an NPC without it, read checks Motives.HasMotive(TraitEgyptianCulture).",
-    "expect": "off: 'verdict: BROKEN' (would 30616 up, no TraitEgyptianCulture motive). on: 'verdict: FIXED' (fixed 30614 up, EA's motive created). errors 30617 = 0. Pure check rows=True.",
-    "switches": [
-      "culturedraw"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "culturedraw": false
-        },
-        "mustMatch": "\"culturedraw\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "result-culture"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "culturedraw": true
-        },
-        "mustMatch": "\"culturedraw\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the dictionary rows follow the runtime switch (Fixes.TraitCommodityRowsSync)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's TraitManager.AddElement of the trait for an NPC (EA creates the trait motive only when the row has a commodity)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "result-culture"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitCommodityRowsCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "decision rows and, per row, the dictionary master's commodity, EA's tuning and Sims holding the trait without its motive"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "culturedraw": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "culturedraw": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traitcommodityrows_force",
-        "args": {
-          "which": "culture",
-          "op": "undo"
-        },
-        "note": "EA's RemoveElement of the added trait"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}"
-        ],
-        "noMatch": [
-          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}",
-          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: NOBUG\",\"would\":2}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: FIXED\",\"would\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"culturedraw force (switch off): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture absent; rows set 0, would 2, errors 0; verdict: BROKEN\",\"would\":2}",
-          "{\"line\":\"culturedraw force (switch on): Ann Lee got CultureEgypt from EA's AddElement; motive TraitEgyptianCulture created; rows set 2, would 0, errors 0; verdict: NOBUG\",\"would\":0}"
-        ]
-      },
-      "\"culturedraw\":false": {
-        "match": [
-          "{\"culturedraw\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"culturedraw\":true}"
-        ]
-      },
-      "\"culturedraw\":true": {
-        "match": [
-          "{\"culturedraw\":true}"
-        ],
-        "noMatch": [
-          "{\"culturedraw\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
-        ],
-        "noMatch": [
-          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0",
-          "culturedraw result (switch off): would 30616=0, fixed 30614=0, sims 30615=0, errors 30617=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0"
-        ],
-        "noMatch": [
-          "culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0",
-          "culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=1",
-          "culturedraw result (switch on): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=True; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
-        ],
-        "noMatch": [
-          "traitcommodityrows check (petloverdraw on, culturedraw on): rows=False; CatPerson: master TraitCatPerson, tuning True, Sims without the motive 0"
-        ]
-      }
-    }
   }
 ]
