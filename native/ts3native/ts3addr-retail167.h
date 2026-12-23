@@ -23,6 +23,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004A8380, 0x004A86A0},
     {0x004A850F, 0x004A882F},
     {0x004AA1B0, 0x004AA490},
+    {0x004AFD20, 0x00000000},
     {0x004AFFC0, 0x004B0110},
     {0x004B009E, 0x004B01EE},
     {0x004B1AE0, 0x004B1CB0},
@@ -895,10 +896,18 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00AC20E0, 0x00AC1250},
     {0x00AC2190, 0x00AC1300},
     {0x00AC5C90, 0x00AC4E00},
+    {0x00ACB9A9, 0x00000000},
     {0x00ACF3CF, 0x00ACE53F},
+    {0x00AD9730, 0x00000000},
+    {0x00AD9920, 0x00000000},
+    {0x00AD99A0, 0x00000000},
     {0x00ADAE50, 0x00AD9F50},
+    {0x00ADBBA0, 0x00000000},
     {0x00ADD2C0, 0x00ADC3E0},
     {0x00ADD860, 0x00ADC980},
+    {0x00AE0540, 0x00000000},
+    {0x00AE06B0, 0x00000000},
+    {0x00AE06E0, 0x00000000},
     {0x00B02360, 0x00B009F0},
     {0x00B0E3C6, 0x00000000},
     {0x00B11A95, 0x00B10295},
@@ -991,6 +1000,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00D442B0, 0x00D444F0},
     {0x00D4B150, 0x00D4B3A0},
     {0x00D4B159, 0x00D4B3A9},
+    {0x00D5A809, 0x00000000},
     {0x00D5A9C8, 0x00D5AB08},
     {0x00D5A9D2, 0x00D5AB12},
     {0x00D5A9DD, 0x00D5AB1D},
@@ -1003,6 +1013,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00D5B77A, 0x00D5B8BA},
     {0x00D5B7A1, 0x00D5B8E1},
     {0x00D5B874, 0x00D5B9B4},
+    {0x00D5BE2F, 0x00000000},
     {0x00D5C830, 0x00D5C970},
     {0x00D5D910, 0x00D5DA50},
     {0x00D614E0, 0x00D61620},
@@ -1753,7 +1764,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
+constexpr int ts3addr_count = 1736;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

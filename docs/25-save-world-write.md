@@ -46,7 +46,7 @@ The per-lot save reaches `Lot_Save 0xACB8A0` (direct callers at `0xACBF6A` and `
 | Step | Function | What it writes |
 |---|---|---|
 | a | `0xACB2C0`, `0xA8CB60` | lot header resources |
-| b | `Lot_BuildImposter 0xAE0540` -> `LotImposter_Build 0xADAF60` | only when `lot+0x364` is set: rebuilds the lot imposter (the distant-view model/texture) through a JobManager job and **waits** for it; logs "Error during construction of imposter for lot %I64u" on failure |
+| b | `Lot_BuildImposter 0xAE0540` -> `LotImposter_Build 0xADAF60` | when the lot has a distant model (`lot+0x364` is a pointer, not a flag; docs/2058): rebuilds the lot imposter (the distant-view model/texture) through a JobManager job and **waits** for it; logs "Error during construction of imposter for lot %I64u" on failure |
 | c | `Lot_SaveRouting 0xAB1E60` -> `RoutingWorld_SaveLot 0x82C820` | under the routing lock (`world+0x918`, infinite deadline): resource type `0x046A7235` = `LotRouting_SaveLevels 0x63C690` + `0x657390`; resource `0x07CD07EC` = `0x662A20` when the lot has a routing record |
 | d | `0xC6DE80`, then `Lot_SaveLayers 0xAC5E30` | deck foundation layer (`0x93D6D6`), data layers (`0x2E2C5C`, "Lot/SaveDataLayers/Tmp1"), ~15 sub-writers, `0xAD3C20` (`0x563919E`), `0x333E35` / `0x333E36` |
 | e | `Lot_SaveObjects 0xAB49C0` -> lot vtable `+0x28` = `Lot_SaveObjectGroup 0xC6F520` | resource `0x4D1A5589`: object list; per object `0x939220` (flags, resource keys, `0x935B50`); calls the script method `ScriptCore.LoadSaveManager.SaveObjectGroup` once per lot when `lot+0x75` is set |

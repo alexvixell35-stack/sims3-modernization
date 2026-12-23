@@ -13597,6 +13597,8 @@ static void P6eUseFree() {  // nothing keeps g_rpUse: the consumer can drain
     ReleaseSRWLockExclusive(&g_rpUse);
 }
 #include "stalelot-test.h"  // TestStaleLot ([RouteSnap] StaleLot, docs/189 phase 2), run after TestP6Early
+#include "lotpics-test.h"       // TestLotPictures
+#include "saveimposter-test.h"  // TestSaveImposter
 static void TestP6Early(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6Early) == 0x4B7C && offsetof(Ts3nCounters, p6eRel) == 0x4B8C &&
                   offsetof(Ts3nCounters, p6eSkip) == 0x4B98 && offsetof(Ts3nCounters, p6eCopyUs) == 0x4BA8 &&
@@ -15181,6 +15183,8 @@ int main(int argc, char** argv) {
     TestOutfitFirstPick();
     TestTsCallBytes();       // per-build rel32 in the pick / outfit-swap check bytes
     TestCombasePattern();
+    TestLotPictures();
+    TestSaveImposter();
     puts("selftest ok");
     return 0;
 }

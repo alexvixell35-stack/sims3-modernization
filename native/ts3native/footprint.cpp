@@ -245,7 +245,9 @@ static void __cdecl FpSaveBegin() {
     g_fpGen++;
 }
 
+static void SipReport();  // saveimposter.cpp
 static void __cdecl FpSaveEnd(DWORD us) {
+    SipReport();
     g_fpGen++;  // drop the index: the next save rebuilds
     g_fs.saveUs = us;
     char v[48];
@@ -297,7 +299,7 @@ static bool FpRedirect(DWORD site, const void* hook) {
 // [FootprintIndex] Enabled=1 hooks; Mode = start value of ts3native_footprintMode; Verify=1 compares every level with
 // the real map. Returns true when hooked (the log stays open for the per-save lines).
 static bool ApplyFootprintIndex(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"FootprintIndex", L"Enabled", 0, ini)) { Log("footprint index disabled (Enabled=0)"); return false; }
+    if (!GetPrivateProfileIntW(L"FootprintIndex", L"Enabled", 1, ini)) { Log("footprint index disabled (Enabled=0)"); return false; }
     if (ApexStandsDown(AXF_MEMORY_GUARD, "[FootprintIndex]", "call 0xAAC320")) return false;
     const int mode = GetPrivateProfileIntW(L"FootprintIndex", L"Mode", 1, ini);
     ts3native_footprintMode = mode == 0 ? 0 : 1;

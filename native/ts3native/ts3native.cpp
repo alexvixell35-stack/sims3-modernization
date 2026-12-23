@@ -6736,6 +6736,8 @@ static void SlimWait();
 #include "waterjps.cpp"
 #include "savecompress.cpp"
 #include "footprint.cpp"
+#include "lotpics.cpp"  // [LotPictures]
+#include "saveimposter.cpp"  // [SaveImposter] (footprint.cpp logs its line at the end of the world write)
 #include "heightcache.cpp"
 #include "boatprobe.cpp"  // [BoatProbe]: water-grid answers and probe lines for ts3fixes boatplace / boattrip (read only)
 #include "gcthreads.cpp"
@@ -7248,6 +7250,8 @@ static void Run(HMODULE self) {
         keepLog = ApplyWaterJps(ini) || keepLog;
         keepLog = ApplySaveCompress(ini) || keepLog;
         keepLog = ApplyFootprintIndex(ini) || keepLog;
+        InstallLotPictures(ini);   // calls 0xD5BE2F, 0xD5A809
+        InstallSaveImposter(ini);  // call 0xACB9A9
         keepLog = ApplyHeightCache(ini) || keepLog;
         keepLog = ApplyGcThreadCheck(ini) || keepLog;
         keepLog = ApplyMemExp(ini) || keepLog;  // docs/199 (default off)
