@@ -22,7 +22,8 @@ repros `ForceRoomiePetsHandlers.cs`. No tuning value changes, no numbers of our 
 - Fix: `SocialWorkerSituation.IsAdultSimOnLot` answers "no" for everybody else while the caller himself passes EA's test. That test has no
   other user in this situation.
 - EA's draw stays when the caller died (a playable ghost still counts), moved out, is away, is a child, or no longer exists as an object,
-  for example after a trip. After a switch of household EA itself sends the worker home, unless the lot's family is the active one again.
+  for example after a trip. When the player has switched to another family before the worker sets out, EA ends the service. A switch while he
+  is on his way stops nothing: the caller still lives there and gets the pet, when he is at home.
 - Nothing is stored. Before the worker sets out the service keeps the caller, afterwards the situation does; EA saves both. Read in the code,
   no load was tried.
 - The counter counts Sims left out of the draw, not adoptions.
