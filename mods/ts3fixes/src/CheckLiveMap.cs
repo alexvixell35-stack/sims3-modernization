@@ -124,6 +124,7 @@ namespace Ts3Fixes
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);
                 case "cachedreflection": return EpJoin(EpJoin(EpLive(typeof(ClassDBHook), 0), EpLive(typeof(PersistedClassHook), 0)), EpLive(typeof(TypeCodeHook), 0));
+                case "cakedummy": return EpJoin(EpLive(typeof(CdmForHook), 1), EpLive(typeof(CdmOwnHook), 1));
                 case "callcensus": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CcActionData), 1), EpLive(typeof(CcAutonomy), 1)), EpLive(typeof(CcBar), 1)), EpLive(typeof(CcBuffs), 1)), EpLive(typeof(CcQueue), 1)), EpLive(typeof(CcSinging), 1)), EpLive(typeof(CcSocial), 2)), EpLive(typeof(CcStatic), 12)), EpLive(typeof(CcTraits), 1)), EpLive(typeof(CcTv), 1));
                 case "cancelposturedef": return EpLive(typeof(BCpHook), 1);
                 case "caneearly": return EpLive(typeof(CaneEarlyOutHook), 0);
@@ -158,6 +159,7 @@ namespace Ts3Fixes
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
+                case "cinemafilm": return EpLive(typeof(CfmGroupHook), 1);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -513,6 +515,7 @@ namespace Ts3Fixes
                 case "marrymoveinventory": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "marrymoveinventoryhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "mausoleumghostguard": return EpLive(typeof(SpnTripHook), 2);
+                case "mealguestcancel": return EpJoin(EpJoin(EpLive(typeof(MgcDrinksHook), 1), EpLive(typeof(MgcGuestHook), 1)), EpLive(typeof(MgcMealHook), 1));
                 case "medalarmnull": return EpLive(typeof(ManHook), 1);
                 case "meditatementalcat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "meditatementalcathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));

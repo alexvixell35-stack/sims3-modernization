@@ -453,6 +453,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenRelax value="True" />
     <kIaFailMemo value="False" />
     <kBoatTrip value="True" />
+    <kMealGuestCancel value="True" />
+    <kCakeDummy value="True" />
+    <kCinemaFilm value="True" />
     <kBoatPlace value="True" />
     <kBoatPlaceMaxM value="24" />
     <kRetryScope value="True" />
