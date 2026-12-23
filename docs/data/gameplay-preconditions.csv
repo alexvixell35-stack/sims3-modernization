@@ -639,3 +639,7 @@ baristacancel_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test 
 coffeenorecipe_force,ForceCoffeeStandHandlers,Live,none: a test Sim makes coffee after the recipe of EA's order was emptied (docs/12267 repro),stress,,handler,none
 selfemployedwash_force,ForceEveningsHandlers,Live,none: an NPC has a copy of a self-employed job for one question (docs/12272 repro),stress,,handler,none
 bathwaiting_force,ForceEveningsHandlers,Live,none: an NPC is put beside a bathtub placed near the player Sim (docs/12272 repro),stress,,handler,none
+sneakcaughtlate_force,ForceTeenNightHandlers,Live,none: a grounded teen and an adult join the household for the test (docs/12270 repro),stress,,handler,none
+sneakwalkstuck_force,ForceTeenNightHandlers,Live,none: a grounded teen joins the household for the test (docs/12270 repro),stress,,handler,none
+curfewparentwork_force,ForceTeenNightHandlers,Live,none: a child and an adult join the household for the test (docs/12270 repro),stress,,handler,none
+policeparentwait_force,ForceTeenNightHandlers,Live,none: a teen and an adult join the household for the test and an NPC plays the policeman (docs/12270 repro),stress,,handler,none

@@ -309,6 +309,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCoffeenorecipe value="True" />
     <kSelfemployedwash value="True" />
     <kBathwaiting value="True" />
+    <kSneakcaughtlate value="True" />
+    <kSneakwalkstuck value="True" />
+    <kCurfewparentwork value="True" />
+    <kPoliceparentwait value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

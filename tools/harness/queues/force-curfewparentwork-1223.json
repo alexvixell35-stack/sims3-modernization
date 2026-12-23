@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro curfewparentwork-force (2026-12-23): curfewparentwork off then on (runtime switch, default on): the curfew rule runs for the child; off = BROKEN (would 115739), on = FIXED (fixed 115740). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-curfewparentwork",
+      "note": "[est 8 min] curfewparentwork off then on (runtime switch, default on): the curfew rule runs for the child; off = BROKEN (would 115739), on = FIXED (fixed 115740).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "curfewparentwork-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCurfewparentwork(, |$)": 1,
+        "^ts3fixes: curfewparentwork result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: curfewparentwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: curfewparentwork result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCurfewparentwork(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCurfewparentwork, kZzz",
+            "ts3fixes: settings on: kCurfewparentwork"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCurfewparentworkX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: curfewparentwork result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewparentwork result (switch off): would 115739=0, fixed 115740=0, errors 115741=0",
+            "ts3fixes: curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0",
+            "curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0"
+          ]
+        },
+        "^ts3fixes: curfewparentwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewparentwork result (switch on): would 115739=1, fixed 115740=0, errors 115741=0",
+            "ts3fixes: curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0",
+            "curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0"
+          ]
+        },
+        "^ts3fixes: curfewparentwork result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=2"
+          ],
+          "noMatch": [
+            "ts3fixes: curfewparentwork result (switch on): would 115739=1, fixed 115740=1, errors 115741=0",
+            "ts3fixes: curfewparentwork result (switch off): would 115739=1, fixed 115740=0, errors 115741=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

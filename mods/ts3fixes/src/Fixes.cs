@@ -808,6 +808,7 @@ namespace Ts3Fixes
             ApplyPromRecital();        // PromRecital.cs (docs/12269): promlimoaddress, recitalalone, recitalfamily; each hook only when on at load
             ApplyCoffeeStand();        // CoffeeStand.cs (docs/12267): baristapays, standemptytype, baristacancel, coffeenorecipe; hooks only when on at load
             ApplyEvenings();           // Evenings.cs (docs/12272): selfemployedwash, bathwaiting (hooks only when on at load)
+            ApplyTeenNight();          // TeenNight.cs (docs/12270): sneakcaughtlate, sneakwalkstuck, curfewparentwork, policeparentwait (counts either way)
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2179,6 +2180,7 @@ namespace Ts3Fixes
         // [115703-115711] promlimoaddress, recitalalone, recitalfamily (PromRecital.cs, docs/12269; block 115703-115732): would / fixed / errors each, in that order.
         // [115643-115654] baristapays / standemptytype / baristacancel / coffeenorecipe (CoffeeStand.cs, docs/12267; block 115643-115672): would / fixed / errors each, in that order.
         // [115793-115798] selfemployedwash / bathwaiting (Evenings.cs, docs/12272; block 115793-115822): would / fixed / errors each, in that order.
+        // [115733-115744] sneakcaughtlate / sneakwalkstuck / curfewparentwork / policeparentwait (TeenNight.cs, docs/12270; block 115733-115762): would / fixed / errors each, in that order.
         const int kCounterSlots = 115823;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3189,6 +3191,10 @@ namespace Ts3Fixes
                 case "coffeenorecipe": return Instantiator.kCoffeenorecipe;  // CoffeeStand.cs (docs/12267): coffee from the machine always has a recipe, so the cup can get empty, ON (EA bug fix)
                 case "selfemployedwash": return Instantiator.kSelfemployedwash;  // Evenings.cs (docs/12272): a self-employed Sim is not put into career clothes after an evening wash, ON (EA bug fix)
                 case "bathwaiting": return Instantiator.kBathwaiting;  // Evenings.cs (docs/12272): a bath the Sim chose himself ends once he is clean and work or an order waits, ON (better choice)
+                case "sneakcaughtlate": return Instantiator.kSneakcaughtlate;  // TeenNight.cs (docs/12270): a teen who gave up sneaking out is not caught hours later at home, and no order is cancelled for it, ON (EA bug fix)
+                case "sneakwalkstuck": return Instantiator.kSneakwalkstuck;  // TeenNight.cs (docs/12270): the sneaking walk ends when the household is switched, and is asked for once per sneak-out, ON (EA bug fix)
+                case "curfewparentwork": return Instantiator.kCurfewparentwork;  // TeenNight.cs (docs/12270): at curfew a child goes home instead of to the building where a parent works, ON (better choice)
+                case "policeparentwait": return Instantiator.kPoliceparentwait;  // TeenNight.cs (docs/12270): the parent stops waiting for the police car when the police visit ends without it, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

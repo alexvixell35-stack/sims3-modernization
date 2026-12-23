@@ -52,6 +52,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kRecitalfamily = false;  // OFF (who watches the toddlers is open); recitalfamily (docs/12269): babies and toddlers are not called to the recital
         [Tunable] public static bool kSelfemployedwash = true;  // ON by default (EA bug fix); selfemployedwash (docs/12272): a self-employed Sim is not put into career clothes after an evening wash
         [Tunable] public static bool kBathwaiting = true;  // ON by default (better choice); bathwaiting (docs/12272): a bath the Sim chose himself ends once he is clean and work or an order waits
+        [Tunable] public static bool kSneakcaughtlate = true;  // ON by default (EA bug fix); sneakcaughtlate (docs/12270): a teen who gave up sneaking out is not caught hours later at home, and no order is cancelled for it
+        [Tunable] public static bool kSneakwalkstuck = true;  // ON by default (EA bug fix); sneakwalkstuck (docs/12270): the sneaking walk ends when the household is switched, and is asked for once per sneak-out
+        [Tunable] public static bool kCurfewparentwork = true;  // ON by default (better choice); curfewparentwork (docs/12270): at curfew a child goes home instead of to the building where a parent works
+        [Tunable] public static bool kPoliceparentwait = true;  // ON by default (EA bug fix); policeparentwait (docs/12270): the parent stops waiting for the police car when the police visit ends without it
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
