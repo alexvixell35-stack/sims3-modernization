@@ -30,3 +30,9 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["player Sim ended","if (playerSim) return kSkipPlayer;",""]
+// mutant: ["seen Sim ended","if (!unseen) return kSkipSeen;",""]
+// mutant: ["player aboard ignored","if (playerAboard) return kSkipPlayerAboard;",""]
+// mutant: ["limit off by one","if (stillMinutes < limitMinutes) return kWait;","if (stillMinutes <= limitMinutes) return kWait;"]
+// mutant: ["untuned limit is zero","return tuned > 0f ? tuned : 60.0;","return tuned;"]
+// mutant: ["docked boat sent back","return exists && !docked && gangway","return exists && gangway"]

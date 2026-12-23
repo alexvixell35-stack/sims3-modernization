@@ -35,6 +35,15 @@ namespace Ts3Fixes
             return x > y ? x - y : y - x;
         }
 
+        // docs/712 imageshaasync: what ModuleCheck does with the worker's answers. 0 = every hash is in (or none could be had):
+        // check now; 1 = some still running: wait for a later sweep; 2 = still running past capMs: give up (the MVID gate, as
+        // when ImageSha cannot hash). waitedMs wraps with Environment.TickCount (unchecked subtraction), a negative one waits.
+        public static int ShaWait(bool anyPending, int waitedMs, int capMs)
+        {
+            if (!anyPending) return 0;
+            return waitedMs >= 0 && waitedMs >= capMs ? 2 : 1;
+        }
+
         // docs/218 §5 content guard: which loaded game modules are checked builds. names / shas: the modules (sha = lower-case
         // hex SHA-256 of the bytes). Null when a sha is missing (the guard cannot run: MVID gate). Sims3GameplaySystems and
         // Sims3GameplayObjects count only as a pair of one set (G-M1, set = its index, else -1 and neither counts); every
@@ -110,13 +119,6 @@ namespace Ts3Fixes
             "Sims3.Store.Objects.BBallArcade+BBallArcadeBall", "Sims3.Store.Objects.ChocolateFountain+ChocolateFountainSkewer",
             "Sims3.Store.Objects.IceCreamMaker+IceCreamCone", "Sims3.Store.Objects.GardenStation+GardenStationProp" };
         public const int kT2Fire = 6, kT2N = 7;
-        // Offline model of the request actor's household scope (selftest only): null, destroyed, no description, selectable
-        // (household or selected) or in the active household = household. The live code calls Fixes.IsPlayerSim (PlayerSims.cs),
-        // which also exempts household-less Sims and every Sim while no Sim is selected (unknown scope counts as household).
-        public static bool T2Household(bool actorNull, bool destroyed, bool descNull, bool selectable, bool activeHousehold)
-        {
-            return actorNull || destroyed || descNull || selectable || activeHousehold;
-        }
         // A P1 hook site: 0 run the game's method (sim thread, reference, or switch off), 1 abort and count, 2 abort
         // (household-scope actor: never answered on the worker, not counted by class). Every worker branch with the switch on
         // aborts, so the unit goes back to the sim thread and its answer stays exact.
@@ -129,6 +131,9 @@ namespace Ts3Fixes
         // answers, H10 LOD answers, H10 answers the game would have recomputed (more than 60 ticks since its last check)
         public const int kT2HCache = 0, kT2HTuning = 1, kT2HDrag = 2, kT2HLod = 3, kT2HLodStale = 4, kT2HN = 5;
         // H8: the worker's no-op answer only for the request's own autonomy whose search cache was on at the request
+        // mutant: ["request ignored","requestAutonomy && cacheActiveAtRequest","cacheActiveAtRequest"]
+        // mutant: ["cache ignored","requestAutonomy && cacheActiveAtRequest","requestAutonomy"]
+        // mutant: ["or for and","requestAutonomy && cacheActiveAtRequest","requestAutonomy || cacheActiveAtRequest"]
         public static bool T2CacheNoop(bool requestAutonomy, bool cacheActiveAtRequest) { return requestAutonomy && cacheActiveAtRequest; }
         // H10: the game recomputes when now > last check + 60 ticks; the worker answers the stored flag either way
         public static bool T2LodStale(long now, long lastCheck) { return now > lastCheck + 60; }
