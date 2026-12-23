@@ -343,3 +343,13 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+errandtowork_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+meetingunlockall_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): two NPCs in the Business career; gives both the reward of the top level",stress,,handler,none
+fakesickfired_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; fires the NPC the way a faked sick day does",stress,,handler,none
+jobpayevent_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; pays the holiday bonus",stress,,handler,none
+casesolvedtext_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC in law enforcement with full logic skill; lets the last minute of the case pass",stress,,handler,none
+investwhy_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): a townie without money and a building that takes partners; asks for the partnership",stress,,handler,none
+doorlinecancel_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+drugstextsim_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC doctor and a patient; gives the patient the trial drug that knocks out",stress,,handler,none
+donatetext_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
+careeruiskip_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; asks for the panel numbers of the NPC",stress,,handler,none

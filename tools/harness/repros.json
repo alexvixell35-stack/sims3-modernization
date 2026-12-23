@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "meetingunlockall-force",
+    "bug": "the option belongs to one Sim, but the search for \"is it there already\" takes the option of any Sim for its own (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: meetingunlockall (default on, EA bug fix), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A townie reaches the top first: the Sim of the player never gets the meetings, needs ten to twenty a week for a good rating and can hold about six. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84083 up). on: 'verdict: FIXED' (fixed 84084 up). errors 84085 = 0.",
+    "switches": [
+      "meetingunlockall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meetingunlockall": false
+        },
+        "mustMatch": "\"meetingunlockall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs in the Business career"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives both the reward of the top level"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeetingunlockallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meetingunlockall": true
+        },
+        "mustMatch": "\"meetingunlockall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs in the Business career"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives both the reward of the top level"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeetingunlockallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meetingunlockall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meetingunlockall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "meetingunlockall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"meetingunlockall\":false": {
+        "match": [
+          "{\"meetingunlockall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meetingunlockall\":true}"
+        ]
+      },
+      "\"meetingunlockall\":true": {
+        "match": [
+          "{\"meetingunlockall\":true}"
+        ],
+        "noMatch": [
+          "{\"meetingunlockall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meetingunlockall result (switch off): would 84083=1, fixed 84084=0, errors 84085=0"
+        ],
+        "noMatch": [
+          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=0",
+          "meetingunlockall result (switch off): would 84083=0, fixed 84084=0, errors 84085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=0"
+        ],
+        "noMatch": [
+          "meetingunlockall result (switch off): would 84083=1, fixed 84084=0, errors 84085=0",
+          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=2",
+          "meetingunlockall result (switch on): would 84083=1, fixed 84084=0, errors 84085=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fakesickfired-force",
+    "bug": "the method that fires here is the one for quitting: it says \"has quit the job\" and tells the wishes and the town so (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: fakesickfired (default on, EA bug fix), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim is caught in the stadium on a sick day: next to the message about it a second one says that the Sim has quit; the stress and the disgrace of being fired are missing. A daycare that loses its license is announced as quitting, too. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84086 up). on: 'verdict: FIXED' (fixed 84087 up). errors 84088 = 0.",
+    "switches": [
+      "fakesickfired"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fakesickfired": false
+        },
+        "mustMatch": "\"fakesickfired\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: fires the NPC the way a faked sick day does"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FakesickfiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fakesickfired": true
+        },
+        "mustMatch": "\"fakesickfired\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: fires the NPC the way a faked sick day does"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FakesickfiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fakesickfired": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fakesickfired": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fakesickfired_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fakesickfired\":false": {
+        "match": [
+          "{\"fakesickfired\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fakesickfired\":true}"
+        ]
+      },
+      "\"fakesickfired\":true": {
+        "match": [
+          "{\"fakesickfired\":true}"
+        ],
+        "noMatch": [
+          "{\"fakesickfired\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fakesickfired result (switch off): would 84086=1, fixed 84087=0, errors 84088=0"
+        ],
+        "noMatch": [
+          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=0",
+          "fakesickfired result (switch off): would 84086=0, fixed 84087=0, errors 84088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=0"
+        ],
+        "noMatch": [
+          "fakesickfired result (switch off): would 84086=1, fixed 84087=0, errors 84088=0",
+          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=2",
+          "fakesickfired result (switch on): would 84086=1, fixed 84087=0, errors 84088=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobpayevent-force",
+    "bug": "seven kinds of job money are paid without the event that normal pay, promotion bonus, vacation pay and pension send (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: jobpayevent (default on, EA bug fix), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A professional athlete gets the money of a game, and the wish \"earn 1,000 Simoleons\" does not move. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84089 up). on: 'verdict: FIXED' (fixed 84090 up). errors 84091 = 0.",
+    "switches": [
+      "jobpayevent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpayevent": false
+        },
+        "mustMatch": "\"jobpayevent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: pays the holiday bonus"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobpayeventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpayevent": true
+        },
+        "mustMatch": "\"jobpayevent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: pays the holiday bonus"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobpayeventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpayevent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpayevent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobpayevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobpayevent\":false": {
+        "match": [
+          "{\"jobpayevent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpayevent\":true}"
+        ]
+      },
+      "\"jobpayevent\":true": {
+        "match": [
+          "{\"jobpayevent\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpayevent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobpayevent result (switch off): would 84089=1, fixed 84090=0, errors 84091=0"
+        ],
+        "noMatch": [
+          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=0",
+          "jobpayevent result (switch off): would 84089=0, fixed 84090=0, errors 84091=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=0"
+        ],
+        "noMatch": [
+          "jobpayevent result (switch off): would 84089=1, fixed 84090=0, errors 84091=0",
+          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=2",
+          "jobpayevent result (switch on): would 84089=1, fixed 84090=0, errors 84091=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casesolvedtext-force",
+    "bug": "both ends of the independent case show the same text, \"none of it stuck\"; the text of the good end is not in the game (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: casesolvedtext (default on, EA bug fix), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim solves the case, gets a full bar of performance and reads that he is the laughing stock of the department. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84092 up). on: 'verdict: FIXED' (fixed 84093 up). errors 84094 = 0.",
+    "switches": [
+      "casesolvedtext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casesolvedtext": false
+        },
+        "mustMatch": "\"casesolvedtext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in law enforcement with full logic skill"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the last minute of the case pass"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasesolvedtextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casesolvedtext": true
+        },
+        "mustMatch": "\"casesolvedtext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in law enforcement with full logic skill"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the last minute of the case pass"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasesolvedtextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casesolvedtext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "casesolvedtext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casesolvedtext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"casesolvedtext\":false": {
+        "match": [
+          "{\"casesolvedtext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"casesolvedtext\":true}"
+        ]
+      },
+      "\"casesolvedtext\":true": {
+        "match": [
+          "{\"casesolvedtext\":true}"
+        ],
+        "noMatch": [
+          "{\"casesolvedtext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "casesolvedtext result (switch off): would 84092=1, fixed 84093=0, errors 84094=0"
+        ],
+        "noMatch": [
+          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=0",
+          "casesolvedtext result (switch off): would 84092=0, fixed 84093=0, errors 84094=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=0"
+        ],
+        "noMatch": [
+          "casesolvedtext result (switch off): would 84092=1, fixed 84093=0, errors 84094=0",
+          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=2",
+          "casesolvedtext result (switch on): would 84092=1, fixed 84093=0, errors 84094=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "investwhy-force",
+    "bug": "the option disappears when the family cannot pay, although its name is the only place that tells the price (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: investwhy (default on, improvement: a missing reason), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player looks for \"become a partner\" and finds nothing; the price stays unknown. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84095 up). on: 'verdict: FIXED' (fixed 84096 up). errors 84097 = 0.",
+    "switches": [
+      "investwhy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investwhy": false
+        },
+        "mustMatch": "\"investwhy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a townie without money and a building that takes partners"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the partnership"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvestwhyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investwhy": true
+        },
+        "mustMatch": "\"investwhy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a townie without money and a building that takes partners"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the partnership"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvestwhyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "investwhy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "investwhy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "investwhy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"investwhy\":false": {
+        "match": [
+          "{\"investwhy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"investwhy\":true}"
+        ]
+      },
+      "\"investwhy\":true": {
+        "match": [
+          "{\"investwhy\":true}"
+        ],
+        "noMatch": [
+          "{\"investwhy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "investwhy result (switch off): would 84095=1, fixed 84096=0, errors 84097=0"
+        ],
+        "noMatch": [
+          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=0",
+          "investwhy result (switch off): would 84095=0, fixed 84096=0, errors 84097=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=0"
+        ],
+        "noMatch": [
+          "investwhy result (switch off): would 84095=1, fixed 84096=0, errors 84097=0",
+          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=2",
+          "investwhy result (switch on): would 84095=1, fixed 84096=0, errors 84097=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drugstextsim-force",
+    "bug": "the moodlet goes to the patient, the text to the moodlet of the doctor, who has none (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: drugstextsim (default on, EA bug fix), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The special text is never seen. Built 2026-12-22 from code. r22-rerun1c (2026-12-23) stopped in the setup (a fault of the test step, repaired): no verdict; not run since.",
+    "expect": "off: 'verdict: BROKEN' (would 84101 up). on: 'verdict: FIXED' (fixed 84102 up). errors 84103 = 0.",
+    "switches": [
+      "drugstextsim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drugstextsim": false
+        },
+        "mustMatch": "\"drugstextsim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor and a patient"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the patient the trial drug that knocks out"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrugstextsimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drugstextsim": true
+        },
+        "mustMatch": "\"drugstextsim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor and a patient"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the patient the trial drug that knocks out"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrugstextsimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drugstextsim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drugstextsim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drugstextsim_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drugstextsim\":false": {
+        "match": [
+          "{\"drugstextsim\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drugstextsim\":true}"
+        ]
+      },
+      "\"drugstextsim\":true": {
+        "match": [
+          "{\"drugstextsim\":true}"
+        ],
+        "noMatch": [
+          "{\"drugstextsim\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0"
+        ],
+        "noMatch": [
+          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0",
+          "drugstextsim result (switch off): would 84101=0, fixed 84102=0, errors 84103=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0"
+        ],
+        "noMatch": [
+          "drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0",
+          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=2",
+          "drugstextsim result (switch on): would 84101=1, fixed 84102=0, errors 84103=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "careeruiskip-force",
+    "bug": "the method works out all metrics, with the relationships to all colleagues, and only then looks whether anybody listens (docs/9703)",
+    "fix": "ts3fixes JobBits.cs: careeruiskip (default on, exact skip), docs/9703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Only the panel of the selected Sim listens; the numbers of all other working Sims of the household are thrown away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84107 up). on: 'verdict: FIXED' (fixed 84108 up). errors 84109 = 0.",
+    "switches": [
+      "careeruiskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeruiskip": false
+        },
+        "mustMatch": "\"careeruiskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the panel numbers of the NPC"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeruiskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeruiskip": true
+        },
+        "mustMatch": "\"careeruiskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the panel numbers of the NPC"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareeruiskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careeruiskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careeruiskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careeruiskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"careeruiskip\":false": {
+        "match": [
+          "{\"careeruiskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careeruiskip\":true}"
+        ]
+      },
+      "\"careeruiskip\":true": {
+        "match": [
+          "{\"careeruiskip\":true}"
+        ],
+        "noMatch": [
+          "{\"careeruiskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careeruiskip result (switch off): would 84107=1, fixed 84108=0, errors 84109=0"
+        ],
+        "noMatch": [
+          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=0",
+          "careeruiskip result (switch off): would 84107=0, fixed 84108=0, errors 84109=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=0"
+        ],
+        "noMatch": [
+          "careeruiskip result (switch off): would 84107=1, fixed 84108=0, errors 84109=0",
+          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=2",
+          "careeruiskip result (switch on): would 84107=1, fixed 84108=0, errors 84109=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "meetingunlockall-force",
-    "bug": "the option belongs to one Sim, but the search for \"is it there already\" takes the option of any Sim for its own (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: meetingunlockall (default on, EA bug fix), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A townie reaches the top first: the Sim of the player never gets the meetings, needs ten to twenty a week for a good rating and can hold about six. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84083 up). on: 'verdict: FIXED' (fixed 84084 up). errors 84085 = 0.",
-    "switches": [
-      "meetingunlockall"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "meetingunlockall": false
-        },
-        "mustMatch": "\"meetingunlockall\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs in the Business career"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives both the reward of the top level"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MeetingunlockallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "meetingunlockall": true
-        },
-        "mustMatch": "\"meetingunlockall\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs in the Business career"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives both the reward of the top level"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MeetingunlockallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "meetingunlockall": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "meetingunlockall": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "meetingunlockall_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"meetingunlockall force (switch off): the second one at the top gets no meetings True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"meetingunlockall force (switch on): the second one at the top gets no meetings True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"meetingunlockall\":false": {
-        "match": [
-          "{\"meetingunlockall\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"meetingunlockall\":true}"
-        ]
-      },
-      "\"meetingunlockall\":true": {
-        "match": [
-          "{\"meetingunlockall\":true}"
-        ],
-        "noMatch": [
-          "{\"meetingunlockall\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "meetingunlockall result (switch off): would 84083=1, fixed 84084=0, errors 84085=0"
-        ],
-        "noMatch": [
-          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=0",
-          "meetingunlockall result (switch off): would 84083=0, fixed 84084=0, errors 84085=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=0"
-        ],
-        "noMatch": [
-          "meetingunlockall result (switch off): would 84083=1, fixed 84084=0, errors 84085=0",
-          "meetingunlockall result (switch on): would 84083=1, fixed 84084=1, errors 84085=2",
-          "meetingunlockall result (switch on): would 84083=1, fixed 84084=0, errors 84085=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "fakesickfired-force",
-    "bug": "the method that fires here is the one for quitting: it says \"has quit the job\" and tells the wishes and the town so (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: fakesickfired (default on, EA bug fix), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim is caught in the stadium on a sick day: next to the message about it a second one says that the Sim has quit; the stress and the disgrace of being fired are missing. A daycare that loses its license is announced as quitting, too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84086 up). on: 'verdict: FIXED' (fixed 84087 up). errors 84088 = 0.",
-    "switches": [
-      "fakesickfired"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fakesickfired": false
-        },
-        "mustMatch": "\"fakesickfired\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a job"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: fires the NPC the way a faked sick day does"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FakesickfiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fakesickfired": true
-        },
-        "mustMatch": "\"fakesickfired\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a job"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: fires the NPC the way a faked sick day does"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FakesickfiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fakesickfired": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fakesickfired": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fakesickfired_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fakesickfired force (switch off): being fired counts as quitting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fakesickfired force (switch on): being fired counts as quitting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fakesickfired\":false": {
-        "match": [
-          "{\"fakesickfired\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fakesickfired\":true}"
-        ]
-      },
-      "\"fakesickfired\":true": {
-        "match": [
-          "{\"fakesickfired\":true}"
-        ],
-        "noMatch": [
-          "{\"fakesickfired\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fakesickfired result (switch off): would 84086=1, fixed 84087=0, errors 84088=0"
-        ],
-        "noMatch": [
-          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=0",
-          "fakesickfired result (switch off): would 84086=0, fixed 84087=0, errors 84088=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=0"
-        ],
-        "noMatch": [
-          "fakesickfired result (switch off): would 84086=1, fixed 84087=0, errors 84088=0",
-          "fakesickfired result (switch on): would 84086=1, fixed 84087=1, errors 84088=2",
-          "fakesickfired result (switch on): would 84086=1, fixed 84087=0, errors 84088=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobpayevent-force",
-    "bug": "seven kinds of job money are paid without the event that normal pay, promotion bonus, vacation pay and pension send (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: jobpayevent (default on, EA bug fix), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A professional athlete gets the money of a game, and the wish \"earn 1,000 Simoleons\" does not move. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84089 up). on: 'verdict: FIXED' (fixed 84090 up). errors 84091 = 0.",
-    "switches": [
-      "jobpayevent"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpayevent": false
-        },
-        "mustMatch": "\"jobpayevent\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a job"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: pays the holiday bonus"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobpayeventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpayevent": true
-        },
-        "mustMatch": "\"jobpayevent\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a job"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: pays the holiday bonus"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobpayeventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpayevent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpayevent": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobpayevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobpayevent force (switch off): the bonus does not count as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobpayevent force (switch on): the bonus does not count as earned True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobpayevent\":false": {
-        "match": [
-          "{\"jobpayevent\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobpayevent\":true}"
-        ]
-      },
-      "\"jobpayevent\":true": {
-        "match": [
-          "{\"jobpayevent\":true}"
-        ],
-        "noMatch": [
-          "{\"jobpayevent\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobpayevent result (switch off): would 84089=1, fixed 84090=0, errors 84091=0"
-        ],
-        "noMatch": [
-          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=0",
-          "jobpayevent result (switch off): would 84089=0, fixed 84090=0, errors 84091=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=0"
-        ],
-        "noMatch": [
-          "jobpayevent result (switch off): would 84089=1, fixed 84090=0, errors 84091=0",
-          "jobpayevent result (switch on): would 84089=1, fixed 84090=1, errors 84091=2",
-          "jobpayevent result (switch on): would 84089=1, fixed 84090=0, errors 84091=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "casesolvedtext-force",
-    "bug": "both ends of the independent case show the same text, \"none of it stuck\"; the text of the good end is not in the game (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: casesolvedtext (default on, EA bug fix), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim solves the case, gets a full bar of performance and reads that he is the laughing stock of the department. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84092 up). on: 'verdict: FIXED' (fixed 84093 up). errors 84094 = 0.",
-    "switches": [
-      "casesolvedtext"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casesolvedtext": false
-        },
-        "mustMatch": "\"casesolvedtext\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC in law enforcement with full logic skill"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the last minute of the case pass"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CasesolvedtextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casesolvedtext": true
-        },
-        "mustMatch": "\"casesolvedtext\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC in law enforcement with full logic skill"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the last minute of the case pass"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CasesolvedtextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casesolvedtext": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "casesolvedtext": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "casesolvedtext_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"casesolvedtext force (switch off): a solved case says it was lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"casesolvedtext force (switch on): a solved case says it was lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"casesolvedtext\":false": {
-        "match": [
-          "{\"casesolvedtext\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"casesolvedtext\":true}"
-        ]
-      },
-      "\"casesolvedtext\":true": {
-        "match": [
-          "{\"casesolvedtext\":true}"
-        ],
-        "noMatch": [
-          "{\"casesolvedtext\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "casesolvedtext result (switch off): would 84092=1, fixed 84093=0, errors 84094=0"
-        ],
-        "noMatch": [
-          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=0",
-          "casesolvedtext result (switch off): would 84092=0, fixed 84093=0, errors 84094=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=0"
-        ],
-        "noMatch": [
-          "casesolvedtext result (switch off): would 84092=1, fixed 84093=0, errors 84094=0",
-          "casesolvedtext result (switch on): would 84092=1, fixed 84093=1, errors 84094=2",
-          "casesolvedtext result (switch on): would 84092=1, fixed 84093=0, errors 84094=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "investwhy-force",
-    "bug": "the option disappears when the family cannot pay, although its name is the only place that tells the price (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: investwhy (default on, improvement: a missing reason), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player looks for \"become a partner\" and finds nothing; the price stays unknown. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84095 up). on: 'verdict: FIXED' (fixed 84096 up). errors 84097 = 0.",
-    "switches": [
-      "investwhy"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "investwhy": false
-        },
-        "mustMatch": "\"investwhy\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a townie without money and a building that takes partners"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the partnership"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InvestwhyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "investwhy": true
-        },
-        "mustMatch": "\"investwhy\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a townie without money and a building that takes partners"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the partnership"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InvestwhyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "investwhy": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "investwhy": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "investwhy_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"investwhy force (switch off): the option is just missing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"investwhy force (switch on): the option is just missing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"investwhy\":false": {
-        "match": [
-          "{\"investwhy\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"investwhy\":true}"
-        ]
-      },
-      "\"investwhy\":true": {
-        "match": [
-          "{\"investwhy\":true}"
-        ],
-        "noMatch": [
-          "{\"investwhy\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "investwhy result (switch off): would 84095=1, fixed 84096=0, errors 84097=0"
-        ],
-        "noMatch": [
-          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=0",
-          "investwhy result (switch off): would 84095=0, fixed 84096=0, errors 84097=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=0"
-        ],
-        "noMatch": [
-          "investwhy result (switch off): would 84095=1, fixed 84096=0, errors 84097=0",
-          "investwhy result (switch on): would 84095=1, fixed 84096=1, errors 84097=2",
-          "investwhy result (switch on): would 84095=1, fixed 84096=0, errors 84097=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "drugstextsim-force",
-    "bug": "the moodlet goes to the patient, the text to the moodlet of the doctor, who has none (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: drugstextsim (default on, EA bug fix), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The special text is never seen. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84101 up). on: 'verdict: FIXED' (fixed 84102 up). errors 84103 = 0.",
-    "switches": [
-      "drugstextsim"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drugstextsim": false
-        },
-        "mustMatch": "\"drugstextsim\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC doctor and a patient"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the patient the trial drug that knocks out"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DrugstextsimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drugstextsim": true
-        },
-        "mustMatch": "\"drugstextsim\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC doctor and a patient"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the patient the trial drug that knocks out"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DrugstextsimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drugstextsim": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "drugstextsim": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "drugstextsim_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"drugstextsim force (switch off): the moodlet has the ordinary text True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"drugstextsim force (switch on): the moodlet has the ordinary text True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"drugstextsim\":false": {
-        "match": [
-          "{\"drugstextsim\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"drugstextsim\":true}"
-        ]
-      },
-      "\"drugstextsim\":true": {
-        "match": [
-          "{\"drugstextsim\":true}"
-        ],
-        "noMatch": [
-          "{\"drugstextsim\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0"
-        ],
-        "noMatch": [
-          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0",
-          "drugstextsim result (switch off): would 84101=0, fixed 84102=0, errors 84103=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0"
-        ],
-        "noMatch": [
-          "drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0",
-          "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=2",
-          "drugstextsim result (switch on): would 84101=1, fixed 84102=0, errors 84103=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "careeruiskip-force",
-    "bug": "the method works out all metrics, with the relationships to all colleagues, and only then looks whether anybody listens (docs/9703)",
-    "fix": "ts3fixes JobBits.cs: careeruiskip (default on, exact skip), docs/9703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Only the panel of the selected Sim listens; the numbers of all other working Sims of the household are thrown away. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84107 up). on: 'verdict: FIXED' (fixed 84108 up). errors 84109 = 0.",
-    "switches": [
-      "careeruiskip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careeruiskip": false
-        },
-        "mustMatch": "\"careeruiskip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a job"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the panel numbers of the NPC"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareeruiskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careeruiskip": true
-        },
-        "mustMatch": "\"careeruiskip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a job"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the panel numbers of the NPC"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareeruiskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careeruiskip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "careeruiskip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "careeruiskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careeruiskip force (switch off): metrics worked out for nobody True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"careeruiskip force (switch on): metrics worked out for nobody True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"careeruiskip\":false": {
-        "match": [
-          "{\"careeruiskip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"careeruiskip\":true}"
-        ]
-      },
-      "\"careeruiskip\":true": {
-        "match": [
-          "{\"careeruiskip\":true}"
-        ],
-        "noMatch": [
-          "{\"careeruiskip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careeruiskip result (switch off): would 84107=1, fixed 84108=0, errors 84109=0"
-        ],
-        "noMatch": [
-          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=0",
-          "careeruiskip result (switch off): would 84107=0, fixed 84108=0, errors 84109=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=0"
-        ],
-        "noMatch": [
-          "careeruiskip result (switch off): would 84107=1, fixed 84108=0, errors 84109=0",
-          "careeruiskip result (switch on): would 84107=1, fixed 84108=1, errors 84109=2",
-          "careeruiskip result (switch on): would 84107=1, fixed 84108=0, errors 84109=0"
-        ]
-      }
-    }
   }
 ]
