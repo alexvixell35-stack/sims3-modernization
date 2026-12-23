@@ -44,7 +44,7 @@ namespace Ts3Agent
         const BindingFlags kFsmlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sFsmlMoving = typeof(MovingSituation).GetField("sbMovingInProgress", kFsmlAll);
         static int[] sFsmlBase;
-        static bool sFsmlSet, sFsmlBad, sFsmlMoveSet;
+        static bool sFsmlSet, sFsmlBad, sFsmlMoveSet, sFsmlLikingSaved;
         static string sFsmlLine;
         static Sim sFsmlSim, sFsmlCat;
         static float sFsmlLiking, sFsmlOldLiking;
@@ -72,9 +72,9 @@ namespace Ts3Agent
             if (sFsmlBase == null || sFsmlLine == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFsmlWould[part];
             int would = c[ws] - sFsmlBase[ws], fixd = c[ws + 1] - sFsmlBase[ws + 1], err = c[ws + 2] - sFsmlBase[ws + 2];
-            if (part == 2) { sFsmlBad = would > 0; sFsmlLine += ", " + (sFsmlBad ? "left where nobody has it" : "deleted"); }
+            if (part == 2) sFsmlLine += ", " + (sFsmlBad ? "left where nobody has it" : "deleted") + " (found by looking for it, hook counted " + would + "/" + fixd + ")";
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFsmlBad ? "BROKEN" : fixd > 0 && would == 0 && !sFsmlBad ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : part == 2 ? (sFsmlBad ? "BROKEN" : "FIXED") : would > 0 && fixd == 0 && sFsmlBad ? "BROKEN" : fixd > 0 && would == 0 && !sFsmlBad ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFsmlLine + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -167,6 +167,7 @@ namespace Ts3Agent
             sFsmlSim.SetPosition(me.Position + new Vector3(1.3f, 0f, 0.6f));
             Relationship rel = Relationship.Get(sFsmlSim, me, true);
             sFsmlOldLiking = rel.LTR.Liking;
+            sFsmlLikingSaved = true;
             rel.LTR.SetLiking(90f);
             sFsmlLiking = rel.LTR.Liking;
             InteractionInstance i = NPCAskToMoveIn.Singleton.CreateInstance(me, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.High), true, false);
@@ -199,12 +200,32 @@ namespace Ts3Agent
 
         delegate bool FsmlBoolFn();
 
+        // Coupons that exist and are in nobody's inventory, with an object id just above the given one.
+        static List<Coupon> FsmlLooseCoupons(ulong above)
+        {
+            List<Coupon> r = new List<Coupon>();
+            for (ulong id = above + 1; id <= above + 64; id++)
+            {
+                Coupon c = GameObject.GetObject(new ObjectGuid(id)) as Coupon;
+                if (c != null && !c.HasBeenDestroyed && !c.InInventory) r.Add(c);
+            }
+            return r;
+        }
+
         static void FsmlClip()
         {
             if (!Coupon.CanCreateCoupon()) throw new McpException("setup: no shop in this town that gives coupons");
             Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
             if (paper == null) throw new McpException("setup: no newspaper");
             sFsmlMade.Add(paper);
+            // What the player would see: a coupon that exists and is in nobody's inventory. The made one has an object id just above the newspaper's;
+            // a control coupon made here shows that this look finds one.
+            ulong lo = paper.ObjectId.Value;
+            Coupon ctl = Coupon.Create();
+            if (ctl == null) throw new McpException("setup: the game made no control coupon");
+            if (FsmlLooseCoupons(lo).Count != 1) { ctl.Destroy(); throw new McpException("control: the look for a loose coupon does not find a coupon made on purpose"); }
+            ctl.Destroy();
+            if (FsmlLooseCoupons(lo).Count != 0) throw new McpException("control: a destroyed control coupon is still found");
             InteractionInstance i = ClipCoupon.Singleton.CreateInstance(paper, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             // RunFromInventory is EA's way in and is not hooked; it calls the hooked Run itself
             FsmlBoolFn run = (FsmlBoolFn)Delegate.CreateDelegate(typeof(FsmlBoolFn), i, typeof(ClipCoupon).GetMethod("RunFromInventory", kFsmlAll)); // bind-ok
@@ -212,6 +233,9 @@ namespace Ts3Agent
             i.Cleanup();
             sFsmlSim.RemoveExitReason(ExitReason.FailedToRemoveFromInventory);
             if (ok || !paper.HasCoupon) throw new McpException("setup: the order did not fail");
+            List<Coupon> loose = FsmlLooseCoupons(lo);
+            foreach (Coupon c in loose) sFsmlMade.Add(c);  // undo deletes what the off arm leaves
+            sFsmlBad = loose.Count > 0;
             sFsmlLine = "clipping a coupon fails at the start, the newspaper still has its coupon: the made one is";
         }
 
@@ -253,12 +277,26 @@ namespace Ts3Agent
             sFsmlLine = "serenade without a listener is over: lasers still on " + sFsmlBad;
         }
 
+        // Undo of the question: close it with its Cancel button when it is ours and still open, then drop both Sims' orders.
+        static void FsmlCloseAsk(Sim me)
+        {
+            try
+            {
+                if (sFsmlSim != null && sFsmlSim.CurrentInteraction is NPCAskToMoveIn && UIManager.GetModalWindow() != null)
+                    RespondDialog(new Args(new Dictionary<string, object> { { "button", "#3" } }));  // 3 = AcceptCancelDialog's Cancel button
+            }
+            catch (Exception) { }
+            if (sFsmlSim != null && !sFsmlSim.HasBeenDestroyed && sFsmlSim.InteractionQueue != null) sFsmlSim.InteractionQueue.CancelAllInteractions();
+            if (sFsmlLikingSaved && me != null && me.InteractionQueue != null) me.InteractionQueue.CancelAllInteractions();
+        }
+
         static void FsmlUndo()
         {
             if (sFsmlMoveSet) { sFsmlMoving.SetValue(null, false); sFsmlMoveSet = false; }
             Sim me = Util.ActiveSim();
-            if (sFsmlOldLiking != 0f && sFsmlSim != null && me != null) Relationship.Get(sFsmlSim, me, true).LTR.SetLiking(sFsmlOldLiking);
-            sFsmlOldLiking = 0f;
+            FsmlCloseAsk(me);
+            if (sFsmlLikingSaved && sFsmlSim != null && me != null) Relationship.Get(sFsmlSim, me, true).LTR.SetLiking(sFsmlOldLiking);
+            sFsmlLikingSaved = false; sFsmlOldLiking = 0f;
             foreach (GameObject o in sFsmlMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFsmlMade.Clear();
             if (sFsmlCat != null)

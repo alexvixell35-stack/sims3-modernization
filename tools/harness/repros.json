@@ -271107,7 +271107,7 @@
     "bug": "ClipCoupon.Run makes the coupon before it takes up the newspaper and leaves it nowhere when that fails (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: couponorphan (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a frugal Sim clips a coupon and does not get to his place: the newspaper keeps its coupon, the made one lies outside the map for up to three days. EA's order runs for a newspaper that is not in the inventory. The verdict comes from the counters of the hook. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a frugal Sim clips a coupon and does not get to his place: the newspaper keeps its coupon, the made one lies outside the map for up to three days. EA's order runs for a newspaper that is not in the inventory. The verdict comes from looking for the made coupon (a coupon that exists and is in nobody's inventory), not from the hook's counters; a control coupon made on purpose must be found first, the counters are shown beside it. Undo deletes what the off arm leaves. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116129 up). on: 'verdict: FIXED' (fixed 116130 up). errors 116131 = 0.",
     "switches": [
       "couponorphan"
