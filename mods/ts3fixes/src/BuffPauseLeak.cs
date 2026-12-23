@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
@@ -170,20 +171,30 @@ namespace Ts3Fixes
                 if (what == "setup")
                 {
                     BplForceEnd();
-                    Sim actor = Sim.ActiveActor;
-                    if (actor == null || actor.BuffManager == null) return "buffpauseleak force setup refused: no active Sim";
-                    if (actor.CurrentInteraction != null && actor.CurrentInteraction.GetType() == sBplMeditate) return "buffpauseleak force setup refused: the active Sim is meditating";
-                    sBplActor = actor;
-                    if (!actor.BuffManager.HasElement(BuffNames.MeditativeFocus))
+                    // the active Sim first; when EA does not give him the moodlet (another moodlet blocks it, a robot), the next grown Sim
+                    List<Sim> sims = new List<Sim>();
+                    if (Sim.ActiveActor != null) sims.Add(Sim.ActiveActor);
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != Sim.ActiveActor) sims.Add(s);
+                    int asked = 0;
+                    foreach (Sim actor in sims)
                     {
-                        actor.BuffManager.AddElement(BuffNames.MeditativeFocus, Origin.FromMeditation);
-                        sBplAdded = true;
+                        if (actor == null || actor.HasBeenDestroyed || actor.BuffManager == null || !actor.IsHuman || !actor.SimDescription.YoungAdultOrAbove) continue;
+                        if (actor.CurrentInteraction != null && actor.CurrentInteraction.GetType() == sBplMeditate) continue;
+                        asked++;
+                        sBplActor = actor;
+                        if (!actor.BuffManager.HasElement(BuffNames.MeditativeFocus))
+                        {
+                            actor.BuffManager.AddElement(BuffNames.MeditativeFocus, Origin.FromMeditation);
+                            sBplAdded = true;
+                        }
+                        actor.BuffManager.PauseBuff(BuffNames.MeditativeFocus);
+                        if (BplPaused(actor, BuffNames.MeditativeFocus)) break;
+                        BplForceEnd();
                     }
-                    actor.BuffManager.PauseBuff(BuffNames.MeditativeFocus);
-                    if (!BplPaused(actor, BuffNames.MeditativeFocus)) { BplForceEnd(); return "buffpauseleak force setup failed: Meditative Focus could not be added and paused"; }
+                    if (sBplActor == null) return "buffpauseleak force setup failed: Meditative Focus could not be added and paused on any of " + asked + " Sims (World Adventures installed: " + GameUtils.IsInstalled(ProductVersion.EP1) + ")";
                     sBplC0 = (int[])c.Clone();
                     sBplStage = 1;
-                    return "buffpauseleak force setup, " + sw + ": Meditative Focus paused on the active Sim, no Meditate running (as after a reset or a load)";
+                    return "buffpauseleak force setup, " + sw + ": Meditative Focus paused on " + (sBplActor == Sim.ActiveActor ? "the active Sim" : "another Sim") + ", no Meditate running (as after a reset or a load)";
                 }
                 if (what == "trigger")
                 {
