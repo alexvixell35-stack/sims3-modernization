@@ -8,7 +8,8 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call.
 
 - **Player sees:** at a public laundromat a Sim takes his wet clothes out of the washer and drops them on the way to the dryer (order cancelled, no way, last dryer taken). Nobody can dry the heap on the floor, not even he.
 - **Cause:** `WashingMachine.DryClothesBase.Run` clears the washer's owner and does not hand it to the pile. On a community lot `ClothingPileWet` lets only its owner go on. The sibling "toss clothes on the floor" does set the owner.
-- **Fix:** when that order empties a washer on a community lot, the pile gets the washer's owner. As with EA's sibling only the owner may go on, not his family.
+- **Fix:** when that order empties a washer on a community lot, the pile belongs to the Sim who carries it, as the dryer does when he fills it. EA lets a player's Sim take out the wash of his family; with the washer's owner on the pile he could not go on himself after a drop.
+- **Downside:** when he took out somebody else's wash (family only), that other one can't go on, only he.
 - **How long a heap lies:** the wet pile has no timer of its own. It goes with EA's magical clean-up of the lot (`Lot.MagicallyCleanUp`: maid, genie, wand, travel, and `LotManager.CleanUpLotsAndInventories`); when that last one runs was not followed.
 - **Heaps already lying there** stay as they are: their owner is 0 and nothing else on them says whose they are.
 
@@ -27,6 +28,7 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call.
 - **Who may:** teens and older, only by the player's order, never of their own accord. Not while the stove is in use or the cook has an order on this very food.
 - **Credit stays with the cook:** name on the dish, quality, the marks for Born To Cook and Natural Cook, skill gain, recipe count, EA's event "cooked a meal", the topic "Thank For Cooking" and the roll for burning.
 - **Cook not in the world** (moved away, dead): the quality is EA's sum with his skill and traits; no roll for burning, no skill gain, no event. The bonus of better equipment is missing then.
-- **Unknown cook:** EA's test stays.
+- **Who the cook is:** EA notes the cook only when the dish is made; until then the field in the pot is empty. The fix notes him in the same field when the food goes into the pot, pan or dish (`CookingProcess.MoveToNextStep`). When a second good cook goes on with unfinished food and leaves it too, the first one keeps the credit.
+- **Unknown cook** (food that was on the stove before the fix, or cooked with the switch off): it can be taken off as well; nobody's name is on the dish, the quality is EA's sum without skill, and nobody gets a skill gain.
 - **Left out for the Sim who takes it off:** the dish does not go into his pocket, and "make many" does not send him to cook a recipe he can't.
 - **Downsides:** the counters go up each time the menu is opened. A perfectionist cook may show EA's reaction wherever he is. A hungry Sim who takes off a single serving eats it, as in EA's code. The Sim who takes it off starts the cooking skill, as at the microwave.

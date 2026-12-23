@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // docs/12340: cooking and laundry. All ON by default, read per call; the hooks always go in. [verified, decompiled]
     // Counters are would (switch off) / fixed (switch on) / errors.
     //
-    //   wetpileowner    [117631-117633] wet clothes taken out of a public washer keep their owner, so that he can go on after a drop
+    //   wetpileowner    [117631-117633] wet clothes taken out of a public washer belong to the Sim who carries them, so that he can go on after a drop
     //   borntocookboard [117634-117636] Born To Cook counts for dishes that are finished on the cutting board
     //   stovetakeoff    [117637-117639] food a better cook left done or burnt on the stove or in the oven can be taken off by others
     public static partial class Fixes
@@ -33,6 +33,11 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sCklqPileField = typeof(WashingMachine.DryClothesBase).GetField("mClothingPile", kCklqAll);
         static readonly FieldInfo sCklqStarField = typeof(CookingProcess).GetField("kStarChefBuffStrengthMultiplier", kCklqAll);
+
+        static readonly Type sCklqBoardType = typeof(Pot).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.CuttingBoard_Prepare");
+        static readonly Type sCklqPotDef = typeof(Pot).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.Pot_CookOnStove+Definition");
+        static readonly Type sCklqPanDef = typeof(Pot).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.FryingPan_CookOnStove+Definition");
+        static readonly Type sCklqDishDef = typeof(Pot).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.BakingDish_CookInOven+Definition");
 
         // The case is there: count it. True: the switch is on, do it.
         static bool CklqCase(string sw, int slot)
@@ -47,46 +52,41 @@ namespace Ts3Fixes
             if (PatchCounters()[slot + 2]++ < 5) DiagLine(sw + ": error " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace);
         }
 
-        static void CklqPatch(string sw, Type t, string method, Type[] args, Type hook)
-        {
-            if (t == null) AppliedLog().Add(sw + ": the class of " + method + " was not found, not patched");
-            else Patch(t, method, args, hook, "Hook", "Orig");
-        }
-
         static void ApplyCookLaundry()
         {
-            Assembly eas = typeof(Pot).Assembly;
-            const string dir = "Sims3.Gameplay.Objects.CookingObjects.";
             Type tip = typeof(GreyedOutTooltipCallback).MakeByRefType();
             if (sCklqPileField == null) AppliedLog().Add("wetpileowner: DryClothesBase.mClothingPile not found, not patched");
-            else CklqPatch("wetpileowner", typeof(WashingMachine), "RemoveClothes", Type.EmptyTypes, typeof(CklqRemoveHook));
-            CklqPatch("borntocookboard", eas.GetType(dir + "CuttingBoard_Prepare", false), "Process_Done", Type.EmptyTypes, typeof(CklqBoardHook));
-            CklqPatch("stovetakeoff", eas.GetType(dir + "Pot_CookOnStove+Definition", false), "Test", new Type[] { typeof(Sim), typeof(Pot), typeof(bool), tip }, typeof(CklqPotHook));
-            CklqPatch("stovetakeoff", eas.GetType(dir + "FryingPan_CookOnStove+Definition", false), "SpecificTest", new Type[] { typeof(Sim), typeof(FryingPan), typeof(bool), tip }, typeof(CklqPanHook));
-            CklqPatch("stovetakeoff", eas.GetType(dir + "BakingDish_CookInOven+Definition", false), "SpecificTest", new Type[] { typeof(Sim), typeof(BakingDish), typeof(bool), tip }, typeof(CklqDishHook));
-            CklqPatch("stovetakeoff", typeof(Food), "CheckForRandomFailure", new Type[] { typeof(Sim), typeof(IPartOfCookingProcess) }, typeof(CklqFailHook));
-            CklqPatch("stovetakeoff", typeof(CookingProcess), "CompletedMakingARecipe", new Type[] { typeof(Sim), typeof(ICookingAppliance) }, typeof(CklqScoreHook));
-            CklqPatch("stovetakeoff", typeof(ServingContainer), "PushFollowUpInteractionFinishedPreparation", new Type[] { typeof(Sim), typeof(bool), typeof(ICookingAppliance) }, typeof(CklqFollowHook));
+            else Patch(typeof(WashingMachine), "RemoveClothes", Type.EmptyTypes, typeof(CklqRemoveHook), "Hook", "Orig");
+            if (sCklqBoardType == null) AppliedLog().Add("borntocookboard: CuttingBoard_Prepare not found, not patched");
+            else Patch(sCklqBoardType, "Process_Done", Type.EmptyTypes, typeof(CklqBoardHook), "Hook", "Orig");
+            if (sCklqPotDef == null || sCklqPanDef == null || sCklqDishDef == null) { AppliedLog().Add("stovetakeoff: an order at the stove was not found, not patched"); return; }
+            Patch(typeof(CookingProcess), "MoveToNextStep", new Type[] { typeof(IPartOfCookingProcess), typeof(Sim) }, typeof(CklqStepHook), "Hook", "Orig");
+            Patch(typeof(Food), "CheckForRandomFailure", new Type[] { typeof(Sim), typeof(IPartOfCookingProcess) }, typeof(CklqFailHook), "Hook", "Orig");
+            Patch(typeof(CookingProcess), "CompletedMakingARecipe", new Type[] { typeof(Sim), typeof(ICookingAppliance) }, typeof(CklqScoreHook), "Hook", "Orig");
+            Patch(typeof(ServingContainer), "PushFollowUpInteractionFinishedPreparation", new Type[] { typeof(Sim), typeof(bool), typeof(ICookingAppliance) }, typeof(CklqFollowHook), "Hook", "Orig");
+            Patch(sCklqPotDef, "Test", new Type[] { typeof(Sim), typeof(Pot), typeof(bool), tip }, typeof(CklqPotHook), "Hook", "Orig");
+            Patch(sCklqPanDef, "SpecificTest", new Type[] { typeof(Sim), typeof(FryingPan), typeof(bool), tip }, typeof(CklqPanHook), "Hook", "Orig");
+            Patch(sCklqDishDef, "SpecificTest", new Type[] { typeof(Sim), typeof(BakingDish), typeof(bool), tip }, typeof(CklqDishHook), "Hook", "Orig");
         }
 
         // ---- wetpileowner
 
         public class CklqRemoveHook  // `this` is the washer
         {
-            // EA's "toss clothes on the floor" reads the owner before this call and sets it on the pile; "dry clothes" forgets it. The pile
-            // exists already here, and its Sim is in the washer's list of users.
+            // EA's "toss clothes on the floor" sets the owner on the pile, "dry clothes" forgets it. Here the pile exists already and its Sim
+            // is in the washer's list of users. The pile becomes his, as the dryer does when he fills it: EA lets a player's Sim take out the
+            // wash of his family, and the pile lets nobody but its owner go on.
             protected void Hook()
             {
                 WashingMachine w = (WashingMachine)(object)this;
                 try
                 {
-                    ulong owner = w.LaundryOwnerId;
-                    if (owner != 0 && w.LotCurrent != null && w.LotCurrent.IsCommunityLot)
+                    if (w.LaundryOwnerId != 0 && w.LotCurrent != null && w.LotCurrent.IsCommunityLot)
                         foreach (Sim s in w.ActorsUsingMe)
                         {
                             WashingMachine.DryClothesBase dry = s == null ? null : s.CurrentInteraction as WashingMachine.DryClothesBase;
-                            ClothingPileWet pile = dry == null ? null : sCklqPileField.GetValue(dry) as ClothingPileWet;
-                            if (pile != null && pile.LaundryOwnerId == 0 && CklqCase("wetpileowner", kCklqPile)) pile.LaundryOwnerId = owner;
+                            ClothingPileWet pile = dry == null || !object.ReferenceEquals(dry.Target, w) ? null : sCklqPileField.GetValue(dry) as ClothingPileWet;
+                            if (pile != null && pile.LaundryOwnerId == 0 && CklqCase("wetpileowner", kCklqPile)) pile.LaundryOwnerId = s.SimDescription.SimDescriptionId;
                         }
                 }
                 catch (ResetException) { throw; }
@@ -127,10 +127,11 @@ namespace Ts3Fixes
             return (skill == null ? 0 : skill.SkillLevel) < r.CookingSkillLevelRequired;
         }
 
-        // Done food of another, known cook, and too hard for this Sim.
+        // Done food of another cook, and too hard for this Sim. EA notes the cook only when the dish is made, CklqStepHook earlier; food that
+        // was on the stove before has no cook (0) and gets none.
         static bool CklqOthersFood(Sim s, CookingProcess p)
         {
-            return s != null && p != null && p.IsDoneCooking && p.PreparerId != 0 && p.PreparerId != s.SimDescription.SimDescriptionId && CklqTooHard(s, p.Recipe);
+            return s != null && p != null && p.IsDoneCooking && p.PreparerId != s.SimDescription.SimDescriptionId && CklqTooHard(s, p.Recipe);
         }
 
         static Sim CklqCook(CookingProcess p)
@@ -181,6 +182,24 @@ namespace Ts3Fixes
 
         // Is this Sim taking off what another one cooked? EA lets nobody else without the skill get this far.
         static bool CklqTakeOff(Sim s, CookingProcess p) { return ShortcutOn("stovetakeoff") && CklqOthersFood(s, p); }
+
+        public class CklqStepHook
+        {
+            // EA's constructor drops the Sim who cooks. Note him in EA's own field when the food goes into the pot, pan or dish; EA writes
+            // the field again when the dish is made.
+            public static void Hook(IPartOfCookingProcess cookingObject, Sim cook)
+            {
+                try
+                {
+                    if (cook != null && (cookingObject is Pot || cookingObject is FryingPan || cookingObject is BakingDish) && cookingObject.CookingProcess != null && ShortcutOn("stovetakeoff"))
+                        cookingObject.CookingProcess.SetFinalPreparer(cook.SimDescription);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { CklqError("stovetakeoff", kCklqStove, e); }
+                Orig(cookingObject, cook);
+            }
+            public static void Orig(IPartOfCookingProcess cookingObject, Sim cook) { }
+        }
 
         public class CklqFailHook
         {
@@ -236,7 +255,7 @@ namespace Ts3Fixes
         delegate void CklqVoid();
         static void CklqClearListeners(CookingProcess p) { ((CklqVoid)Bind(typeof(CklqVoid), p, typeof(CookingProcess).GetMethod("ClearObjectListeners", kCklqAll)))(); }
 
-        // The cook is not in the world (moved away, died, at home during a trip): EA's sum with his skill and traits. What needs the Sim is
+        // The cook is unknown or not in the world (moved away, died, at home during a trip): EA's sum with his skill and traits. What needs the Sim is
         // left out: the bonus moodlet of better equipment, his skill gain and his recipe count.
         static void CklqScoreAbsent(SimDescription d, CookingProcess p, ICookingAppliance stove)
         {
@@ -294,7 +313,7 @@ namespace Ts3Fixes
             if (what == "result") return CklqLine("wetpileowner", kCklqPile) + "\n" + CklqLine("borntocookboard", kCklqBoard) + "\n" + CklqLine("stovetakeoff", kCklqStove);
             if (what != "run") return "cooklaundry <run|result>";
             string gone = "";
-            foreach (Type hook in new Type[] { typeof(CklqRemoveHook), typeof(CklqBoardHook), typeof(CklqPotHook), typeof(CklqPanHook), typeof(CklqDishHook), typeof(CklqFailHook), typeof(CklqScoreHook), typeof(CklqFollowHook) })
+            foreach (Type hook in new Type[] { typeof(CklqRemoveHook), typeof(CklqBoardHook), typeof(CklqPotHook), typeof(CklqPanHook), typeof(CklqDishHook), typeof(CklqStepHook), typeof(CklqFailHook), typeof(CklqScoreHook), typeof(CklqFollowHook) })
                 if (EpSwapCount(hook) <= 0) gone += " " + hook.Name;
             return "cooklaundry check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; verdict: " + (gone.Length == 0 ? "OK" : "UNEXPECTED");
         }

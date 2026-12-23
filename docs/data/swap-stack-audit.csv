@@ -498,6 +498,15 @@ RhHhTeleHook.TeleHook,t,DoTeleport,CloudedRabbitHoleHousehold.cs,TeleOrig,?,not 
 RhHhRoutineHook.TeleHook,t,DoTeleport,CloudedRabbitHoleHousehold.cs,TeleOrig,?,not found in the index: t::DoTeleport,CloudedRabbitHoleHousehold,"keep, stub remap (SavedStacks.cs)"
 RhHhFilmHook.FilmHook,Sims3.Gameplay.ActorSystems.AgeUp,RunNonPersistable,CloudedRabbitHoleHousehold.cs,FilmOrig,yes,AgeUp::RunNonPersistable > InteractionInstance::AnimateSim > StateMachineClient::RequestState,"AgeUp, young adult in the Film career: EA looks up the Film location by the job's","keep, stub remap (SavedStacks.cs)"
 RhHhPhoneHook.CallHook,t,OnCallFinished,CloudedRabbitHoleHousehold.cs,CallOrig,?,not found in the index: t::OnCallFinished,call in sick / unpaid time off: EA reads the building's ObjectId for the TNS,"keep, stub remap (SavedStacks.cs)"
+CklqRemoveHook.Hook,WashingMachine,RemoveClothes,CookLaundry.cs,Orig,no,no path to a yield in 1 overload(s),CookLaundry,keep
+CklqBoardHook.Hook,sCklqBoardType,Process_Done,CookLaundry.cs,Orig,yes,CuttingBoard_Prepare::Process_Done > ServingContainer::PushFollowUpInteractionFinishedPreparation (read in code),CookLaundry,"keep, stub remap (SavedStacks.cs)"
+CklqStepHook.Hook,CookingProcess,MoveToNextStep,CookLaundry.cs,Orig,no,no path to a yield in 1 overload(s),CookLaundry,keep
+CklqFailHook.Hook,Food,CheckForRandomFailure,CookLaundry.cs,Orig,yes,Food::CheckForRandomFailure > TraitFunctions::TraitReactionOnFailure > .. 4 .. > StateMachineClient::RequestState,CookLaundry,"keep, stub remap (SavedStacks.cs)"
+CklqScoreHook.Hook,CookingProcess,CompletedMakingARecipe,CookLaundry.cs,Orig,yes,CookingProcess::CompletedMakingARecipe > CookingProcess::SetQualityAndFoodPoints > .. 4 .. > StateMachineClient::RequestState,CookLaundry,"keep, stub remap (SavedStacks.cs)"
+CklqFollowHook.Hook,ServingContainer,PushFollowUpInteractionFinishedPreparation,CookLaundry.cs,Orig,yes,ServingContainer::PushFollowUpInteractionFinishedPreparation > ServingContainer::PushFollowUpInteractionFinishedPreparation > .. 2 .. > StateMachineClient::RequestState,CookLaundry,"keep, stub remap (SavedStacks.cs)"
+CklqPotHook.Hook,sCklqPotDef,Test,CookLaundry.cs,Orig,no,Definition::Test > CookingProcess::InteractionTest: no yield (read in code),CookLaundry,keep
+CklqPanHook.Hook,sCklqPanDef,SpecificTest,CookLaundry.cs,Orig,no,Definition::SpecificTest > CookingProcess::InteractionTest: no yield (read in code),CookLaundry,keep
+CklqDishHook.Hook,sCklqDishDef,SpecificTest,CookLaundry.cs,Orig,no,Definition::SpecificTest > CookingProcess::InteractionTest: no yield (read in code),CookLaundry,keep
 DfStartHook.StartHook,GroupingSituation,StartGroupingSituation,DatingFix.cs,StartOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfScoreHook.ScoreHook,GroupingSituation,ScoreDateParticipant,DatingFix.cs,ScoreOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfAddHook.AddHook,GroupingSituation,AddParticpant,DatingFix.cs,AddOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"

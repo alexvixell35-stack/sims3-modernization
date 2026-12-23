@@ -888,6 +888,7 @@ namespace Ts3Fixes
                 case "stcsocialscheck": return EpLive(typeof(SocialStcHook), 1);
                 case "steadygigmiss": return EpLive(typeof(SteadyGigHook), 1, "sFtcSpec", sFtcSpec, null);
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
+                case "stovetakeoff": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CklqBoardHook), 0), EpLive(typeof(CklqDishHook), 1)), EpLive(typeof(CklqFailHook), 1)), EpLive(typeof(CklqFollowHook), 1)), EpLive(typeof(CklqPanHook), 1)), EpLive(typeof(CklqPotHook), 1)), EpLive(typeof(CklqRemoveHook), 0, "sCklqPileField", sCklqPileField, null)), EpLive(typeof(CklqScoreHook), 1)), EpLive(typeof(CklqStepHook), 1));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);
                 case "streetparkinglisten": return EpLive(typeof(SplDelHook), 1);

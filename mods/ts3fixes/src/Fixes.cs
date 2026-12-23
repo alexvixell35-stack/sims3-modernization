@@ -753,7 +753,7 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
-            ApplyCookLaundry();  // CookLaundry.cs (docs/12340): wetpileowner (swaps WashingMachine.RemoveClothes), borntocookboard (swaps CuttingBoard_Prepare.Process_Done), stovetakeoff (swaps the tests of the three stove orders, Food.CheckForRandomFailure, CookingProcess.CompletedMakingARecipe, ServingContainer.PushFollowUpInteractionFinishedPreparation), all ON, read per call
+            ApplyCookLaundry();  // CookLaundry.cs (docs/12340): wetpileowner (swaps WashingMachine.RemoveClothes), borntocookboard (swaps CuttingBoard_Prepare.Process_Done), stovetakeoff (swaps CookingProcess.MoveToNextStep, the tests of the three stove orders, Food.CheckForRandomFailure, CookingProcess.CompletedMakingARecipe, ServingContainer.PushFollowUpInteractionFinishedPreparation), all ON, read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
