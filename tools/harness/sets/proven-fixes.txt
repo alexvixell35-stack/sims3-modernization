@@ -84,7 +84,7 @@ reachmemofirehh
 #   crowdporthh crowdportlog
 # contributor PR #805: rhexitshare (NPC) moved to default ON at the 2026-12-03 import; rhexitsharehh (household and selected Sims) stays off like rhsharehh
 #   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
-#   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone stagedarrival
+#   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone
 #   overwatchspread overwatchstucknotice posturepopcycle simfestkeep socialworkeronlot splashroof unigradkeep
 #   vacexitreturn vacexport vacimportfix vaclistenernull vacreturnskip vacstoreguard vacteendelete
 # docs/948 sec 2 modsubclass: needs NRaas Woohooer or Shooless installed (their subclasses), not in any test set; offline self-check only:
