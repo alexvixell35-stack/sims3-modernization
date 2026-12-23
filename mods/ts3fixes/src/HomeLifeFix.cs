@@ -51,10 +51,9 @@ namespace Ts3Fixes
             if (ShortcutOn("petputdownfirst"))
                 Patch(typeof(Sim.PutDownPetHere), "Run", Type.EmptyTypes, typeof(HlfPetHook), "PetHook", "PetOrig");
             if (ShortcutOn("coldfireplace"))
-            {
                 Patch(typeof(Fireplace), "UpgradeChangedCallback", new Type[] { typeof(Upgrade), typeof(Upgrade) }, typeof(HlfUpgradeHook), "UpgradeHook", "UpgradeOrig");
+            if (ShortcutOn("coldfireplace"))
                 Patch(typeof(Fireplace), "CheckForObjectsToCatchOnFire", Type.EmptyTypes, typeof(HlfDangerHook), "DangerHook", "DangerOrig");
-            }
             if (ShortcutOn("hackcancel"))
                 Patch(typeof(Computer.HackOntoClubListing), "Run", Type.EmptyTypes, typeof(HlfHackHook), "HackHook", "HackOrig");
             if (ShortcutOn("forumreplyfirst"))
