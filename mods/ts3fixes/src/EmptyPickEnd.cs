@@ -8,6 +8,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Moving;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Environment;
@@ -149,7 +150,7 @@ namespace Ts3Fixes
             try
             {
                 System.Collections.ICollection unused = sPeUnused.GetValue(wall) as System.Collections.ICollection;
-                System.Collections.ICollection assigned = sPeAssigned.GetValue(wall) as System.Collections.ICollection;
+                PairedListDictionary<ulong, MailboxDoor> assigned = sPeAssigned.GetValue(wall) as PairedListDictionary<ulong, MailboxDoor>;  // EA's class has no plain ICollection
                 return unused != null && assigned != null && unused.Count == 0 && assigned.Count == 0;
             }
             catch (Exception) { PatchCounters()[7622]++; return false; }
@@ -159,7 +160,7 @@ namespace Ts3Fixes
             player = true;
             try
             {
-                System.Collections.ICollection jigs = sPeJigs.GetValue(me) as System.Collections.ICollection;
+                PairedListDictionary<int, List<IGameObject>> jigs = sPeJigs.GetValue(me) as PairedListDictionary<int, List<IGameObject>>;  // EA's class has no plain ICollection
                 SimDescription owner = me != null && me.Occupation != null ? me.Occupation.OwnerDescription : null;
                 player = owner == null || PePlayer(owner.CreatedSim) || owner.Household == Household.ActiveHousehold;
                 return jigs != null && jigs.Count == 0;

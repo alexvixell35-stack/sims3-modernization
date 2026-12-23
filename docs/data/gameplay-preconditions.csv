@@ -346,3 +346,4 @@ presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved t
 missingkeyremove_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
 emptylistguard_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
 emptypickend_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
+emptypickadopt_force,ForceEmptyPickAdoptHandlers,Live,"none: an adoption visit of EA's service for a family made for the test, nobody at home (docs/929 repro)",stress,,handler,live

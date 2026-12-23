@@ -60,8 +60,8 @@ Site 3, corrected 2026-12-23: the ending was EA's `OnAdoptionDialogFailure`. Tha
 saw no message. Now nothing is charged and EA's notice says why. The guard runs before the child is made, so no child is lost or
 left without a family; the visit ends as after EA's "no child picked", so the adoption has to be ordered again. It is the only one of the eight sites with a
 service fee. Pet adoption is another class (`SocialWorkerPetAdoptionSituation`) and is not touched here. `petadoptcaller` (#1982)
-hooks the same adult test but changes its answer only for pet adoptions. Built from code; this ending has not run in game and has
-no forced repro yet.
+hooks the same adult test but changes its answer only for pet adoptions. Built from code; this ending has not run in game yet
+(forced repro: par. 6).
 
 Gate: emptypickend acts for NPCs and Sim-less callbacks; household / selected Sims (and the active household's mailbox,
 moves, ghost hunter, adoption) only with emptypickendhh.
@@ -69,6 +69,11 @@ moves, ghost hunter, adoption) only with emptypickendhh.
 Rethrow (2026-12-22): six of these guards and `emptylistguard`'s group site looked at the list in a `try` inside their `catch`. The game's
 Mono then drops the pending exception, and `throw;` raised `ExecutionEngineException` instead of EA's (docs/8100, `fix/hookoffpath`): with
 the switch off, for a household Sim without the `hh` switch, and for any other exception. Each look is a method of its own now.
+
+Sites 4 and 5, repaired 2026-12-23: the look at the ghost hunter's jigs and at the mailbox's assigned doors read EA's
+`PairedListDictionary` as a plain `ICollection`, which it is not. The answer was always "not empty", so neither site was ever taken.
+In the game run of 2026-12-21 the ghost hunter case left both counters at 0. Both now read the list by its own type. The other sites use
+plain lists and were not affected.
 
 ## 5. Siblings
 
@@ -85,6 +90,16 @@ Forced repros (2026-12-21, built from code, not yet run in game), queue `tools/h
 - `emptylistguard-force`: Telescope.GetReacionIndex with a 20/20/20/20 table and a roll of 80 or more (off: index 20).
 - `emptypickend-force`: a ghost hunter job with an empty jig list, NPC and household owner (off: "The list is empty.").
 Each arm reads `MissingEntryCheck <switch> result`, which now logs `<switch> result (switch on|off): would .., fixed .., errors ..`.
+- `emptypickadopt-force` (2026-12-23, not yet run in game): site 3. A family of one adult made for the test, who is on another lot; EA's service makes the
+  worker and the visit; the answer to the adoption window is written in and EA's next step is called. Off: "The list is empty.", no
+  notice, the visit still open after 30 s and the next adoption blocked. On: EA's notice, nothing paid, no child, the worker gone,
+  the next adoption possible. A paid fee gives NOBUG, so the old ending can't pass. Our own numbers: 10,000 funds, 30 s and 300 s
+  waits. Not shown: the window itself, and what the game does with the worker after the error (the test step catches it).
+
+`emptypickend-force` gave no valid result on 2026-12-21: the test call ended in `ExecutionEngineException` with both counters at 0.
+Two faults of ours, both repaired: the look at the list inside the `catch` spoiled EA's exception (par. 4, rethrow), and the look
+itself never found the list empty (par. 4, sites 4 and 5). It has to run again.
+
 The counter dump names `<switch>_would`, `_fixed*`, `_errors`. fvstandpick has no forced repro: it needs a placed store
 fruit stand with consigned stock and an NPC buy whose sale is a random draw; `fvstandpick_would` (7601) counts every
 unpadded call in normal play and `fvstandpick_fixed` (7600) every padded one.

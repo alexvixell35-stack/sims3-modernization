@@ -271223,6 +271223,267 @@
     }
   },
   {
+    "id": "emptypickadopt-force",
+    "bug": "SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion picks somebody at home to receive the adopted child with no empty test: with nobody there any more it throws ArgumentException \"The list is empty.\", the visit never ends and the next adoption is blocked (docs/929 par. 4 site 3)",
+    "fix": "ts3fixes EmptyPickEnd.cs: emptypickend with emptypickendhh (default on), docs/929 par. 4",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced repro: a family of one young adult made for the test gets a free furnished house and is on another lot. EA's service makes the worker and the visit; the worker is put on the lot. The hand-over step is entered while the family is not played, so EA opens no window; the answer to the window (a girl, child) is written in and EA's step for the answered window is called, with the young adult as the selected Sim for that one call (EA charges and informs only the played family). Our own numbers: 10,000 starting funds, 30 s wait in the arm off, up to 300 s in the arm on. The fee is the service's cost at run time. Not shown: the window itself, and what the game does with the worker after the error (the test step catches it). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (the ArgumentException, no notice, 30 s later the visit is still open and the next adoption blocked). on: 'verdict: FIXED' (no error, EA's notice that nobody is at home, nothing paid, nothing missing, no child, the worker gone, the next adoption possible). A paid fee or a fee of 0 gives NOBUG. errors 7622 = 0.",
+    "switches": [
+      "emptypickend",
+      "emptypickendhh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (the worker has to drive away)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"emptypickendhh\":false",
+        "note": "arm off, household part"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"emptypickend\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off: family made for the test, nobody at home, EA's visit and worker"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "off: EA's step after the window; 30 s for the visit to end"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "emptypickend adoption force \\(switch off, hh off\\).*verdict: BROKEN",
+        "note": "off verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "emptypickend result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"emptypickend\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"emptypickendhh\":true",
+        "note": "arm on, household part"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on: the same again"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "emptypickadopt_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "left",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on: EA's step after the window; wait until the worker is gone"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "emptypickend adoption force \\(switch on, hh on\\).*verdict: FIXED",
+        "note": "on verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "emptypickend result \\(switch on\\): .*errors \\d+=0\\b.*; hh on, adoption \\d+=[1-9]",
+        "note": "on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on: undo the setup"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": true,
+          "emptypickendhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "emptypickadopt_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "emptypickend adoption force \\(switch off, hh off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: BROKEN\", \"left\": false}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: FIXED\", \"left\": true}",
+          "{\"line\": \"emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: NOBUG\", \"left\": false}"
+        ]
+      },
+      "emptypickend adoption force \\(switch on, hh on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: FIXED\", \"left\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: BROKEN\", \"left\": false}",
+          "{\"line\": \"emptypickend adoption force (switch on, hh on): error none, fee 50, paid 50, notices 0, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: NOBUG\", \"left\": true}",
+          "{\"line\": \"emptypickend adoption force (switch on, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: NOBUG\", \"left\": false}"
+        ]
+      },
+      "emptypickend result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptypickend result (switch off): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off, adoption 7626=0 | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, adoption 7626=0; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch off): would 7621=0, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off, adoption 7626=0 | emptypickend: taken 7620=0, left (off or gate) 7621=0, errors 7622=0, adoption 7626=0; members ok",
+          "emptypickend result (switch on): would 7621=1, fixed 7620=1, errors 7622=0, ghost hunter 7628=0; hh on, adoption 7626=1 | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=0, adoption 7626=1; members ok"
+        ]
+      },
+      "emptypickend result \\(switch on\\): .*errors \\d+=0\\b.*; hh on, adoption \\d+=[1-9]": {
+        "match": [
+          "emptypickend result (switch on): would 7621=1, fixed 7620=1, errors 7622=0, ghost hunter 7628=0; hh on, adoption 7626=1 | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=0, adoption 7626=1; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch on): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh on, adoption 7626=0 | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, adoption 7626=0; members ok",
+          "emptypickend result (switch off): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off, adoption 7626=0 | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, adoption 7626=0; members ok"
+        ]
+      },
+      "\"emptypickend\":false": {
+        "match": [
+          "{\"emptypickend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypickend\":true}"
+        ]
+      },
+      "\"emptypickend\":true": {
+        "match": [
+          "{\"emptypickend\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypickend\":false}"
+        ]
+      },
+      "\"emptypickendhh\":false": {
+        "match": [
+          "{\"emptypickendhh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypickendhh\":true}"
+        ]
+      },
+      "\"emptypickendhh\":true": {
+        "match": [
+          "{\"emptypickendhh\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypickendhh\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "emptypickend-force",
     "bug": "GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost picks from mJigs.Keys with no empty test: a job whose jig list is present but empty throws ArgumentException \"The list is empty.\" in the ghost hunter's wander (docs/929 §4 site 5)",
     "fix": "ts3fixes EmptyPickEnd.cs: emptypickend / emptypickendhh (default on), docs/929 §4",
