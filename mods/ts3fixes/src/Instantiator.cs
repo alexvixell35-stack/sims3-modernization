@@ -639,6 +639,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kVampireHuntGlow = true;   // vampirehuntglow (docs/561 §7): hunt candidates that leave the lot lose the heat-vision glow
         [Tunable] public static bool kHotTubWoohooFx = true;    // hottubwoohoofx (docs/561 §7): a woohoo cut off by a reset no longer leaves the hot tub's woohoo effect on
         [Tunable] public static bool kBribeGuard = true;        // bribeguard (docs/561 §7): a bouncer bribe charged after the nightly rope cleanup no longer throws
+        [Tunable] public static bool kOppphotocount = true;  // oppphotocount (docs/12297): photos in a camera or phone count at every check
+        [Tunable] public static bool kOppstaylateagain = true;  // oppstaylateagain (docs/12297): a stay-late opportunity left open can be finished at a later shift
+        [Tunable] public static bool kOppdoubleall = true;  // oppdoubleall (docs/12297): the Opportunistic reward doubles campus performance and gig pay too
+        [Tunable] public static bool kOppcheapest = true;  // oppcheapest (docs/12297): a hand-in without a sort order takes the item of the lowest value
         [Tunable] public static bool kOppDeadListeners = true;  // oppdeadlisteners (docs/562 §1): an ended Sim-target opportunity's global Sim died / disposed / instantiated listeners are removed
         [Tunable] public static bool kDaycareQuit = true;       // daycarequit (docs/562 §2): quitting daycare outside work hours removes the child managers and their listeners
         [Tunable] public static bool kPrivateEyeCase = true;    // privateeyecase (docs/562 §5): Investigator mail on apartment mailboxes, garbage search after the case ended, stale snoop alarm, break-in door lock
