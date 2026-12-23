@@ -37,7 +37,8 @@ EA's way home: `GameStates.SwitchWorlds` packs the family (`Bin.ExportHouseholdF
 ## peturnplace
 
 - Cause: the urn is taken out of the inventory first, and is put on the lot only if there is room. Without room it is in neither, and no player can reach it again.
-- When: A trip starts with a pet's urn in a pocket or in the family inventory, and the surroundings of the mailbox are full.
+- When: only if EA's search finds no place outdoors in the whole world. Full surroundings of the mailbox are not enough: the last step of `FindGoodLocationNearby` looks everywhere and no longer asks for an empty or reachable spot. So this is a safety net for a case that no player is known to have met.
+- In game: not forced. On the test map EA found room from all 625 points asked, so `peturnplace-force` ends in its setup without a verdict. Turning EA's search off for the test would only prove the test.
 - Fix: an urn that is on neither the lot nor in an inventory after EA's method goes to the family inventory. If that refuses, it goes back where it was.
 
 ## peturnhome

@@ -271341,7 +271341,7 @@
     "bug": "the urn is taken out of the inventory first, and is put on the lot only if there is room. Without room it is in neither, and no player can reach it again (docs/12222)",
     "fix": "ts3fixes TripDeath.cs: peturnplace (default on, EA bug fix), docs/12222",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A trip starts with a pet's urn in a pocket or in the family inventory, and the surroundings of the mailbox are full. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Can't be forced on the test map (run 12-23: EA found room from all 625 points asked), so leave it out of packages: EA's search ends with a look over the whole world, full surroundings of the mailbox are not enough. The fix is a safety net from code only (docs/12222).",
     "expect": "off: 'verdict: BROKEN' (would 113009 up). on: 'verdict: FIXED' (fixed 113010 up). errors 113011 = 0.",
     "switches": [
       "peturnplace"
