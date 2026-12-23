@@ -130,3 +130,11 @@ namespace Ts3Fixes
         public const int kMaxEntries = 4096;
     }
 }
+// mutant: ["household skipped without the hh switch","bool sw = probe ? on : (player ? on && onHh : on);","bool sw = on;"]
+// mutant: ["hh switch alone acts","(player ? on && onHh : on)","(player ? onHh : on)"]
+// mutant: ["no memo still skips","if (!memoHit) return kEa;",""]
+// mutant: ["entry fresh one tick too long","nowMin - storedMin < ttlMinutes;","nowMin - storedMin <= ttlMinutes;"]
+// mutant: ["absurd ttl accepted","|| ttlMinutes > 1440)","|| ttlMinutes > 14400)"]
+// mutant: ["changed lot stamp ignored","return samePlace && sameStamp && nowMin","return samePlace && nowMin"]
+// mutant: ["locked door shares the group","return onLot && !lotLocked ? RoomGroup","return onLot ? RoomGroup"]
+// mutant: ["obstructed dish spot kept","kMaskDish = (1 << kNoDestination) | (1 << kNoPath)","kMaskDish = (1 << kNoDestination) | (1 << kAllObstructed) | (1 << kNoPath)"]

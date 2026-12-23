@@ -43,6 +43,8 @@ static class ReachMemoTest
         Check(!ReachMemoCore.Fresh(50, 90, 30, true, true), "clock went back (other save): stale");
         Check(ReachMemoCore.Fresh(100, 80, 0, true, true) && !ReachMemoCore.Fresh(130, 90, -5, true, true), "bad tuning: 30 min");
         Check(!ReachMemoCore.Fresh(5000, 10, 99999, true, true), "absurd tuning: 30 min");
+        Check(ReachMemoCore.Fresh(119, 90, 30, true, true) && !ReachMemoCore.Fresh(120, 90, 30, true, true), "fresh for 30 min, stale at exactly 30");
+        Check(!ReachMemoCore.Fresh(130, 90, 1441, true, true) && ReachMemoCore.Fresh(130, 90, 1440, true, true), "one day is the longest tuning taken; above it 30 min");
         // the fire set stamp part
         ulong a = 0x374A00554313DC00UL, b = 0x374A00554313DD10UL, c = 0x374A00554313DE20UL;
         Check(ReachMemoCore.FireSet(new ulong[] { a, b }) == ReachMemoCore.FireSet(new ulong[] { b, a }), "fire set: order free");

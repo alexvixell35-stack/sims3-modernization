@@ -30,15 +30,16 @@ namespace Ts3Fixes
     // same way without planning. The table, stamp and freshness are the shared reach memo's (ReachMemo.cs, docs/721). The caller sees EA's answer: the
     // spread picks the same next window, RemoveFire starts EA's 15-minute self-extinguish alarm as it does on a failure.
     // No teleport, no route change. windowreachmemo: the spread / setup probe (no Sim acts on it) and NPC firefighters;
-    // windowreachmemohh: the household firefighter's own extinguish runs. Installed when windowreachmemo is on at load (the hh switch needs it).
-    // Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
-    // (switch off), [8224] answers remembered, [8225] errors, [8226] EA calls, [8227] EA ms, [8228] spread
-    // test with no active Sim answered false (windowreachmemo; EA would throw), [8229] spare (each skip saves two sync plans).
+    // windowreachmemohh: no longer read; household firefighters get windowreachmemo too (docs/1024). Installed when windowreachmemo is on at load.
+    // Counters: [8220] probe plans skipped, [8221] Sim plans skipped, [8222] unused (was household plans skipped), [8223] would skip
+    // (switch off), [8224] answers remembered, [8225] errors, [8226] EA calls, [8227] EA ms, [8228] spread test with no
+    // active Sim answered false (windowreachmemo; EA would throw), [8229] spare (each skip saves two sync plans).
     public static partial class Fixes
     {
         const int kWrm = 8220;
         static int sWrmProbe;  // > 0 while TestCanBeSetOnFire runs (sim thread)
         static string sWrmMissing = "";
+        static bool sWrmInstalled;
 
         static void ApplyWindowReachMemo()
         {
@@ -46,9 +47,9 @@ namespace Ts3Fixes
             sWrmMissing = ((NotPatchable(typeof(Windows), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }) ?? "") + " "
                 + (NotPatchable(typeof(Windows), "TestCanBeSetOnFire", Type.EmptyTypes) ?? "")).Trim();
             if (sWrmMissing.Length > 0) { AppliedLog().Add("windowreachmemo: not patchable: " + sWrmMissing); return; }
-            TunedLog("kWindowReachMemo", Patch(typeof(Windows), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }, typeof(WrmHook), "PlanHook", "PlanOrig")
-                & Patch(typeof(Windows), "TestCanBeSetOnFire", Type.EmptyTypes, typeof(WrmHook), "TestHook", "TestOrig"),
-                "Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire");
+            sWrmInstalled = Patch(typeof(Windows), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }, typeof(WrmHook), "PlanHook", "PlanOrig")
+                & Patch(typeof(Windows), "TestCanBeSetOnFire", Type.EmptyTypes, typeof(WrmHook), "TestHook", "TestOrig");
+            TunedLog("kWindowReachMemo", sWrmInstalled, "Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire");
         }
 
         static string WrmKey(Windows w, Sim actor)
@@ -85,11 +86,11 @@ namespace Ts3Fixes
                         stamp = RmStamp(w.LotCurrent, 0);
                         RoutePlanResultType t;
                         bool hit = RmLookup(key, w, stamp, stamp, Instantiator.kWindowReachMemoMinutes, out t);
-                        bool player = !probe && IsPlayerSim(actor);
-                        int v = ReachMemoCore.Decide(hit, probe, player, ShortcutOn("windowreachmemo"), ShortcutOn("windowreachmemohh"));
+                        // docs/1024: a cached route answer applies to every Sim, household firefighters too (windowreachmemohh unused)
+                        int v = ReachMemoCore.Decide(hit, probe, false, ShortcutOn("windowreachmemo"), false);
                         if (v == ReachMemoCore.kSkip)
                         {
-                            PatchCounters()[probe ? kWrm : (player ? kWrm + 2 : kWrm + 1)]++;
+                            PatchCounters()[probe ? kWrm : kWrm + 1]++;
                             return RmFailed(actor, t);
                         }
                         if (v == ReachMemoCore.kWould) PatchCounters()[kWrm + 3]++;
@@ -111,21 +112,14 @@ namespace Ts3Fixes
             public Route PlanOrig(Sim actor) { return null; } // receives Windows.PlanRouteToExtinguish(Sim)'s original
         }
 
-        // ---- WindowReachMemoCheck (test only, docs/714 §5): the emergency's own WindowFires step on a chosen lot ----
-        //   light   pick a lot (an apartment building first, never the active household's home) with upper-floor outside
-        //           windows (level 1, EA's spread limit is below 2) and light the first 3 the way FireFightingJob does
-        //           (Windows.StartOnFire(OnFire, spreadable: true)); the memo is emptied so each arm starts cold
-        //   state   burning windows on that lot (count and ids) and the counters 8220-8227
-        //   clear   put every window fire on that lot out (Windows.ExtinguishFire) and empty the memo
+        // ---- WindowReachMemoCheck (test only, docs/714 §5): EA's window spread test, forced on a chosen lot ----
+        //   pick     a lot (an apartment building first, never the active household's home) with 6+ upper outside windows
+        //   probe N  N passes of EA's own Windows.TestCanBeSetOnFire over every window of that lot not on fire (the loop of
+        //            FireFightingJob's WindowFires setup and of every SpreadWindowFire alarm, without its stop at the first
+        //            pass), routed as EA routes it (Sim.ActiveActor); per pass: windows that pass, EA calls, ms, skips
+        //   reset    empty the memo (each arm starts cold)
+        // Read-only for the world: no window is lit (lighting by hand leaves them charred for the next arm).
         static Lot sWrmLot;
-
-        static List<Windows> WrmUpper(Lot lot)
-        {
-            List<Windows> l = new List<Windows>();
-            foreach (Windows w in lot.GetObjects<Windows>())
-                if (w != null && !w.HasBeenDestroyed && w.Level == 1 && w.ConnectsToRoom(0) && !w.IsOnFire()) l.Add(w);
-            return l;
-        }
 
         static string WrmCounters()
         {
@@ -138,34 +132,48 @@ namespace Ts3Fixes
         {
             try
             {
-                if (what == "light")
+                if (what == "reset") { RmClear(); return "windowreachmemo reset: hook " + (sWrmInstalled ? "live" : "NOT installed") + "; " + WrmCounters(); }
+                if (what == "pick" || sWrmLot == null)
                 {
                     Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
                     Lot best = null; int bestN = 0;
                     foreach (Lot lot in LotManager.AllLots)
                     {
                         if (lot == null || lot.IsWorldLot || lot == home) continue;
-                        int n = WrmUpper(lot).Count;
+                        int n = 0;
+                        foreach (Windows w in lot.GetObjects<Windows>()) if (w != null && w.Level == 1 && w.ConnectsToRoom(0)) n++;
                         if (n < 6) continue;
                         int score = n + (lot.HasVirtualResidentialSlots ? 1000 : 0);
                         if (score > bestN) { bestN = score; best = lot; }
                     }
-                    if (best == null) return "windowreachmemo light: NO CASE (no lot with 6 upper outside windows)";
+                    if (best == null) return "windowreachmemo pick: NO CASE (no lot with 6 upper outside windows)";
                     sWrmLot = best;
-                    RmClear();
-                    List<Windows> up = WrmUpper(best);
-                    StringBuilder sb = new StringBuilder("windowreachmemo light: lot " + best.LotId.ToString("X") + (best.HasVirtualResidentialSlots ? " apt" : "")
-                        + ", upper outside windows " + up.Count + ", lit");
-                    for (int i = 0; i < 3 && i < up.Count; i++) { up[i].StartOnFire(Windows.FireStates.OnFire, true); sb.Append(' ').Append(up[i].ObjectId.Value.ToString("X")); }
-                    return sb.Append("; ").Append(WrmCounters()).ToString();
+                    if (what == "pick") return "windowreachmemo pick: lot " + best.LotId.ToString("X") + (best.HasVirtualResidentialSlots ? " apt" : "") + ", windows " + best.GetObjects<Windows>().Length;
                 }
-                if (sWrmLot == null) return "windowreachmemo " + what + ": no lot (run light first)";
-                List<string> ids = new List<string>();
-                foreach (Windows w in sWrmLot.GetObjects<Windows>())
-                    if (w != null && w.IsOnFire()) { if (what == "clear") w.ExtinguishFire(); else ids.Add(w.ObjectId.Value.ToString("X")); }
-                if (what == "clear") { RmClear(); return "windowreachmemo clear: done; " + WrmCounters(); }
-                ids.Sort();
-                return "windowreachmemo state: burning " + ids.Count + " [" + string.Join(" ", ids.ToArray()) + "]; switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + "; " + WrmCounters();
+                if (what.StartsWith("probe"))
+                {
+                    int passes = 1;
+                    if (what.Length > 6) int.TryParse(what.Substring(6), out passes);
+                    StringBuilder sb = new StringBuilder("windowreachmemo probe: switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + ", router "
+                        + (Sim.ActiveActor != null ? Sim.ActiveActor.FullName : "none") + ", hook " + (sWrmInstalled ? "live" : "NOT installed"));
+                    int[] c = PatchCounters();
+                    for (int p = 1; p <= passes; p++)
+                    {
+                        int calls0 = c[kWrm + 6], ms0 = c[kWrm + 7], sk0 = c[kWrm], wo0 = c[kWrm + 3], ok = 0, asked = 0;
+                        int t0 = System.Environment.TickCount;
+                        foreach (Windows w in sWrmLot.GetObjects<Windows>())
+                        {
+                            if (w == null || w.HasBeenDestroyed || w.IsOnFire()) continue;
+                            asked++;
+                            if (w.TestCanBeSetOnFire()) ok++;
+                        }
+                        sb.Append("; pass ").Append(p).Append(": asked ").Append(asked).Append(" pass ").Append(ok).Append(", EA calls ").Append(c[kWrm + 6] - calls0)
+                          .Append(" (").Append(2 * (c[kWrm + 6] - calls0)).Append(" plans) ").Append(c[kWrm + 7] - ms0).Append(" ms, skipped ").Append(c[kWrm] - sk0)
+                          .Append(", would ").Append(c[kWrm + 3] - wo0).Append(", wall ").Append(unchecked(System.Environment.TickCount - t0)).Append(" ms");
+                    }
+                    return sb.Append("; total ").Append(WrmCounters()).ToString();
+                }
+                return "windowreachmemo <pick|probe N|reset>";
             }
             catch (Exception e) { return "windowreachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }
         }

@@ -170,6 +170,8 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
 
 ## 7. `reachmemopuddle` / `reachmemopuddlehh` (`ReachMemoPuddle.cs`, 2026-12-10, `post/memosiblings-1209`)
 
+**Not imported (v0.3.5 import, 2026-12-12):** `ReachMemoPuddle.cs` and its repro `reachmemo-puddle*` are left out of this repo until the puddle memo is proven in game (the PR marks it NOT PROVEN). Only the dish part (§5-6) of #1025 is imported; the shared memo (`ReachMemo.cs`, with `reachmemofire`, default off) is its dependency.
+
 - Log lead (IP soaks s2781-s2784, Collins): `routefail: ... AutonomousSplashInPuddle target Sim, Plan async FailedBecauseNoDestinationSpecified`
   82+ times per run (Cristobel 24, Rosemarie 21, Omar 17, Christopher 12, Martina 8); every goal 928.1-929.1,61.0,1208.8-1209.8,
   level 2 room 12; the strand line says only room 9 connects (s2783 L2554).

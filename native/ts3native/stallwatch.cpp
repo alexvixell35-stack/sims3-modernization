@@ -80,7 +80,7 @@ static bool SsCapture(DWORD tid, char* out, size_t cap, bool* inSim) {
 // ---- docs/666 §5: deep capture ----
 static volatile LONG g_ssNoSimLines, g_ssMainLines;  // lines kept without a Simulate frame / main-thread samples
 static bool (*g_ssCapture)(DWORD, char*, size_t, bool*) = SsCapture;  // SsCaptureDeep with a deep key
-static LONG g_ssDeep, g_ssFrames = 24, g_ssKeepNoSim, g_ssMain, g_ssNames, g_ssManaged;
+static LONG g_ssDeep, g_ssFrames = 24, g_ssKeepNoSim, g_ssMain, g_ssNames, g_ssManaged, g_ssCaller;
 static LONG g_ssHang;  // 1 = [HangStack] set this watch up (docs/885)
 static DWORD g_ssExe, g_ssExeSize;  // the game image (Names)
 enum { SS_HITS = 256, SS_MORE = 8 };
@@ -301,14 +301,40 @@ static void SsText(const char* who, DWORD tid, const SsCap& c, char* out, size_t
     }
 }
 static void SsManagedLine(const char* who, DWORD tid, const SsCap& c) {
-    if (c.nMeth <= 0 || g_ssMoreN >= SS_MORE) return;
+    if (c.nMeth <= 0 || g_ssManaged <= 0 || g_ssMoreN >= SS_MORE) return;
     char* const d = g_ssMore[g_ssMoreN++];
     const int room = (int)sizeof(g_ssMore[0]);
     int n = SFmt(d, sizeof(g_ssMore[0]), "stall watch: %s thread %lu script stack (innermost first): ", who, tid);
-    for (int i = 0; i < c.nMeth && n < room - 260; i++) {
+    for (int i = 0; i < c.nMeth && i < g_ssManaged && n < room - 260; i++) {
         if (i) { memcpy(d + n, " < ", 4); n += 3; }
         n += FbName(d + n, room - n, c.meth[i]);
     }
+}
+// docs/712 §2 [StallWatch] Caller=N: the managed caller of a stall whose innermost script frames are engine or BCL
+// methods (Object.GetType, Query_GetObjects, Query_CountObjectsOnLot: docs/698 §1.1 had no caller for them with
+// Managed=1). The first N frames outside System / Mono / ScriptCore / Sims3.SimIFace, outermost-bound from the leaf, on one
+// short line. The walk reads up to 16 frames while the thread is suspended (a few memory reads per frame).
+static bool SsEngineFrame(const char* name) {
+    static const char* const kPre[] = {"System.", "Mono.", "ScriptCore.", "Sims3.SimIFace.", "?"};
+    for (const char* p : kPre)
+        if (!strncmp(name, p, strlen(p))) return true;
+    return false;
+}
+static void SsCallerLine(const char* who, DWORD tid, const SsCap& c) {
+    if (g_ssCaller <= 0 || c.nMeth <= 0 || g_ssMoreN >= SS_MORE) return;
+    char leaf[200], fr[200];
+    FbName(leaf, sizeof(leaf), c.meth[0]);
+    char* const d = g_ssMore[g_ssMoreN];
+    const int room = (int)sizeof(g_ssMore[0]);
+    int n = SFmt(d, (size_t)room, "stall watch: %s thread %lu caller of %s:", who, tid, leaf), got = 0, skipped = 0;
+    for (int i = 1; i < c.nMeth && got < g_ssCaller && n < room - 220; i++) {
+        FbName(fr, sizeof(fr), c.meth[i]);
+        if (!got && SsEngineFrame(fr)) { skipped++; continue; }  // engine frames between the leaf and the first gameplay one
+        n += SFmt(d + n, (size_t)(room - n), "%s%s", got++ ? " < " : " ", fr);
+    }
+    if (!got) return;  // none in the walk: the Managed line (if on) has what there is
+    SFmt(d + n, (size_t)(room - n), " (%d engine frames skipped)", skipped);
+    g_ssMoreN++;
 }
 static SsCap g_ssCap;
 // the deep sample of `tid` as SsCapture's text; its further lines wait in g_ssMore
@@ -317,11 +343,12 @@ static bool SsCaptureDeep(DWORD tid, char* out, size_t cap, bool* inSim) {
     g_ssMoreN = 0;
     memset(g_ssReg, 0, sizeof(g_ssReg));
     SsCap& c = g_ssCap;
-    if (!SsGrab(tid, &c, (int)g_ssManaged, out, cap)) return false;
+    if (!SsGrab(tid, &c, g_ssCaller ? 16 : (int)g_ssManaged, out, cap)) return false;
     SsScan(g_ssStk, c.words, c.esp, c.ebp, SsIsRet, &c);
     *inSim = c.simAt >= 0;
     SsText("sim", tid, c, out, cap > 1240 ? 1240 : cap);  // the caller's prefix shares Log's 1536
     SsManagedLine("sim", tid, c);
+    SsCallerLine("sim", tid, c);
     return true;
 }
 // [StallWatch] MainThread=1: the main thread right after a logged sim sample (not the same instant: two suspensions)
@@ -448,9 +475,10 @@ static bool ApplyStallWatch(const wchar_t* ini) {
         g_ssMain = GetPrivateProfileIntW(L"StallWatch", L"MainThread", 0, ini) ? 1 : 0;
         g_ssNames = GetPrivateProfileIntW(L"StallWatch", L"Names", 0, ini) ? 1 : 0;
         g_ssManaged = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Managed", 0, ini), 0, 16);
+        g_ssCaller = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Caller", 0, ini), 0, 8);
     }
-    if (g_ssManaged && !Readable(g_lgTlsIdx, 4)) g_ssManaged = 0;
-    g_ssDeep = g_ssFrames != 24 || g_ssMain || g_ssNames || g_ssManaged;
+    if ((g_ssManaged || g_ssCaller) && !Readable(g_lgTlsIdx, 4)) g_ssManaged = 0, g_ssCaller = 0;
+    g_ssDeep = g_ssFrames != 24 || g_ssMain || g_ssNames || g_ssManaged || g_ssCaller;
     if (stackKB > 8) {
         DWORD* const big = (DWORD*)VirtualAlloc(NULL, (SIZE_T)stackKB * 1024, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         if (big) g_ssStk = big, g_ssStkWords = (DWORD)stackKB * 256;
@@ -476,5 +504,6 @@ static bool ApplyStallWatch(const wchar_t* ini) {
         Log("OK   stall watch deep stacks (docs/666): StackKB=%lu Frames=%ld KeepNoSim=%ld MainThread=%ld Names=%ld (%d names) Managed=%ld, %s line",
             g_ssStkWords / 256, g_ssFrames, g_ssKeepNoSim, g_ssMain, g_ssNames, (int)(sizeof(kSsSyms) / sizeof(kSsSyms[0])), g_ssManaged,
             g_ssDeep ? "deep" : "old");
+    if (g_ssCaller) Log("OK   stall watch caller line (docs/712 §2): Caller=%ld", g_ssCaller);
     return true;
 }

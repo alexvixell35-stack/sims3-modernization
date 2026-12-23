@@ -52,7 +52,7 @@ namespace Ts3Fixes
 
         static bool PpcExempt(Sim pap, Sim celeb)
         {
-            return HouseholdExempt(pap) || IsPlayerSim(pap) || HouseholdExempt(celeb) || IsPlayerSim(celeb);
+            return false;  // docs/1024: a throttle applies to every Sim
         }
 
         static long PpcCooldownTicks()
