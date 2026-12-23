@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "worktripmeasure-force",
+    "bug": "EA's go-to-work push fires at StartTime - Career.AverageTimeToReachWork, whose samples start after the push was answered (WorkInRabbitHole.RouteNearEntranceAndIntoBuilding reads the clock after the outfit check, before the spin and the route), so a Sim busy at the push is late every day (docs/2817; EA-plausible quality of life)",
+    "fix": "ts3fixes WorkTripMeasure.cs: worktripmeasure (default on), docs/2817",
+    "save": "Baseline-BP-Spring (any Sim with a Career)",
+    "note": "Case trace: AverageTimeToReachWork is read only by Occupation.CreateGoToWorkHandle and School's inline twin; it is the mean of mHoursToReachWork (else 1 h). The force step sets a Sim's history to a 0.25 h mean (saved and put back), seeds a push-to-enter of 1.5 h and of 3 h in ts3fixes' in-memory side table (WorkTripMeasureCheck seedpush), runs EA's own UpdateHistoryOfTimeTakeToReachWork (the hook measures the trip) and EA's CreateGoToWorkHandle once per trip (counted push; the alarm it adds is read, removed and the Sim's handle put back), then reads the getter. Nothing is queued, no Sim moves. Off (runtime switch): the lead stays 0.25 h and would 30270 counts. On: 1.5 h is taken, 3 h is capped at NumHoursEarlyCanShowUpForWork - 5 min (live value, 2 h shipped: 1.917 h); fixed 30271 and capped 30272 count; errors 30273 = 0. Default on, so the job's normal package has the hooks in at load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30270 up; on fixed 30271 and capped 30272 up; errors 30273 = 0.",
+    "switches": [
+      "worktripmeasure"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktripmeasure": false
+        },
+        "mustMatch": "\"worktripmeasure\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hooks are in because kWorkTripMeasure is on at load, the default)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with a Career, EA's trip history set to a 0.25 h mean (saved first)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trips 1.5 h and 3 h seeded as push-to-enter, EA's UpdateHistoryOfTimeTakeToReachWork, then EA's CreateGoToWorkHandle once each (alarm read and removed)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkTripMeasureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's history array put back, side-table entry dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktripmeasure": true
+        },
+        "mustMatch": "\"worktripmeasure\":true",
+        "waitS": 1,
+        "note": "arm on (runtime switch; the hooks are in because kWorkTripMeasure is on at load, the default)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with a Career, EA's trip history set to a 0.25 h mean (saved first)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trips 1.5 h and 3 h seeded as push-to-enter, EA's UpdateHistoryOfTimeTakeToReachWork, then EA's CreateGoToWorkHandle once each (alarm read and removed)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkTripMeasureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's history array put back, side-table entry dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktripmeasure": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "worktripmeasure": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "worktripmeasure_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put EA's history back if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: BROKEN\",\"would_30270\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: FIXED\",\"would_30270\":0}",
+          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: NOBUG\",\"would_30270\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: FIXED\",\"would_30270\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: BROKEN\",\"would_30270\":2}",
+          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: NOBUG\",\"would_30270\":0}"
+        ]
+      },
+      "\"worktripmeasure\":false": {
+        "match": [
+          "{\"worktripmeasure\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"worktripmeasure\":true}"
+        ]
+      },
+      "\"worktripmeasure\":true": {
+        "match": [
+          "{\"worktripmeasure\":true}"
+        ],
+        "noMatch": [
+          "{\"worktripmeasure\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "worktripmeasure result (switch off): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0"
+        ],
+        "noMatch": [
+          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0",
+          "worktripmeasure result (switch off): would 30270=0, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0"
+        ],
+        "noMatch": [
+          "worktripmeasure result (switch off): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0",
+          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=1, measured 30274=4, discarded 30275=0, pruned 30276=0",
+          "worktripmeasure result (switch on): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "worktripmeasure-force",
-    "bug": "EA's go-to-work push fires at StartTime - Career.AverageTimeToReachWork, whose samples start after the push was answered (WorkInRabbitHole.RouteNearEntranceAndIntoBuilding reads the clock after the outfit check, before the spin and the route), so a Sim busy at the push is late every day (docs/2817; EA-plausible quality of life)",
-    "fix": "ts3fixes WorkTripMeasure.cs: worktripmeasure (default on), docs/2817",
-    "save": "Baseline-BP-Spring (any Sim with a Career)",
-    "note": "Case trace: AverageTimeToReachWork is read only by Occupation.CreateGoToWorkHandle and School's inline twin; it is the mean of mHoursToReachWork (else 1 h). The force step sets a Sim's history to a 0.25 h mean (saved and put back), seeds a push-to-enter of 1.5 h and of 3 h in ts3fixes' in-memory side table (WorkTripMeasureCheck seedpush), runs EA's own UpdateHistoryOfTimeTakeToReachWork (the hook measures the trip) and EA's CreateGoToWorkHandle once per trip (counted push; the alarm it adds is read, removed and the Sim's handle put back), then reads the getter. Nothing is queued, no Sim moves. Off (runtime switch): the lead stays 0.25 h and would 30270 counts. On: 1.5 h is taken, 3 h is capped at NumHoursEarlyCanShowUpForWork - 5 min (live value, 2 h shipped: 1.917 h); fixed 30271 and capped 30272 count; errors 30273 = 0. Default on, so the job's normal package has the hooks in at load. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30270 up; on fixed 30271 and capped 30272 up; errors 30273 = 0.",
-    "switches": [
-      "worktripmeasure"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "worktripmeasure": false
-        },
-        "mustMatch": "\"worktripmeasure\":false",
-        "waitS": 1,
-        "note": "arm off (runtime switch; the hooks are in because kWorkTripMeasure is on at load, the default)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Sim with a Career, EA's trip history set to a 0.25 h mean (saved first)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trips 1.5 h and 3 h seeded as push-to-enter, EA's UpdateHistoryOfTimeTakeToReachWork, then EA's CreateGoToWorkHandle once each (alarm read and removed)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WorkTripMeasureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's history array put back, side-table entry dropped"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "worktripmeasure": true
-        },
-        "mustMatch": "\"worktripmeasure\":true",
-        "waitS": 1,
-        "note": "arm on (runtime switch; the hooks are in because kWorkTripMeasure is on at load, the default)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Sim with a Career, EA's trip history set to a 0.25 h mean (saved first)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trips 1.5 h and 3 h seeded as push-to-enter, EA's UpdateHistoryOfTimeTakeToReachWork, then EA's CreateGoToWorkHandle once each (alarm read and removed)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WorkTripMeasureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's history array put back, side-table entry dropped"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "worktripmeasure": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "worktripmeasure": true
-        },
-        "note": "switch back to the default (on)"
-      },
-      {
-        "cmd": "worktripmeasure_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "put EA's history back if a step failed before its undo"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: BROKEN\",\"would_30270\":2}"
-        ],
-        "noMatch": [
-          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: FIXED\",\"would_30270\":0}",
-          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: NOBUG\",\"would_30270\":2}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: FIXED\",\"would_30270\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"worktripmeasure force (switch off): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 0.250 h (want on 1.500), push alarm in 1.75 h; trip 3.00 h: lead 0.250 h (want on 1.917), push alarm in 1.75 h; leads raised 0, EA's 2, other 0; would 2, fixed 0, capped 0, measured 2, discarded 0, errors 0; verdict: BROKEN\",\"would_30270\":2}",
-          "{\"line\":\"worktripmeasure force (switch on): Ann Lee, EA mean 0.25 h, window 2.00 h; trip 1.50 h: lead 1.500 h (want on 1.500), push alarm in 0.50 h; trip 3.00 h: lead 1.917 h (want on 1.917), push alarm in 0.08 h; leads raised 2, EA's 0, other 0; would 0, fixed 2, capped 1, measured 2, discarded 0, errors 0; verdict: NOBUG\",\"would_30270\":0}"
-        ]
-      },
-      "\"worktripmeasure\":false": {
-        "match": [
-          "{\"worktripmeasure\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"worktripmeasure\":true}"
-        ]
-      },
-      "\"worktripmeasure\":true": {
-        "match": [
-          "{\"worktripmeasure\":true}"
-        ],
-        "noMatch": [
-          "{\"worktripmeasure\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "worktripmeasure result (switch off): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0"
-        ],
-        "noMatch": [
-          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0",
-          "worktripmeasure result (switch off): would 30270=0, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0"
-        ],
-        "noMatch": [
-          "worktripmeasure result (switch off): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=2, discarded 30275=0, pruned 30276=0",
-          "worktripmeasure result (switch on): would 30270=2, fixed 30271=2, capped 30272=1, errors 30273=1, measured 30274=4, discarded 30275=0, pruned 30276=0",
-          "worktripmeasure result (switch on): would 30270=2, fixed 30271=0, capped 30272=0, errors 30273=0, measured 30274=4, discarded 30275=0, pruned 30276=0"
-        ]
-      }
-    }
   }
 ]
