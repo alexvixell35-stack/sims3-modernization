@@ -9,6 +9,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.StoryProgression;
 using Sims3.UI.OnlineDating;
@@ -184,7 +185,62 @@ namespace Ts3Agent
 
         static bool FtrGrim(Sim s) { return s.HasTrait(TraitNames.Grumpy) || s.HasTrait(TraitNames.Loner); }
 
+        static bool FtrNeighbour(Sim s) { return s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.LotHome != null; }
+
+        static readonly List<KeyValuePair<Sim, Vector3>> sFtrMoved = new List<KeyValuePair<Sim, Vector3>>();
+        static readonly List<KeyValuePair<Sim, TraitNames>> sFtrGiven = new List<KeyValuePair<Sim, TraitNames>>(), sFtrTaken = new List<KeyValuePair<Sim, TraitNames>>();
+
+        // Late in a long session few neighbours are at home, and perhaps none of them is grumpy: idle ones are set down at home and some made
+        // grumpy. Both within this one command; FtrTownBack puts it back.
+        static void FtrTown(int home, int grumpy)
+        {
+            int at = 0, grim = 0;
+            foreach (Sim s in LotManager.Actors) if (FtrNeighbour(s) && s.IsAtHome) { at++; if (FtrGrim(s)) grim++; }
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
+            {
+                if (at >= home) break;
+                if (!FtrNeighbour(s) || s.IsAtHome || !s.InWorld || s.Parent != null || s.InteractionQueue.Count > 0 || !s.LotHome.IsResidentialLot) continue;
+                sFtrMoved.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
+                s.SetPosition(s.LotHome.GetRandomPosition(false, true));
+                if (!s.IsAtHome) continue;
+                at++;
+                if (FtrGrim(s)) grim++;
+            }
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
+            {
+                Trait against;
+                if (grim >= grumpy) break;
+                if (!FtrNeighbour(s) || !s.IsAtHome || FtrGrim(s) || s.IsSimInSituationWhichRulesOutMetaAutonomy || s.HasTrait(TraitNames.Friendly) || s.TraitManager.IsConflictingTrait(TraitNames.Grumpy, out against)) continue;
+                if (s.TraitManager.TraitsMaxed())  // one of his own waits until the end
+                    foreach (Trait x in new List<Trait>(s.TraitManager.List))
+                    {
+                        if (!x.IsVisible || x.IsReward || x.AddListenerFunction != null || s.TraitManager.IsAcademicTrait(x.Guid)) continue;
+                        s.TraitManager.RemoveElement(x.Guid);
+                        sFtrTaken.Add(new KeyValuePair<Sim, TraitNames>(s, x.Guid));
+                        if (!s.TraitManager.TraitsMaxed()) break;
+                    }
+                s.TraitManager.AddElement(TraitNames.Grumpy);
+                if (!s.HasTrait(TraitNames.Grumpy)) continue;
+                sFtrGiven.Add(new KeyValuePair<Sim, TraitNames>(s, TraitNames.Grumpy));
+                grim++;
+            }
+        }
+
+        static void FtrTownBack()
+        {
+            foreach (KeyValuePair<Sim, TraitNames> t in sFtrGiven) t.Key.TraitManager.RemoveElement(t.Value);
+            foreach (KeyValuePair<Sim, TraitNames> t in sFtrTaken) t.Key.TraitManager.AddElement(t.Value);
+            foreach (KeyValuePair<Sim, Vector3> m in sFtrMoved) m.Key.SetPosition(m.Value);
+            sFtrGiven.Clear(); sFtrTaken.Clear(); sFtrMoved.Clear();
+        }
+
         static void FtrWagon()
+        {
+            try { FtrTown(14, 4); FtrWagons(); }  // our numbers
+            finally { FtrTownBack(); }
+        }
+
+        static void FtrWagons()
         {
             Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
             if (home == null) throw new McpException("setup: the played family has no home");
@@ -195,11 +251,11 @@ namespace Ts3Agent
             int low = (int)min.GetValue(null), high = (int)max.GetValue(null), come = 0, grim = 0, friendly = 0, odd = 0, away = 0, awayGrim = 0;
             foreach (Sim s in LotManager.Actors)
             {
-                if (!s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.LotHome == null || !s.IsAtHome) continue;
+                if (!FtrNeighbour(s) || !s.IsAtHome) continue;
                 away++;
                 if (FtrGrim(s)) awayGrim++;
             }
-            if (away < 12 || awayGrim < 2 || away - awayGrim < 6) throw new McpException("setup: too few neighbours at home, or none grumpy or a loner (" + away + ", " + awayGrim + "); try in the evening");
+            if (away < 12 || awayGrim < 2 || away - awayGrim < 6) throw new McpException("setup: too few neighbours at home, or none grumpy or a loner (" + away + ", " + awayGrim + "); moved home " + sFtrMoved.Count + ", made grumpy " + sFtrGiven.Count);
             try
             {
                 radius.SetValue(null, 5000f);  // the whole town as neighbours, so that both kinds are among them
