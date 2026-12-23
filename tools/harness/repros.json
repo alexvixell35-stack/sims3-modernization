@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "plantcurepays-force",
+    "bug": "ScienceLab+CurePlantSim shows a price of 3000, refuses a household without it, and never takes it (docs/7101)",
+    "fix": "ts3fixes PlantSimCure.cs: plantcurepays (default on, EA bug fix), docs/7101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kCurePlantSimCost is read by the test and the menu name only, and InRabbitHole has no ModifyFunds; the infected branch of the cure needs no outfit change, so nothing else can end it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60020 up). on: 'verdict: FIXED' (fixed 60021 up). errors 60022 = 0.",
+    "switches": [
+      "plantcurepays"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurepays": false
+        },
+        "mustMatch": "\"plantcurepays\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the PlantSim infection, 10000 more in its household, and a science lab or college"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: runs EA's cure inside the building, one minute long for the test"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCurePaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurepays": true
+        },
+        "mustMatch": "\"plantcurepays\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the PlantSim infection, 10000 more in its household, and a science lab or college"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: runs EA's cure inside the building, one minute long for the test"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCurePaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurepays": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurepays": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantcurepays_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantcurepays\":false": {
+        "match": [
+          "{\"plantcurepays\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcurepays\":true}"
+        ]
+      },
+      "\"plantcurepays\":true": {
+        "match": [
+          "{\"plantcurepays\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcurepays\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantcurepays result (switch off): would 60020=1, fixed 60021=0, errors 60022=0"
+        ],
+        "noMatch": [
+          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=0",
+          "plantcurepays result (switch off): would 60020=0, fixed 60021=0, errors 60022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=0"
+        ],
+        "noMatch": [
+          "plantcurepays result (switch off): would 60020=1, fixed 60021=0, errors 60022=0",
+          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=2",
+          "plantcurepays result (switch on): would 60020=1, fixed 60021=0, errors 60022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantcurehair-force",
+    "bug": "OccultPlantSim.OnRemoval asks SetSkinAndHairForAllOutfits for random hair, which it rolls once per outfit; the stored OriginalHairStyleKey is never read (docs/7101)",
+    "fix": "ts3fixes PlantSimCure.cs: plantcurehair (default on, EA bug fix), docs/7101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SetSkinAndHairForAllOutfits removes the hair part and calls AddMissingParts with randomize true for each outfit; five clothes categories make the same roll in all of them practically impossible. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60023 up). on: 'verdict: FIXED' (fixed 60024 up). errors 60025 = 0.",
+    "switches": [
+      "plantcurehair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurehair": false
+        },
+        "mustMatch": "\"plantcurehair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a PlantSim for the test, with its own hairstyle stored as EA stores it"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCureHairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurehair": true
+        },
+        "mustMatch": "\"plantcurehair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a PlantSim for the test, with its own hairstyle stored as EA stores it"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCureHairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurehair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcurehair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantcurehair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantcurehair\":false": {
+        "match": [
+          "{\"plantcurehair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcurehair\":true}"
+        ]
+      },
+      "\"plantcurehair\":true": {
+        "match": [
+          "{\"plantcurehair\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcurehair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantcurehair result (switch off): would 60023=1, fixed 60024=0, errors 60025=0"
+        ],
+        "noMatch": [
+          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=0",
+          "plantcurehair result (switch off): would 60023=0, fixed 60024=0, errors 60025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=0"
+        ],
+        "noMatch": [
+          "plantcurehair result (switch off): would 60023=1, fixed 60024=0, errors 60025=0",
+          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=2",
+          "plantcurehair result (switch on): would 60023=1, fixed 60024=0, errors 60025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantcureborn-force",
+    "bug": "ForbiddenFruitTree and ScientificSample add the occult with addOutfit false, so OccultPlantSim keeps no old skin, and the cure falls back to human skin with shade 0 (docs/7101)",
+    "fix": "ts3fixes PlantSimCure.cs: plantcureborn (default on, EA bug fix), docs/7101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnAddition fills mOldSkinToneKey only with addOutfit true or from the saved copy, which is empty here; OnRemoval then uses HumanSkinTone and mOldSkinIndex 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60026 up). on: 'verdict: FIXED' (fixed 60027 up). errors 60028 = 0.",
+    "switches": [
+      "plantcureborn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcureborn": false
+        },
+        "mustMatch": "\"plantcureborn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCureBornCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcureborn": true
+        },
+        "mustMatch": "\"plantcureborn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantCureBornCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcureborn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcureborn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantcureborn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantcureborn\":false": {
+        "match": [
+          "{\"plantcureborn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcureborn\":true}"
+        ]
+      },
+      "\"plantcureborn\":true": {
+        "match": [
+          "{\"plantcureborn\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcureborn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantcureborn result (switch off): would 60026=1, fixed 60027=0, errors 60028=0"
+        ],
+        "noMatch": [
+          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=0",
+          "plantcureborn result (switch off): would 60026=0, fixed 60027=0, errors 60028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=0"
+        ],
+        "noMatch": [
+          "plantcureborn result (switch off): would 60026=1, fixed 60027=0, errors 60028=0",
+          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=2",
+          "plantcureborn result (switch on): would 60026=1, fixed 60027=0, errors 60028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cureplant-force",
+    "bug": "BuffFeelingCured.CureTheSim leaves BotinitusMinorous, so the cured Sim turns later; RewardsManager.GetOccultsThatCanBeRemoved leaves PlantSim out (docs/7101)",
+    "fix": "ts3fixes PlantSimCure.cs: cureplant (default on, EA bug fix), docs/7101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CureTheSim removes occults, zombie, toad, plague and sickness moodlets only, and no other code ends the infection except its timer and the science lab. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60029 up). on: 'verdict: FIXED' (fixed 60030 up). errors 60031 = 0.",
+    "switches": [
+      "cureplant"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cureplant": false
+        },
+        "mustMatch": "\"cureplant\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the PlantSim infection"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the NPC EA's Feeling Cured moodlet, as the elixir does"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurePlantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cureplant": true
+        },
+        "mustMatch": "\"cureplant\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the PlantSim infection"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the NPC EA's Feeling Cured moodlet, as the elixir does"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CurePlantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cureplant": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cureplant": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cureplant_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cureplant\":false": {
+        "match": [
+          "{\"cureplant\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cureplant\":true}"
+        ]
+      },
+      "\"cureplant\":true": {
+        "match": [
+          "{\"cureplant\":true}"
+        ],
+        "noMatch": [
+          "{\"cureplant\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cureplant result (switch off): would 60029=1, fixed 60030=0, errors 60031=0"
+        ],
+        "noMatch": [
+          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=0",
+          "cureplant result (switch off): would 60029=0, fixed 60030=0, errors 60031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=0"
+        ],
+        "noMatch": [
+          "cureplant result (switch off): would 60029=1, fixed 60030=0, errors 60031=0",
+          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=2",
+          "cureplant result (switch on): would 60029=1, fixed 60030=0, errors 60031=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "plantcurepays-force",
-    "bug": "ScienceLab+CurePlantSim shows a price of 3000, refuses a household without it, and never takes it (docs/7101)",
-    "fix": "ts3fixes PlantSimCure.cs: plantcurepays (default on, EA bug fix), docs/7101",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: kCurePlantSimCost is read by the test and the menu name only, and InRabbitHole has no ModifyFunds; the infected branch of the cure needs no outfit change, so nothing else can end it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60020 up). on: 'verdict: FIXED' (fixed 60021 up). errors 60022 = 0.",
-    "switches": [
-      "plantcurepays"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurepays": false
-        },
-        "mustMatch": "\"plantcurepays\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with the PlantSim infection, 10000 more in its household, and a science lab or college"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: runs EA's cure inside the building, one minute long for the test"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCurePaysCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurepays": true
-        },
-        "mustMatch": "\"plantcurepays\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with the PlantSim infection, 10000 more in its household, and a science lab or college"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "on arm: runs EA's cure inside the building, one minute long for the test"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCurePaysCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurepays": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurepays": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantcurepays_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcurepays force (switch off): money before the cure 12000, after it 12000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantcurepays force (switch on): money before the cure 12000, after it 12000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantcurepays\":false": {
-        "match": [
-          "{\"plantcurepays\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcurepays\":true}"
-        ]
-      },
-      "\"plantcurepays\":true": {
-        "match": [
-          "{\"plantcurepays\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcurepays\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantcurepays result (switch off): would 60020=1, fixed 60021=0, errors 60022=0"
-        ],
-        "noMatch": [
-          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=0",
-          "plantcurepays result (switch off): would 60020=0, fixed 60021=0, errors 60022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=0"
-        ],
-        "noMatch": [
-          "plantcurepays result (switch off): would 60020=1, fixed 60021=0, errors 60022=0",
-          "plantcurepays result (switch on): would 60020=1, fixed 60021=1, errors 60022=2",
-          "plantcurepays result (switch on): would 60020=1, fixed 60021=0, errors 60022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plantcurehair-force",
-    "bug": "OccultPlantSim.OnRemoval asks SetSkinAndHairForAllOutfits for random hair, which it rolls once per outfit; the stored OriginalHairStyleKey is never read (docs/7101)",
-    "fix": "ts3fixes PlantSimCure.cs: plantcurehair (default on, EA bug fix), docs/7101",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: SetSkinAndHairForAllOutfits removes the hair part and calls AddMissingParts with randomize true for each outfit; five clothes categories make the same roll in all of them practically impossible. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60023 up). on: 'verdict: FIXED' (fixed 60024 up). errors 60025 = 0.",
-    "switches": [
-      "plantcurehair"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurehair": false
-        },
-        "mustMatch": "\"plantcurehair\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC made a PlantSim for the test, with its own hairstyle stored as EA stores it"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCureHairCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurehair": true
-        },
-        "mustMatch": "\"plantcurehair\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC made a PlantSim for the test, with its own hairstyle stored as EA stores it"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCureHairCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurehair": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcurehair": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantcurehair_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcurehair force (switch off): outfits 6, with another hairstyle after the cure 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantcurehair force (switch on): outfits 6, with another hairstyle after the cure 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantcurehair\":false": {
-        "match": [
-          "{\"plantcurehair\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcurehair\":true}"
-        ]
-      },
-      "\"plantcurehair\":true": {
-        "match": [
-          "{\"plantcurehair\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcurehair\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantcurehair result (switch off): would 60023=1, fixed 60024=0, errors 60025=0"
-        ],
-        "noMatch": [
-          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=0",
-          "plantcurehair result (switch off): would 60023=0, fixed 60024=0, errors 60025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=0"
-        ],
-        "noMatch": [
-          "plantcurehair result (switch off): would 60023=1, fixed 60024=0, errors 60025=0",
-          "plantcurehair result (switch on): would 60023=1, fixed 60024=1, errors 60025=2",
-          "plantcurehair result (switch on): would 60023=1, fixed 60024=0, errors 60025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plantcureborn-force",
-    "bug": "ForbiddenFruitTree and ScientificSample add the occult with addOutfit false, so OccultPlantSim keeps no old skin, and the cure falls back to human skin with shade 0 (docs/7101)",
-    "fix": "ts3fixes PlantSimCure.cs: plantcureborn (default on, EA bug fix), docs/7101",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnAddition fills mOldSkinToneKey only with addOutfit true or from the saved copy, which is empty here; OnRemoval then uses HumanSkinTone and mOldSkinIndex 0. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60026 up). on: 'verdict: FIXED' (fixed 60027 up). errors 60028 = 0.",
-    "switches": [
-      "plantcureborn"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcureborn": false
-        },
-        "mustMatch": "\"plantcureborn\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCureBornCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcureborn": true
-        },
-        "mustMatch": "\"plantcureborn\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantCureBornCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcureborn": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantcureborn": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantcureborn force (switch off): skin after the cure 16764603368953075979 shade 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantcureborn force (switch on): skin after the cure 16764603368953075979 shade 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantcureborn\":false": {
-        "match": [
-          "{\"plantcureborn\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcureborn\":true}"
-        ]
-      },
-      "\"plantcureborn\":true": {
-        "match": [
-          "{\"plantcureborn\":true}"
-        ],
-        "noMatch": [
-          "{\"plantcureborn\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantcureborn result (switch off): would 60026=1, fixed 60027=0, errors 60028=0"
-        ],
-        "noMatch": [
-          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=0",
-          "plantcureborn result (switch off): would 60026=0, fixed 60027=0, errors 60028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=0"
-        ],
-        "noMatch": [
-          "plantcureborn result (switch off): would 60026=1, fixed 60027=0, errors 60028=0",
-          "plantcureborn result (switch on): would 60026=1, fixed 60027=1, errors 60028=2",
-          "plantcureborn result (switch on): would 60026=1, fixed 60027=0, errors 60028=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cureplant-force",
-    "bug": "BuffFeelingCured.CureTheSim leaves BotinitusMinorous, so the cured Sim turns later; RewardsManager.GetOccultsThatCanBeRemoved leaves PlantSim out (docs/7101)",
-    "fix": "ts3fixes PlantSimCure.cs: cureplant (default on, EA bug fix), docs/7101",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: CureTheSim removes occults, zombie, toad, plague and sickness moodlets only, and no other code ends the infection except its timer and the science lab. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60029 up). on: 'verdict: FIXED' (fixed 60030 up). errors 60031 = 0.",
-    "switches": [
-      "cureplant"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cureplant": false
-        },
-        "mustMatch": "\"cureplant\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with the PlantSim infection"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the NPC EA's Feeling Cured moodlet, as the elixir does"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CurePlantCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cureplant": true
-        },
-        "mustMatch": "\"cureplant\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with the PlantSim infection"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the NPC EA's Feeling Cured moodlet, as the elixir does"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CurePlantCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cureplant": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cureplant": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cureplant_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cureplant force (switch off): infection left after the Cure moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cureplant force (switch on): infection left after the Cure moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cureplant\":false": {
-        "match": [
-          "{\"cureplant\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cureplant\":true}"
-        ]
-      },
-      "\"cureplant\":true": {
-        "match": [
-          "{\"cureplant\":true}"
-        ],
-        "noMatch": [
-          "{\"cureplant\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cureplant result (switch off): would 60029=1, fixed 60030=0, errors 60031=0"
-        ],
-        "noMatch": [
-          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=0",
-          "cureplant result (switch off): would 60029=0, fixed 60030=0, errors 60031=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=0"
-        ],
-        "noMatch": [
-          "cureplant result (switch off): would 60029=1, fixed 60030=0, errors 60031=0",
-          "cureplant result (switch on): would 60029=1, fixed 60030=1, errors 60031=2",
-          "cureplant result (switch on): would 60029=1, fixed 60030=0, errors 60031=0"
-        ]
-      }
-    }
   }
 ]
