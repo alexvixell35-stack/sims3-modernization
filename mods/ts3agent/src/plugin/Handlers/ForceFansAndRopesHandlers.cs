@@ -27,18 +27,18 @@ namespace Ts3Agent
     {
         static void RegisterForceFansAndRopes()
         {
-            Dispatcher.Register("fanwaits_force", delegate (Args a) { return FfrRun(a, 0); });
-            Dispatcher.Register("fanagain_force", delegate (Args a) { return FfrRun(a, 1); });
-            Dispatcher.Register("ropesgroup_force", delegate (Args a) { return FfrRun(a, 2); });
+            Dispatcher.Register("fanwaits_force", delegate (Args a) { return FfrqRun(a, 0); });
+            Dispatcher.Register("fanagain_force", delegate (Args a) { return FfrqRun(a, 1); });
+            Dispatcher.Register("ropesgroup_force", delegate (Args a) { return FfrqRun(a, 2); });
         }
 
-        static readonly string[] kFfrSwitch = { "fanwaits", "fanagain", "ropesgroup" };
-        static readonly int[] kFfrWould = { 96000, 96003, 96006 };
-        const BindingFlags kFfrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFfrBase;
-        static bool sFfrSet;
+        static readonly string[] kFfrqSwitch = { "fanwaits", "fanagain", "ropesgroup" };
+        static readonly int[] kFfrqWould = { 96000, 96003, 96006 };
+        const BindingFlags kFfrqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFfrqBase;
+        static bool sFfrqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FfrPick(params Sim[] not)
+        static Sim FfrqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -52,61 +52,61 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FfrObj<T>(params string[] names) where T : GameObject
+        static T FfrqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFfrMade.Add(t); return t; }
+                if (t != null) { sFfrqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFfrMade = new List<GameObject>();
-        delegate void FfrVoidFn();
-        static object FfrGet(object o, Type t, string f) { return t.GetField(f, kFfrAll).GetValue(o); }
-        static void FfrSet(object o, Type t, string f, object v) { t.GetField(f, kFfrAll).SetValue(o, v); }
-        static Delegate FfrFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFfrAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FfrMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFfrqMade = new List<GameObject>();
+        delegate void FfrqVoidFn();
+        static object FfrqGet(object o, Type t, string f) { return t.GetField(f, kFfrqAll).GetValue(o); }
+        static void FfrqSet(object o, Type t, string f, object v) { t.GetField(f, kFfrqAll).SetValue(o, v); }
+        static Delegate FfrqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFfrqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FfrqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFfrAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFfrqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static readonly Sim[] sFfrSims = new Sim[2];
-        static Celebrity sFfrCeleb;
-        static GroupingSituation sFfrGroup;
-        static int sFfrLevel = -1;
-        static Vector3 sFfrBack;
-        static bool sFfrBug;
-        static string sFfrWhat;
-        delegate bool FfrPushFn(Sim actor, InteractionDefinition what, InteractionPriorityLevel level);
-        delegate void FfrNearFn(Sim actor, ReactionBroadcaster broadcaster);
+        static readonly Sim[] sFfrqSims = new Sim[2];
+        static Celebrity sFfrqCeleb;
+        static GroupingSituation sFfrqGroup;
+        static int sFfrqLevel = -1;
+        static Vector3 sFfrqBack;
+        static bool sFfrqBug;
+        static string sFfrqWhat;
+        delegate bool FfrqPushFn(Sim actor, InteractionDefinition what, InteractionPriorityLevel level);
+        delegate void FfrqNearFn(Sim actor, ReactionBroadcaster broadcaster);
 
         // [0] counts as a Sim of the player; [1], a stranger from another household, stands beside him.
-        static void FfrPair()
+        static void FfrqPair()
         {
-            sFfrSims[0] = FfrPick();
-            sFfrBack = Vector3.Invalid;
+            sFfrqSims[0] = FfrqPick();
+            sFfrqBack = Vector3.Invalid;
             List<Sim> no = new List<Sim>();
-            no.Add(sFfrSims[0]);
-            while (sFfrSims[1] == null)
+            no.Add(sFfrqSims[0]);
+            while (sFfrqSims[1] == null)
             {
-                Sim s = FfrPick(no.ToArray());  // throws when there is none left
+                Sim s = FfrqPick(no.ToArray());  // throws when there is none left
                 no.Add(s);
-                Relationship rel = Relationship.Get(s, sFfrSims[0], false);
-                if (s.Household != sFfrSims[0].Household && (rel == null || !rel.AreFriendsOrRomantic()) && !s.HasTrait(TraitNames.Shy)) sFfrSims[1] = s;
+                Relationship rel = Relationship.Get(s, sFfrqSims[0], false);
+                if (s.Household != sFfrqSims[0].Household && (rel == null || !rel.AreFriendsOrRomantic()) && !s.HasTrait(TraitNames.Shy)) sFfrqSims[1] = s;
             }
-            sFfrBack = sFfrSims[1].Position;
-            Vector3 p = sFfrSims[0].Position;
+            sFfrqBack = sFfrqSims[1].Position;
+            Vector3 p = sFfrqSims[0].Position;
             p.x += 2f;
-            sFfrSims[1].SetPosition(p);
-            FfrMod().GetField("sOrdTest", kFfrAll).SetValue(null, sFfrSims[0]);
+            sFfrqSims[1].SetPosition(p);
+            FfrqMod().GetField("sOrdTest", kFfrqAll).SetValue(null, sFfrqSims[0]);
         }
 
-        static InteractionInstance FfrOrder(Sim s)
+        static InteractionInstance FfrqOrder(Sim s)
         {
             foreach (Lot l in LotManager.AllLots)
             {
@@ -118,35 +118,35 @@ namespace Ts3Agent
             throw new McpException("no order could be given");
         }
 
-        static bool FfrAsks(Sim fan, Sim star)
+        static bool FfrqAsks(Sim fan, Sim star)
         {
             foreach (InteractionInstance i in fan.InteractionQueue.InteractionList) if (!i.Cancelled && i.Target == star && i is Sims3.Gameplay.CelebritySystem.AskForAutograph) return true;
             return false;
         }
 
-        static Type FfrMod()
+        static Type FfrqMod()
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes"); if (t != null) return t; }
             throw new McpException("ts3fixes not loaded");
         }
 
-        static object FfrRun(Args a, int part)
+        static object FfrqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFfrSwitch[part], op = a.Str("op", "read");
+            string sw = kFfrqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FfrUndo(); sFfrSet = true; FfrSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFfrSet; FfrUndo(); return r; }
-            if (!sFfrSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FfrqUndo(); sFfrqSet = true; FfrqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFfrqSet; FfrqUndo(); return r; }
+            if (!sFfrqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 96008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFfrBase = (int[])c.Clone(); FfrTrigger(part, r); return r; }
+            if (op == "trigger") { sFfrqBase = (int[])c.Clone(); FfrqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFfrBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFfrWould[part];
-            int would = c[ws] - sFfrBase[ws], fixd = c[ws + 1] - sFfrBase[ws + 1], err = c[ws + 2] - sFfrBase[ws + 2];
+            if (sFfrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFfrqWould[part];
+            int would = c[ws] - sFfrqBase[ws], fixd = c[ws + 1] - sFfrqBase[ws + 1], err = c[ws + 2] - sFfrqBase[ws + 2];
             bool bug;
-            string detail = FfrRead(part, out bug);
+            string detail = FfrqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -154,102 +154,102 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FfrSetup(int part, Dictionary<string, object> r)
+        static void FfrqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFfrSwitch[part];
+            string sw = kFfrqSwitch[part];
             switch (sw)
             {
                 case "fanwaits":
                 {
-                    FfrPair();
-                    Sim star = sFfrSims[0];
-                    sFfrLevel = (int)star.CelebrityManager.Level;
+                    FfrqPair();
+                    Sim star = sFfrqSims[0];
+                    sFfrqLevel = (int)star.CelebrityManager.Level;
                     star.CelebrityManager.ForceSetLevel(5);
-                    sFfrCeleb = new Celebrity(star);
+                    sFfrqCeleb = new Celebrity(star);
                     break;
                 }
                 case "fanagain":
                 {
-                    FfrPair();
-                    sFfrCeleb = new Celebrity(sFfrSims[0]);
+                    FfrqPair();
+                    sFfrqCeleb = new Celebrity(sFfrqSims[0]);
                     break;
                 }
                 case "ropesgroup":
                 {
-                    FfrPair();
-                    sFfrGroup = new GroupingSituation(sFfrSims[0], sFfrSims[1], false);
-                    if (sFfrSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("ropesgroup_force: no group");
+                    FfrqPair();
+                    sFfrqGroup = new GroupingSituation(sFfrqSims[0], sFfrqSims[1], false);
+                    if (sFfrqSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("ropesgroup_force: no group");
                     break;
                 }
             }
         }
 
-        static void FfrTrigger(int part, Dictionary<string, object> r)
+        static void FfrqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFfrSwitch[part];
+            string sw = kFfrqSwitch[part];
             switch (sw)
             {
                 case "fanwaits":
                 {
-                    Sim star = sFfrSims[0], fan = sFfrSims[1];
-                    InteractionInstance order = FfrOrder(star);
-                    FfrPushFn push = (FfrPushFn)FfrFn(typeof(FfrPushFn), sFfrCeleb, typeof(Celebrity), "PushReactionToCelebrityInteraction");
+                    Sim star = sFfrqSims[0], fan = sFfrqSims[1];
+                    InteractionInstance order = FfrqOrder(star);
+                    FfrqPushFn push = (FfrqPushFn)FfrqFn(typeof(FfrqPushFn), sFfrqCeleb, typeof(Celebrity), "PushReactionToCelebrityInteraction");
                     if (!push(fan, Sims3.Gameplay.CelebritySystem.AskForAutograph.SingletonForBroadcaster, InteractionPriorityLevel.High)) throw new McpException("fanwaits_force: EA refuses this fan (a shy one?)");
-                    bool now = FfrAsks(fan, star);
-                    sFfrBug = now;
-                    sFfrWhat = "the star has an order, the fan sets off for the autograph " + now;
+                    bool now = FfrqAsks(fan, star);
+                    sFfrqBug = now;
+                    sFfrqWhat = "the star has an order, the fan sets off for the autograph " + now;
                     if (!now)
                     {
                         star.InteractionQueue.CancelInteraction(order, false);
-                        FfrMod().GetMethod("FanTick", kFfrAll).Invoke(null, null);  // what the alarm does every minute
-                        bool then = FfrAsks(fan, star);
-                        sFfrWhat += ", after the order " + then;
-                        if (!then) sFfrBug = true;
+                        FfrqMod().GetMethod("FanTick", kFfrqAll).Invoke(null, null);  // what the alarm does every minute
+                        bool then = FfrqAsks(fan, star);
+                        sFfrqWhat += ", after the order " + then;
+                        if (!then) sFfrqBug = true;
                     }
                     break;
                 }
                 case "fanagain":
                 {
-                    Sim fan = sFfrSims[1];
-                    List<Sim> list = (List<Sim>)FfrGet(sFfrCeleb, typeof(Celebrity), "mWaitingToReact");
+                    Sim fan = sFfrqSims[1];
+                    List<Sim> list = (List<Sim>)FfrqGet(sFfrqCeleb, typeof(Celebrity), "mWaitingToReact");
                     list.Add(fan);  // left there by an earlier try that did not come to anything
-                    ((FfrNearFn)FfrFn(typeof(FfrNearFn), sFfrCeleb, typeof(Celebrity), "OnEntered"))(fan, null);
+                    ((FfrqNearFn)FfrqFn(typeof(FfrqNearFn), sFfrqCeleb, typeof(Celebrity), "OnEntered"))(fan, null);
                     bool reacts = false;
-                    foreach (InteractionInstance i in fan.InteractionQueue.InteractionList) if (i is ReactionInteraction || i.Target == sFfrSims[0]) reacts = true;
-                    sFfrBug = list.Contains(fan) && !reacts;
-                    sFfrWhat = "a Sim on the list from an earlier time comes near again, he is stuck on it " + sFfrBug;
+                    foreach (InteractionInstance i in fan.InteractionQueue.InteractionList) if (i is ReactionInteraction || i.Target == sFfrqSims[0]) reacts = true;
+                    sFfrqBug = list.Contains(fan) && !reacts;
+                    sFfrqWhat = "a Sim on the list from an earlier time comes near again, he is stuck on it " + sFfrqBug;
                     break;
                 }
                 case "ropesgroup":
                 {
-                    Sim player = sFfrSims[0], friend = sFfrSims[1];
+                    Sim player = sFfrqSims[0], friend = sFfrqSims[1];
                     friend.InteractionQueue.CancelAllInteractions();
                     SocialInteractionA ask = new SocialInteractionA.Definition("Bouncer Ask To Get In", null, null, false).CreateInstance(player, friend, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SocialInteractionA;
                     SocialCallback.BouncerAskToGetInFailure(friend, player, null, null, ask);  // the bouncer says no to the friend
                     bool leaves = friend.InteractionQueue.Count > 0;
-                    sFfrBug = leaves;
-                    sFfrWhat = "the friend of the player is refused at the ropes and goes home " + leaves;
+                    sFfrqBug = leaves;
+                    sFfrqWhat = "the friend of the player is refused at the ropes and goes home " + leaves;
                     break;
                 }
             }
         }
 
-        static string FfrRead(int part, out bool bug)
+        static string FfrqRead(int part, out bool bug)
         {
-            bug = sFfrBug;
-            return sFfrWhat;
+            bug = sFfrqBug;
+            return sFfrqWhat;
         }
 
-        static void FfrUndo()
+        static void FfrqUndo()
         {
-            FfrMod().GetField("sOrdTest", kFfrAll).SetValue(null, null);
-            if (sFfrGroup != null) sFfrGroup.DisbandGroupingSituation();
-            if (sFfrCeleb != null) sFfrCeleb.Dispose();
-            if (sFfrSims[0] != null && !sFfrSims[0].HasBeenDestroyed && sFfrLevel >= 0) sFfrSims[0].CelebrityManager.ForceSetLevel((uint)sFfrLevel);
-            foreach (Sim s in sFfrSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
-            if (sFfrSims[1] != null && !sFfrSims[1].HasBeenDestroyed && sFfrBack != Vector3.Invalid) sFfrSims[1].SetPosition(sFfrBack);
-            sFfrSims[0] = null; sFfrSims[1] = null; sFfrCeleb = null; sFfrGroup = null; sFfrLevel = -1; sFfrWhat = null; sFfrBug = false;
-            sFfrSet = false; sFfrBase = null;
+            FfrqMod().GetField("sOrdTest", kFfrqAll).SetValue(null, null);
+            if (sFfrqGroup != null) sFfrqGroup.DisbandGroupingSituation();
+            if (sFfrqCeleb != null) sFfrqCeleb.Dispose();
+            if (sFfrqSims[0] != null && !sFfrqSims[0].HasBeenDestroyed && sFfrqLevel >= 0) sFfrqSims[0].CelebrityManager.ForceSetLevel((uint)sFfrqLevel);
+            foreach (Sim s in sFfrqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            if (sFfrqSims[1] != null && !sFfrqSims[1].HasBeenDestroyed && sFfrqBack != Vector3.Invalid) sFfrqSims[1].SetPosition(sFfrqBack);
+            sFfrqSims[0] = null; sFfrqSims[1] = null; sFfrqCeleb = null; sFfrqGroup = null; sFfrqLevel = -1; sFfrqWhat = null; sFfrqBug = false;
+            sFfrqSet = false; sFfrqBase = null;
         }
     }
 }
