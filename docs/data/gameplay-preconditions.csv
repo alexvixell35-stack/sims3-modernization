@@ -873,3 +873,7 @@ babyoneclaim_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up
 babywalkone_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a baby, a Sim next to it and one at the edge of the lot; lets one Sim go to the baby and the noise call the other one",stress,,handler,none
 backtobed_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a Sim who sleeps with Energy 60, and a baby; lets the baby cry once and waits",stress,,handler,none
 
+borrowbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home who is Tired, and an empty bed owned by another member of his household; asks whether he may sleep in it",stress,,handler,none
+lastnightbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home without a bed of his own and a free double bed; asks how good last night's bed is for him",stress,,handler,none
+otherownerbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home and a free double bed with one side owned by another Sim; asks how good this bed is for him",stress,,handler,none
+ownbedside_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home who owns one side of a free double bed and stands at the other; plans his way into the bed",stress,,handler,none

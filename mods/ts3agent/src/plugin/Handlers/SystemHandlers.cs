@@ -158,6 +158,7 @@ namespace Ts3Agent
             RegisterForceTalkOrders(); // ForceTalkOrdersHandlers.cs, repros socialorders-force, petjoinstalk-force, hugkeepsgroup-force (docs/10000)
             RegisterForceFamilyBoats(); // ForceFamilyBoatsHandlers.cs, repros gohomeboat-force, boathomereturn-force, boathomepark-force, boatreboard-force, diveboatwait-force, boatkidshome-force, shorehouseboat-force, npcboatowner-force (docs/11100)
             RegisterForceBabyNights(); // ForceBabyNightsHandlers.cs, repros babyneedfirst-force, babyoneclaim-force, babywalkone-force, backtobed-force (docs/9600)
+            RegisterForceOwnBed(); // ForceOwnBedHandlers.cs, repros ownbedside-force, otherownerbed-force, borrowbed-force, lastnightbed-force (docs/9901)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

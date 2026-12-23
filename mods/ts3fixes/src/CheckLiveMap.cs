@@ -139,6 +139,7 @@ namespace Ts3Fixes
                 case "boothflirty": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBoothHook), 0, "sEvrFlirty", sEvrFlirty, typeof(float), "sEvrFlirty", sEvrFlirty, "static", "sEvrAttractive", sEvrAttractive, typeof(float), "sEvrAttractive", sEvrAttractive, "static")), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
                 case "boothrefund": return EpJoin(EpJoin(EpLive(typeof(ShcrPhotoHook), 0), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
+                case "borrowbed": return EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -674,6 +675,7 @@ namespace Ts3Fixes
                 case "laptopmouse": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RpwMouseHook), 0), EpLive(typeof(RpwReportHook), 0)), EpLive(typeof(RpwReviewHook), 0)), EpLive(typeof(RpwStakeoutHook), 0));
                 case "lastsimhomelot": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0));
                 case "lasttip": return EpLive(typeof(HmuTipHook), 0);
+                case "lastnightbed": return EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
                 case "lasttriptime": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "lasturnkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UrkCleanHook), 0), EpLive(typeof(UrkGhostHook), 0, "sUrkGhostHouse", sUrkGhostHouse, null)), EpLive(typeof(UrkHouseHook), 0)), EpLive(typeof(UrkKidHook), 0)), EpLive(typeof(UrkLastHook), 0));
                 case "laundryskip": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(HfxDishHook), 0), EpLive(typeof(HfxHamperHook), 0)), EpLive(typeof(HfxMailHook), 0)), EpLive(typeof(HfxPayAllHook), 0)), EpLive(typeof(HfxPayHook), 0)), EpLive(typeof(HfxPickHook), 0)), EpLive(typeof(HfxPileHook), 0));
@@ -875,6 +877,7 @@ namespace Ts3Fixes
                 case "oppworkmoved": return EpJoin(EpJoin(EpLive(typeof(OtxEndHook), 0), EpLive(typeof(OtxUpdateHook), 0)), EpLive(typeof(OtxWorkHook), 0));
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
                 case "orphanroommate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfrFireHook), 0, "sFfrLotId", sFfrLotId, typeof(ulong)), EpLive(typeof(FfrHouseHook), 0)), EpLive(typeof(FfrReactHook), 0)), EpLive(typeof(FfrStartHook), 0));
+                case "otherownerbed": return EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);
                 case "outerwearrestore": return EpLive(typeof(OwRunHook), 1);
                 case "outfitmissing": return EpLive(typeof(OutfitMissingHook), 1, "sSohNoChange", sSohNoChange, null);
@@ -885,6 +888,7 @@ namespace Ts3Fixes
                 case "overmaxgoalhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "overtimetone": return EpLive(typeof(OtHook), 1);
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
+                case "ownbedside": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSideHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);

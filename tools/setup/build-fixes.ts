@@ -510,6 +510,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBabyoneclaim value="True" />
     <kBabywalkone value="True" />
     <kBacktobed value="True" />
+    <kOwnbedside value="True" />
+    <kOtherownerbed value="True" />
+    <kBorrowbed value="True" />
+    <kLastnightbed value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

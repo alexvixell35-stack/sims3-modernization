@@ -504,6 +504,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBabyoneclaim = true;  // ON by default (EA bug fix); babyoneclaim (docs/9600): while one teen or adult takes care of a baby or toddler, the others neither go there on their own nor stop what they chose themselves because of it
         [Tunable] public static bool kBabywalkone = true;  // ON by default (EA bug fix); babywalkone (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken
         [Tunable] public static bool kBacktobed = true;  // ON by default (EA bug fix); backtobed (docs/9600): a Sim woken by noise at night goes back to the same bed when it is quiet
+        [Tunable] public static bool kOwnbedside = true;  // ON by default (better logic; EA saves who owns which side); ownbedside (docs/9901): in a double bed a Sim lies on his own side, not on the one he happens to stand next to
+        [Tunable] public static bool kOtherownerbed = true;  // ON by default (EA bug fix); otherownerbed (docs/9901): the free half of somebody else's bed is rated as somebody else's bed
+        [Tunable] public static bool kBorrowbed = true;  // ON by default (better logic; EA tuned a value for this case); borrowbed (docs/9901): a Tired or Exhausted Sim without a usable bed may take an empty one of his own family
+        [Tunable] public static bool kLastnightbed = true;  // ON by default (better logic); lastnightbed (docs/9901): a Sim without a bed of his own goes back to the one he slept in last night
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
