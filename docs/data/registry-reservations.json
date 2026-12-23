@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12307",
+      "kind": "doc",
+      "from": 12307,
+      "to": 12307,
+      "by": "uniend-1223",
+      "what": "uniend",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116603",
+      "kind": "fixes",
+      "from": 116603,
+      "to": 116632,
+      "by": "uniend-1223",
+      "what": "uniend 116603-116611 (examcheatfreeze, termdonefee, dropoutfail: would, fixed, errors each), 116612-116629 spare, 116630-116632 classtoolate (docs/8500, PR #1735)",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
