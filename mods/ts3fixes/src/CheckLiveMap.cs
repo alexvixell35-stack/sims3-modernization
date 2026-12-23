@@ -659,6 +659,7 @@ namespace Ts3Fixes
                 case "pondclearscan": return EpLive(typeof(PcsHook), 1);
                 case "poolfailmemo": return EpLive(typeof(PoolFailMemoHook), 1);
                 case "poolnolane": return EpLive(typeof(PoolNoLaneHook), 0);
+                case "poolpartyswim": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HguLeaveHook), 1), EpLive(typeof(HguScoldHook), 0)), EpLive(typeof(HguScoreHook), 1)), EpLive(typeof(HguTalkHook), 1));
                 case "portaladaptorleak": return EpLive(typeof(PortalAdaptorHook), 1);
                 case "portalask": return EpLive(typeof(PaPlanHook), 0);
                 case "portalaskhh": return EpLive(typeof(PaPlanHook), 0);
@@ -1029,6 +1030,7 @@ namespace Ts3Fixes
                 case "virtualmoveindup": return EpLive(typeof(BVmHook), 1);
                 case "visitcar": return EpLive(typeof(VisitCarHook), 1);
                 case "visitgreetalarm": return EpJoin(EpLive(typeof(VgaInitHook), 1, "sVgaWait", sVgaWait, null), EpLive(typeof(VgaWaitHook), 1));
+                case "visitlength": return EpJoin(EpJoin(EpJoin(EpLive(typeof(HguLeaveHook), 1), EpLive(typeof(HguScoreHook), 1)), EpLive(typeof(HguStayHook), 1, "sHguInvited", sHguInvited, null)), EpLive(typeof(HguTalkHook), 1));
                 case "visitlisteners": return EpLive(typeof(B12VlHook), 1, "sVlMap", sVlMap, null);
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
                 case "visitwalkfinish": return EpLive(typeof(VisitCarHook), 1);

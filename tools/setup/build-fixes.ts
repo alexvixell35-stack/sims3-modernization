@@ -883,6 +883,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVisitGreetAlarm value="True" />
     <kFieldTripAdult value="True" />
     <kAutonomyFailBlock value="True" />
+    <kPoolpartyswim value="True" />
+    <kVisitequal value="True" />
+    <kVisitlength value="True" />
     <kVisitTooLate value="True" />
     <kSpoonReset value="True" />
     <kHomeworkHelp value="True" />

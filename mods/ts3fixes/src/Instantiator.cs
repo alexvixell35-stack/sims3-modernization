@@ -666,6 +666,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kVisitGreetAlarm = true;    // visitgreetalarm (docs/565 §1): leaked "waiting to be greeted" alarm sends a let-in guest home / reroutes an ended visit
         [Tunable] public static bool kFieldTripAdult = true;    // fieldtripadult (docs/565 §2): field-trip chaperone search hangs with no candidate; pets / on-duty service NPCs as chaperone; deleted-chaperone NRE
         [Tunable] public static bool kAutonomyFailBlock = true;    // autonomyfailblock (docs/565 §3): autonomous action failing on an unreachable posture leaves no failure block (object re-picked)
+        [Tunable] public static bool kPoolpartyswim = true;  // ON by default (EA bug fix); poolpartyswim (docs/12391): guests of a pool party get into its pool, nobody scolds them
+        [Tunable] public static bool kVisitequal = true;  // ON by default (EA bug fix); visitequal (docs/12391): free will allows a visiting friend what EA does not scold him for
+        [Tunable] public static bool kVisitlength = true;  // ON by default (EA stopped halfway); visitlength (docs/12391): EA's unread visit length: bad talks end a visit earlier, good ones lengthen it
         [Tunable] public static bool kVisitTooLate = true;    // visittoolate (docs/565 §5): NPC visitors told to leave late at night stand in the yard all night
         [Tunable] public static bool kSpoonReset = true;    // spoonreset (docs/565 §6): spooning Sim kept in the pair (spoon pose, skipped wake checks) after its partner was reset
         [Tunable] public static bool kGroupTalkStale = true;    // grouptalkstale (docs/566 §1): Sims keep group-talking (relationship, events) with group members who left the lot
