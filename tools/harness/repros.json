@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "traitmoodletend-force",
+    "bug": "PastBedTime, ItsTooEarly and AnxiousToAdvance have no timeout; UpdateTraitRelatedBuff returns first without Night Owl, and level-ups and promotions remove Anxious to Advance only while the trait's alarm exists, which RemoveTraitEffects deletes (docs/6802)",
+    "fix": "ts3fixes TraitLeftovers.cs: traitmoodletend (default on, EA bug fix), docs/6802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RemoveTraitEffects has no Night Owl case and its Ambitious case removes only the alarm; no other code removes these moodlets. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57040 up). on: 'verdict: FIXED' (fixed 57041 up). errors 57042 = 0.",
+    "switches": [
+      "traitmoodletend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmoodletend": false
+        },
+        "mustMatch": "\"traitmoodletend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an adult NPC without Night Owl"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives it Night Owl and Past Bed Time and takes the trait away through EA's RemoveTrait"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitMoodletEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmoodletend": true
+        },
+        "mustMatch": "\"traitmoodletend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an adult NPC without Night Owl"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives it Night Owl and Past Bed Time and takes the trait away through EA's RemoveTrait"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitMoodletEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmoodletend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmoodletend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitmoodletend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traitmoodletend\":false": {
+        "match": [
+          "{\"traitmoodletend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitmoodletend\":true}"
+        ]
+      },
+      "\"traitmoodletend\":true": {
+        "match": [
+          "{\"traitmoodletend\":true}"
+        ],
+        "noMatch": [
+          "{\"traitmoodletend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitmoodletend result (switch off): would 57040=1, fixed 57041=0, errors 57042=0"
+        ],
+        "noMatch": [
+          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=0",
+          "traitmoodletend result (switch off): would 57040=0, fixed 57041=0, errors 57042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=0"
+        ],
+        "noMatch": [
+          "traitmoodletend result (switch off): would 57040=1, fixed 57041=0, errors 57042=0",
+          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=2",
+          "traitmoodletend result (switch on): would 57040=1, fixed 57041=0, errors 57042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skepticskill-force",
+    "bug": "SpellcraftSkill and SpellcastingSkill add the penalty in OnSkillAddition only; AddTraitSkillGainModifiers and RemoveTraitSkillGainModifiers have no Supernatural Skeptic case (docs/6802)",
+    "fix": "ts3fixes TraitLeftovers.cs: skepticskill (default on, EA bug fix), docs/6802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the modifier table is saved, and Skill reads it for every gain; nothing else changes the two entries for this trait. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57043 up). on: 'verdict: FIXED' (fixed 57044 up). errors 57045 = 0.",
+    "switches": [
+      "skepticskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skepticskill": false
+        },
+        "mustMatch": "\"skepticskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC learns Spellcraft"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives it Supernatural Skeptic, reads the skill's gain modifier, takes the trait away and reads it again"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkepticSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skepticskill": true
+        },
+        "mustMatch": "\"skepticskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC learns Spellcraft"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives it Supernatural Skeptic, reads the skill's gain modifier, takes the trait away and reads it again"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkepticSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skepticskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skepticskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skepticskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skepticskill\":false": {
+        "match": [
+          "{\"skepticskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skepticskill\":true}"
+        ]
+      },
+      "\"skepticskill\":true": {
+        "match": [
+          "{\"skepticskill\":true}"
+        ],
+        "noMatch": [
+          "{\"skepticskill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skepticskill result (switch off): would 57043=1, fixed 57044=0, errors 57045=0"
+        ],
+        "noMatch": [
+          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=0",
+          "skepticskill result (switch off): would 57043=0, fixed 57044=0, errors 57045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=0"
+        ],
+        "noMatch": [
+          "skepticskill result (switch off): would 57043=1, fixed 57044=0, errors 57045=0",
+          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=2",
+          "skepticskill result (switch on): would 57043=1, fixed 57044=0, errors 57045=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "traitmoodletend-force",
-    "bug": "PastBedTime, ItsTooEarly and AnxiousToAdvance have no timeout; UpdateTraitRelatedBuff returns first without Night Owl, and level-ups and promotions remove Anxious to Advance only while the trait's alarm exists, which RemoveTraitEffects deletes (docs/6802)",
-    "fix": "ts3fixes TraitLeftovers.cs: traitmoodletend (default on, EA bug fix), docs/6802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RemoveTraitEffects has no Night Owl case and its Ambitious case removes only the alarm; no other code removes these moodlets. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57040 up). on: 'verdict: FIXED' (fixed 57041 up). errors 57042 = 0.",
-    "switches": [
-      "traitmoodletend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitmoodletend": false
-        },
-        "mustMatch": "\"traitmoodletend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an adult NPC without Night Owl"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives it Night Owl and Past Bed Time and takes the trait away through EA's RemoveTrait"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitMoodletEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitmoodletend": true
-        },
-        "mustMatch": "\"traitmoodletend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an adult NPC without Night Owl"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives it Night Owl and Past Bed Time and takes the trait away through EA's RemoveTrait"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitMoodletEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitmoodletend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "traitmoodletend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traitmoodletend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitmoodletend force (switch off): Night Owl lost, Past Bed Time still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"traitmoodletend force (switch on): Night Owl lost, Past Bed Time still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"traitmoodletend\":false": {
-        "match": [
-          "{\"traitmoodletend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"traitmoodletend\":true}"
-        ]
-      },
-      "\"traitmoodletend\":true": {
-        "match": [
-          "{\"traitmoodletend\":true}"
-        ],
-        "noMatch": [
-          "{\"traitmoodletend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "traitmoodletend result (switch off): would 57040=1, fixed 57041=0, errors 57042=0"
-        ],
-        "noMatch": [
-          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=0",
-          "traitmoodletend result (switch off): would 57040=0, fixed 57041=0, errors 57042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=0"
-        ],
-        "noMatch": [
-          "traitmoodletend result (switch off): would 57040=1, fixed 57041=0, errors 57042=0",
-          "traitmoodletend result (switch on): would 57040=1, fixed 57041=1, errors 57042=2",
-          "traitmoodletend result (switch on): would 57040=1, fixed 57041=0, errors 57042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "skepticskill-force",
-    "bug": "SpellcraftSkill and SpellcastingSkill add the penalty in OnSkillAddition only; AddTraitSkillGainModifiers and RemoveTraitSkillGainModifiers have no Supernatural Skeptic case (docs/6802)",
-    "fix": "ts3fixes TraitLeftovers.cs: skepticskill (default on, EA bug fix), docs/6802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: the modifier table is saved, and Skill reads it for every gain; nothing else changes the two entries for this trait. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57043 up). on: 'verdict: FIXED' (fixed 57044 up). errors 57045 = 0.",
-    "switches": [
-      "skepticskill"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skepticskill": false
-        },
-        "mustMatch": "\"skepticskill\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC learns Spellcraft"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives it Supernatural Skeptic, reads the skill's gain modifier, takes the trait away and reads it again"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkepticSkillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skepticskill": true
-        },
-        "mustMatch": "\"skepticskill\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC learns Spellcraft"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives it Supernatural Skeptic, reads the skill's gain modifier, takes the trait away and reads it again"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkepticSkillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skepticskill": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "skepticskill": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "skepticskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"skepticskill force (switch off): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"skepticskill force (switch on): Spellcraft gain modifier in percent: with the trait 0, after losing it 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"skepticskill\":false": {
-        "match": [
-          "{\"skepticskill\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"skepticskill\":true}"
-        ]
-      },
-      "\"skepticskill\":true": {
-        "match": [
-          "{\"skepticskill\":true}"
-        ],
-        "noMatch": [
-          "{\"skepticskill\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "skepticskill result (switch off): would 57043=1, fixed 57044=0, errors 57045=0"
-        ],
-        "noMatch": [
-          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=0",
-          "skepticskill result (switch off): would 57043=0, fixed 57044=0, errors 57045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=0"
-        ],
-        "noMatch": [
-          "skepticskill result (switch off): would 57043=1, fixed 57044=0, errors 57045=0",
-          "skepticskill result (switch on): would 57043=1, fixed 57044=1, errors 57045=2",
-          "skepticskill result (switch on): would 57043=1, fixed 57044=0, errors 57045=0"
-        ]
-      }
-    }
   }
 ]
