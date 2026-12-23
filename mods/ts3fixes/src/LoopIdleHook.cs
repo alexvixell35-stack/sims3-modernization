@@ -22,8 +22,8 @@ namespace Ts3Fixes
             public void IdleHook()
             {
                 Sim me = (Sim)(object)this;
-                RwIdleBefore(me);
                 DssBefore(me, false);  // doorstopstep (DoorStopStep.cs, docs/2009): a Sim whose walk stopped in a door's portal steps out of it
+                RwIdleBefore(me);
                 if (!NpIdleBefore(me))
                 {
                     if (me.BridgeOrigin != null) BgLoopIdle(me, ShortcutOn("bridgeguard"));  // BridgeGuard.cs, before the bridge is read
