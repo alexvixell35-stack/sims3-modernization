@@ -20,6 +20,8 @@ namespace Ts3Agent
     //   {op: "read"}: the line: how many listed motives jumped to their maximum, how many kept -50, counter deltas.
     public static partial class Handlers
     {
+        delegate void MmfEnterFn(Sim s);
+        delegate void MmfFreezeFn(Sim s, bool freeze);
         static void RegisterForceMotiveMobileRefill() { Dispatcher.Register("motivemobilerefill_force", ForceMotiveMobileRefill); }
 
         static Sim sMmfSim;
@@ -81,7 +83,7 @@ namespace Ts3Agent
                 if (sMmfSim == null || sMmfVan == null) throw new McpException("motivemobilerefill_force trigger: no setup");
                 MethodInfo enter = typeof(CarMotiveMobile).GetMethod("OnCarEntered", kMmfAll, null, new Type[] { typeof(Sim) }, null);
                 if (enter == null) throw new McpException("motivemobilerefill_force trigger: OnCarEntered not found");
-                try { enter.Invoke(sMmfVan, new object[] { sMmfSim }); }
+                try { ((MmfEnterFn)Delegate.CreateDelegate(typeof(MmfEnterFn), sMmfVan, enter))(sMmfSim); }  // bind-ok: concrete; hooked, so Invoke would throw
                 finally
                 {
                     sMmfMaxed = sMmfKept = 0;
@@ -124,7 +126,7 @@ namespace Ts3Agent
                 try
                 {
                     MethodInfo fr = typeof(CarMotiveMobile).GetMethod("FreezeSelectedMotives", kMmfAll);
-                    if (fr != null && sMmfSim != null) fr.Invoke(sMmfVan, new object[] { sMmfSim, false });
+                    if (fr != null && sMmfSim != null) ((MmfFreezeFn)Delegate.CreateDelegate(typeof(MmfFreezeFn), sMmfVan, fr))(sMmfSim, false);  // bind-ok: concrete; occultmotivelock (#1680) hooks it
                     MethodInfo ra = typeof(CarMotiveMobile).GetMethod("RemoveMotiveUpdateAlarm", kMmfAll);
                     if (ra != null) ra.Invoke(sMmfVan, null);
                 }
