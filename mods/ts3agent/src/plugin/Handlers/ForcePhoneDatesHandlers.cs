@@ -97,13 +97,13 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFdtbSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FdtbUndo(); FdtbSetup(part); sFdtbSet = true; r["sim"] = sFdtbMe.FullName; r["npc"] = sFdtbNpc.FullName; return r; }
-            if (op == "undo") { r["undone"] = sFdtbSet; FdtbUndo(); return r; }
+            if (op == "setup") { FdtbUndo(); FdtbSetup(part); sFdtbSet = true; r["sim"] = sFdtbMe.FullName; r["npc"] = sFdtbNpc.FullName; r["left"] = sFdtbLeft; return r; }
+            if (op == "undo") { r["undone"] = sFdtbSet; FdtbUndo(); r["left"] = sFdtbLeft; return r; }
             if (!sFdtbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 116021) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "eacancel" && part == 1) { FdtbEaCancel(); return r; }
-            if (op == "trigger") { sFdtbBase = (int[])c.Clone(); FdtbTrigger(part); return r; }
+            if (op == "eacancel" && part == 1) { sFdtbBase = (int[])c.Clone(); FdtbEaCancel(); return r; }
+            if (op == "trigger") { if (part != 1) sFdtbBase = (int[])c.Clone(); FdtbTrigger(part); r["log"] = sFdtbLog; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo (datetripcancel also eacancel)");
             if (sFdtbBase == null) throw new McpException(sw + "_force: run op trigger before read");
             bool bad;
@@ -120,8 +120,9 @@ namespace Ts3Agent
         static void FdtbSetup(int part)
         {
             Sim me = sFdtbMe = Sim.ActiveActor;
-            if (me == null || me.LotCurrent == null || me.LotCurrent.IsWorldLot || me.IsSleeping || !me.SimDescription.YoungAdultOrAbove) throw new McpException("setup: the selected Sim must be an adult, awake and on a lot");
-            if (me.GetSituationOfType<GroupingSituation>() != null) throw new McpException("setup: the selected Sim is in a group");
+            if (me == null || me.LotHome == null || me.IsSleeping || !me.SimDescription.YoungAdultOrAbove) throw new McpException("setup: the selected Sim must be an adult with a home, and awake");
+            FdtbAlone(me);
+            if (me.LotCurrent != me.LotHome) FrspStand(me, me.LotHome.EntryPoint());  // an earlier test may have sent him off
             if (me.Motives.InMotiveDistress) throw new McpException("setup: the selected Sim is in distress");
             sFdtbNpc = FdtbPick(me);
             me.InteractionQueue.CancelAllInteractions();
@@ -139,6 +140,45 @@ namespace Ts3Agent
         }
 
         static ulong sFdtbEaOrder;
+        static string sFdtbLeft = "", sFdtbLog = "";  // the groups that were ended, and what became of the trip
+        static bool sFdtbAgain, sFdtbClicked;
+        static readonly FieldInfo sFdtbFails = typeof(InviteToLotSituation.BothGoToLot).GetField("mNumFails", kFdtbAll);
+
+        // A group of an earlier test: a Sim of the household who leads one also keeps the others from starting one.
+        static void FdtbAlone(Sim me)
+        {
+            sFdtbLeft = "";
+            foreach (Sim s in new List<Sim>(me.Household.Sims))
+                for (int k = 0; s != null && !s.HasBeenDestroyed; k++)
+                {
+                    GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
+                    if (g == null) break;
+                    if (k == 4) throw new McpException("setup: a Sim of the household does not get out of his group: " + sFdtbLeft);
+                    sFdtbLeft += (sFdtbLeft == "" ? "" : "; ") + (s == me ? "selected Sim" : "family") + ": leads " + (g.Leader == s) + ", date " + g.RomanticGrouping + ", ended before " + g.SituationExited
+                        + ", listed " + g.IsSimInGroup(s) + ", with the last test's NPC " + (sFdtbNpc != null && g.IsSimInGroup(sFdtbNpc));
+                    if (!g.SituationExited) g.Exit();
+                    s.RemoveRole(g);  // one that has ended, or no longer lists him, stays with him otherwise
+                }
+        }
+
+        // From EA's own cancel on: notes what becomes of the trip, and cancels the second one as the player does as soon as it runs
+        // (other failures use up the same three tries, so a click some seconds later may come too late).
+        static void FdtbWatchTrip(InviteToLotSituation trip)
+        {
+            string last = null;
+            while (trip == sFdtbTrip && !sFdtbClicked)
+            {
+                InteractionInstance i = FdtbOrder(trip.Lot);
+                bool runs = i != null && sFdtbMe.InteractionQueue.GetCurrentInteraction() == i, second = i != null && i.Id != sFdtbEaOrder;
+                string now = trip.SituationExited ? "over" : (trip.Child == null ? "none" : trip.Child.GetType().Name) + (trip.Child is InviteToLotSituation.BothGoToLot ? " fails " + sFdtbFails.GetValue(trip.Child) : "")
+                    + (i == null ? " no order" : second ? " second order" : " first order") + (runs ? " runs" : "") + " there " + (sFdtbMe.LotCurrent == trip.Lot) + "/" + (sFdtbNpc.LotCurrent == trip.Lot);
+                if (now != last) { sFdtbLog += (last == null ? "" : ", ") + now; last = now; }
+                if (trip.SituationExited) return;
+                if (second) sFdtbAgain = true;
+                if (second && runs) { sFdtbClicked = Responder.Instance.HudModel.CancelInteraction(i.Id); return; }  // the click on the queue on screen
+                Simulator.Sleep(0u);
+            }
+        }
 
         // The control: EA cancels the trip under way itself (as an answered phone or lightning does). That is not the player, so it goes on.
         static void FdtbEaCancel()
@@ -146,7 +186,9 @@ namespace Ts3Agent
             InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
             if (i == null || sFdtbMe.InteractionQueue.GetCurrentInteraction() != i) throw new McpException("setup: the trip is not running yet");
             sFdtbEaOrder = i.Id;
+            InviteToLotSituation trip = sFdtbTrip;
             sFdtbMe.InteractionQueue.CancelAllInteractions();
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FdtbWatchTrip(trip); }));
         }
 
         static void FdtbTrigger(int part)
@@ -161,15 +203,10 @@ namespace Ts3Agent
                     sFdtbTrip = new InviteToLotSituation(me, npc, me.LotCurrent, true);
                     sFdtbTrip.SetState(new InviteToLotSituation.HangingOut(sFdtbTrip));
                     break;
-                case 1:  // the player cancels the trip under way
-                {
-                    InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
-                    if (sFdtbTrip.SituationExited) throw new McpException("control: the trip did not start again after EA cancelled it");
-                    if (i != null && i.Id == sFdtbEaOrder) throw new McpException("setup: the trip EA cancelled has not ended yet");
-                    if (i == null || me.InteractionQueue.GetCurrentInteraction() != i) throw new McpException("setup: the trip is not running yet");
-                    if (!Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("setup: the trip was not cancelled");  // the click on the queue on screen
+                case 1:  // the player has cancelled the second trip (FdtbWatchTrip)
+                    if (sFdtbTrip.SituationExited && !sFdtbClicked) throw new McpException(sFdtbAgain ? "setup: the second trip ended before it ran: " + sFdtbLog : "control: the trip did not start again after EA cancelled it: " + sFdtbLog);
+                    if (!sFdtbClicked) throw new McpException("setup: the trip is not running yet");
                     break;
-                }
                 case 2:  // the two are a group and have gone on; the ten minute check comes
                 {
                     sFdtbNotes = FdtbNotices(kFdtbGone);
@@ -233,7 +270,7 @@ namespace Ts3Agent
                     bool again = FdtbOrder(sFdtbTrip.Lot) != null;
                     if (!again && !sFdtbTrip.SituationExited) throw new McpException("setup: the cancelled trip has not ended yet");
                     bad = again;
-                    return "after EA cancelled the trip it started again " + (sFdtbEaOrder != 0) + "; the player cancels the trip to the date: it starts again " + again;
+                    return "after EA cancelled the trip it started again " + sFdtbAgain + "; the player cancels the trip to the date: it starts again " + again;
                 }
                 case 2:
                 {
@@ -269,12 +306,15 @@ namespace Ts3Agent
                 GroupingSituation g = sFdtbMe.GetSituationOfType<GroupingSituation>();
                 if (g != null && sFdtbNpc != null && g.IsSimInGroup(sFdtbNpc)) g.Exit();
                 if (any) sFdtbMe.InteractionQueue.CancelAllInteractions();
+                if (any) FdtbAlone(sFdtbMe);
             }
             if (sFdtbNpc != null && !sFdtbNpc.HasBeenDestroyed)
             {
                 if (sFdtbEnergy != null) sFdtbNpc.Motives.SetValue(CommodityKind.Energy, sFdtbEnergy.Value);
                 if (any) sFdtbNpc.InteractionQueue.CancelAllInteractions();
             }
+            FrspBack();
+            sFdtbLog = ""; sFdtbAgain = sFdtbClicked = false;
             sFdtbEnergy = null; sFdtbMe = sFdtbNpc = null;
             sFdtbSet = false; sFdtbBase = null;
         }
