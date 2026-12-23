@@ -55,6 +55,7 @@ namespace Ts3Fixes
 
         static void ApplyFutureVehicles()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sFvhWas.Clear(); };  // boards taken out in the game played before
             if (ShortcutOn("hoverboardlotmode") && FvhHave("hoverboardlotmode", sFvhAlways, "Hoverboard.mUsingHoverboardAlways") && FvhHave("hoverboardlotmode", sFvhOnLot, "Hoverboard.mUsingHoverboardOnLot")
                 && FvhHave("hoverboardlotmode", sFvhRider, "RidingHoverboardPosture.mActor") && FvhHave("hoverboardlotmode", sFvhBoard, "RidingHoverboardPosture.mHoverboard"))
             {

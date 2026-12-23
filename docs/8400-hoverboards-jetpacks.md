@@ -55,3 +55,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Another save in the same session
+
+What was noted about a board when it left the inventory is forgotten when the world is left, so a save made during a ride no longer gets the setting of the game played before. Read in the code, not tried in the game.
