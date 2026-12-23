@@ -142,3 +142,6 @@ loop ends, destroys the two-person jig and nulls `Homework.HomeworkTwoPersonJig`
 on the helper, often a household parent; with the child's Sim gone, the next line throws the same way. Fix: with no jig or
 no child Sim, `HelpWithHomework.Run` returns false before EA's body (the outcome EA's own "child is not waiting" check
 gives); with a jig EA's code runs unchanged.
+
+A second part of the switch (a waiting homework order that is taken away no longer disturbs the running one) is in
+docs/12286; built 2026-12-23, not run in game.

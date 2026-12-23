@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+recyclerummagereset_force,ForceRummageAgainHandlers,Live,none: a recycling bin is placed and marked as rummaged and the clock goes to 0:00 (docs/12286 repro),stress,,handler,none
+futurerummagecancel_force,ForceRummageAgainHandlers,Live,the active Sim runs EA's rummage order at a future trash pile and it is cancelled (docs/12286 repro),stress,,handler,none
+homeworkhelpwait_force,ForceRummageAgainHandlers,Live,a pupil NPC gets the order for homework help twice and the waiting one is cancelled (docs/12286 repro),stress,,handler,none
+playlistkeep_force,ForceRummageAgainHandlers,Live,two NPCs run EA's order to play one piano and the walk of the second is cancelled (docs/12286 repro),stress,,handler,none
+nanitejarleak_force,ForceRummageAgainHandlers,Live,an NPC runs EA's order to clean a future trash pile with nanites (docs/12286 repro),stress,,handler,none
