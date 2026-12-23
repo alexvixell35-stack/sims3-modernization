@@ -231,10 +231,11 @@ namespace Ts3Agent
                     {
                         Ingredient g = Ingredient.Create(d);
                         h = g as Herb;
-                        if (h != null) break;
+                        if (h != null && !h.IsSeed && !ScienceSkill.IngredientIsTooLarge(h)) break;  // EA's own test refuses a seed and a plant too large for the station
+                        h = null;
                         if (g != null) g.Destroy();
                     }
-                    if (h == null) throw new McpException("no herb could be made");
+                    if (h == null) throw new McpException("setup: no herb could be made that EA allows at the station");
                     sFckMade.Add(h);
                     if (!sFckSim.Inventory.TryToAdd(h)) throw new McpException("the herb does not fit into the bag");
                     sFckSim.InteractionQueue.CancelAllInteractions();
@@ -333,7 +334,13 @@ namespace Ts3Agent
         static IResearchStation FckAsk(Herb h)
         {
             InteractionInstance i = FckMake(typeof(Herb.HerbalMedicineExperiment), h, sFckSim);
-            if (!sFckSim.InteractionQueue.Add(i)) throw new McpException("the test order was not accepted (Science skill too low, or the herb is not valid)");
+            if (!sFckSim.InteractionQueue.Add(i))
+            {
+                InteractionInstanceParameters p = i.GetInteractionParameters();
+                GreyedOutTooltipCallback tip = null;
+                string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
+                throw new McpException("setup: the test order was not accepted (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; Science " + (sFckSkill == null ? -1 : sFckSkill.SkillLevel) + ", herb " + h.IngredientKey + ", orders " + sFckSim.InteractionQueue.Count + ")");
+            }
             if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim must stand idle");
             i.Test();
             IResearchStation got = ((Herb.HerbalMedicineExperiment)i).ResearchStation;
