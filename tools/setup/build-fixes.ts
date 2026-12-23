@@ -1845,6 +1845,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAlarmTeardown2Hh value="False" />
     <kDisposeBase3 value="False" />
     <kBeehiveAlarm value="False" />
+    <kFvStandPick value="True" />
+    <kMissingKeyRemove value="True" />
+    <kEmptyListGuard value="True" />
+    <kEmptyPickEnd value="True" />
+    <kEmptyPickEndHh value="True" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />

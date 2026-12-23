@@ -772,3 +772,6 @@ exhibitionlate_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test s
 stallsleeper_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallsleeper)",stress,,handler,none
 stallcleanfirst_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallcleanfirst)",stress,,handler,none
 foalstallhungry_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, foalstallhungry)",stress,,handler,none
+missingkeyremove_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
+emptylistguard_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
+emptypickend_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
