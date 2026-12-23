@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -13,9 +16,12 @@ namespace Ts3Fixes
     // EA lets only the player take it away. A Sim nobody plays now takes his own finished sheet with him, as EA's order for the player does.
     // The sheet always ends up in that Sim's inventory; it is never destroyed. EA's own order would destroy it there, because Inventory.TryToAdd
     // throws away what a Sim nobody plays is given. [verified, decompiled]
+    // So that they do not pile up: an NPC who was never played keeps kDfbKeep older sheets of his own; with more, the oldest is sold as EA's NPCs sell
+    // what they paint on an easel (ImageObject.SellImageObject, the money goes to his household) [118666, sold].
     public static partial class Fixes
     {
-        const int kDfb = 118651;
+        const int kDfb = 118651, kDfbSold = 118666;
+        internal const int kDfbKeep = 2;  // our number, not EA's: older sheets of his own he keeps beside the new one
         const BindingFlags kDfbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static void ApplyDraftBlock()
@@ -43,15 +49,17 @@ namespace Ts3Fixes
 
         // May this Sim take the finished sheet away?
         //  - never a Sim of the played household (the player does that himself), never on a table the household owns, never a sheet without a painter's id
-        //  - the painter: always. He is not of the played household, so neither is the sheet
+        //  - the painter: always, also in the dorm the played household lives in. He is not of the played household, so neither is the sheet
         //  - somebody else: only when the painter is nowhere any more (not alive, no grave, no ghost, not in another world), and not from another family's home
         internal static bool DfbMay(Sim a, DraftingTable t)
         {
             DraftingTable.Canvas c = t == null ? null : t.Draft;
             if (c == null || !c.IsComplete || c.InUse || a == null || a.SimDescription == null || a.Inventory == null) return false;
             Household own = a.Household;
-            if (!a.IsNPC || own == null || own.IsActive || c.PainterSimId == 0 || DfbPlayed(t.LotCurrent)) return false;
-            if (c.PainterSimId == a.SimDescription.SimDescriptionId) return true;
+            if (!a.IsNPC || own == null || own.IsActive || c.PainterSimId == 0 || t.LotCurrent == null || Household.ActiveHousehold == null) return false;
+            bool his = c.PainterSimId == a.SimDescription.SimDescriptionId;
+            if (DfbPlayed(t.LotCurrent) && !(his && t.LotCurrent.IsDormitoryLot && t.LotCurrent == Household.ActiveHousehold.LotHome)) return false;
+            if (his) return true;
             Household home = t.LotCurrent.Household;
             return (home == null || home == own) && SimDescription.Find(c.PainterSimId) == null && MiniSimDescription.Find(c.PainterSimId) == null;
         }
@@ -73,8 +81,52 @@ namespace Ts3Fixes
             {
                 if (mine) t.RemoveFromUseList(a);
                 if (!ok && !c.HasBeenDestroyed) c.FadeIn();
-                if (ok) PatchCounters()[kDfb + 1]++;
+                if (ok)
+                {
+                    PatchCounters()[kDfb + 1]++;
+                    // at the end of the tick, not under the order that still holds the table
+                    if (DfbOldest(a) != null) Simulator.AddObject(new OneShotFunctionTask(delegate { DfbSell(a); }));
+                }
             }
+        }
+
+        // Was this Sim never playable? EA gives every human who becomes playable a MidlifeCrisisManager, saves it with him and never takes it away; only
+        // a wedding gives one to others. So without one he was never played. [verified, decompiled] Two gaps, both closed as far as the save tells:
+        // a visitor from another world is built anew without it, and a save last played before EA added it does not have it (lifetime points: only
+        // playable Sims earn them). Our own list of played households comes on top.
+        internal static bool DfbNeverPlayed(SimDescription d)
+        {
+            return d != null && d.IsHuman && d.MidlifeCrisisManager == null && d.LifetimeHappiness == 0 && d.SpendableHappiness == 0 && d.HomeWorld == GameUtils.GetCurrentWorld()
+                && d.Household != null && !d.Household.IsActive && d.Household != GameStates.TravelHousehold && !HouseholdPlayed(d.Household);
+        }
+
+        // The sheet to sell, or null. Stack numbers of an inventory only count up, so the lowest is the oldest.
+        internal static DraftingTable.Canvas DfbOldest(Sim a)
+        {
+            if (a == null || a.HasBeenDestroyed || !a.IsNPC || a.Inventory == null || !DfbNeverPlayed(a.SimDescription)) return null;
+            DraftingTable.Canvas old = null; int n = 0; uint low = uint.MaxValue;
+            foreach (DraftingTable.Canvas c in a.Inventory.FindAll<DraftingTable.Canvas>(true))
+            {
+                if (c.HasBeenDestroyed || !c.IsComplete || c.InUse || c.PainterSimId != a.SimDescription.SimDescriptionId) continue;
+                n++;
+                uint k = a.Inventory.GetStackNumber(c);
+                if (k < low) { low = k; old = c; }
+            }
+            return n > kDfbKeep + 1 ? old : null;
+        }
+
+        static void DfbSell(Sim a)
+        {
+            try
+            {
+                DraftingTable.Canvas c = ShortcutOn("draftblock") ? DfbOldest(a) : null;  // asked again: a tick has passed
+                if (c == null) return;
+                c.SellImageObject(a, c.Value, false);
+                c.Destroy();
+                PatchCounters()[kDfbSold]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { DfbFailed(e); }
         }
 
         static void DfbFailed(Exception e) { if (PatchCounters()[kDfb + 2]++ < 5) DiagLine("draftblock: error " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace); }

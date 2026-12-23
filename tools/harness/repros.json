@@ -270683,7 +270683,7 @@
     "bug": "A finished drawing blocks the drafting table for every NPC (docs/12371)",
     "fix": "ts3fixes DraftBlock.cs: draftblock (default on, EA bug fix), docs/12371",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: at home, a living painter, the played Sim, the menu, an empty table (controls), then finished sheets and a real drawing order. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: at home, a living painter, the played Sim, the menu, an empty table, the family's home as a dorm (controls), then finished sheets and a real drawing order. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118651 up). on: 'verdict: FIXED' (118652 up).",
     "switches": [
       "draftblock"
@@ -270791,7 +270791,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "draftblock force \\(switch on\\): .*verdict: FIXED",
+        "mustMatch": "draftblock force \\(switch on\\): .*never played, older sheets left 2 of 3.*verdict: FIXED",
         "note": "on arm verdict",
         "timeoutS": 60
       },
@@ -270805,6 +270805,35 @@
         },
         "mustMatch": "draftblock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "start",
+          "who": "played"
+        },
+        "timeoutS": 90,
+        "mustMatch": "started: controls ok",
+        "waitS": 60,
+        "note": "on arm again with a painter who was played before: he keeps all his sheets"
+      },
+      {
+        "cmd": "draftblock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "draftblock force \\(switch on\\): .*played before, older sheets left 3 of 3.*verdict: FIXED",
+        "note": "on arm, played before: the new sheet is his, no older one is sold",
+        "timeoutS": 60
       },
       {
         "cmd": "draftblock_force",
@@ -270858,15 +270887,6 @@
           "{\"line\": \"draftblock force (switch on): sheet in the painter's inventory; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
-      "draftblock force \\(switch on\\): .*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"draftblock force (switch on): sheet in the painter's inventory; controls ok; would 0, fixed 1; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"draftblock force (switch on): sheet stays on the table; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"draftblock force (switch off): sheet stays on the table; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
-        ]
-      },
       "draftblock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
         "match": [
           "{\"result\": \"draftblock result (switch off): would 118651=1, fixed 118652=0, errors 118653=0\"}"
@@ -270899,6 +270919,24 @@
         ],
         "noMatch": [
           "{\"line\":\"started: UNEXPECTED: controls ok; with\"}"
+        ]
+      },
+      "draftblock force \\(switch on\\): .*never played, older sheets left 2 of 3.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"draftblock force (switch on): controls ok; never played, older sheets left 2 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"draftblock force (switch on): controls ok; played before, older sheets left 3 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"draftblock force (switch on): controls ok; never played, older sheets left 3 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "draftblock force \\(switch on\\): .*played before, older sheets left 3 of 3.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"draftblock force (switch on): controls ok; played before, older sheets left 3 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"draftblock force (switch on): controls ok; never played, older sheets left 2 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"draftblock force (switch on): controls ok; played before, older sheets left 2 of 3, household money 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ]
       }
     }

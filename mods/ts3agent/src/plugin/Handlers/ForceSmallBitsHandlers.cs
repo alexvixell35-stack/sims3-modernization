@@ -58,7 +58,9 @@ namespace Ts3Agent
         {
             Dictionary<string, object> r = Util.Obj(); r["undone"] = sSbfMade.Count;
             foreach (IGameObject o in sSbfMade) try { if (o != null && !o.HasBeenDestroyed) o.Destroy(); } catch (Exception e) { sAsyncLog.Add("smallbits undo: " + e.Message); }
-            sSbfMade.Clear(); sSbfTable = null; sSbfSheet = null; sSbfPainter = null;
+            sSbfMade.Clear(); sSbfOlder.Clear();
+            if (sSbfPainter != null && !sSbfPainter.HasBeenDestroyed) { if (sSbfMarked) sSbfPainter.SimDescription.MidlifeCrisisManager = null; if (sSbfPainter.Household != null) sSbfPainter.Household.SetFamilyFunds(sSbfFunds); }
+            sSbfMarked = false; sSbfTable = null; sSbfSheet = null; sSbfPainter = null;
             return r;
         }
 
@@ -79,6 +81,7 @@ namespace Ts3Agent
 
         static DraftingTable sSbfTable; static DraftingTable.Canvas sSbfSheet; static Sim sSbfPainter;
         static int sSbfW, sSbfF, sSbfE; static string sSbfAsk; static bool sSbfOldSheet;
+        static readonly List<DraftingTable.Canvas> sSbfOlder = new List<DraftingTable.Canvas>(); static int sSbfFunds; static bool sSbfMarked; static int sSbfPrice;
 
         static DraftingTable.Canvas SbfSheet(DraftingTable t, Sim painter, float progress)
         {
@@ -94,12 +97,24 @@ namespace Ts3Agent
             return c;
         }
 
+        // Three older sheets of his own in his inventory: with the new one he has four.
+        static void SbfOlder(DraftingTable t, Sim s)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                DraftingTable.Canvas c = SbfSheet(t, s, 1f);
+                c.UnParent();
+                if (!s.Inventory.TryToAddTemporary(c) || !s.Inventory.Contains(c)) throw new McpException("setup: an older sheet did not get into the inventory");
+                sSbfOlder.Add(c);
+            }
+        }
+
         static object SbfDraft(Args a)
         {
             RequireLive();
             string op = a.Str("op", "start");
             if (op == "undo") return SbfUndo();
-            bool on = ModOn("draftblock") == true;
+            bool on = ModOn("draftblock") == true, played = a.Str("who", "npc") == "played";
             if (op == "read")
             {
                 if (sSbfTable == null || sSbfSheet == null) throw new McpException("setup: not started");
@@ -107,8 +122,11 @@ namespace Ts3Agent
                 if (lies && !sSbfSheet.IsComplete) throw new McpException("setup: the painter has not finished, order now: " + (sSbfPainter.CurrentInteraction == null ? "none" : sSbfPainter.CurrentInteraction.ToString()));
                 if (gone) throw new McpException("control failed: the sheet was destroyed");
                 int w = SbfCount(118651) - sSbfW, f = SbfCount(118652) - sSbfF, e = SbfCount(118653) - sSbfE;
+                int left = 0; foreach (DraftingTable.Canvas o in sSbfOlder) if (!o.HasBeenDestroyed && sSbfPainter.Inventory.Contains(o)) left++;
+                bool first = !sSbfOlder[0].HasBeenDestroyed; int paid = sSbfPainter.Household.FamilyFunds - sSbfFunds, want = on && !sSbfMarked ? 2 : 3;
+                if (left != want || first != (want == 3) || (want == 2 && paid < sSbfPrice)) throw new McpException("control failed: older sheets left " + left + " of 3 (expected " + want + "), the oldest is there " + first + ", household money " + paid + ", worth " + sSbfPrice);
                 string v = lies && !sSbfOldSheet && w > 0 && f == 0 && e == 0 ? "BROKEN" : has && sSbfTable.Draft == null && sSbfOldSheet && f > 0 && w == 0 && e == 0 ? "FIXED" : "NOBUG";
-                return SbfLine(SbfHead("draftblock") + sSbfAsk + "; he drew his own sheet to the end: on the table " + lies + ", in his inventory " + has + "; would " + w + ", fixed " + f + ", errors " + e + "; verdict: " + v);
+                return SbfLine(SbfHead("draftblock") + sSbfAsk + "; he drew his own sheet to the end: on the table " + lies + ", in his inventory " + has + "; " + (sSbfMarked ? "played before" : "never played") + ", older sheets left " + left + " of 3, household money " + paid + "; would " + w + ", fixed " + f + ", errors " + e + "; verdict: " + v);
             }
             SbfUndo();
             sSbfW = SbfCount(118651); sSbfF = SbfCount(118652); sSbfE = SbfCount(118653);
@@ -116,6 +134,7 @@ namespace Ts3Agent
             foreach (Sim s in LotManager.Actors)
             {
                 if (s == null || !s.IsNPC || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.Household == null || s.Household.IsActive || s.Household.IsSpecialHousehold || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.LotCurrent.IsCommunityLot || s.Posture == null || s.Posture.Container != s) continue;
+                if (n1 == null && (s.SimDescription.MidlifeCrisisManager != null || s.SimDescription.LifetimeHappiness != 0 || s.SimDescription.HomeWorld != GameUtils.GetCurrentWorld() || s.Inventory.Find<DraftingTable.Canvas>() != null)) continue;  // the painter: never played
                 if (n1 == null) n1 = s; else { n2 = s; break; }
             }
             if (n2 == null) throw new McpException("setup: fewer than two free Sims on community lots");
@@ -142,6 +161,17 @@ namespace Ts3Agent
             if (t.LotCurrent != home) throw new McpException("setup: the table is not at home");
             SbfSheet(t, n1, 1f);
             if (test(n1, t, true, ref cb)) throw new McpException("control failed: a sheet at the family's home is taken");
+            // the same home as a dorm, for this one call
+            FieldInfo sub = SbfField(typeof(Lot), "mCommercialSubType"); object was = sub.GetValue(home); bool dormOwn, dormOther, dorm;
+            try
+            {
+                sub.SetValue(home, CommercialLotSubType.kEP9_Dormitory); dorm = home.IsDormitoryLot;
+                dormOwn = test(n1, t, true, ref cb); dormOther = test(n2, t, true, ref cb);
+                t.Draft.PainterSimId = 1uL; dormOther |= test(n2, t, true, ref cb);
+            }
+            finally { sub.SetValue(home, was); }
+            if (!dorm) throw new McpException("setup: the home did not become a dorm");
+            if (dormOther) throw new McpException("control failed: in the dorm somebody takes a sheet that is not his");
             pos = n1.Position;
             if (!GlobalFunctions.FindGoodLocationNearby(t, ref pos, ref fwd)) throw new McpException("setup: no place near the painter");
             t.SetPosition(pos); t.SetForward(fwd);
@@ -157,10 +187,14 @@ namespace Ts3Agent
             t.Draft.Progress = 0f;
             t.Draft.UnParent(); t.Draft.Destroy();
             if (!test(n2, t, true, ref cb)) throw new McpException("control failed: he may not draw at an empty table");
-            if (own != on || lost != on) sSbfAsk = "UNEXPECTED: "; else sSbfAsk = "";
-            sSbfAsk += "controls ok; with a finished sheet on the table its painter may draw " + own + ", with one of a Sim who is gone another may " + lost;
-            sSbfOldSheet = own && lost;
-            sSbfTable = t; sSbfPainter = n1; sSbfSheet = SbfSheet(t, n1, 0.95f);
+            if (own != on || lost != on || dormOwn != on) sSbfAsk = "UNEXPECTED: "; else sSbfAsk = "";
+            sSbfAsk += "controls ok; with a finished sheet on the table its painter may draw " + own + ", with one of a Sim who is gone another may " + lost + ", in the family's dorm its painter may " + dormOwn;
+            sSbfOldSheet = own && lost && dormOwn;
+            sSbfFunds = n1.Household.FamilyFunds; sSbfPainter = n1;
+            SbfOlder(t, n1);
+            sSbfPrice = sSbfOlder[0].Value;
+            if (played) { n1.SimDescription.MidlifeCrisisManager = new MidlifeCrisisManager(n1.SimDescription, true); sSbfMarked = true; }  // as EA leaves it on a Sim who was playable
+            sSbfTable = t; sSbfSheet = SbfSheet(t, n1, 0.95f);
             InteractionInstance i = ((InteractionDefinition)def).CreateInstance(t, n1, new InteractionPriority(InteractionPriorityLevel.High), true, true);
             n1.InteractionQueue.CancelAllInteractions();
             if (!n1.InteractionQueue.AddNext(i)) throw new McpException("setup: the order was refused");
