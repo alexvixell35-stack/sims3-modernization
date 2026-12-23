@@ -48,5 +48,5 @@ priority, so it is not blocked) and ends after six hours: the curse is a cure. `
 
 ## Repros
 
-`<switch>-force`, agent steps `<switch>_force` in `ForcePvzZombieHandlers.cs`. They need the store items: the `buy_object` step fails
+`<switch>-force`, agent steps `<switch>_force` in `ForcePvzZombieHandlers.cs`. `pvzrepair` needs the store item (its animation): the `buy_object` step fails
 clearly when the game does not have them.

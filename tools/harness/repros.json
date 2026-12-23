@@ -274103,20 +274103,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PeaShooter",
-          "name": "pea",
-          "free": true,
-          "near": "home",
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a Peashooter on the home lot (store content, class match, docs/267)"
-      },
-      {
         "cmd": "patches",
         "args": {
           "peashooterperma": false
@@ -274319,19 +274305,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "VoodooDoll",
-          "name": "doll",
-          "free": true,
-          "near": "home"
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a voodoo doll on the home lot (store content, class match, docs/267)"
       },
       {
         "cmd": "patches",

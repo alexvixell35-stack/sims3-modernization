@@ -41,6 +41,7 @@ namespace Ts3Agent
         static VoodooDoll sPzfDoll;
         static Sim sPzfSim;
         static bool sPzfPassed;
+        static GameObject sPzfMade;
         static InteractionInstance sPzfAct;
 
         static object PzfField(object o, string name)
@@ -81,12 +82,27 @@ namespace Ts3Agent
             return r;
         }
 
+        // Without the store packages no product makes these, but EA's script class is in the game: put it on the scrap model. Good for what the class decides, not for its animation.
+        static GameObject PzfStore(string sw, Type t)
+        {
+            GameObject g = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("scrapPile", ProductVersion.EP2, t.FullName, null) as GameObject;
+            if (g != null && t.IsInstanceOfType(g)) { sPzfMade = g; return g; }
+            string got = g == null ? "nothing" : g.GetType().Name;
+            if (g != null) g.Destroy();
+            throw new McpException(sw + "_force: no " + t.Name + " here and the game made " + got + " for its class");
+        }
+
         static void PzfSetup(int part, Dictionary<string, object> r)
         {
             string sw = kPzfSwitch[part];
             if (part < 2)
             {
                 foreach (PeaShooter p in Sims3.Gameplay.Queries.GetObjects<PeaShooter>()) if (p != null && p.InWorld && !p.InUse && p.Repairable != null) { sPzfPea = p; break; }
+                if (sPzfPea == null && part == 1)
+                {
+                    sPzfPea = (PeaShooter)PzfStore(sw, typeof(PeaShooter));
+                    if (sPzfPea.Repairable == null) sPzfPea.AddComponent<PeaShooter.PeaShooterRepairable>(new object[] { Sims3.Gameplay.ObjectComponents.RepairableComponent.RepairableType.None, sPzfPea.RepairableTuning });
+                }
                 if (sPzfPea == null) throw new McpException(sw + "_force: no Peashooter (the repro's buy_object step buys one; store content needed)");
             }
             if (part == 0)
@@ -98,12 +114,12 @@ namespace Ts3Agent
             if (part == 2)
             {
                 foreach (VoodooDoll d in Sims3.Gameplay.Queries.GetObjects<VoodooDoll>()) if (d != null && !d.HasBeenDestroyed && d.BoundSimId == 0) { sPzfDoll = d; break; }
-                if (sPzfDoll == null) throw new McpException(sw + "_force: no unbound voodoo doll (the repro's buy_object step buys one; store content needed)");
+                if (sPzfDoll == null) sPzfDoll = (VoodooDoll)PzfStore(sw, typeof(VoodooDoll));
             }
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null && s.OccultManager.CurrentOccultTypes == OccultTypes.None
-                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.DoesSimHaveTransformationBuff() && !s.IsOutfitPending()) { sPzfSim = s; break; }
+                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.DoesSimHaveTransformationBuff() && !s.IsOutfitPending() && ForceHelp.Unfog(s)) { sPzfSim = s; break; }
             if (sPzfSim == null) throw new McpException(sw + "_force: no adult NPC without an occult on a lot");
             r["sim"] = sPzfSim.FullName;
             if (!sPzfSim.BuffManager.AddElement(BuffNames.PermaZombie, Origin.FromSpell)) throw new McpException(sw + "_force: the permanent zombie moodlet was refused");
@@ -116,7 +132,9 @@ namespace Ts3Agent
             if (!sPzfSim.BuffManager.HasElement(BuffNames.PermaZombie)) throw new McpException(kPzfSwitch[part] + "_force: the NPC is no permanent zombie any more");
             if (part == 1)
             {
-                sPzfPassed = PzfMake(typeof(PeaShooter), "PlayCatch", sPzfPea, sPzfSim).Test();
+                string no = ForceHelp.Refused(PzfMake(typeof(PeaShooter), "PlayCatch", sPzfPea, sPzfSim));
+                r["refused"] = no;
+                sPzfPassed = no == null;
                 return;
             }
             sPzfAct = PzfMake(typeof(VoodooDoll), "Curse", sPzfDoll, sPzfSim);
@@ -138,14 +156,15 @@ namespace Ts3Agent
         static void PzfUndo()
         {
             if (sPzfPea != null && sPzfPea.Repairable != null && sPzfPea.Repairable.Broken) sPzfPea.Repairable.ForceRepaired(null);
-            if (sPzfPea != null) sPzfPea.SetObjectToReset();  // EA's DoReset gives the plant everything back
+            if (sPzfPea != null && sPzfPea != sPzfMade) sPzfPea.SetObjectToReset();  // EA's DoReset gives the plant everything back
             if (sPzfDoll != null) sPzfDoll.BoundSimId = 0;
             if (sPzfSim != null && !sPzfSim.HasBeenDestroyed)
             {
                 foreach (ulong b in new ulong[] { (ulong)BuffNames.PermaZombie, (ulong)BuffNames.Zombie, 11132721365296055996uL }) sPzfSim.BuffManager.RemoveElement(b);
                 sPzfSim.InteractionQueue.CancelAllInteractions();
             }
-            sPzfPea = null; sPzfDoll = null; sPzfSim = null; sPzfAct = null; sPzfPassed = false;
+            if (sPzfMade != null && !sPzfMade.HasBeenDestroyed) sPzfMade.Destroy();
+            sPzfMade = null; sPzfPea = null; sPzfDoll = null; sPzfSim = null; sPzfAct = null; sPzfPassed = false;
             sPzfSet = false; sPzfBase = null;
         }
     }
