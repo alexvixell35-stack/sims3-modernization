@@ -60,6 +60,7 @@ namespace Ts3Fixes
         static bool sSwReady;
         const BindingFlags kSwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static FieldInfo sSwPpChild1, sSwPpChild2, sSwPpPick1, sSwPpPick2, sSwPpPlaying, sSwPpOutside, sSwPpBump, sSwPwosChild, sSwPwosPen, sSwPickedUpSingleton, sSwPlayingSingleton;
+        delegate void SwMoveKidFn(SimDescription sim);
         static MethodInfo sSwPpStartIdle, sSwPwosLoop, sSwAtLoop, sSwAtPick, sSwSocialMove, sSwSocialTeens;
         static FieldInfo sSwSocialIgnore, sSwSocialKids, sSwSocialPets, sSwAtMin, sSwAtMax;
         static Type sSwInPenIdle;
@@ -217,7 +218,7 @@ namespace Ts3Fixes
                     }
                     else
                     {
-                        sSwSocialMove.Invoke(parent, new object[] { item.SimDescription });
+                        ((SwMoveKidFn)Bind(typeof(SwMoveKidFn), parent, sSwSocialMove))(item.SimDescription);  // not Invoke: that throws once another fix hooks this method
                     }
                 }
                 if ((bool)sSwSocialIgnore.GetValue(parent)) return;
