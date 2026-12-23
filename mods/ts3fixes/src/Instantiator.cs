@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCostumepartydress = true;  // ON by default (EA bug fix); costumepartydress (docs/12235): a costume is never the wrong dress at a costume party
+        [Tunable] public static bool kAdoptpetarrive = true;  // ON by default (EA bug fix); adoptpetarrive (docs/12235): an adopted pet arrives when the social worker cannot get through, and a promised pet is not given away at midnight
+        [Tunable] public static bool kNewsimvoice = false;  // off by default; newsimvoice (docs/12235): Sims the game makes get one of the three voices and a pitch of their own
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
