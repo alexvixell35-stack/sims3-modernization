@@ -1,10 +1,10 @@
 {
-  "note": "Forced repro autographload-force (2026-12-22): autographload off then on (runtime switch, default on): runs the step of a load for an autograph session without fans; off = BROKEN (would 79087), on = FIXED (fixed 79088). Built from code, not yet run in game.",
+  "note": "Forced repro clnautographload-force (2026-12-22): autographload off then on (runtime switch, default on): runs the step of a load for an autograph session without fans; off = BROKEN (would 79087), on = FIXED (fixed 79088). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
-      "id": "force-autographload",
+      "id": "force-clnautographload",
       "note": "[est 8 min] autographload off then on (runtime switch, default on): runs the step of a load for an autograph session without fans; off = BROKEN (would 79087), on = FIXED (fixed 79088).",
       "asi": "tested",
       "noiseCheck": false,
@@ -14,7 +14,7 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "autographload-force"
+        "repro": "clnautographload-force"
       },
       "timeoutMin": 18,
       "logRequire": {

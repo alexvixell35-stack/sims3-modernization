@@ -272107,7 +272107,7 @@
     }
   },
   {
-    "id": "autographload-force",
+    "id": "clnautographload-force",
     "bug": "the session walks through two lists after a load that exist only once a fan has come and once a fan was interrupted (docs/9201)",
     "fix": "ts3fixes Clinics.cs: autographload (default on, crash guard), docs/9201",
     "save": "Baseline-BP-Spring",
@@ -272136,7 +272136,7 @@
         "note": "arm off"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "setup"
         },
@@ -272144,7 +272144,7 @@
         "note": "off arm: nothing"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "trigger"
         },
@@ -272152,7 +272152,7 @@
         "note": "off arm: runs the step of a load for an autograph session without fans"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "read"
         },
@@ -272171,7 +272171,7 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "undo"
         },
@@ -272188,7 +272188,7 @@
         "note": "arm on"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "setup"
         },
@@ -272196,7 +272196,7 @@
         "note": "on arm: nothing"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "trigger"
         },
@@ -272204,7 +272204,7 @@
         "note": "on arm: runs the step of a load for an autograph session without fans"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "read"
         },
@@ -272223,7 +272223,7 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "undo"
         },
@@ -272247,7 +272247,7 @@
         "note": "switch back to the default"
       },
       {
-        "cmd": "autographload_force",
+        "cmd": "clnautographload_force",
         "args": {
           "op": "undo"
         },

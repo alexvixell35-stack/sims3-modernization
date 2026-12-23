@@ -36,7 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("housecallhold_force", delegate (Args a) { return FcnRun(a, 6); });
             Dispatcher.Register("lecturecount_force", delegate (Args a) { return FcnRun(a, 7); });
             Dispatcher.Register("lecturehour_force", delegate (Args a) { return FcnRun(a, 8); });
-            Dispatcher.Register("autographload_force", delegate (Args a) { return FcnRun(a, 9); });
+            Dispatcher.Register("clnautographload_force", delegate (Args a) { return FcnRun(a, 9); });
             Dispatcher.Register("autographclosing_force", delegate (Args a) { return FcnRun(a, 10); });
         }
 
