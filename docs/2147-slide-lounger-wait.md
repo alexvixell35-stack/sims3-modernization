@@ -20,7 +20,7 @@ Three swaps, installed at load:
 - `WaterSlide` / `DivingBoard.GetStateAndConfigureSMCForSimEnteringPool`: mark the object for the time EA's method runs.
 - `Sims3.Gameplay.Queries.GetObjectsIntersectingObject`: for a marked object only, apply the wait rule. Every other caller gets EA's answer (the method has five other call sites: both `TestRoutabilitySafety`, two lot markers).
 
-Rule (`SlwDecide`, ticks are simulator ticks, our constants, no EA tuning):
+Rule (`SlwqDecide`, ticks are simulator ticks, our constants, no EA tuning):
 
 - no lounger in the answer: EA's answer;
 - no lounger has had a Sim in its use list for 30 ticks (about 1 s): end the wait;

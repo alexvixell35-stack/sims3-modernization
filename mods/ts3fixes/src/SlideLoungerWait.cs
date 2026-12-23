@@ -18,8 +18,8 @@ namespace Ts3Fixes
     // the pool by PoolLounger.RelaxingPosture.OnReset, by a failed TryToAddTemporary at GetOutOfLounger, or put there by
     // the player) keeps the Sim at the top for good, holding the slide's use list and line. A Sim that does not leave its
     // lounger has the same effect.
-    // Fix: the wait ends when no lounger in the answer has had a Sim in its use list for kSlwIdleTicks, or after
-    // kSlwHardTicks in all. It ends the way EA's own loop ends: our hook on the query (scoped to the slide or board whose
+    // Fix: the wait ends when no lounger in the answer has had a Sim in its use list for kSlwqIdleTicks, or after
+    // kSlwqHardTicks in all. It ends the way EA's own loop ends: our hook on the query (scoped to the slide or board whose
     // GetState... call is running) leaves the loungers out of the answer, so EA's loop breaks and EA's
     // EnableFootprintAndPushSims and slide follow. The Sim lands through the lounger (a brief, smooth clip). All Sims:
     // this ends a hang, results for a slide with no lounger are EA's.
@@ -28,30 +28,30 @@ namespace Ts3Fixes
     // switch off (once per wait); [28643] errors; [28644] waits that saw a lounger. Check: SlideLoungerWaitChecks.cs.
     public static partial class Fixes
     {
-        const int kSlwIdle = 28640, kSlwHard = 28641, kSlwWould = 28642, kSlwErrors = 28643, kSlwWaits = 28644;
-        internal const long kSlwIdleTicks = 30, kSlwHardTicks = 1800;  // ours, not EA tuning: about 1 s and 60 s at normal speed
+        const int kSlwqIdle = 28640, kSlwqHard = 28641, kSlwqWould = 28642, kSlwqErrors = 28643, kSlwqWaits = 28644;
+        internal const long kSlwqIdleTicks = 30, kSlwqHardTicks = 1800;  // ours, not EA tuning: about 1 s and 60 s at normal speed
 
-        sealed class SlwWait { public long Start = -1, IdleSince = -1; public bool WouldCounted, Released; }
-        static readonly Dictionary<ulong, SlwWait> sSlw = new Dictionary<ulong, SlwWait>();
+        sealed class SlwqWait { public long Start = -1, IdleSince = -1; public bool WouldCounted, Released; }
+        static readonly Dictionary<ulong, SlwqWait> sSlwq = new Dictionary<ulong, SlwqWait>();
 
         static void ApplySlideLoungerWait()
         {
             Type[] sig = new Type[] { typeof(Sim), typeof(StateMachineClient), typeof(Slot), typeof(Slot), typeof(Posture) };
-            Patch(typeof(WaterSlide), "GetStateAndConfigureSMCForSimEnteringPool", sig, typeof(SlwSlideHook), "ConfigHook", "ConfigOrig");
-            Patch(typeof(DivingBoard), "GetStateAndConfigureSMCForSimEnteringPool", sig, typeof(SlwBoardHook), "ConfigHook", "ConfigOrig");
-            Patch(typeof(Sims3.Gameplay.Queries), "GetObjectsIntersectingObject", new Type[] { typeof(ObjectGuid) }, typeof(SlwQueryHook), "QueryHook", "QueryOrig");
+            Patch(typeof(WaterSlide), "GetStateAndConfigureSMCForSimEnteringPool", sig, typeof(SlwqSlideHook), "ConfigHook", "ConfigOrig");
+            Patch(typeof(DivingBoard), "GetStateAndConfigureSMCForSimEnteringPool", sig, typeof(SlwqBoardHook), "ConfigHook", "ConfigOrig");
+            Patch(typeof(Sims3.Gameplay.Queries), "GetObjectsIntersectingObject", new Type[] { typeof(ObjectGuid) }, typeof(SlwqQueryHook), "QueryHook", "QueryOrig");
         }
 
-        // Pure (also used by the check). 0 = keep waiting as EA does, 1 = end: no Sim on any lounger for kSlwIdleTicks,
-        // 2 = end: the wait as a whole reached kSlwHardTicks.
-        internal static int SlwDecide(bool anyLounger, bool anyUsed, long idleFor, long waited)
+        // Pure (also used by the check). 0 = keep waiting as EA does, 1 = end: no Sim on any lounger for kSlwqIdleTicks,
+        // 2 = end: the wait as a whole reached kSlwqHardTicks.
+        internal static int SlwqDecide(bool anyLounger, bool anyUsed, long idleFor, long waited)
         {
             if (!anyLounger) return 0;
-            if (!anyUsed && idleFor >= kSlwIdleTicks) return 1;
-            return waited >= kSlwHardTicks ? 2 : 0;
+            if (!anyUsed && idleFor >= kSlwqIdleTicks) return 1;
+            return waited >= kSlwqHardTicks ? 2 : 0;
         }
 
-        static GameObject[] SlwWithoutLoungers(GameObject[] r)
+        static GameObject[] SlwqWithoutLoungers(GameObject[] r)
         {
             List<GameObject> l = new List<GameObject>(r.Length);
             foreach (GameObject g in r) if (!(g is PoolLounger)) l.Add(g);
@@ -59,14 +59,14 @@ namespace Ts3Fixes
         }
 
         // The query's answer for an object whose pool-entry call is running; EA's answer otherwise.
-        static GameObject[] SlwAnswer(ulong id, GameObject[] r)
+        static GameObject[] SlwqAnswer(ulong id, GameObject[] r)
         {
-            SlwWait w;
-            if (r == null || r.Length == 0 || !sSlw.TryGetValue(id, out w)) return r;
+            SlwqWait w;
+            if (r == null || r.Length == 0 || !sSlwq.TryGetValue(id, out w)) return r;
             int[] c = PatchCounters();
             try
             {
-                if (w.Released) return SlwWithoutLoungers(r);
+                if (w.Released) return SlwqWithoutLoungers(r);
                 bool any = false, used = false;
                 foreach (GameObject g in r)
                 {
@@ -76,64 +76,64 @@ namespace Ts3Fixes
                 }
                 if (!any) { w.IdleSince = -1; return r; }
                 long now = Simulator.TicksElapsed();
-                if (w.Start < 0) { w.Start = now; c[kSlwWaits]++; }
+                if (w.Start < 0) { w.Start = now; c[kSlwqWaits]++; }
                 if (used) w.IdleSince = -1;
                 else if (w.IdleSince < 0) w.IdleSince = now;
-                int d = SlwDecide(true, used, w.IdleSince < 0 ? 0 : now - w.IdleSince, now - w.Start);
+                int d = SlwqDecide(true, used, w.IdleSince < 0 ? 0 : now - w.IdleSince, now - w.Start);
                 if (d == 0) return r;
                 if (!ShortcutOn("slideloungerwait"))
                 {
-                    if (!w.WouldCounted) { w.WouldCounted = true; c[kSlwWould]++; }
+                    if (!w.WouldCounted) { w.WouldCounted = true; c[kSlwqWould]++; }
                     return r;
                 }
                 w.Released = true;
-                c[d == 1 ? kSlwIdle : kSlwHard]++;
-                return SlwWithoutLoungers(r);
+                c[d == 1 ? kSlwqIdle : kSlwqHard]++;
+                return SlwqWithoutLoungers(r);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kSlwErrors]++; }
+            catch (Exception) { c[kSlwqErrors]++; }
             return r;
         }
 
-        static ulong SlwEnter(GameObject o)
+        static ulong SlwqEnter(GameObject o)
         {
             try
             {
                 ulong id = o.ObjectId.Value;
-                if (id != 0) sSlw[id] = new SlwWait();
+                if (id != 0) sSlwq[id] = new SlwqWait();
                 return id;
             }
-            catch (Exception) { PatchCounters()[kSlwErrors]++; return 0; }
+            catch (Exception) { PatchCounters()[kSlwqErrors]++; return 0; }
         }
 
-        public class SlwSlideHook
+        public class SlwqSlideHook
         {
             public string ConfigHook(Sim s, StateMachineClient smc, Slot insideSlot, Slot outsideSlot, Posture targetPosture)
             {
-                ulong id = SlwEnter((GameObject)(object)this);
+                ulong id = SlwqEnter((GameObject)(object)this);
                 try { return ConfigOrig(s, smc, insideSlot, outsideSlot, targetPosture); }
-                finally { if (id != 0) sSlw.Remove(id); }
+                finally { if (id != 0) sSlwq.Remove(id); }
             }
             public string ConfigOrig(Sim s, StateMachineClient smc, Slot insideSlot, Slot outsideSlot, Posture targetPosture) { return null; } // receives WaterSlide.GetStateAndConfigureSMCForSimEnteringPool's original header
         }
 
-        public class SlwBoardHook
+        public class SlwqBoardHook
         {
             public string ConfigHook(Sim s, StateMachineClient smc, Slot insideSlot, Slot outsideSlot, Posture targetPosture)
             {
-                ulong id = SlwEnter((GameObject)(object)this);
+                ulong id = SlwqEnter((GameObject)(object)this);
                 try { return ConfigOrig(s, smc, insideSlot, outsideSlot, targetPosture); }
-                finally { if (id != 0) sSlw.Remove(id); }
+                finally { if (id != 0) sSlwq.Remove(id); }
             }
             public string ConfigOrig(Sim s, StateMachineClient smc, Slot insideSlot, Slot outsideSlot, Posture targetPosture) { return null; } // receives DivingBoard.GetStateAndConfigureSMCForSimEnteringPool's original header
         }
 
-        public class SlwQueryHook
+        public class SlwqQueryHook
         {
             public static GameObject[] QueryHook(ObjectGuid objId)
             {
                 GameObject[] r = QueryOrig(objId);
-                return sSlw.Count == 0 ? r : SlwAnswer(objId.Value, r);
+                return sSlwq.Count == 0 ? r : SlwqAnswer(objId.Value, r);
             }
             public static GameObject[] QueryOrig(ObjectGuid objId) { return null; } // receives Sims3.Gameplay.Queries.GetObjectsIntersectingObject's original header
         }
