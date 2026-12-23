@@ -28,6 +28,7 @@ namespace Ts3Agent
         static void RegisterForcePetWeek()
         {
             Dispatcher.Register("petwayout_force", delegate (Args a) { return FpwRun(a, 0); });
+            Dispatcher.Register("petwayout_balcony_force", FpwBalcony);
             Dispatcher.Register("petpeeoutside_force", delegate (Args a) { return FpwRun(a, 1); });
             Dispatcher.Register("sniffclock_force", delegate (Args a) { return FpwRun(a, 2); });
             Dispatcher.Register("tricktraits_force", delegate (Args a) { return FpwRun(a, 3); });
@@ -170,6 +171,66 @@ namespace Ts3Agent
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        // petwayout, switch on: a dog upstairs beside a balcony door has to go down to the ground, not onto the balcony.
+        static object FpwBalcony(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { r["undone"] = sFpwSet; FpwUndo(); return r; }
+            if (op == "setup")
+            {
+                FpwUndo();
+                foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
+                {
+                    Door front = l.IsResidentialLot ? l.FindFrontDoor() : null;
+                    if (front == null || front.Level != 0) continue;
+                    foreach (Door d in l.GetObjects<Door>())
+                    {
+                        if (d.Level <= 0 || d.GetAdjoiningRoom(0, eRoomDefinition.LightBlocking) == 36863) continue;
+                        bool outFront = d.GetOutdoorSide() == CommonDoor.tSide.Front;
+                        Vector3 inside = d.GetPositionOfSlot(outFront ? Door.RoutingSlots.Door0_Rear : Door.RoutingSlots.Door0_Front);
+                        if (World.IsPositionOutside(inside)) continue;
+                        sFpwSet = true;
+                        sFpwDoor = d; sFpwFront = front;
+                        Sim pet = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside);
+                        // both ways have to exist: onto the balcony (the old choice) and out by the front door
+                        Door used = null;
+                        Route up = null, down = null;
+                        if (l.RouteToDoor(d, pet, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref up, false, true, null, float.MaxValue)
+                            && World.GetTerrainType(up.GetDestPoint()) == TerrainType.LotFloor
+                            && l.RouteToDoor(front, pet, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref down, false, true, null, float.MaxValue))
+                        {
+                            r["lot"] = l.Name;
+                            return r;
+                        }
+                        FpwUndo();
+                    }
+                }
+                throw new McpException("petwayout_balcony_force: setup: no lot with a balcony door a dog can use and a front door on the ground");
+            }
+            if (!sFpwSet) throw new McpException("petwayout_balcony_force: run op setup first");
+            if (op == "trigger")
+            {
+                Sim dog = sFpwPet;
+                sFpwDone = false; sFpwWhat = "the action has not ended; verdict: NOBUG";
+                dog.Motives.SetValue(CommodityKind.Bladder, -50f);
+                InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_balcony_force: the order was refused");
+                FpwTask(delegate
+                {
+                    FpwWaitEnd(dog, i, 3000);
+                    bool floor = World.GetTerrainType(dog.Position) == TerrainType.LotFloor;
+                    sFpwWhat = "the dog ended " + (dog.IsOutside ? "outside" : "indoors") + " on level " + dog.Level + (floor ? ", on a built floor" : ", on the ground")
+                        + "; verdict: " + (!dog.IsOutside ? "NOBUG" : dog.Level > 0 && floor ? "BALCONY" : "YARD");
+                });
+                return r;
+            }
+            if (op != "read") throw new McpException("petwayout_balcony_force: op setup|trigger|read|undo");
+            r["line"] = "petwayout balcony (switch " + (ModOn("petwayout") == true ? "on" : "off") + "): " + sFpwWhat;
             return r;
         }
 

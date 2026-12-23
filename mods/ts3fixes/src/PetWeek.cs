@@ -99,6 +99,8 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
+        // Does this door lead to the ground? level: of the door. floor: the way ends on a built floor (EA's test for a puddle).
+        internal static bool PwkYard(int level, bool floor) { return level <= 0 || !floor; }
         // Does the pet have to be asked "inside or outside"? A Piggy pet keeps EA's roll: it may pee where it likes.
         internal static bool PwkStaysOut(bool outside, bool piggy) { return outside && !piggy; }
 
@@ -156,6 +158,8 @@ namespace Ts3Fixes
                     Door used = null;
                     Route r = null;
                     if (!lot.RouteToDoor(doors[i], a, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref r, false, true, null, float.MaxValue)) continue;
+                    // a balcony: EA counts it as outside, but the pet would stay up there and leave a puddle on its floor
+                    if (!PwkYard(doors[i].Level, World.GetTerrainType(r.GetDestPoint()) == TerrainType.LotFloor)) continue;
                     bool there = a.DoRoute(r);
                     if (there) { PwkDone(true, kPwkOut); return true; }
                     if (a.HasExitReason(ExitReason.CancelExternal)) return false;

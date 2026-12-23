@@ -28,7 +28,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = PwkStaysOut(true, false) && !PwkStaysOut(true, true) && !PwkStaysOut(false, false) && PwkSpent(-10f, 20f) && PwkSpent(19f, 20f) && !PwkSpent(20f, 20f)
+            bool rows = PwkYard(0, true) && PwkYard(1, false) && !PwkYard(1, true) && PwkStaysOut(true, false) && !PwkStaysOut(true, true) && !PwkStaysOut(false, false) && PwkSpent(-10f, 20f) && PwkSpent(19f, 20f) && !PwkSpent(20f, 20f)
                 && PwkGain(true, false, 1.25f, 1.15f) == 1.25f && PwkGain(false, true, 1.25f, 1.15f) == 1.15f && PwkGain(false, false, 1.25f, 1.15f) == 1f && PwkGain(true, true, 1.25f, 1.15f) > 1.4f
                 && PwkLedStays(true, false, false) && PwkLedStays(false, true, true) && !PwkLedStays(false, true, false) && !PwkLedStays(false, false, true)
                 && PwkGrazeOn(true, false, true, false) && !PwkGrazeOn(false, false, true, false) && !PwkGrazeOn(true, true, true, false) && !PwkGrazeOn(true, false, false, false) && !PwkGrazeOn(true, false, true, true) && PwkFeedOffered(true, true, false) && PwkFeedOffered(true, false, true) && !PwkFeedOffered(true, false, false) && !PwkFeedOffered(false, true, true);
