@@ -31,6 +31,7 @@ namespace Ts3Fixes
 
         static void ApplyPoliticalGift()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sPgqPending.Clear(); };  // a transfer of the game played before
             if (!ShortcutOn("politicalgift")) return;
             sPgqTransfer = typeof(Career).GetField("mTransferCareer", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (sPgqTransfer == null) { PatchCounters()[kPgqErrors]++; AppliedLog().Add("Career.mTransferCareer: not found, politicalgift not installed"); return; }

@@ -56,3 +56,7 @@ QuitCareers.
 
 No other ts3fixes switch swaps these methods; careertransfergate (docs/3501) hooks the card's `RunEvent` and
 `GetNewCareerLevel`, which chain independently. simler90's core and NRaas do not patch them.
+
+## Another save in the same session
+
+A gift still waiting for the end of the workday is dropped when the world is left. Before, an earlier save loaded afterwards could pay it for a later change to Politics without the event. Who quits or travels between the event and the end of that workday does not get the gift, as in the game without the fix. Read in the code, not tried in the game.
