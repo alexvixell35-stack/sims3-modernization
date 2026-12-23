@@ -25,7 +25,7 @@ namespace Ts3Agent
     {
         static readonly string[] kFrlSwitch = { "promlimoaddress", "recitalalone", "recitalfamily" };
         const BindingFlags kFrlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFrlBase;
+        static int[] sFrlBase1960;
         static CarpoolManager.CarpoolData sFrlRide;
         static DateAndTime sFrlLast;
         static readonly List<SimDescription> sFrlMade = new List<SimDescription>();
@@ -60,14 +60,14 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 if (part == 0 ? sFrlRide == null : sFrlStar == null) throw new McpException("setup: run op setup first");
-                sFrlBase = (int[])c.Clone();
+                sFrlBase1960 = (int[])c.Clone();
                 if (part == 0) sFrlRide.DoPickup(); else FrlAttend(part == 1);
                 r["triggered"] = true;
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFrlBase == null) throw new McpException("setup: run op trigger first");
-            int w = 115703 + 3 * part, would = c[w] - sFrlBase[w], fixd = c[w + 1] - sFrlBase[w + 1], err = c[w + 2] - sFrlBase[w + 2];
+            if (sFrlBase1960 == null) throw new McpException("setup: run op trigger first");
+            int w = 115703 + 3 * part, would = c[w] - sFrlBase1960[w], fixd = c[w + 1] - sFrlBase1960[w + 1], err = c[w + 2] - sFrlBase1960[w + 2];
             bool bug;
             string what;
             if (part == 0)
@@ -191,7 +191,7 @@ namespace Ts3Agent
                 d.Dispose();
             }
             sFrlMade.Clear();
-            sFrlRide = null; sFrlStar = null; sFrlSchool = null; sFrlOrder = null; sFrlSmall = false; sFrlBase = null;
+            sFrlRide = null; sFrlStar = null; sFrlSchool = null; sFrlOrder = null; sFrlSmall = false; sFrlBase1960 = null;
         }
     }
 }
