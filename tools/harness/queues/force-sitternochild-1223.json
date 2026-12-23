@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sitternochild-force (2026-12-23): sitternochild off then on (runtime switch, default on): EA's own test whether the sitter's job is over; off = BROKEN (would 113706), on = FIXED (fixed 113707). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sitternochild",
+      "note": "[est 8 min] sitternochild off then on (runtime switch, default on): EA's own test whether the sitter's job is over; off = BROKEN (would 113706), on = FIXED (fixed 113707).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sitternochild-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSitternochild(, |$)": 1,
+        "^ts3fixes: sitternochild result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sitternochild result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sitternochild result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSitternochild(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSitternochild, kZzz",
+            "ts3fixes: settings on: kSitternochild"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSitternochildX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sitternochild result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitternochild result (switch off): would 113706=1, fixed 113707=0, errors 113708=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sitternochild result (switch off): would 113706=0, fixed 113707=0, errors 113708=0",
+            "ts3fixes: sitternochild result (switch on): would 113706=1, fixed 113707=1, errors 113708=0",
+            "sitternochild result (switch off): would 113706=1, fixed 113707=0, errors 113708=0"
+          ]
+        },
+        "^ts3fixes: sitternochild result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitternochild result (switch on): would 113706=1, fixed 113707=1, errors 113708=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sitternochild result (switch on): would 113706=1, fixed 113707=0, errors 113708=0",
+            "ts3fixes: sitternochild result (switch off): would 113706=1, fixed 113707=0, errors 113708=0",
+            "sitternochild result (switch on): would 113706=1, fixed 113707=1, errors 113708=0"
+          ]
+        },
+        "^ts3fixes: sitternochild result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitternochild result (switch on): would 113706=1, fixed 113707=1, errors 113708=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sitternochild result (switch on): would 113706=1, fixed 113707=1, errors 113708=0",
+            "ts3fixes: sitternochild result (switch off): would 113706=1, fixed 113707=0, errors 113708=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

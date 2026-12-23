@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro broadcastcatchup-force (2026-12-23): broadcastcatchup off then on (runtime switch, default on): the lot is told that 8 hours have passed, then 499 ticks of normal time; searches and ms are counted; off = BROKEN (would 113700), on = FIXED (fixed 113701). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-broadcastcatchup",
+      "note": "[est 8 min] broadcastcatchup off then on (runtime switch, default on): the lot is told that 8 hours have passed, then 499 ticks of normal time; searches and ms are counted; off = BROKEN (would 113700), on = FIXED (fixed 113701).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "broadcastcatchup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBroadcastcatchup(, |$)": 1,
+        "^ts3fixes: broadcastcatchup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: broadcastcatchup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: broadcastcatchup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBroadcastcatchup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBroadcastcatchup, kZzz",
+            "ts3fixes: settings on: kBroadcastcatchup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBroadcastcatchupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: broadcastcatchup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: broadcastcatchup result (switch off): would 113700=1, fixed 113701=0, errors 113702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: broadcastcatchup result (switch off): would 113700=0, fixed 113701=0, errors 113702=0",
+            "ts3fixes: broadcastcatchup result (switch on): would 113700=1, fixed 113701=1, errors 113702=0",
+            "broadcastcatchup result (switch off): would 113700=1, fixed 113701=0, errors 113702=0"
+          ]
+        },
+        "^ts3fixes: broadcastcatchup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: broadcastcatchup result (switch on): would 113700=1, fixed 113701=1, errors 113702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: broadcastcatchup result (switch on): would 113700=1, fixed 113701=0, errors 113702=0",
+            "ts3fixes: broadcastcatchup result (switch off): would 113700=1, fixed 113701=0, errors 113702=0",
+            "broadcastcatchup result (switch on): would 113700=1, fixed 113701=1, errors 113702=0"
+          ]
+        },
+        "^ts3fixes: broadcastcatchup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: broadcastcatchup result (switch on): would 113700=1, fixed 113701=1, errors 113702=2"
+          ],
+          "noMatch": [
+            "ts3fixes: broadcastcatchup result (switch on): would 113700=1, fixed 113701=1, errors 113702=0",
+            "ts3fixes: broadcastcatchup result (switch off): would 113700=1, fixed 113701=0, errors 113702=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
