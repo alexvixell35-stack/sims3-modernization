@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTraitcancel = true;  // ON by default (EA bug fix); traitcancel (docs/12246): Escape or Cancel in the trait dialog of a birthday or a birth asks EA's own question before the trait is lost
+        [Tunable] public static bool kFundraiserhost = true;  // ON by default (EA bug fix); fundraiserhost (docs/12246): the trait Legendary Host counts at a campaign fundraiser as at EA's other parties
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

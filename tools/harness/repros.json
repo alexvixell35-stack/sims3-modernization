@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "traitcancel-force",
+    "bug": "In TraitsPickerDialog.OnEnd only OK asks whether a free trait slot is meant. Escape and Cancel close the dialog of a birthday at once, and no later birthday offers that slot again (docs/12246)",
+    "fix": "ts3fixes TraitCancel.cs: traitcancel (default on, EA bug fix), docs/12246",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a child, teen or young adult grows up well, EA's text says a trait may be chosen, the player presses Escape: one slot stays empty for life. The repro answers EA's question with Continue, so no trait is chosen. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115080 up). on: 'verdict: FIXED' (fixed 115081 up). errors 115082 = 0.",
+    "switches": [
+      "traitcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcancel": false
+        },
+        "mustMatch": "\"traitcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the traits of the active Sim are counted"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: EA's trait dialog of a birthday opens and the cancel key is pressed"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcancel": true
+        },
+        "mustMatch": "\"traitcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the traits of the active Sim are counted"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: EA's trait dialog of a birthday opens and the cancel key is pressed"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitcancel force (switch off): the cancel key in the trait dialog: closed at once True, EA's question asked False, traits before 5 and after Continue 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcancel force (switch on): the cancel key in the trait dialog: closed at once False, EA's question asked True, traits before 5 and after Continue 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traitcancel force (switch off): the cancel key in the trait dialog: closed at once True, EA's question asked False, traits before 5 and after Continue 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitcancel force (switch on): the cancel key in the trait dialog: closed at once False, EA's question asked True, traits before 5 and after Continue 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcancel force (switch off): the cancel key in the trait dialog: closed at once True, EA's question asked False, traits before 5 and after Continue 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traitcancel force (switch on): the cancel key in the trait dialog: closed at once False, EA's question asked True, traits before 5 and after Continue 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traitcancel\":false": {
+        "match": [
+          "{\"traitcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcancel\":true}"
+        ]
+      },
+      "\"traitcancel\":true": {
+        "match": [
+          "{\"traitcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitcancel result (switch off): would 115080=1, fixed 115081=0, errors 115082=0"
+        ],
+        "noMatch": [
+          "traitcancel result (switch on): would 115080=1, fixed 115081=1, errors 115082=0",
+          "traitcancel result (switch off): would 115080=0, fixed 115081=0, errors 115082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitcancel result (switch on): would 115080=1, fixed 115081=1, errors 115082=0"
+        ],
+        "noMatch": [
+          "traitcancel result (switch off): would 115080=1, fixed 115081=0, errors 115082=0",
+          "traitcancel result (switch on): would 115080=1, fixed 115081=1, errors 115082=2",
+          "traitcancel result (switch on): would 115080=1, fixed 115081=0, errors 115082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fundraiserhost-force",
+    "bug": "CampaignFundraiser.OnSimGoingHome replaces the method of HouseParty and leaves out what the trait Legendary Host gives (docs/12246)",
+    "fix": "ts3fixes TraitCancel.cs: fundraiserhost (default on, EA bug fix), docs/12246",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a politician with the reward Legendary Host gives a fundraiser: the guests leave without the moodlet and without liking the host more. The party object of the repro is never started. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115083 up). on: 'verdict: FIXED' (fixed 115084 up). errors 115085 = 0.",
+    "switches": [
+      "fundraiserhost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundraiserhost": false
+        },
+        "mustMatch": "\"fundraiserhost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets the trait Legendary Host, one guest is picked"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the guest leaves a campaign fundraiser of this host"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundraiserhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundraiserhost": true
+        },
+        "mustMatch": "\"fundraiserhost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets the trait Legendary Host, one guest is picked"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the guest leaves a campaign fundraiser of this host"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FundraiserhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fundraiserhost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fundraiserhost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fundraiserhost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fundraiserhost force (switch off): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party False, likes the host more False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fundraiserhost force (switch on): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party True, likes the host more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fundraiserhost force (switch off): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party False, likes the host more False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fundraiserhost force (switch on): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party True, likes the host more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fundraiserhost force (switch off): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party False, likes the host more False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fundraiserhost force (switch on): a guest leaves the fundraiser of a Legendary Host: moodlet Awesome Party True, likes the host more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fundraiserhost\":false": {
+        "match": [
+          "{\"fundraiserhost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fundraiserhost\":true}"
+        ]
+      },
+      "\"fundraiserhost\":true": {
+        "match": [
+          "{\"fundraiserhost\":true}"
+        ],
+        "noMatch": [
+          "{\"fundraiserhost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0"
+        ],
+        "noMatch": [
+          "fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0",
+          "fundraiserhost result (switch off): would 115083=0, fixed 115084=0, errors 115085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0"
+        ],
+        "noMatch": [
+          "fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0",
+          "fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=2",
+          "fundraiserhost result (switch on): would 115083=1, fixed 115084=0, errors 115085=0"
+        ]
+      }
+    }
   }
 ]
