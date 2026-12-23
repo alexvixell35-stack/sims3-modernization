@@ -54,5 +54,25 @@ namespace Ts3Fixes
         {
             return highestAchieved > careerLevel ? highestAchieved : careerLevel;
         }
+
+        // Careers that reached level 5: the current one, then each quit one (a quit entry for the current career is
+        // skipped when the current one counted). Levels are ReachedLevel's.
+        public static int ReachedCount(bool hasCurrent, int curLevel, int curHighest, bool[] quitIsCurrent, int[] quitLevels, int[] quitHighest)
+        {
+            int num = 0;
+            bool curCounted = hasCurrent && ReachedLevel(curLevel, curHighest) >= 5;
+            if (curCounted) num++;
+            for (int i = 0; i < quitLevels.Length; i++)
+                if (!(curCounted && quitIsCurrent[i]) && ReachedLevel(quitLevels[i], quitHighest[i]) >= 5) num++;
+            return num;
+        }
+
+        // The hook turns EA's "not yet" into complete when 4 careers reached level 5; EA's complete is never undone.
+        public static bool CareersPromote(bool eaComplete, int reachedCount) { return !eaComplete && reachedCount >= 4; }
     }
 }
+// mutant: ["the current career counted again from the quit list", "if (!(curCounted && quitIsCurrent[i]) && ReachedLevel(quitLevels[i], quitHighest[i]) >= 5) num++;", "if (ReachedLevel(quitLevels[i], quitHighest[i]) >= 5) num++;"]
+// mutant: ["the level held now (EA)", "bool curCounted = hasCurrent && ReachedLevel(curLevel, curHighest) >= 5;", "bool curCounted = hasCurrent && curLevel >= 5;"]
+// mutant: ["quit careers at the level held (EA)", "if (!(curCounted && quitIsCurrent[i]) && ReachedLevel(quitLevels[i], quitHighest[i]) >= 5) num++;", "if (!(curCounted && quitIsCurrent[i]) && quitLevels[i] >= 5) num++;"]
+// mutant: ["3 careers complete", "return !eaComplete && reachedCount >= 4;", "return !eaComplete && reachedCount >= 3;"]
+// mutant: ["highest only, the level held ignored", "return highestAchieved > careerLevel ? highestAchieved : careerLevel;", "return highestAchieved;"]

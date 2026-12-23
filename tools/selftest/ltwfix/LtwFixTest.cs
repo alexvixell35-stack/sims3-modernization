@@ -78,6 +78,18 @@ static class LtwFixTest
         Check(Careers(true, 4, 4, 8, g, lv, hi) == 4, "fixed: 4 careers reached level 5");
         Check(Careers(true, 4, 4, -1, g, lv, new int[] { -1, -1, -1 }) == Careers(false, 4, 4, -1, g, lv, new int[] { -1, -1, -1 }), "no highest recorded: EA's count");
         Check(Careers(true, 1, 7, 7, g, lv, hi) == 3, "the current career is not counted twice from the quit list");
+        // the hook's shape: EA's check first, then LtwFixCore.ReachedCount / CareersPromote
+        bool[] none = { false, false, false }, first = { true, false, false };
+        Check(LtwFixCore.ReachedCount(true, 4, 8, none, lv, hi) == Careers(true, 4, 4, 8, g, lv, hi), "core count: the simulation's fixed count (4)");
+        Check(LtwFixCore.ReachedCount(true, 7, 7, first, lv, hi) == 3, "core count: the current career's quit entry skipped");
+        Check(LtwFixCore.ReachedCount(true, 4, 4, first, lv, hi) == 3, "core count: a current career under 5 does not hide its quit entry");
+        Check(LtwFixCore.ReachedCount(false, -1, -1, none, lv, hi) == 3, "core count: no job, quit careers only");
+        Check(LtwFixCore.ReachedCount(true, 4, -1, none, lv, new int[] { -1, -1, -1 }) == Careers(false, 4, 4, -1, g, lv, new int[] { -1, -1, -1 }), "core count: no highest recorded, EA's count");
+        Check(LtwFixCore.CareersPromote(false, 4) && !LtwFixCore.CareersPromote(false, 3), "EA's not yet: complete at 4 reached, not at 3");
+        Check(!LtwFixCore.CareersPromote(true, 0), "EA's complete is returned as it is");
+        bool never = true;
+        for (int c = 0; c < 8; c++) if (c >= 4 && !LtwFixCore.CareersPromote(false, c)) never = false;
+        Check(never, "every count of 4 or more completes");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

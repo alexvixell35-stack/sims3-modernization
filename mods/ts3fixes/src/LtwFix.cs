@@ -17,8 +17,8 @@ using DnpFunctions = Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesD
 namespace Ts3Fixes
 {
     // Lifetime-wish fixes (docs/2031). EA defects in the lifetime wish (LTW) code, the same in simler90's core [verified,
-    // decompiled]. A fix that can touch a household Sim has a base switch (default on, never a household, selected or
-    // unknown-scope Sim) and an `...hh` switch (default on: EA bug, EA's own path) that widens it; LTWs belong to Sims with
+    // decompiled]. A fix that can touch a household Sim has a base switch and an `...hh` switch that widens it to
+    // household, selected and unknown-scope Sims (both default on: EA bug, EA's own path); LTWs belong to Sims with
     // a wish manager, which are household Sims, so the hh switch does the work. Display-only fixes and the crash guard
     // have one switch. Rules: LtwFixCore.cs, tools/selftest/ltwfix. Nothing saved. Counters (block 22640-22679, 22661-22679
     // spare), each fix: would (switch off: the case was seen and EA's code ran; the detection is the on path's own read-only
@@ -47,9 +47,12 @@ namespace Ts3Fixes
     //    functions guard (a child with no description, a friend whose genealogy is not a Genealogy), and the friends
     //    text looks the friend up in the other order. The texts use the checks' own lookup and guards.
     // 10. ltwcareerhighest: ReachLevel5In4CareersMajorDreamCheckFunction (and its feedback, which calls it) counts the
-    //    level a career is at now, so a career left or demoted after level 5 does not count. It counts the highest level.
+    //    level a career is at now, so a career left or demoted after level 5 does not count. EA's check runs; when it
+    //    says not yet, the hook counts the highest level reached in each career and completes the wish at 4.
     public static partial class Fixes
     {
+        static int sLtwCareers;  // of v0.3.6, used only by the kept released bodies
+        static int sLtwErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sLtwRetestFlag = typeof(DreamsAndPromisesManager).GetField("mSouldRetestVisibleNodes", kInstAll);
         static readonly FieldInfo sLtwPromises = typeof(DreamsAndPromisesManager).GetField("mPromiseNodes", kInstAll);
         static SimDescription sLtwBsStudent;  // the graduate inside BoardingSchool.RemoveCommon
@@ -103,6 +106,14 @@ namespace Ts3Fixes
                 try { s = LtwCashText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCashErr]++; s = null; }
                 return s ?? CashOrig(node);
             }
+
+            // CashHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static string CashHook_v036(ActiveDreamNode node)
+            {
+                string s = null;
+                try { s = LtwCashText(node); } catch (Exception) { sLtwErrors++; s = null; }
+                return s ?? CashOrig(node);
+            }
             public static string CashOrig(ActiveDreamNode node) { return null; } // receives NSimoleonsInCashCountFunction's original body
         }
 
@@ -147,6 +158,22 @@ namespace Ts3Fixes
                 try { RemoveOrig(student, removalReason, bsd); }
                 finally { sLtwBsStudent = before; sLtwBsHad = had; sLtwBsSkip = skip; }
             }
+
+            // RemoveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void RemoveHook_v036(SimDescription student, BoardingSchool.RemovalReasons removalReason, BoardingSchool.BoardingSchoolData bsd)
+            {
+                SimDescription before = sLtwBsStudent;
+                bool had = sLtwBsHad, skip = sLtwBsSkip;
+                try
+                {
+                    sLtwBsStudent = removalReason == BoardingSchool.RemovalReasons.Graduated ? student : null;
+                    sLtwBsHad = student != null && student.HasLifetimeWish;  // before EA instantiates the Sim (a new wish manager picks one at random)
+                    sLtwBsSkip = false;
+                }
+                catch (Exception) { sLtwErrors++; sLtwBsStudent = null; }
+                try { RemoveOrig(student, removalReason, bsd); }
+                finally { sLtwBsStudent = before; sLtwBsHad = had; sLtwBsSkip = skip; }
+            }
             public static void RemoveOrig(SimDescription student, BoardingSchool.RemovalReasons removalReason, BoardingSchool.BoardingSchoolData bsd) { } // receives BoardingSchool.RemoveCommon's original body
 
             public static List<IInitialMajorWish> TopHook(SimDescription sim)
@@ -155,12 +182,28 @@ namespace Ts3Fixes
                 try { skip = LtwBsDecide(sim); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwBsErr]++; skip = false; }
                 return skip ? new List<IInitialMajorWish>() : TopOrig(sim);
             }
+
+            // TopHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static List<IInitialMajorWish> TopHook_v036(SimDescription sim)
+            {
+                bool skip = false;
+                try { skip = LtwBsDecide(sim); } catch (Exception) { sLtwErrors++; skip = false; }
+                return skip ? new List<IInitialMajorWish>() : TopOrig(sim);
+            }
             public static List<IInitialMajorWish> TopOrig(SimDescription sim) { return null; } // receives DreamsAndPromisesManager.GetTopMajorDreamMatches's original body
 
             public static List<IInitialMajorWish> AllHook(SimDescription sim)
             {
                 bool skip = false;
                 try { skip = LtwBsSecond(sim); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwBsErr]++; skip = false; }
+                return skip ? new List<IInitialMajorWish>() : AllOrig(sim);
+            }
+
+            // AllHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static List<IInitialMajorWish> AllHook_v036(SimDescription sim)
+            {
+                bool skip = false;
+                try { skip = LtwBsSecond(sim); } catch (Exception) { sLtwErrors++; skip = false; }
                 return skip ? new List<IInitialMajorWish>() : AllOrig(sim);
             }
             public static List<IInitialMajorWish> AllOrig(SimDescription sim) { return null; } // receives DreamsAndPromisesManager.GetAllMajorDreamMatches's original body
@@ -201,6 +244,16 @@ namespace Ts3Fixes
                 if (!retest) return;
                 try { LtwRetestSlot0((DreamsAndPromisesManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwRetestErr]++; }
             }
+
+            // RetestHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void RetestHook_v036(List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList)
+            {
+                bool retest = false;
+                try { retest = (bool)sLtwRetestFlag.GetValue(this); } catch (Exception) { sLtwErrors++; retest = false; }
+                RetestOrig(timeoutList, completedList);  // clears the flag
+                if (!retest) return;
+                try { LtwRetestSlot0((DreamsAndPromisesManager)(object)this); } catch (Exception) { sLtwErrors++; }
+            }
             public void RetestOrig(List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList) { } // receives DreamsAndPromisesManager.RetestVisibleNodes's original body
         }
 
@@ -239,6 +292,14 @@ namespace Ts3Fixes
             {
                 bool stop = false;
                 try { stop = LtwRecurseStop((DreamsAndPromisesManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwRecurseErr]++; stop = false; }
+                if (!stop) TryOrig();
+            }
+
+            // TryHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void TryHook_v036()
+            {
+                bool stop = false;
+                try { stop = LtwRecurseStop((DreamsAndPromisesManager)(object)this); } catch (Exception) { sLtwErrors++; stop = false; }
                 if (!stop) TryOrig();
             }
             public void TryOrig() { } // receives DreamsAndPromisesManager.TryAddLifetimeWish's original body
@@ -301,12 +362,28 @@ namespace Ts3Fixes
                 try { s = LtwFriendsText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCountErr]++; s = null; }
                 return s ?? FriendsOrig(node);
             }
+
+            // FriendsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static string FriendsHook_v036(ActiveDreamNode node)
+            {
+                string s = null;
+                try { s = LtwFriendsText(node); } catch (Exception) { sLtwErrors++; s = null; }
+                return s ?? FriendsOrig(node);
+            }
             public static string FriendsOrig(ActiveDreamNode node) { return null; } // receives HaveNFriendsOrBetterCountFunction's original body
 
             public static string ChildrenHook(ActiveDreamNode node)
             {
                 string s = null;
                 try { s = LtwChildrenText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCountErr]++; s = null; }
+                return s ?? ChildrenOrig(node);
+            }
+
+            // ChildrenHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static string ChildrenHook_v036(ActiveDreamNode node)
+            {
+                string s = null;
+                try { s = LtwChildrenText(node); } catch (Exception) { sLtwErrors++; s = null; }
                 return s ?? ChildrenOrig(node);
             }
             public static string ChildrenOrig(ActiveDreamNode node) { return null; } // receives RaiseNChildrenFromBabyToYoungAdultCountFunction's original body
@@ -322,39 +399,65 @@ namespace Ts3Fixes
                 try { gate = node == null ? -1 : !ShortcutOn("ltwcareerhighest") ? 1 : LtwApplies(true, ShortcutOn("ltwcareerhighesthh"), node.Owner) ? 0 : 2; }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kLtwCareersErr]++; gate = -1; }
-                if (gate < 0) return CareersOrig(node);
-                // EA's body; a career counts with the highest level reached in it (numEa: EA's count, for the counters only).
-                // Read-only, so the off path runs it too and counts would when EA's count misses a completed LTW.
-                int num = 0, numEa = 0;
-                OccupationNames occupationNames = OccupationNames.Undefined, eaNames = OccupationNames.Undefined;
-                Occupation current = node.Owner.Occupation;
-                if (current != null && LtwFixCore.ReachedLevel(current.CareerLevel, current.HighestLevelAchieved) >= 5)
+                ActiveNodeBase.CheckResult ea = CareersOrig(node);
+                if (gate < 0 || ea == ActiveNodeBase.CheckResult.kMajorDreamComplete) return ea;
+                // EA said not yet: count again with the highest level reached in each career, and complete at 4 (read-only
+                // with the switch off: would counts)
+                try
                 {
-                    num++;
-                    occupationNames = current.Guid;
-                }
-                if (current != null && current.CareerLevel >= 5)
-                {
-                    numEa++;
-                    eaNames = current.Guid;
-                }
-                foreach (OccupationNames key in node.Owner.CareerManager.QuitCareers.Keys)
-                {
-                    Occupation occupation = node.Owner.CareerManager.QuitCareers[key];
-                    if (key != occupationNames && LtwFixCore.ReachedLevel(occupation.CareerLevel, occupation.HighestLevelAchieved) >= 5) num++;
-                    if (key != eaNames && occupation.CareerLevel >= 5) numEa++;
-                }
-                if (gate > 0)
-                {
-                    if (num >= 4 && numEa < 4) PatchCounters()[gate == 2 ? kLtwCareersWouldHh : kLtwCareersWould]++;
-                    return CareersOrig(node);
-                }
-                if (num >= 4)
-                {
-                    if (numEa < 4) PatchCounters()[kLtwCareersFixed]++;
+                    Occupation current = node.Owner.Occupation;
+                    var quit = node.Owner.CareerManager.QuitCareers;
+                    int n = quit == null ? 0 : quit.Count, i = 0;
+                    bool[] isCurrent = new bool[n];
+                    int[] levels = new int[n], highest = new int[n];
+                    if (quit != null)
+                        foreach (OccupationNames key in quit.Keys)
+                        {
+                            Occupation o = quit[key];
+                            isCurrent[i] = current != null && key == current.Guid;
+                            levels[i] = o == null ? -1 : o.CareerLevel;
+                            highest[i] = o == null ? -1 : o.HighestLevelAchieved;
+                            i++;
+                        }
+                    int reached = LtwFixCore.ReachedCount(current != null, current == null ? -1 : current.CareerLevel, current == null ? -1 : current.HighestLevelAchieved, isCurrent, levels, highest);
+                    if (!LtwFixCore.CareersPromote(false, reached)) return ea;
+                    if (gate > 0) { PatchCounters()[gate == 2 ? kLtwCareersWouldHh : kLtwCareersWould]++; return ea; }
+                    PatchCounters()[kLtwCareersFixed]++;
                     return ActiveNodeBase.CheckResult.kMajorDreamComplete;
                 }
-                return ActiveNodeBase.CheckResult.kBecomeActive;
+                catch (Exception) { PatchCounters()[kLtwCareersErr]++; return ea; }
+            }
+
+            // CareersHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static ActiveNodeBase.CheckResult CareersHook_v036(ActiveDreamNode node)
+            {
+                bool fix = false;
+                try { fix = node != null && ShortcutOn("ltwcareerhighest") && LtwApplies(true, ShortcutOn("ltwcareerhighesthh"), node.Owner); } catch (Exception) { sLtwErrors++; fix = false; }
+                ActiveNodeBase.CheckResult ea = CareersOrig(node);
+                if (!fix || ea == ActiveNodeBase.CheckResult.kMajorDreamComplete) return ea;
+                // EA said not yet: count again with the highest level reached in each career, and complete at 4
+                try
+                {
+                    Occupation current = node.Owner.Occupation;
+                    var quit = node.Owner.CareerManager.QuitCareers;
+                    int n = quit == null ? 0 : quit.Count, i = 0;
+                    bool[] isCurrent = new bool[n];
+                    int[] levels = new int[n], highest = new int[n];
+                    if (quit != null)
+                        foreach (OccupationNames key in quit.Keys)
+                        {
+                            Occupation o = quit[key];
+                            isCurrent[i] = current != null && key == current.Guid;
+                            levels[i] = o == null ? -1 : o.CareerLevel;
+                            highest[i] = o == null ? -1 : o.HighestLevelAchieved;
+                            i++;
+                        }
+                    int reached = LtwFixCore.ReachedCount(current != null, current == null ? -1 : current.CareerLevel, current == null ? -1 : current.HighestLevelAchieved, isCurrent, levels, highest);
+                    if (!LtwFixCore.CareersPromote(false, reached)) return ea;
+                    sLtwCareers++;
+                    return ActiveNodeBase.CheckResult.kMajorDreamComplete;
+                }
+                catch (Exception) { sLtwErrors++; return ea; }
             }
             public static ActiveNodeBase.CheckResult CareersOrig(ActiveDreamNode node) { return default(ActiveNodeBase.CheckResult); } // receives ReachLevel5In4CareersMajorDreamCheckFunction's original body
         }

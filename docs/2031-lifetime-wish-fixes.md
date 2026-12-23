@@ -11,7 +11,7 @@ or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an 
 Only Sims with a wish manager have an LTW node, and those are the active household's Sims, so the `hh` switches do the
 work. One switch each: `ltwcashcount` and `ltwcountnull` (display only), `ltwrecurse` (crash guard), and the
 no-manager part of `bsltwguard`. Code: `mods/ts3fixes/src/LtwFix.cs`, rules in `LtwFixCore.cs`, self-check
-`tools/selftest/ltwfix` (27 rows), repro `ltwfix-check`, status op `LtwFixCheck status`. Counters 22640-22660 (see
+`tools/selftest/ltwfix` (35 rows), repro `ltwfix-check`, status op `LtwFixCheck status`. Counters 22640-22660 (see
 Proof), nothing saved, no save format change.
 
 Where a hook replaces EA's method, the hook is EA's body with the one change; every other case runs EA's method.
@@ -96,7 +96,16 @@ Where a hook replaces EA's method, the hook is EA's body with the one change; ev
   at `CareerLevel >= 5`. A quit career is the old job object (`CareerManager.AssignJob`); a job left after a demotion,
   or rejoined lower and left again, counts at that lower level. `Occupation.HighestLevelAchieved` keeps the highest
   level reached (EA uses it to allow a rejoin at that level).
-- Fix: EA's body; each career counts with the higher of `CareerLevel` and `HighestLevelAchieved` (-1 when never set).
+- Fix: EA's check always runs, and its result is returned unless it is not complete. Then (switch on) the hook counts
+  again with the higher of `CareerLevel` and `HighestLevelAchieved` (-1 when never set) for the current job and each
+  quit career, skipping the quit entry of the current job when that one counted (`LtwFixCore.ReachedCount`), and
+  returns `kMajorDreamComplete` at 4 (`CareersPromote`). The fixed count is never lower than EA's, so EA's complete is
+  never undone. Off: EA's result.
+- Fact request R7-LTW (no decompiling; answer from the game): (1) does `ReachLevel5In4CareersMajorDreamCheckFunction`
+  return only `kMajorDreamComplete` or `kBecomeActive`, with no side effect, so that calling it first and replacing a
+  not-complete result is the same as EA's check with the fixed count; (2) is `CareerManager.QuitCareers` a dictionary
+  keyed by `OccupationNames` (the hook reads `Count`, `Keys` and the indexer). Why: if (1) has a side effect it runs
+  once more per check than before (no more than EA itself); if (2) differs the build fails, not the game.
 - Scope: the LTW's owner.
 
 ## Not built
