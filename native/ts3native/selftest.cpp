@@ -980,6 +980,43 @@ static void TestA10() {
         cw.mode = cw.cuts = cw.would = 0;
     }
 
+    // 11a3. [RouteAsync] ClosestWpsSyncCut (docs/657 §3): CwSkip answers 1 only with the switch on, for the sim thread's own open
+    // session with a deadline already passed and not a ceiling session; site 0 / 1 counted apart; another thread never
+    {
+        ClosestWpsCounters& cw = ts3native_closestwps;
+        const PdSess sp = t_pd;
+        const DWORD tidS = g_pdTid, wkS = g_pdWkTid;
+        const LONG pmS = k.pdMode, sc0 = cw.syncCuts, wp0 = cw.wpCuts, wk0 = cw.wpCutsWk;
+        const int iniS = g_cwsIni;
+        const LONG camS = t_kdCam;
+        assert(!t_pd.open && !t_kdCam);
+        memset(&t_pd, 0, sizeof(t_pd));
+        t_pd.open = true, t_pd.dl = 1;  // already past
+        g_pdTid = GetCurrentThreadId(), g_pdWkTid = 0, k.pdMode = 1;
+        g_cwsIni = 0;
+        assert(!CwSkip(0) && !CwSkip(1));  // switch off: EA's search
+        g_cwsIni = 1;
+        assert(CwSkip(0) == 1 && cw.syncCuts == sc0 + 1 && cw.wpCuts == wp0);
+        assert(CwSkip(1) == 1 && cw.wpCuts == wp0 + 1 && cw.wpCutsWk == wk0);
+        t_pd.ceil = true;
+        assert(!CwSkip(0) && !CwSkip(1));  // ceiling session (seen, household, unknown scope): never
+        t_pd.ceil = false;
+        t_pd.dl = PdNow() + g_qpf.QuadPart;
+        assert(!CwSkip(1));  // before the deadline
+        t_pd.dl = 1;
+        k.pdMode = 0;
+        assert(!CwSkip(1) || t_ufSess);  // no PlanDeadlineMs session (and no unseen-fallback one): never
+        k.pdMode = 1;
+        g_pdTid = GetCurrentThreadId() + 1;
+        assert(!CwSkip(0) && !CwSkip(1));  // not the session's thread
+        t_pd.open = false;
+        g_pdTid = GetCurrentThreadId();
+        assert(!CwSkip(1));  // no open session
+        assert(cw.syncCuts == sc0 + 1 && cw.wpCuts == wp0 + 1 && cw.wpCutsWk == wk0);
+        t_pd = sp, g_pdTid = tidS, g_pdWkTid = wkS, k.pdMode = pmS, g_cwsIni = iniS, t_kdCam = camS;
+        cw.syncCuts = sc0, cw.wpCuts = wp0;
+    }
+
     // 11b. [RouteAsync] CutOnWait (docs/850): scope gate at the job's start (unseen and seen NPC only), one ask per job by site,
     // the deadline moves to start + the scope's minimum run and never later than it was, the asked job's ClosestWaypoints_Find
     // exit (asked jobs only), stale asks, counters. This thread plays the worker slot and the sim thread in turn.
@@ -1284,9 +1321,8 @@ static void TestA10() {
         k.arWdPass = 0;
         assert(!AsyncBusy() && g_async.state == A_IDLE);
     }
-    // 15. docs/288 §4: the own Kinds gate. Mode 1 needs H2Ic (7 slots, Mode 1) + RefcountGuard (Mode 1); then only a route
-    // known unseen (scope 2 for this handle) starts. Household, seen NPC, no answer and another route's answer plan sync;
-    // [Experimental] HouseholdToo lifts the scope part only; KindsMode 0 (shadow) needs no guards
+    // 15. docs/288 §4: the own Kinds gate. Mode 1 needs H2Ic (7 slots, Mode 1) + RefcountGuard (Mode 1); any scope
+    // starts (no scope part since 12-17); KindsMode 0 (shadow) needs no guards
     {
         const LONG hxR = k.hxReady, hxM = k.hxMode, rcR = k.rcReady, rcM = k.rcMode, arM = k.arMode;
         const LONG sc0 = k.arScopeRefused, pr0 = k.arPrereqRefused, st0 = k.arStarted[0], sh0 = k.arShadow[0];
@@ -1311,28 +1347,22 @@ static void TestA10() {
         KdScopeSet(kH1, 2);
         assert(refused(kH1) && k.arPrereqRefused == pr0 + 2);  // RefcountGuard counting only
         k.rcMode = 1;
+        // no scope part (Rodney 12-17, docs/1024): household, seen NPC, unknown and another route's answer start too
         KdScopeSet(kH1, 1);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 1);  // household
+        assert(started(kH1) && k.arStarted[0] == st0 + 1);  // household
         KdScopeSet(kH1, 3);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 2);  // seen NPC
+        assert(started(kH1) && k.arStarted[0] == st0 + 2);  // seen NPC
         KdScopeClear(kH1);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 3);  // no answer = unknown = household
-        KdScopeSet(kH2, 2);
-        assert(refused(kH1) && k.arScopeRefused == sc0 + 4);  // another route's answer
-        KdScopeClear(kH2);
+        assert(started(kH1) && k.arStarted[0] == st0 + 3);  // no answer = unknown
         KdScopeSet(kH1, 2);
-        assert(started(kH1) && k.arStarted[0] == st0 + 1 && k.arPrereqRefused == pr0 + 2 && k.arScopeRefused == sc0 + 4);
-        g_hhToo = 1;
-        KdScopeSet(kH1, 1);
-        assert(started(kH1) && k.arStarted[0] == st0 + 2);
+        assert(started(kH1) && k.arStarted[0] == st0 + 4 && k.arPrereqRefused == pr0 + 2 && k.arScopeRefused == sc0);
         k.hxMode = 0;
-        assert(refused(kH1) && k.arPrereqRefused == pr0 + 3);  // the flag never lifts the guards
-        g_hhToo = 0;
-        k.arMode = 0, k.hxReady = 0;  // shadow: no guards needed, the scope part still applies
+        assert(refused(kH1) && k.arPrereqRefused == pr0 + 3);  // the guards stay
+        k.arMode = 0, k.hxReady = 0;  // shadow: no guards needed
         KdScopeSet(kH1, 2);
         assert(refused(kH1) && k.arShadow[0] == sh0 + 1 && k.arPrereqRefused == pr0 + 3);
         KdScopeSet(kH1, 1);
-        assert(refused(kH1) && k.arShadow[0] == sh0 + 1 && k.arScopeRefused == sc0 + 5);
+        assert(refused(kH1) && k.arShadow[0] == sh0 + 2 && k.arScopeRefused == sc0);
         KdScopeClear(kH1);
         g_arOwnGate = 0;
         k.hxReady = hxR, k.hxMode = hxM, k.rcReady = rcR, k.rcMode = rcM, k.arMode = arM;
@@ -7296,6 +7326,7 @@ static void TestSteerRO() {
         memset((void*)&k.srrMode, 0, offsetof(Ts3nCounters, srrMaxUs) + 4 - offsetof(Ts3nCounters, srrMode));  // v175 only (v176+ follow it)
         int runs = 0;
         g_srPhase = 0;
+        g_srRetryWindowUs = 5000000;  // rerun counts, not the 1 ms window: preemption under load must not end the loop early
         assert(SrRetry(SR_FB_TRY, [&]() { return ++runs == 1 ? SR_FB_TRY : SR_OK; }) == SR_OK && runs == 2 && k.srrN[0] == 1 &&
                k.srrOk[0] == 1 && k.srrFb[0] == 0);
         runs = 0, g_srPhase = 1;
@@ -7320,6 +7351,7 @@ static void TestSteerRO() {
         k.steerFb[SR_FB_DIRTY - 1]--;  // the dirty-index case below counts from its own zero
         g_srLocoCalls--;
         k.srrMode = 0;
+        g_srRetryWindowUs = 1000;
     }
     // QL free, no lot anywhere: the read-only answer is "nothing to add" without the game's call
     const LONG taken0 = k.steerTaken;
@@ -13442,6 +13474,7 @@ static void TestP5() {
 #include "outfitfirst-test.h"  // TestOutfitFirstCore ([OutfitFirst], docs/684 §9)
 #include "unseenanim-test.h"  // TestUnseenAnim ([UnseenAnim], docs/144 §3.4)
 #include "stallwatch-test.h"  // TestStallWatch ([StallWatch], docs/67 §25)
+#include "clouded-test.h"  // TestClouded ([Clouded] Born, docs/370 P2)
 #include "modtime-test.h"  // TestModTime ([Diag] ModTime, docs/298)
 #include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
 #include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
@@ -13480,6 +13513,7 @@ static void TestP5() {
 #include "watchpt-test.h"  // TestWatchpoint ([Watchpoint], docs/157 §8)
 #include "crashfx-test.h"  // TestCrashForensics ([CrashForensics], docs/157 §11.7)
 #include "apex-test.h"  // TestApex ([Compat] ApexStandDown, docs/148 §7)
+#include "retired-test.h"  // TestRetired ([Cleanup] RetiredModules, docs/1025)
 #include "saveframes-test.h"  // TestSavedFrames ([EaCrashFixes] SavedFrameGuard, docs/293)
 #include "s3mm-test.h"  // TestS3mm ([Compat] S3mmStandDown, Satb act refusal, docs/291 §6)
 #include "overflow-test.h"  // TestOverflow* (docs/323 overflow audit fixes)
@@ -14917,7 +14951,8 @@ static void TestCombasePattern() {
 }
 int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);  // a crash keeps what was printed
-    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
+    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
         char at[160];
         CrFrame((DWORD)(uintptr_t)e->ExceptionRecord->ExceptionAddress, at, sizeof(at));
@@ -15041,6 +15076,7 @@ int main(int argc, char** argv) {
     TestAnimPhase();
     TestStallWatch();
     TestModTime();
+    TestClouded();
     TestWaterGrid();
     TestPcCheck();
     TestAdaptDiag();
@@ -15085,6 +15121,7 @@ int main(int argc, char** argv) {
     TestCrashForensicsFx();    // docs/186 §9
     TestCrashForensicsObjRes();  // docs/186 §10
     TestApex();
+    TestRetired();
     TestS3mm();
     TestOverflowPaths();  // docs/323 lane A
     TestOverflowCalls();  // docs/323 lane B

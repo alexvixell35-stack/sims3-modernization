@@ -1,0 +1,179 @@
+{
+  "note": "Rewind-paired A/B (docs/270 §50, shape of rewind-paired-1207b) for post/routebusy-1210 (docs/657). Every copy starts from one snapshot with one seed. ip-safespotdefer: ts3fixes switch safespotdefer flipped per copy (ShortcutOn, repeat.ab), 8 copies ABBA. ip-cwsync-off / ip-cwsync-on: [RouteAsync] ClosestWpsSyncCut is read at load, so one job (own snapshot) per arm, 8 copies each. Files: the PR's CI artifact (ts3native.asi + ini) and ts3fixes.package built with --on kSafeSpotDefer, copied to game-copy/routebusy-1210/. Read per pair: stall ms under SafeSpotBody with a lock918 cause; route deadline late max and lines >= 100 ms past; counters safespotdefer_*, closest waypoint sync cut line.",
+  "rewind": "auto",
+  "agentPackage": "game-copy/rewind-multi-1206/ts3agent.package",
+  "jobs": [
+    {
+      "id": "ip-safespotdefer",
+      "note": "[est 40 min] paired A/B, safespotdefer off/on in ABBA order",
+      "asi": "game-copy/routebusy-1210/ts3native.asi",
+      "iniBase": "game-copy/routebusy-1210/ts3native.ini",
+      "fixesPackage": "game-copy/routebusy-1210/ts3fixes.package",
+      "pinReason": "the CI build of post/routebusy-1210 (ROUTEBUSY op, ClosestWpsSyncCut) with ts3fixes built --on kSafeSpotDefer",
+      "releaseDefaults": true,
+      "save": "Baseline-IP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 4,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "logRequire": {
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "ini": {
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1,
+        "RouteAsync.ClosestWpsSyncCut": 0
+      },
+      "repeat": {
+        "n": 8,
+        "ab": "safespotdefer"
+      },
+      "regexCases": {
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ip-cwsync-off",
+      "note": "[est 40 min] ClosestWpsSyncCut=0, 8 copies from this arm's own snapshot",
+      "asi": "game-copy/routebusy-1210/ts3native.asi",
+      "iniBase": "game-copy/routebusy-1210/ts3native.ini",
+      "fixesPackage": "game-copy/routebusy-1210/ts3fixes.package",
+      "pinReason": "the CI build of post/routebusy-1210 (ROUTEBUSY op, ClosestWpsSyncCut) with ts3fixes built --on kSafeSpotDefer",
+      "releaseDefaults": true,
+      "save": "Baseline-IP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 4,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "logRequire": {
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "ini": {
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1,
+        "RouteAsync.ClosestWpsSyncCut": 0
+      },
+      "repeat": {
+        "n": 8
+      },
+      "regexCases": {
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ip-cwsync-on",
+      "note": "[est 40 min] ClosestWpsSyncCut=1, 8 copies from this arm's own snapshot",
+      "asi": "game-copy/routebusy-1210/ts3native.asi",
+      "iniBase": "game-copy/routebusy-1210/ts3native.ini",
+      "fixesPackage": "game-copy/routebusy-1210/ts3fixes.package",
+      "pinReason": "the CI build of post/routebusy-1210 (ROUTEBUSY op, ClosestWpsSyncCut) with ts3fixes built --on kSafeSpotDefer",
+      "releaseDefaults": true,
+      "save": "Baseline-IP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 4,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "logRequire": {
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1,
+        "^OK   closest waypoint sync cut: ClosestWpsSyncCut=1, ready 3": 1
+      },
+      "ini": {
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1,
+        "RouteAsync.ClosestWpsSyncCut": 1
+      },
+      "repeat": {
+        "n": 8
+      },
+      "regexCases": {
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        },
+        "^OK   closest waypoint sync cut: ClosestWpsSyncCut=1, ready 3": {
+          "match": [
+            "OK   closest waypoint sync cut: ClosestWpsSyncCut=1, ready 3 (bit 0 ClosestWaypoints_Find entry, bit 1 the per-waypoint routability test 0x659B39): past"
+          ],
+          "noMatch": [
+            "PART closest waypoint sync cut: ClosestWpsSyncCut=1, ready 1 (bit 0"
+          ]
+        }
+      }
+    }
+  ]
+}
