@@ -126,6 +126,46 @@ namespace Ts3Agent
         }
 
         static bool sWsfBroke;
+        // unbreakablespell: both arms take the same NPC, lot and spot (kept over op undo)
+        static Sim sWsfSpellSim;
+        static Lot sWsfSpellLot;
+        static Vector3 sWsfSpellSpot;
+        static bool sWsfHeld;
+
+        static bool WsfSame(Sim s) { return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && !s.IsSelectable && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost; }
+
+        static string WsfWhere(Sim s)
+        {
+            Lot by = LotManager.GetLotAtPoint(s.Position);
+            return "lot " + (s.LotCurrent == null ? "none" : s.LotCurrent.IsWorldLot ? "street" : s.LotCurrent.LotId.ToString("X")) + ", position on lot " + (by == null || by.IsWorldLot ? "street" : by.LotId.ToString("X"))
+                + ", in the world " + s.InWorld + ", parent " + (s.Parent != null ? s.Parent.GetType().Name : "none") + ", posture " + (s.Posture != null ? s.Posture.GetType().Name : "none")
+                + ", doing " + (s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "nothing");
+        }
+
+        // Runs in a task. Puts the NPC on the object's lot and waits until the game says so: up to 8 tries of about 4 s, each on another spot.
+        // The reset takes him out of a car, a seat or a walk, which would take him away again after the placing.
+        static void WsfPlace(Sim a, Lot lot)
+        {
+            string last = "no try";
+            if (sWsfThing.LotCurrent != lot) throw new McpException("setup: the object is on lot " + (sWsfThing.LotCurrent == null ? "none" : sWsfThing.LotCurrent.LotId.ToString("X")) + ", not on " + lot.LotId.ToString("X"));
+            for (int n = 1; n <= 8; n++)
+            {
+                if (a.LotCurrent == lot && a.Parent == null) return;
+                a.InteractionQueue.CancelAllInteractions();
+                a.SetObjectToReset();
+                for (int i = 0; i < 20; i++) Simulator.Sleep(0u);
+                if (a.HasBeenDestroyed || sWsfA != a) throw new McpException("setup: the NPC left the world, or the step was undone, at try " + n);
+                Vector3 near = sWsfSpellSpot, pos, fwd;
+                if (n > 1 && !RrSpot(lot, a, false, out near)) { last = "try " + n + ": no free ground on the lot"; continue; }
+                if (!World.FindGoodLocation(a.ObjectId, new World.FindGoodLocationParams(near), out pos, out fwd)) { last = "try " + n + ": no room for a Sim at the spot"; continue; }
+                if (LotManager.GetLotAtPoint(pos) != lot) { last = "try " + n + ": the free place next to the spot is off the lot"; continue; }
+                a.SetPosition(pos); a.SetForward(fwd);
+                for (int i = 0; i < 60 && a.LotCurrent != lot; i++) Simulator.Sleep(0u);
+                if (a.HasBeenDestroyed || sWsfA != a) throw new McpException("setup: the NPC left the world, or the step was undone, at try " + n);
+                if (a.LotCurrent != lot) last = "try " + n + ": " + WsfWhere(a);
+            }
+            if (a.LotCurrent != lot || a.Parent != null) throw new McpException("setup: the NPC did not get to the object's lot " + lot.LotId.ToString("X") + " in 8 tries; last: " + last + "; now " + WsfWhere(a));
+        }
 
         static bool WsfRingOnLot(Vector3 p, Lot lot, float r)
         {
@@ -177,8 +217,9 @@ namespace Ts3Agent
                     if (o != null && o.InWorld && o.Repairable != null && o.Upgradable != null && o.Upgradable.PossibleUpgrades != null
                         && new List<Upgrade>(o.Upgradable.PossibleUpgrades).Contains(Upgrade.Unbreakable)) { model = o; break; }
                 if (model == null) throw new McpException("unbreakablespell_force: no object with an Unbreakable upgrade in the world");
-                Lot best = null;
-                int fewest = 60;  // the backfire breaks and dirties the whole lot: take one with next to nothing on it
+                if (a != sWsfSpellSim) sWsfSpellLot = null;
+                Lot best = sWsfSpellLot;
+                int fewest = best != null ? 0 : 60;  // the backfire breaks and dirties the whole lot: take one with next to nothing on it
                 foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
                 {
                     if (l.Household != null) continue;
@@ -186,12 +227,13 @@ namespace Ts3Agent
                     if (n < fewest) { fewest = n; best = l; }
                 }
                 if (best == null) throw new McpException("unbreakablespell_force: no nearly empty lot without a household");
-                Vector3 at;
-                if (!RrSpot(best, a, false, out at)) throw new McpException("unbreakablespell_force: no free ground on the lot");
+                Vector3 at = sWsfSpellSpot;
+                if (best != sWsfSpellLot && !RrSpot(best, a, false, out at)) throw new McpException("unbreakablespell_force: no free ground on the lot");
+                sWsfSpellSim = a; sWsfSpellLot = best; sWsfSpellSpot = at;
                 sWsfThing = GlobalFunctions.CreateObject(model.GetResourceKey(), at, 0, Vector3.UnitZ) as GameObject;
                 if (sWsfThing == null || sWsfThing.Upgradable == null || sWsfThing.Repairable == null) throw new McpException("unbreakablespell_force: could not copy " + model.GetType().Name);
                 sWsfThing.Upgradable.CurrentUpgrade = Upgrade.Unbreakable;
-                if (!GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(at), false)) throw new McpException("unbreakablespell_force: could not place the NPC on the lot");
+                a.Autonomy.IncrementAutonomyDisabled(); sWsfHeld = true;  // nothing of his own until op undo
                 sWsfPiles = Sims3.Gameplay.Queries.GetObjects<TrashPile>();
             }
             else if (part == 9)
@@ -267,10 +309,6 @@ namespace Ts3Agent
             }
             else if (part == 6)
             {
-                // he may have walked off since the set-up: back beside the object first, and nothing he had planned
-                a.InteractionQueue.CancelAllInteractions();
-                if (a.LotCurrent != sWsfThing.LotCurrent && !GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(sWsfThing.Position), false)) throw new McpException("unbreakablespell_force: could not place the NPC beside the object");
-                GameObject at = sWsfThing;
                 InteractionInstance cast = MagicWand.CastRestoration.Singleton.CreateInstance(Terrain.Singleton, a, p, false, true);
                 WsfVoid bad = (WsfVoid)WsfBind(typeof(WsfVoid), cast, typeof(MagicWand.CastRestoration), "OnSpellEpicFailure");
                 // looked at in every tick of the spell: the object breaks at its start, and a Sim may repair it before op read
@@ -278,9 +316,7 @@ namespace Ts3Agent
                 GameObject thing = sWsfThing;
                 WsfTask(delegate
                 {
-                    // the game sets his lot some ticks after he was placed
-                    for (int i = 0; i < 600 && a.LotCurrent != at.LotCurrent; i++) Simulator.Sleep(0u);
-                    if (a.LotCurrent != at.LotCurrent) throw new McpException("the NPC did not get to the object's lot");
+                    WsfPlace(a, sWsfSpellLot);
                     a.InteractionQueue.CancelAllInteractions();
                     bad();
                 });
@@ -340,7 +376,7 @@ namespace Ts3Agent
             {
                 WsfUndo();
                 if (part == 7 && Sim.ActiveActor == null) throw new McpException(sw + "_force: no active Sim");
-                Sim a = WsfPick(null), b = WsfPick(a);
+                Sim a = part == 6 && WsfSame(sWsfSpellSim) ? sWsfSpellSim : WsfPick(null), b = WsfPick(a);
                 if (a == null || b == null) throw new McpException(sw + "_force: not enough adult NPCs without an occult and a wand on a lot");
                 sWsfA = a; sWsfB = b;
                 try { a.InteractionQueue.CancelAllInteractions(); WsfSetup(part); }
@@ -361,7 +397,7 @@ namespace Ts3Agent
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sWsfBase == null) throw new McpException(sw + "_force: run op trigger first");
             if (!sWsfDone) throw new McpException(sw + "_force: EA's code still runs");
-            if (sWsfError != null) throw new McpException(sw + "_force: EA's code threw " + sWsfError);
+            if (sWsfError != null) throw new McpException(sw + "_force: " + (sWsfError.Contains("setup: ") ? "" : "EA's code threw ") + sWsfError);
             if (part == 0)
             {
                 bool toad = sWsfA.BuffManager.HasElement(BuffNames.ToadSim);
@@ -378,7 +414,7 @@ namespace Ts3Agent
             {
                 bool now = sWsfThing.Repairable.Broken, broke = sWsfBroke || now;
                 sWsfBroken = broke; sWsfOk = !broke;
-                sWsfDetail = "Unbreakable " + sWsfThing.GetType().Name + " after Restoration's backfire, broken " + broke + " (now " + now + ")";
+                sWsfDetail = "Unbreakable " + sWsfThing.GetType().Name + " after Restoration's backfire by " + sWsfA.FullName + ", broken " + broke + " (now " + now + ")";
             }
             int[] c = WsfCounters();
             int ws = kWsfSlot[part];
@@ -396,6 +432,7 @@ namespace Ts3Agent
             {
                 a.AddExitReason(ExitReason.CanceledByScript);  // ends a wait for an outfit in the Toadify task
                 a.InteractionQueue.CancelAllInteractions();
+                if (sWsfHeld) a.Autonomy.DecrementAutonomyDisabled();
                 a.BuffManager.RemoveElement(BuffNames.ToadSim);
                 a.BuffManager.RemoveElement(BuffNames.FrozenSolid);
                 a.BuffManager.RemoveElement(BuffNames.SoCold);
@@ -419,7 +456,7 @@ namespace Ts3Agent
                     if (t != null && Array.IndexOf(sWsfPiles, t) < 0 && (!t.InWorld || (sWsfThing != null && t.LotCurrent == sWsfThing.LotCurrent))) t.Destroy();
             if (sWsfThing != null && !sWsfThing.HasBeenDestroyed) sWsfThing.Destroy();
             sWsfA = null; sWsfB = null; sWsfOcc = OccultTypes.None; sWsfSkill = false; sWsfMotive = false; sWsfDone = false; sWsfBroken = false; sWsfOk = false;
-            sWsfWand = null; sWsfFish = null; sWsfThing = null; sWsfPiles = null; sWsfUrn = null; sWsfDetail = null; sWsfError = null; sWsfBase = null;
+            sWsfWand = null; sWsfFish = null; sWsfThing = null; sWsfPiles = null; sWsfUrn = null; sWsfDetail = null; sWsfError = null; sWsfBase = null; sWsfHeld = false;
         }
     }
 }

@@ -343,3 +343,14 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+toadbackfire_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC made a witch for the test; runs EA's CastToadify preparation with the critical failure set",stress,,handler,none
+freezezombiesocial_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC flagged as a zombie is frozen solid; thaws the NPC and clears the zombie flag, as a cure does",stress,,handler,none
+convertfishkeep_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC made a witch, with a wand and a fish; runs EA's CastConvert.Run in a task that is not the Sim's, where every DoRoute fails",stress,,handler,none
+restorelot_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC without a wand; runs EA's CastRestoration.Run for a click 0.6 m inside a lot corner (no wand: it returns before the walk)",stress,,handler,none
+motivecharmoccult_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC made a mermaid for the test; runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid",stress,,handler,none
+sunlightmagic_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC made a witch for the test; gives the witch Bathed In Sunlight",stress,,handler,none
+unbreakablespell_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an Unbreakable object and the NPC on a nearly empty lot; runs EA's CastRestoration.OnSpellEpicFailure there",stress,,handler,none
+plaguegohomehh_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC as the plagued Sim; calls EA's DisgustSims on the active Sim with the flee chance at 100 for that call",stress,,handler,none
+applequality_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC; asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral)",stress,,handler,none
+hauntrepick_force,ForceWitchSpellsHandlers,Live,"none (forced repro, test set-up): an NPC and a grave that is destroyed at once; calls EA's FindUrnstone for a curse that holds the destroyed grave",stress,,handler,none
+repro_ready,ReproReadyHandlers,Live,"none (forced repro, test set-up): puts a Sim to play and townspeople in place when a forced repro finds none",stress,,handler,live

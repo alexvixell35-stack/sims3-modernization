@@ -138,6 +138,9 @@ No verdict for four, after which their steps were corrected (not run since):
   gap too, see above.
 - `unbreakablespell`: the hook counted the break of the Unbreakable sink (would 1), but 12 s later the sink was whole. What repaired it is not known. In
   the code nothing stops that break. The step now looks in every tick of the spell.
+  Run of 2026-12-23 (r22-snfix2): off arm BROKEN (broken True, would 1). The on arm has no verdict: the step waited 33 s and the NPC was not on the
+  object's lot, so the spell was not cast. The log does not say where he was. The step now takes the same NPC, lot and spot in both arms, resets him,
+  places him and waits, up to 8 times, and names the place and what he does when it fails (`setup: ...`, no verdict). Not run in this form yet.
 - `convertfishkeep`: EA's code still ran after 8 s. The repro now polls for its end.
   Two more faults, found in the code [verified, decompiled]: `Inventory.TryToAdd` destroys an ordinary item that is given to an NPC and still says yes. The
   step gave its NPC the fish that way, so the spell was cast on a destroyed fish. The fix gave the fish back that way too: right for the player's Sims, but
