@@ -418,7 +418,7 @@ namespace Ts3Agent
             string list = "";
             foreach (TplfWare w in mine)
             {
-                int more = w.Ea + Math.Max(1, (int)(w.Ea * (f - 1f))), most = w.Ask > 0 ? w.Ask : w.Ea < w.Thing.PurchasedPrice ? w.Thing.PurchasedPrice : more;
+                int more = w.Ea + Math.Max(1, (int)(w.Ea * (f - 1f))), most = w.Ask > 0 ? w.Ask : w.Shop != 2 && w.Ea < w.Thing.PurchasedPrice ? w.Thing.PurchasedPrice : more;
                 int want = Math.Min(more, Math.Max(w.Ea, most));
                 if (Math.Abs(w.Now - want) > (w.Ask > 0 ? 1 : 0)) wrong++;  // the merchant's own rounding of his price
                 else if (want == more) full++;
