@@ -31,11 +31,25 @@ namespace Ts3Agent
         static object QssLine(string s) { Dictionary<string, object> r = Util.Obj(); r["line"] = s; return r; }
         static bool QssDead(SimDescription d) { return d.DeathStyle != SimDescription.DeathType.None || d.CreatedSim == null; }
 
-        static void QssUndo()
+        // EA's own end of the quest. A dead target is taken out first, as EA's "target gone" listener does (the test's target has none).
+        static void QssEndQuest()
         {
             Sim me = Sim.ActiveActor;
-            if (sQssQuest != OpportunityNames.Undefined && me != null && me.OpportunityManager != null) me.OpportunityManager.CancelOpportunity(sQssQuest);
+            if (sQssQuest != OpportunityNames.Undefined && me != null && me.OpportunityManager != null)
+            {
+                foreach (Opportunity o in me.OpportunityManager.List)
+                {
+                    Sim t = o.Guid == sQssQuest ? o.TargetObject as Sim : null;
+                    if (t != null && (t.HasBeenDestroyed || t.SimDescription == null || QssDead(t.SimDescription))) o.TargetObject = null;
+                }
+                me.OpportunityManager.CancelOpportunity(sQssQuest);
+            }
             sQssQuest = OpportunityNames.Undefined;
+        }
+
+        static void QssUndo()
+        {
+            QssEndQuest();
             foreach (SimDescription d in sQssMade)
             {
                 try
@@ -145,8 +159,7 @@ namespace Ts3Agent
                 int w = QssCounter(119481) - w0, f = QssCounter(119482) - f0;
 
                 // control 2: EA's own end of the quest, then EA's next check and death
-                m.CancelOpportunity(sQssQuest);
-                sQssQuest = OpportunityNames.Undefined;
+                QssEndQuest();
                 int askAfter = 0;
                 if (lives)
                 {
