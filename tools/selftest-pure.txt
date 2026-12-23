@@ -418,6 +418,7 @@ tools/harness/apex-run.ts TIMING
 tools/harness/cleanup.ts TIMING
 tools/harness/fixes-require.ts TIMING
 tools/harness/game-alive.ts TIMING
+tools/selftest/farsurface/run.ts TIMING
 tools/selftest/savehold/run.ts TIMING
 tools/selftest/savestacka/run.ts TIMING
 tools/harness/gate-check.ts TIMING

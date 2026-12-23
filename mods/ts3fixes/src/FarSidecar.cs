@@ -104,7 +104,7 @@ namespace Ts3Fixes
             for (int k = 0; k < sFoHhLotCount && ok; k++) ok = DiagLine("far: hh " + sFoHhLots[k]);
             foreach (string l in lines) if (ok) ok = DiagLine("far: put " + l);
             sFscLines = lines.Count;
-            if (ok && DiagLine("far: commit " + PlayedSaveKey()) && DiagSend(kFscOp, 0)) { sFscWrites++; return "written"; }
+            if (ok && DiagLine("far: commit " + PlayedSaveKey()) && DiagSend(kFscOp, 0)) { sFscWrites++; return "written in full"; }
             sFscFails++;
             return "not written (ts3native refused it, see its far: line)";
         }
