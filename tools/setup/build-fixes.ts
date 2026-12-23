@@ -714,6 +714,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSaunaWoohooFail value="True" />
     <kTubBoomBox value="True" />
     <kSaunaSteamCancel value="True" />
+    <kWoohooPartnerNext value="True" />
     <kVampCureTrait value="False" />
     <kVampCureTraitHh value="False" />
     <kCureBite value="False" />

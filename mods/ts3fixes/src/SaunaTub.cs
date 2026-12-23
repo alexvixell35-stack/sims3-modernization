@@ -8,6 +8,8 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Objects.Pets;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
@@ -15,7 +17,7 @@ using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
-    // docs/12306: sauna and hot tub, four faults. All ON by default, all read per call. [verified, decompiled]
+    // docs/12306: sauna and hot tub, four faults, and the partner's half of three WooHoo orders. All ON by default, all read per call. [verified, decompiled]
     //
     // saunaasker: the sauna's WooHoo starts the social for the Sim on the first seat, not for the one who asks (the hot tub asks for
     //   the master of the pair). Asked from the second seat, the two are swapped: the answer comes from the mood, traits and
@@ -31,17 +33,24 @@ namespace Ts3Fixes
     // Counters: saunaasker [116573] would, [116574] steps with the right roles, [116575] errors, [116576] moodlet moved;
     //   saunawoohoofail [116580] would, [116581] effect left out, [116582] errors, [116583] first-WooHoo marks taken back, [116584] acts seen;
     //   tubboombox [116587] would, [116588] left alone, [116589] errors, [116590] shown again, [116591] back to its owners;
+    // woohoopartnernext: in the all-in-one bathroom, a leaf pile or hay stack and the pet house the partner's half goes to the END of the
+    //   partner's queue; bed, time machine and trailer put it next. The other Sim waits up to 30 minutes and gives up. Here it goes next as
+    //   well, when the player ordered the WooHoo or no order of the player waits there. EA's own AddNext: nothing is taken out, the running
+    //   order goes on. Never next in front of an order of higher priority: EA would throw the half out.
     //   saunasteamcancel [116594] would, [116595] ended, [116596] errors.
+    //   woohoopartnernext [116597] would, [116598] put next, [116599] errors, [116600] left behind the player's orders, [116601] EA's AddNext said no.
     public static partial class Fixes
     {
         const int kSntAskWould = 116573, kSntAskFixed = 116574, kSntAskErr = 116575, kSntAskShame = 116576;
         const int kSntFailWould = 116580, kSntFailFixed = 116581, kSntFailErr = 116582, kSntFailFirst = 116583, kSntFailActs = 116584;
         const int kSntBoxWould = 116587, kSntBoxFixed = 116588, kSntBoxErr = 116589, kSntBoxShown = 116590, kSntBoxHome = 116591;
         const int kSntSteamWould = 116594, kSntSteamFixed = 116595, kSntSteamErr = 116596;
+        const int kSntNextWould = 116597, kSntNextFixed = 116598, kSntNextErr = 116599, kSntNextKept = 116600, kSntNextRefused = 116601;
         static FieldInfo sSntEffect;
         static PropertyInfo sSntFirst;
         static MethodInfo sSntReturn;
         static Type sSntSteam;
+        static Type sSntHalfBath, sSntHalfPile, sSntHalfPet;
 
         // One sauna WooHoo order that runs now. After a load the list is empty: EA's behaviour for that one order.
         sealed class SntRun { public SaunaClassic.CuddleSeatedWooHooSauna W; public bool Had, HadShame, Acted; }
@@ -68,6 +77,11 @@ namespace Ts3Fixes
             sSntSteam = typeof(SaunaClassic).GetNestedType("MakeSteam", BindingFlags.NonPublic | BindingFlags.Public);
             if (sSntSteam == null) AppliedLog().Add("saunasteamcancel: EA class not found, not patched");
             else Patch(typeof(Sim), "RegisterGroupTalk", Type.EmptyTypes, typeof(SntTalkInHook), "Hook", "Orig");
+            sSntHalfBath = typeof(AllInOneBathroom).GetNestedType("WoohooInAllInOneBathroomB", BindingFlags.NonPublic | BindingFlags.Public);
+            sSntHalfPile = typeof(LeafPile).GetNestedType("WoohooInPileOrStackB", BindingFlags.NonPublic | BindingFlags.Public);
+            sSntHalfPet = typeof(PetHouse).GetNestedType("WoohooPetHouseB", BindingFlags.NonPublic | BindingFlags.Public);
+            if (sSntHalfBath == null || sSntHalfPile == null || sSntHalfPet == null) AppliedLog().Add("woohoopartnernext: EA class not found, not patched");
+            else Patch(typeof(InteractionQueue), "Add", new Type[] { typeof(InteractionInstance) }, typeof(SntAddHook), "Hook", "Orig");
         }
 
         // ---- the sauna's WooHoo
@@ -324,6 +338,53 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kSntSteamErr]++; }
             }
             public void Orig() { } // Sim.RegisterGroupTalk
+        }
+
+        // ---- woohoopartnernext
+        // 0 as EA does (nothing to overtake, or a waiting order of higher priority), 1 next, 2 stays behind the player's orders
+        internal static int SntNextRule(InteractionQueue q, InteractionInstance half)
+        {
+            Sim partner = half.InstanceActor, asker = half.Target as Sim;
+            bool clicked = !half.Autonomous && asker != null && asker.IsSelectable, waits = false, players = false;
+            foreach (InteractionInstance w in q.InteractionList)
+            {
+                if (q.IsRunning(w, true)) continue;
+                int c = w.GetPriority().CompareTo(half.GetPriority());
+                if (c > 0) return 0;
+                waits = true;
+                if (!w.Autonomous && partner != null && partner.IsSelectable) players = true;
+            }
+            return !waits ? 0 : clicked || !players ? 1 : 2;
+        }
+
+        static bool SntNext(InteractionQueue q, InteractionInstance entry)
+        {
+            try
+            {
+                Type t = entry == null ? null : entry.GetType();
+                if (t == null || (t != sSntHalfBath && t != sSntHalfPile && t != sSntHalfPet)) return false;
+                int rule = SntNextRule(q, entry);
+                if (rule == 2) PatchCounters()[kSntNextKept]++;
+                if (rule != 1) return false;
+                if (ShortcutOn("woohoopartnernext")) return true;
+                PatchCounters()[kSntNextWould]++;
+            }
+            catch (Exception) { PatchCounters()[kSntNextErr]++; }
+            return false;
+        }
+
+        public class SntAddHook
+        {
+            public bool Hook(InteractionInstance entry)
+            {
+                if (SntNext((InteractionQueue)(object)this, entry))
+                {
+                    if (((InteractionQueue)(object)this).AddNext(entry)) { PatchCounters()[kSntNextFixed]++; return true; }
+                    PatchCounters()[kSntNextRefused]++;
+                }
+                return Orig(entry);
+            }
+            public bool Orig(InteractionInstance entry) { return false; } // InteractionQueue.Add(InteractionInstance)
         }
     }
 }
