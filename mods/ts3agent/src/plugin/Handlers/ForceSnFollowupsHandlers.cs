@@ -8,6 +8,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -92,7 +93,13 @@ namespace Ts3Agent
                 }
                 else
                 {
-                    r["queued"] = sFsfA.InteractionQueue.AddNext(GraffitiSurface.Start.Singleton.CreateInstance(sFsfWall, sFsfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    InteractionInstance paint = GraffitiSurface.Start.Singleton.CreateInstance(sFsfWall, sFsfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    // AddNext answers no without a word: ask EA's test first and tell its reason
+                    InteractionInstanceParameters ip = paint.GetInteractionParameters();
+                    GreyedOutTooltipCallback tip = null;
+                    InteractionTestResult why = paint.InteractionDefinition.Test(ref ip, ref tip);
+                    if (!InteractionDefinitionUtilities.IsPass(why) || !sFsfA.InteractionQueue.AddNext(paint)) throw new McpException("graffitiqueue_force: EA refuses the painting for " + sFsfA.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
+                    r["queued"] = true;
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FsfCancelSecond));
                 }
                 return r;
@@ -104,7 +111,7 @@ namespace Ts3Agent
             string detail;
             if (part == 0) { ok = sFsfA.Motives.GetValue(CommodityKind.MermaidDermalHydration) > 50f; broken = !ok; detail = "hydration full after a Power Nap " + ok; }
             else if (part == 1) { broken = sFsfPicks > 0; ok = !broken; detail = "Unbreakable object picked by the evil gnome " + broken; }
-            else { broken = sFsfDone && !sFsfKept; ok = sFsfDone && sFsfKept; detail = "second artist cancelled " + sFsfDone + ", painter kept " + sFsfKept; }
+            else { broken = sFsfDone && !sFsfKept; ok = sFsfDone && sFsfKept; detail = "second artist cancelled " + sFsfDone + ", painter kept " + sFsfKept + (sFsfDone ? "" : " (the step never saw " + sFsfA.FullName + " paint: does " + (sFsfA.CurrentInteraction != null ? sFsfA.CurrentInteraction.GetType().Name : "nothing") + ")"); }
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && ok ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -132,9 +139,11 @@ namespace Ts3Agent
             foreach (Sim s in new Sim[] { sFsfA, sFsfB })
                 if (!s.SkillManager.HasElement(SkillNames.StreetArt)) { s.SkillManager.AddElement(SkillNames.StreetArt); if (s == sFsfA) sFsfSkillA = true; else sFsfSkillB = true; }
             // as EA's Prep Ground Mural makes it, but on a free spot of the home lot instead of the player's hand tool
-            sFsfWall = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("graffitiArtFloor1x1", ProductVersion.EP9) as GraffitiSurface;
-            if (sFsfWall == null) throw new McpException("graffitiqueue_force: could not create a ground mural (University Life not installed?)");
-            sFsfWall.mSize = 0;
+            // the game ships ground murals of 2x2 and 3x3 only (OBJD "graffitiArtFloor2x2")
+            IGameObject g = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("graffitiArtFloor2x2", ProductVersion.EP9);
+            sFsfWall = g as GraffitiSurface;
+            if (sFsfWall == null) throw new McpException("graffitiqueue_force: the ground mural's product made " + (g == null ? "nothing (University Life not installed? " + Simulator.sCreateObjectError + ")" : g.GetType().Name));
+            sFsfWall.mSize = 1;
             sFsfWall.MaterialAdditionalName = "Mural";
             sFsfWall.MuralType = StreetArtSkill.Type.GroundMural;
             FsfField("mIsPublicStreetArt").SetValue(sFsfWall, true);  // needs no tag bag and brings no police
@@ -142,6 +151,12 @@ namespace Ts3Agent
             where.FglParams.BooleanConstraints = FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable;
             if (!Sims3.Gameplay.GlobalFunctions.PlaceObjectOnLot(sFsfWall, home, where)) throw new McpException("graffitiqueue_force: no free ground on the home lot");
             sFsfA.InteractionQueue.CancelAllInteractions();
+            if (sFsfA.LotCurrent == home) return;
+            // from another lot the walk alone outlasts the step
+            if (sFsfA.Posture != sFsfA.Standing) throw new McpException("graffitiqueue_force: " + sFsfA.FullName + " is on another lot and not standing (posture " + sFsfA.Posture + ")");
+            Vector3 at = sFsfWall.Position, face = Vector3.UnitZ;
+            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sFsfA, ref at, ref face)) throw new McpException("graffitiqueue_force: no free spot beside the mural for " + sFsfA.FullName);
+            sFsfA.SetPosition(at); sFsfA.SetForward(face);
         }
 
         static FieldInfo FsfField(string name)
