@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "nearvenueplayer-force",
+    "bug": "a fault of ours: nearvenue makes the place where the player is less attractive. EA gives the lot of the selected Sim a pull of 2000 so that it fills up; nearvenue multiplies it by distance against lots of the same kind, down to a tenth (docs/11502)",
+    "fix": "ts3fixes NearVenue.cs: nearvenueplayer (default on, correction of nearvenue, which is on), docs/11502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The family goes to the far park and the townies fill the near one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102030 up). on: 'verdict: FIXED' (fixed 102031 up). errors 102032 = 0.",
+    "switches": [
+      "nearvenueplayer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenueplayer": false
+        },
+        "mustMatch": "\"nearvenueplayer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim at a far lot, a townie who has a nearer one of that kind"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pull of the played Sim's lot, with nearvenue and as EA gives it"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearvenueplayerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenueplayer": true
+        },
+        "mustMatch": "\"nearvenueplayer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim at a far lot, a townie who has a nearer one of that kind"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pull of the played Sim's lot, with nearvenue and as EA gives it"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearvenueplayerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenueplayer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenueplayer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nearvenueplayer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nearvenueplayer\":false": {
+        "match": [
+          "{\"nearvenueplayer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nearvenueplayer\":true}"
+        ]
+      },
+      "\"nearvenueplayer\":true": {
+        "match": [
+          "{\"nearvenueplayer\":true}"
+        ],
+        "noMatch": [
+          "{\"nearvenueplayer\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0"
+        ],
+        "noMatch": [
+          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0",
+          "nearvenueplayer result (switch off): would 102030=0, fixed 102031=0, errors 102032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0"
+        ],
+        "noMatch": [
+          "nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0",
+          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=2",
+          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=0, errors 102032=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "nearvenueplayer-force",
-    "bug": "a fault of ours: nearvenue makes the place where the player is less attractive. EA gives the lot of the selected Sim a pull of 2000 so that it fills up; nearvenue multiplies it by distance against lots of the same kind, down to a tenth (docs/11502)",
-    "fix": "ts3fixes NearVenue.cs: nearvenueplayer (default on, correction of nearvenue, which is on), docs/11502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The family goes to the far park and the townies fill the near one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 102030 up). on: 'verdict: FIXED' (fixed 102031 up). errors 102032 = 0.",
-    "switches": [
-      "nearvenueplayer"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nearvenueplayer": false
-        },
-        "mustMatch": "\"nearvenueplayer\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the played Sim at a far lot, a townie who has a nearer one of that kind"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pull of the played Sim's lot, with nearvenue and as EA gives it"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearvenueplayerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nearvenueplayer": true
-        },
-        "mustMatch": "\"nearvenueplayer\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the played Sim at a far lot, a townie who has a nearer one of that kind"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pull of the played Sim's lot, with nearvenue and as EA gives it"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NearvenueplayerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nearvenueplayer": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nearvenueplayer": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nearvenueplayer_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nearvenueplayer force (switch off): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nearvenueplayer force (switch on): the played Sim is at BigPark, a townie with a nearer one of that kind: pull 2000, EA 2000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nearvenueplayer\":false": {
-        "match": [
-          "{\"nearvenueplayer\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nearvenueplayer\":true}"
-        ]
-      },
-      "\"nearvenueplayer\":true": {
-        "match": [
-          "{\"nearvenueplayer\":true}"
-        ],
-        "noMatch": [
-          "{\"nearvenueplayer\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0"
-        ],
-        "noMatch": [
-          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0",
-          "nearvenueplayer result (switch off): would 102030=0, fixed 102031=0, errors 102032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=0"
-        ],
-        "noMatch": [
-          "nearvenueplayer result (switch off): would 102030=1, fixed 102031=0, errors 102032=0",
-          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=1, errors 102032=2",
-          "nearvenueplayer result (switch on): would 102030=1, fixed 102031=0, errors 102032=0"
-        ]
-      }
-    }
   }
 ]
