@@ -168,7 +168,7 @@ namespace Ts3Fixes
 
         // ---- jamstereohours ----------------------------------------------------------------------------------------------
 
-        static bool sBhrReleasing;  // EA is starting the speakers again after a player on an instrument or another stereo
+        static bool sBhrReleasing;  // EA is starting the speakers again after a player on an instrument or a hired dancer
         static readonly List<ObjectGuid> sBhrPlayed = new List<ObjectGuid>();  // on outside their hours (the player's order) when they were paused
 
         static void BhrNote(bool enable, Lot lot, int roomId, bool userRequested)

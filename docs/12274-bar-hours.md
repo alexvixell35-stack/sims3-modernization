@@ -47,7 +47,7 @@ The game has two tables of opening hours. For the werewolf bar (Supernatural) th
 
 ## jamstereohours
 
-- Cause: `StereoCommunity.RequestToggleEnable` pauses the speakers of a lot while somebody plays an instrument (`BandInstrument.DoPlayLoop`) or a normal stereo there is on, and starts them afterwards. The start asks for lot, setting and other players, but not for the hour. The other automatic starts do (`AutoTurnOnOrOffDependingOnStateAndTime`, the alarm).
+- Cause: `StereoCommunity.RequestToggleEnable` pauses the speakers of a lot while somebody plays an instrument (`BandInstrument.DoPlayLoop`) or a hired dancer performs to a normal stereo (`DancerServiceSituation`), and starts them afterwards. The start asks for lot, setting and other players, but not for the hour. The other automatic starts do (`AutoTurnOnOrOffDependingOnStateAndTime`, the alarm).
 - What the player hears: after a guitar in the park at 1:00 the speakers play on until the next closing hour, about 23 hours later. Hours: 9 to 24, in bars those of the bar.
 - Fix: after such a pause the speakers start only inside their hours (EA's `IsOnHours`). The next opening hour starts them as usual.
 - The player's order counts: speakers he turned on at night, before the instrument, start again afterwards. Which ones were on is kept in memory only. After a load in the middle of a song they stay off, as EA turns them off at each load outside their hours anyway.
