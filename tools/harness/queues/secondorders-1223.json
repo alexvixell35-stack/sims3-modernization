@@ -1,0 +1,415 @@
+{
+  "note": "docs/12373: six forced repros in one session, each off then on. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-secondhomeorders-rows",
+      "note": "[est 2 min] secondhomeorders off then on (runtime switch, default on): Orders of the home lot are refused in an owned second home. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeorders-rows-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": 1,
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrders, kZzz",
+            "ts3fixes: settings on: kSecondHomeOrders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrdersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=0, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomeorders-bed",
+      "note": "[est 2 min] secondhomeorders off then on (runtime switch, default on): A Sim cannot own a bed in an owned second home beside his bed at home. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeorders-bed-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": 1,
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrders, kZzz",
+            "ts3fixes: settings on: kSecondHomeOrders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrdersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=0, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomeorders-alarm",
+      "note": "[est 2 min] secondhomeorders off then on (runtime switch, default on): An alarm clock set in an owned second home does not ring and is unset. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeorders-alarm-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": 1,
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrders, kZzz",
+            "ts3fixes: settings on: kSecondHomeOrders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrdersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=0, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomeorders-lock",
+      "note": "[est 2 min] secondhomeorders off then on (runtime switch, default on): A door in an owned second home cannot be locked. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeorders-lock-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": 1,
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrders, kZzz",
+            "ts3fixes: settings on: kSecondHomeOrders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrdersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=0, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomeorders-sale",
+      "note": "[est 2 min] secondhomeorders off then on (runtime switch, default on): Locks and bed owners stay behind when an owned second home is sold. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomeorders-sale-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": 1,
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeOrders(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrders, kZzz",
+            "ts3fixes: settings on: kSecondHomeOrders"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeOrdersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch off): would 118731=0, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch off): would 118731=1, fixed 118732=0"
+          ]
+        },
+        "^ts3fixes: secondhomeorders result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomeorders result (switch on): would 118731=1, fixed 118732=0",
+            "ts3fixes: secondhomeorders result (switch off): would 118731=1, fixed 118732=1",
+            "secondhomeorders result (switch on): would 118731=1, fixed 118732=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-secondhomesleep",
+      "note": "[est 2 min] secondhomesleep off then on (runtime switch, default on): A tired Sim with a bed at home does not go to a free bed in the own second home by free will. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondhomesleep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeSleep(, |$)": 1,
+        "^ts3fixes: secondhomesleep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: secondhomesleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondHomeSleep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondHomeSleep, kZzz",
+            "ts3fixes: settings on: kSecondHomeSleep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondHomeSleepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondhomesleep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: secondhomesleep result (switch off): would 118734=1, fixed 118735=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomesleep result (switch off): would 118734=0, fixed 118735=0",
+            "ts3fixes: secondhomesleep result (switch on): would 118734=1, fixed 118735=1",
+            "secondhomesleep result (switch off): would 118734=1, fixed 118735=0"
+          ]
+        },
+        "^ts3fixes: secondhomesleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: secondhomesleep result (switch on): would 118734=1, fixed 118735=1"
+          ],
+          "noMatch": [
+            "ts3fixes: secondhomesleep result (switch on): would 118734=1, fixed 118735=0",
+            "ts3fixes: secondhomesleep result (switch off): would 118734=1, fixed 118735=1",
+            "secondhomesleep result (switch on): would 118734=1, fixed 118735=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

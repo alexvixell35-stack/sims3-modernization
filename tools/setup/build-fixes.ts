@@ -1673,6 +1673,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
     <kSecondHomeOrders value="True" />
+    <kSecondHomeSleep value="True" />
   </Current_Tuning>
 </base>
 `;

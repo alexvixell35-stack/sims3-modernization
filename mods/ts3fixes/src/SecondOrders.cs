@@ -27,7 +27,7 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // docs/12373. secondhomeorders [118731-118733 would / fixed / errors], ON, read per call. Orders EA offers only on the home lot (LotHome) work in a second
+    // docs/12373. secondhomeorders [118731-118733 would / fixed / errors] and secondhomesleep [118734-118736], ON, read per call. Orders EA offers only on the home lot (LotHome) work in a second
     // home the family owns too. [verified, decompiled]
     // Way: EA's own test of the order is asked first. If it says no and the thing stands in the actor's own second home, EA's test is asked once more while the
     // family's home lot reads as that lot, so everything else EA asks (in use, full, already locked, his grey text) stays EA's. The test is synchronous and the
@@ -37,6 +37,8 @@ namespace Ts3Fixes
     {
         const int kSorSlot = 118731;
         const string kSorName = "secondhomeorders";
+        const int kSorSleepSlot = 118734;  // secondhomesleep: would / fixed
+        const string kSorSleep = "secondhomesleep";
         const BindingFlags kSorAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         class SorRow
@@ -133,10 +135,12 @@ namespace Ts3Fixes
         }
 
         // Is the switch on? Counts would (off) or fixed (on).
-        static bool SorOn()
+        static bool SorOn() { return SorOn(kSorName, kSorSlot); }
+
+        static bool SorOn(string name, int slot)
         {
-            bool on = ShortcutOn(kSorName);
-            PatchCounters()[on ? kSorSlot + 1 : kSorSlot]++;
+            bool on = ShortcutOn(name);
+            PatchCounters()[on ? slot + 1 : slot]++;
             return on;
         }
 
@@ -160,11 +164,11 @@ namespace Ts3Fixes
         static void SorHome(Household h, Lot lot) { sSorHome.SetValue(h, lot); }
 
         // EA says yes, or no with a grey text, once this counts as home. Switch off: counted, and the player sees what EA said first.
-        static bool SorAnswer(bool yes, ref GreyedOutTooltipCallback tip)
+        static bool SorAnswer(bool yes, GreyedOutTooltipCallback said, ref GreyedOutTooltipCallback tip)
         {
-            if (!yes && tip == null) return false;
+            if (!yes && tip == said) return false;
             if (SorOn()) return yes;
-            tip = null;
+            tip = said;
             return false;
         }
 
@@ -177,8 +181,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, Bed target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -192,8 +197,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, Bed target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -207,8 +213,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, AlarmClock target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -222,8 +229,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, AlarmClock target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -237,8 +245,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, CommonDoor target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -252,8 +261,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, CommonDoor target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -267,8 +277,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, CommonDoor target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -282,8 +293,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, NectarRack target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -297,8 +309,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, NectarRack target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -312,8 +325,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, NectarRack target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -327,8 +341,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, NectarRack target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -342,8 +357,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, Bookshelf target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -357,8 +373,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, Bookshelf target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -372,8 +389,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, MetalMineralPotionDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -387,8 +405,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, MetalMineralPotionDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -402,8 +421,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, MetalMineralPotionDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -417,8 +437,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, MetalMineralPotionDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -432,8 +453,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, TerrariumDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -447,8 +469,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, TerrariumDisplayCase target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -462,8 +485,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(Sim a, InsectTerrariumDisplayCabinet target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -477,8 +501,9 @@ namespace Ts3Fixes
                 if (h == null) return false;
                 Lot home = h.LotHome;
                 bool yes = false;
+                GreyedOutTooltipCallback said = tip;
                 try { SorHome(h, target.LotCurrent); yes = TestOrig(a, target, isAutonomous, ref tip); } finally { SorHome(h, home); }
-                return SorAnswer(yes, ref tip);
+                return SorAnswer(yes, said, ref tip);
             }
             public bool TestOrig(IActor a, CollectionDisplaySingleItem target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
@@ -627,15 +652,34 @@ namespace Ts3Fixes
             return null;
         }
 
-        // EA scores every bed but Sim.Bed with 0 while that one is at home. A Sim who owns a bed here is asked as if Sim.Bed were this one.
+        // Every side is free, his own or his partner's.
+        static bool SorFree(Bed bed, Sim s)
+        {
+            if (bed.PartComponent == null || bed.PartComponent.PartDataList == null) return false;
+            foreach (BedData d in bed.PartComponent.PartDataList.Values)
+                if (d != null && d.Owner != null && d.Owner != s && d.Owner.Partner != s.SimDescription) return false;
+            return true;
+        }
+
+        // EA scores every bed but Sim.Bed with 0 while that one is at home, so nobody goes to bed in the second home by free will. For a bed on the lot the
+        // Sim is on (nobody comes from elsewhere) EA is asked again:
+        // - he owns a bed here: as if Sim.Bed were this one, so he takes his own.
+        // - he owns none here (secondhomesleep, only the order Sleep): as if he owned no bed at all, EA's score for a free bed. A bed with a side that
+        //   belongs to somebody else than him and his partner stays at 0. Who is tired enough is still EA's test (CanSleep).
         public class SorBedScoreHook  // BedSleep.BedSleepScoringFunction
         {
             public static float ScoreHook(Sim Actor, InteractionObjectPair interactionObjectPair)
             {
-                Bed here = Actor != null && SorMine(Actor, Actor) ? SorBedOf(Actor, Actor.LotCurrent) : null;
-                if (here == null || Actor.Bed == here || !SorOn()) return ScoreOrig(Actor, interactionObjectPair);
-                IGameObject bed = Actor.Bed;
-                try { Actor.Bed = here; return ScoreOrig(Actor, interactionObjectPair); } finally { Actor.Bed = bed; }
+                float ea = ScoreOrig(Actor, interactionObjectPair);
+                if (ea != 0f || Actor == null || interactionObjectPair == null) return ea;
+                Bed bed = interactionObjectPair.Target as Bed;
+                IGameObject home = Actor.Bed;
+                if (bed == null || home == null || home == bed || bed.LotCurrent != Actor.LotCurrent || home.LotCurrent != Actor.LotHome || !SorMine(Actor, bed)) return ea;
+                Bed here = ShortcutOn(kSorName) ? SorBedOf(Actor, bed.LotCurrent) : null;
+                if (here == null && (interactionObjectPair.InteractionDefinition != BedSleep.Singleton || !SorFree(bed, Actor))) return ea;
+                float now;
+                try { Actor.Bed = here; now = ScoreOrig(Actor, interactionObjectPair); } finally { Actor.Bed = home; }
+                return now != 0f && (here != null ? SorOn() : SorOn(kSorSleep, kSorSleepSlot)) ? now : ea;
             }
             public static float ScoreOrig(Sim Actor, InteractionObjectPair interactionObjectPair) { return 0f; }
         }
@@ -742,6 +786,20 @@ namespace Ts3Fixes
 
         // ---- the sale: EA clears neither owners nor locks of a lot; whoever comes next would find locked doors. Only what this family set goes.
 
+        // <Name>Check run | result, for the harness: the hooks that are missing; the counters (also to the log, for the queue).
+        public static object SecondhomeordersCheck(string what) { return SorCheck(kSorName, kSorSlot, what); }
+        public static object SecondhomesleepCheck(string what) { return SorCheck(kSorSleep, kSorSleepSlot, what); }
+
+        static object SorCheck(string sw, int slot, string what)
+        {
+            string state = " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
+            if (what != "result") return sw + " check" + state + "hooks missing: " + (SorHooks == "" ? "none" : SorHooks) + "; verdict: " + (SorHooks == "" ? "OK" : "UNEXPECTED");
+            int[] c = PatchCounters();
+            string line = sw + " result" + state + "would " + slot + "=" + c[slot] + ", fixed " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+            DiagLine(line);
+            return line;
+        }
+
         internal static void SorClear(Household h, Lot lot)
         {
             foreach (Bed b in lot.GetObjects<Bed>())
@@ -758,9 +816,9 @@ namespace Ts3Fixes
         static bool SorOurLock(Household h, CommonDoor d)
         {
             if (d.LockType == CommonDoor.tLock.Anybody || d.LockType == CommonDoor.tLock.VIPRoom) return false;
-            if (d.LockType != CommonDoor.tLock.OwnerList) return d.LockOwner != null && (d.LockOwner.Household == h || d.LockOwner.Household == null);
+            if (d.LockType != CommonDoor.tLock.OwnerList) return d.LockOwner != null && d.LockOwner.Household == h;  // no owner: built in (tomb doors)
             foreach (SimDescription s in h.AllSimDescriptions) if (d.OwnerList.Contains(s.SimDescriptionId)) return true;
-            return d.OwnerList.Count == 0;
+            return d.OwnerList.Count == 0;  // everybody on it has left the family
         }
 
         static void SorSold(RealEstateManager m, Lot lot)

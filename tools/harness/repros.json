@@ -270679,6 +270679,684 @@
     ]
   },
   {
+    "id": "secondhomeorders-rows-force",
+    "bug": "Orders of the home lot are refused in an owned second home (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomeorders (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118731 up). on: 'verdict: FIXED' (118732 up).",
+    "switches": [
+      "secondhomeorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": false
+        },
+        "mustMatch": "\"secondhomeorders\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "rows"
+        },
+        "mustMatch": "secondhomeorders rows \\(switch off\\): .*verdict: BROKEN",
+        "note": "rows, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "mustMatch": "\"secondhomeorders\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "rows"
+        },
+        "mustMatch": "secondhomeorders rows \\(switch on\\): .*verdict: FIXED",
+        "note": "rows, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeorders\":false": {
+        "match": [
+          "{\"secondhomeorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":true}"
+        ]
+      },
+      "secondhomeorders rows \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeorders rows (switch off): offered in the second home: SetBedOwnership; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders rows (switch off): offered in the second home: SetBedOwnership; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders rows (switch on): offered in the second home: SetBedOwnership; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomeorders\":true": {
+        "match": [
+          "{\"secondhomeorders\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":false}"
+        ]
+      },
+      "secondhomeorders rows \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeorders rows (switch on): offered in the second home: SetBedOwnership; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders rows (switch on): offered in the second home: SetBedOwnership; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders rows (switch off): offered in the second home: SetBedOwnership; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomeorders-bed-force",
+    "bug": "A Sim cannot own a bed in an owned second home beside his bed at home (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomeorders (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118731 up). on: 'verdict: FIXED' (118732 up).",
+    "switches": [
+      "secondhomeorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": false
+        },
+        "mustMatch": "\"secondhomeorders\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "bed"
+        },
+        "mustMatch": "secondhomeorders bed \\(switch off\\): .*verdict: BROKEN",
+        "note": "bed, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "mustMatch": "\"secondhomeorders\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "bed"
+        },
+        "mustMatch": "secondhomeorders bed \\(switch on\\): .*verdict: FIXED",
+        "note": "bed, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeorders\":false": {
+        "match": [
+          "{\"secondhomeorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":true}"
+        ]
+      },
+      "secondhomeorders bed \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeorders bed (switch off): bed in the second home is his True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders bed (switch off): bed in the second home is his True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders bed (switch on): bed in the second home is his True; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomeorders\":true": {
+        "match": [
+          "{\"secondhomeorders\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":false}"
+        ]
+      },
+      "secondhomeorders bed \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeorders bed (switch on): bed in the second home is his True; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders bed (switch on): bed in the second home is his True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders bed (switch off): bed in the second home is his True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomeorders-alarm-force",
+    "bug": "An alarm clock set in an owned second home does not ring and is unset (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomeorders (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118731 up). on: 'verdict: FIXED' (118732 up).",
+    "switches": [
+      "secondhomeorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": false
+        },
+        "mustMatch": "\"secondhomeorders\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "alarm"
+        },
+        "mustMatch": "secondhomeorders alarm \\(switch off\\): .*verdict: BROKEN",
+        "note": "alarm, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "mustMatch": "\"secondhomeorders\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "alarm"
+        },
+        "mustMatch": "secondhomeorders alarm \\(switch on\\): .*verdict: FIXED",
+        "note": "alarm, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeorders\":false": {
+        "match": [
+          "{\"secondhomeorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":true}"
+        ]
+      },
+      "secondhomeorders alarm \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeorders alarm (switch off): after the ring in the second home the clock is still set True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders alarm (switch off): after the ring in the second home the clock is still set True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders alarm (switch on): after the ring in the second home the clock is still set True; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomeorders\":true": {
+        "match": [
+          "{\"secondhomeorders\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":false}"
+        ]
+      },
+      "secondhomeorders alarm \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeorders alarm (switch on): after the ring in the second home the clock is still set True; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders alarm (switch on): after the ring in the second home the clock is still set True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders alarm (switch off): after the ring in the second home the clock is still set True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomeorders-lock-force",
+    "bug": "A door in an owned second home cannot be locked (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomeorders (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118731 up). on: 'verdict: FIXED' (118732 up).",
+    "switches": [
+      "secondhomeorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": false
+        },
+        "mustMatch": "\"secondhomeorders\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "lock"
+        },
+        "mustMatch": "secondhomeorders lock \\(switch off\\): .*verdict: BROKEN",
+        "note": "lock, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "mustMatch": "\"secondhomeorders\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "lock"
+        },
+        "mustMatch": "secondhomeorders lock \\(switch on\\): .*verdict: FIXED",
+        "note": "lock, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeorders\":false": {
+        "match": [
+          "{\"secondhomeorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":true}"
+        ]
+      },
+      "secondhomeorders lock \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeorders lock (switch off): order locked the door for him alone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders lock (switch off): order locked the door for him alone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders lock (switch on): order locked the door for him alone True; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomeorders\":true": {
+        "match": [
+          "{\"secondhomeorders\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":false}"
+        ]
+      },
+      "secondhomeorders lock \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeorders lock (switch on): order locked the door for him alone True; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders lock (switch on): order locked the door for him alone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders lock (switch off): order locked the door for him alone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomeorders-sale-force",
+    "bug": "Locks and bed owners stay behind when an owned second home is sold (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomeorders (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118731 up). on: 'verdict: FIXED' (118732 up).",
+    "switches": [
+      "secondhomeorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": false
+        },
+        "mustMatch": "\"secondhomeorders\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "sale"
+        },
+        "mustMatch": "secondhomeorders sale \\(switch off\\): .*verdict: BROKEN",
+        "note": "sale, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "mustMatch": "\"secondhomeorders\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "sale"
+        },
+        "mustMatch": "secondhomeorders sale \\(switch on\\): .*verdict: FIXED",
+        "note": "sale, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomeorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomeorders\":false": {
+        "match": [
+          "{\"secondhomeorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":true}"
+        ]
+      },
+      "secondhomeorders sale \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomeorders sale (switch off): after the sale the family's lock is gone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders sale (switch off): after the sale the family's lock is gone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders sale (switch on): after the sale the family's lock is gone True; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomeorders\":true": {
+        "match": [
+          "{\"secondhomeorders\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomeorders\":false}"
+        ]
+      },
+      "secondhomeorders sale \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomeorders sale (switch on): after the sale the family's lock is gone True; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomeorders sale (switch on): after the sale the family's lock is gone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomeorders sale (switch off): after the sale the family's lock is gone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondhomesleep-force",
+    "bug": "A tired Sim with a bed at home does not go to a free bed in the own second home by free will (docs/12373)",
+    "fix": "ts3fixes SecondOrders.cs: secondhomesleep (default on), docs/12373",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: for one call without a pause a lot is made to look like the second home of the played family, EA's own orders are asked or run there and everything is put back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118734 up). on: 'verdict: FIXED' (118735 up).",
+    "switches": [
+      "secondhomesleep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "daytime, Sims instantiated",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the runner starts at x3)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomesleep": false
+        },
+        "mustMatch": "\"secondhomesleep\":false",
+        "note": "arm off",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomesleep_force",
+        "args": {
+          "op": "score"
+        },
+        "mustMatch": "secondhomesleep score \\(switch off\\): .*verdict: BROKEN",
+        "note": "score, arm off",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomesleep": true
+        },
+        "mustMatch": "\"secondhomesleep\":true",
+        "note": "arm on",
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "secondhomesleep_force",
+        "args": {
+          "op": "score"
+        },
+        "mustMatch": "secondhomesleep score \\(switch on\\): .*verdict: FIXED",
+        "note": "score, arm on",
+        "timeoutS": 120
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomesleep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"secondhomesleep\":false": {
+        "match": [
+          "{\"secondhomesleep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomesleep\":true}"
+        ]
+      },
+      "secondhomesleep score \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondhomesleep score (switch off): score of a free bed in the second home 0.9; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomesleep score (switch off): score of a free bed in the second home 0.9; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomesleep score (switch on): score of a free bed in the second home 0.9; controls ok; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\"secondhomesleep\":true": {
+        "match": [
+          "{\"secondhomesleep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondhomesleep\":false}"
+        ]
+      },
+      "secondhomesleep score \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondhomesleep score (switch on): score of a free bed in the second home 0.9; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondhomesleep score (switch on): score of a free bed in the second home 0.9; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"secondhomesleep score (switch off): score of a free bed in the second home 0.9; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
