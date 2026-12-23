@@ -271499,6 +271499,17 @@
         "note": "verdict after the load"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoungenapsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loungenapsleep result \\(switch on\\): .*errors \\d+=0\\b",
+        "note": "counters after the load (also written to ts3native.log)"
+      },
+      {
         "cmd": "delete_scratch",
         "args": {
           "saves": [
@@ -271581,6 +271592,14 @@
           "{\"done\": true, \"line\": \"loungenapsleep load (switch on): no nap, asleep; after the cancel awake; asleep without an order 0, errors 0; verdict: NOBUG\"}",
           "{\"done\": true, \"line\": \"loungenapsleep load (switch on): naps on, asleep; after the cancel awake; asleep without an order 1, errors 0; verdict: NOBUG\"}",
           "{\"done\": true, \"line\": \"loungenapsleep load (switch off): naps on, asleep; after the cancel awake; asleep without an order 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "loungenapsleep result \\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=1, errors 116735=0, ended 1, cleanup 1, save 1"
+        ],
+        "noMatch": [
+          "loungenapsleep result (switch on): would 116733=0, fixed 116734=1, errors 116735=2, ended 1, cleanup 1, save 1"
         ]
       }
     }
