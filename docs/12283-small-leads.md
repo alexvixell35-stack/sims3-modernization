@@ -18,9 +18,10 @@ repros `ForceSmallLeadsHandlers.cs`. No tuning value changes, no numbers of our 
   lot of the Sim (`PushBathOnSmallPet.Run`) or of the dog (`SocialCallback.OnBatheLargeAccept`).
 - Today: away from home with the bathtub at home, the order is offered and nothing happens; a large dog is asked first and agrees. With
   no tub at home and one at a friend's house, the order is missing there.
-- Fix: the tests ask for a tub on the pet's lot. For a small pet on another lot than the Sim, the order looks at the pet, as EA does for large
-  dogs. So a Sim in the park who is told to bathe the cat at home goes home; with the cat in the park the order is not offered.
-- Why not "go home with the pet": EA's own tub menu offers only pets on the home lot, so EA never carries one home for a bath.
+- Fix: the tests ask for a tub on the pet's lot, for a small pet also on the Sim's lot: a Sim at home fetches the cat from the street or
+  the park and carries it to the tub, as in EA's game (corrected 12-23; before, the order was missing then). For a small pet on another lot than the Sim, the order looks at the pet, as EA does for large
+  dogs. So a Sim in the park who is told to bathe the cat at home goes home; with both in the park and no tub there the order is not offered.
+- Why not "go home with the pet" when both are away: EA's order only knows tubs on the lot where one of them is.
 - A broken or burnt tub does not count: EA's search skips it, and the order would come to nothing (also at home).
 - Left as it is: all tubs in use when the order runs. EA's rule that a large dog has to be welcome at the Sim's home.
 - With `petbathhere` (docs/12262, #1952): other methods, any order. That list calls `HasTubInLot` outside the two tests and gets EA's
