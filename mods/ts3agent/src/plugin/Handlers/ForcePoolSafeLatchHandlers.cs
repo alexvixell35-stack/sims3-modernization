@@ -25,28 +25,28 @@ namespace Ts3Agent
     //   {op: "undo"}    the cache fields back to what setup found, a created object destroyed.
     public static partial class Handlers
     {
-        const int kPsfReask = 28648, kPsfSafe = 28649, kPsfWould = 28650, kPsfErr = 28651, kPsfLatched = 28652;
-        delegate bool PsfTestFn(Sim sim);
-        static GameObject sPsfFixture;
-        static bool sPsfCreated, sPsfSaved, sPsfOldDirty, sPsfOldSafe;
-        static int sPsfOldTries;
-        static string sPsfFacts, sPsfAfter;
-        static int[] sPsfBase, sPsfEnd;
+        const int kPsfqReask = 28648, kPsfqSafe = 28649, kPsfqWould = 28650, kPsfqErr = 28651, kPsfqLatched = 28652;
+        delegate bool PsfqTestFn(Sim sim);
+        static GameObject sPsfqFixture;
+        static bool sPsfqCreated, sPsfqSaved, sPsfqOldDirty, sPsfqOldSafe;
+        static int sPsfqOldTries;
+        static string sPsfqFacts, sPsfqAfter;
+        static int[] sPsfqBase, sPsfqEnd;
 
         static void RegisterForcePoolSafeLatch() { Dispatcher.Register("poolsafelatch_force", ForcePoolSafeLatch); }
 
-        static FieldInfo PsfField(string name)
+        static FieldInfo PsfqField(string name)
         {
-            FieldInfo f = sPsfFixture.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (f == null) throw new McpException("poolsafelatch_force: field " + name + " not found on " + sPsfFixture.GetType().Name);
+            FieldInfo f = sPsfqFixture.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f == null) throw new McpException("poolsafelatch_force: field " + name + " not found on " + sPsfqFixture.GetType().Name);
             return f;
         }
 
-        static bool PsfAsk(Sim sim)
+        static bool PsfqAsk(Sim sim)
         {
-            MethodInfo m = sPsfFixture.GetType().GetMethod("TestRoutabilitySafety", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, new Type[] { typeof(Sim) }, null);
-            if (m == null) throw new McpException("poolsafelatch_force: TestRoutabilitySafety(Sim) not found on " + sPsfFixture.GetType().Name);
-            PsfTestFn fn = (PsfTestFn)Delegate.CreateDelegate(typeof(PsfTestFn), sPsfFixture, m);  // bind-ok: the class's own (DeclaredOnly) non-virtual method; Invoke on the swapped body throws TargetException
+            MethodInfo m = sPsfqFixture.GetType().GetMethod("TestRoutabilitySafety", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, new Type[] { typeof(Sim) }, null);
+            if (m == null) throw new McpException("poolsafelatch_force: TestRoutabilitySafety(Sim) not found on " + sPsfqFixture.GetType().Name);
+            PsfqTestFn fn = (PsfqTestFn)Delegate.CreateDelegate(typeof(PsfqTestFn), sPsfqFixture, m);  // bind-ok: the class's own (DeclaredOnly) non-virtual method; Invoke on the swapped body throws TargetException
             return fn(sim);
         }
 
@@ -58,18 +58,18 @@ namespace Ts3Agent
             {
                 Dictionary<string, object> u = Util.Obj();
                 bool restored = false, destroyed = false;
-                if (sPsfFixture != null && !sPsfFixture.HasBeenDestroyed)
+                if (sPsfqFixture != null && !sPsfqFixture.HasBeenDestroyed)
                 {
-                    if (sPsfSaved)
+                    if (sPsfqSaved)
                     {
-                        PsfField("mIsRouteSafeDirtyCache").SetValue(sPsfFixture, sPsfOldDirty);
-                        PsfField("mIsRouteSafe").SetValue(sPsfFixture, sPsfOldSafe);
-                        PsfField("mRouteAttempts").SetValue(sPsfFixture, sPsfOldTries);
+                        PsfqField("mIsRouteSafeDirtyCache").SetValue(sPsfqFixture, sPsfqOldDirty);
+                        PsfqField("mIsRouteSafe").SetValue(sPsfqFixture, sPsfqOldSafe);
+                        PsfqField("mRouteAttempts").SetValue(sPsfqFixture, sPsfqOldTries);
                         restored = true;
                     }
-                    if (sPsfCreated) { sPsfFixture.Destroy(); destroyed = true; }
+                    if (sPsfqCreated) { sPsfqFixture.Destroy(); destroyed = true; }
                 }
-                sPsfFixture = null; sPsfCreated = false; sPsfSaved = false; sPsfBase = null; sPsfEnd = null;
+                sPsfqFixture = null; sPsfqCreated = false; sPsfqSaved = false; sPsfqBase = null; sPsfqEnd = null;
                 u["fields_restored"] = restored; u["object_destroyed"] = destroyed;
                 return u;
             }
@@ -97,50 +97,50 @@ namespace Ts3Agent
                     created = true;
                     how = "from the catalogue (" + product + ")";
                 }
-                sPsfFixture = fixture; sPsfCreated = created; sPsfBase = null; sPsfEnd = null;
-                sPsfOldDirty = (bool)PsfField("mIsRouteSafeDirtyCache").GetValue(fixture);
-                sPsfOldSafe = (bool)PsfField("mIsRouteSafe").GetValue(fixture);
-                sPsfOldTries = (int)PsfField("mRouteAttempts").GetValue(fixture);
-                sPsfSaved = true;
+                sPsfqFixture = fixture; sPsfqCreated = created; sPsfqBase = null; sPsfqEnd = null;
+                sPsfqOldDirty = (bool)PsfqField("mIsRouteSafeDirtyCache").GetValue(fixture);
+                sPsfqOldSafe = (bool)PsfqField("mIsRouteSafe").GetValue(fixture);
+                sPsfqOldTries = (int)PsfqField("mRouteAttempts").GetValue(fixture);
+                sPsfqSaved = true;
                 Lot lot = fixture.LotCurrent;
-                sPsfFacts = fixture.GetType().Name + " " + how + " on " + (lot == null ? "?" : lot.Name);
+                sPsfqFacts = fixture.GetType().Name + " " + how + " on " + (lot == null ? "?" : lot.Name);
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sim.FullName; r0["facts"] = sPsfFacts; r0["cache_before"] = "dirty " + sPsfOldDirty + ", safe " + sPsfOldSafe + ", attempts " + sPsfOldTries;
+                r0["sim"] = sim.FullName; r0["facts"] = sPsfqFacts; r0["cache_before"] = "dirty " + sPsfqOldDirty + ", safe " + sPsfqOldSafe + ", attempts " + sPsfqOldTries;
                 return r0;
             }
-            if (sPsfFixture == null || sPsfFixture.HasBeenDestroyed) throw new McpException("poolsafelatch_force: run op setup first");
+            if (sPsfqFixture == null || sPsfqFixture.HasBeenDestroyed) throw new McpException("poolsafelatch_force: run op setup first");
             if (op == "latch")
             {
-                PsfField("mIsRouteSafeDirtyCache").SetValue(sPsfFixture, false);
-                PsfField("mIsRouteSafe").SetValue(sPsfFixture, false);
-                PsfField("mRouteAttempts").SetValue(sPsfFixture, 6);
-                sPsfBase = (int[])WfxCounters(kPsfLatched, "poolsafelatch_force").Clone();
-                sPsfEnd = null;
-                bool r = PsfAsk(sim);
+                PsfqField("mIsRouteSafeDirtyCache").SetValue(sPsfqFixture, false);
+                PsfqField("mIsRouteSafe").SetValue(sPsfqFixture, false);
+                PsfqField("mRouteAttempts").SetValue(sPsfqFixture, 6);
+                sPsfqBase = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
+                sPsfqEnd = null;
+                bool r = PsfqAsk(sim);
                 Dictionary<string, object> l = Util.Obj();
-                l["answer"] = r; l["facts"] = sPsfFacts;
+                l["answer"] = r; l["facts"] = sPsfqFacts;
                 return l;
             }
-            if (sPsfBase == null) throw new McpException("poolsafelatch_force: run op latch first");
+            if (sPsfqBase == null) throw new McpException("poolsafelatch_force: run op latch first");
             if (op == "trigger")
             {
-                bool r = PsfAsk(sim);
-                sPsfEnd = (int[])WfxCounters(kPsfLatched, "poolsafelatch_force").Clone();
-                sPsfAfter = "answer " + r + ", cache after: dirty " + PsfField("mIsRouteSafeDirtyCache").GetValue(sPsfFixture) + ", safe " + PsfField("mIsRouteSafe").GetValue(sPsfFixture)
-                    + ", attempts " + PsfField("mRouteAttempts").GetValue(sPsfFixture);
+                bool r = PsfqAsk(sim);
+                sPsfqEnd = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
+                sPsfqAfter = "answer " + r + ", cache after: dirty " + PsfqField("mIsRouteSafeDirtyCache").GetValue(sPsfqFixture) + ", safe " + PsfqField("mIsRouteSafe").GetValue(sPsfqFixture)
+                    + ", attempts " + PsfqField("mRouteAttempts").GetValue(sPsfqFixture);
                 Dictionary<string, object> tr = Util.Obj();
-                tr["after"] = sPsfAfter;
+                tr["after"] = sPsfqAfter;
                 return tr;
             }
             if (op != "read") throw new McpException("poolsafelatch_force: op setup|latch|trigger|read|undo");
-            if (sPsfEnd == null) throw new McpException("poolsafelatch_force: run op trigger before read");
-            int would = sPsfEnd[kPsfWould] - sPsfBase[kPsfWould], err = sPsfEnd[kPsfErr] - sPsfBase[kPsfErr], fixd = sPsfEnd[kPsfReask] - sPsfBase[kPsfReask];
+            if (sPsfqEnd == null) throw new McpException("poolsafelatch_force: run op trigger before read");
+            int would = sPsfqEnd[kPsfqWould] - sPsfqBase[kPsfqWould], err = sPsfqEnd[kPsfqErr] - sPsfqBase[kPsfqErr], fixd = sPsfqEnd[kPsfqReask] - sPsfqBase[kPsfqReask];
             bool? on = ModOn("poolsafelatch");
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "poolsafelatch force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + ", " + sPsfFacts + ", latched unsafe then asked after the hold time: " + sPsfAfter
+            res["line"] = "poolsafelatch force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + ", " + sPsfqFacts + ", latched unsafe then asked after the hold time: " + sPsfqAfter
                 + "; would ask again " + would + ", asked again " + fixd + ", errors " + err + "; verdict: " + verdict;
-            res["would_" + kPsfWould] = would; res["fixed_" + kPsfReask] = fixd; res["errors_" + kPsfErr] = err;
+            res["would_" + kPsfqWould] = would; res["fixed_" + kPsfqReask] = fixd; res["errors_" + kPsfqErr] = err;
             return res;
         }
     }
