@@ -24,6 +24,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kGourmetused = true;  // ON by default (EA bug fix); gourmetused (docs/12257): a portion of gourmet pet food fills one bowl and is destroyed when it is used
         [Tunable] public static bool kBabybowlagain = true;  // ON by default (EA bug fix); babybowlagain (docs/12257): a full baby bowl left after a cancelled order can be served
         [Tunable] public static bool kTipgone = true;  // ON by default (EA bug fix); tipgone (docs/12257): nobody tips a pool player or street painter who stopped during the walk to the jar
+        [Tunable] public static bool kPlatecancelspoil = true;  // ON by default (EA bug fix); platecancelspoil (docs/12258): a meal whose order is cancelled while it is plated gets its quality and spoils like any other
+        [Tunable] public static bool kPutawaynohome = true;  // ON by default (EA bug fix); putawaynohome (docs/12258): Put away leftovers is not offered where the fridge has no place for the food
+        [Tunable] public static bool kStovepotclear = false;  // OFF by default (EA excludes the stove on purpose); stovepotclear (docs/12258): anybody may clean a burnt pot, pan or baking dish off a stove
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

@@ -262,6 +262,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGourmetused value="True" />
     <kBabybowlagain value="True" />
     <kTipgone value="True" />
+    <kPlatecancelspoil value="True" />
+    <kPutawaynohome value="True" />
+    <kStovepotclear value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

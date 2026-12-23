@@ -792,6 +792,7 @@ namespace Ts3Fixes
             ApplyFeedingCare();        // FeedingCare.cs (docs/12256): socialwarnwho, teenschoolstarve, socialsecondlook; hooks only when on at load
             ApplyMoodlets6();          // Moodlets6.cs (docs/12255): betrayaltrip, heartbrokentrip, royalthumb, caravanpartner; hooks only when on at load
             ApplyPetFoodBowls();       // PetFoodBowls.cs (docs/12257): catstealshare, gourmetused, babybowlagain, tipgone; each hook only when on at load
+            ApplyMealsLeft();          // MealsLeft.cs (docs/12258): platecancelspoil, putawaynohome, stovepotclear; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2148,7 +2149,8 @@ namespace Ts3Fixes
         // [115370-115378] socialwarnwho / teenschoolstarve / socialsecondlook (FeedingCare.cs, docs/12256; block 115370-115399): would / fixed / errors each, in that order.
         // [115340-115351] betrayaltrip / heartbrokentrip / royalthumb / caravanpartner (Moodlets6.cs, docs/12255; block 115340-115369): would / fixed / errors each, in that order.
         // [115400-115411] catstealshare, gourmetused, babybowlagain, tipgone (PetFoodBowls.cs, docs/12257; block 115400-115429): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115430;
+        // [115430-115438] platecancelspoil / putawaynohome / stovepotclear (MealsLeft.cs, docs/12258; block 115430-115459): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115460;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3106,6 +3108,9 @@ namespace Ts3Fixes
                 case "gourmetused": return Instantiator.kGourmetused;  // PetFoodBowls.cs (docs/12257): a portion of gourmet pet food fills one bowl and is destroyed when it is used, ON (EA bug fix)
                 case "babybowlagain": return Instantiator.kBabybowlagain;  // PetFoodBowls.cs (docs/12257): a full baby bowl left after a cancelled order can be served, ON (EA bug fix)
                 case "tipgone": return Instantiator.kTipgone;  // PetFoodBowls.cs (docs/12257): nobody tips a pool player or street painter who stopped during the walk to the jar, ON (EA bug fix)
+                case "platecancelspoil": return Instantiator.kPlatecancelspoil;  // MealsLeft.cs (docs/12258): a meal whose order is cancelled while it is plated gets its quality and spoils like any other, ON by default (EA bug fix)
+                case "putawaynohome": return Instantiator.kPutawaynohome;  // MealsLeft.cs (docs/12258): Put away leftovers is not offered where the fridge has no place for the food, ON by default (EA bug fix)
+                case "stovepotclear": return Instantiator.kStovepotclear;  // MealsLeft.cs (docs/12258): anybody may clean a burnt pot, pan or baking dish off a stove, OFF by default (EA excludes the stove on purpose)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
