@@ -36,7 +36,7 @@ namespace Ts3Agent
         static readonly List<IGameObject> sMgfMade = new List<IGameObject>();
         static readonly List<InteractionInstance> sMgfHosts = new List<InteractionInstance>(), sMgfOrders = new List<InteractionInstance>();
         static readonly List<Sim> sMgfGuests = new List<Sim>();
-        static Sim sMgfSim; static Cake sMgfCake; static string sMgfSeen = ""; static int sMgfW, sMgfF, sMgfE;
+        static Sim sMgfSim; static Cake sMgfCake; static string sMgfSeen = ""; static bool sMgfOther; static int sMgfW, sMgfF, sMgfE;
         delegate bool MgfBool();
         delegate void MgfVoid();
 
@@ -104,7 +104,7 @@ namespace Ts3Agent
                 MgfMark(118861);
                 foreach (Sim g in people)
                 {
-                    g.InteractionQueue.CancelAllInteractions();
+                    TstgHold(g, false);  // or an idea of his own ends the order
                     EatHere h = (EatHere)new EatHere.Definition(Restaurant.EatType.WithOthers, "repro", new string[0], 0, r).CreateInstance(r, Sim.ActiveActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     h.AddFollower(g); sMgfHosts.Add(h);
                     ((MgfBool)MgfBind(typeof(MgfBool), h, "BeforeEnteringRabbitHole"))();
@@ -128,13 +128,16 @@ namespace Ts3Agent
                 ((MgfVoid)MgfBind(typeof(MgfVoid), sMgfHosts[1], "DisallowCancel"))();  // EA's alarm at 75 %
                 if (sMgfOrders[1].CancellableByPlayer) throw new McpException("control failed: EA's lock leaves the order open");
                 sMgfSeen = "can be called off " + open + ", after EA's lock False";
+                bool cut = sMgfGuests[1].HasExitReason(ExitReason.CanceledByScript);
                 InteractionInstance first = sMgfHosts[0]; sMgfHosts.RemoveAt(0);
                 ((MgfVoid)MgfBind(typeof(MgfVoid), first, "Cleanup"))();
+                // asked in the same moment: later his walk can end for reasons of its own
+                sMgfOther = sMgfGuests[1].InteractionQueue.HasInteraction(sMgfOrders[1]) && (cut || !sMgfGuests[1].HasExitReason(ExitReason.CanceledByScript));
+                if (!sMgfOther) throw new McpException("control failed: the guest whose host still eats was called off too");
                 return MgfLine("mealguestcancel: the first host is called off");
             }
             bool walks = sMgfGuests[0].InteractionQueue.HasInteraction(sMgfOrders[0]), other = sMgfGuests[1].InteractionQueue.HasInteraction(sMgfOrders[1]), was = sMgfSeen.IndexOf("off True") > 0;
-            if (!other) throw new McpException("control failed: the guest whose host still eats lost his order");
-            return MgfLine(MgfHead("mealguestcancel") + sMgfSeen + "; host called off, guest outside still goes in " + walks + ", the other guest goes on " + other + "; control ok" + MgfEnd(118861, !was && walks, was && !walks));
+            return MgfLine(MgfHead("mealguestcancel") + sMgfSeen + "; host called off, guest outside still goes in " + walks + ", the other guest kept his order " + sMgfOther + " (has it now " + other + ", inside " + sMgfOrders[1].StandardEntryCalled + ", exit reason " + sMgfGuests[1].ExitReason + "); control " + (sMgfOther ? "ok" : "failed") + MgfEnd(118861, sMgfOther && !was && walks, sMgfOther && was && !walks));
         }
 
         // ---- cakedummy
