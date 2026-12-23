@@ -80,11 +80,14 @@ namespace Ts3Agent
         }
         static readonly Sim[] sFtmqSims = new Sim[4];
         static readonly List<KeyValuePair<Sim, TraitNames>> sFtmqTraits = new List<KeyValuePair<Sim, TraitNames>>();
+        static readonly List<KeyValuePair<Sim, TraitNames>> sFtmqMoved = new List<KeyValuePair<Sim, TraitNames>>();  // taken out to make room, back in the undo
         static bool sFtmqBug;
         static string sFtmqWhat;
 
         // Two or three NPCs from different families who are not related, without traits that change the test.
-        static void FtmqPeople(int n)
+        // gets: the trait the first one is given by the test; nobody whose own traits exclude it.
+        static void FtmqPeople(int n) { FtmqPeople(n, TraitNames.Unknown); }
+        static void FtmqPeople(int n, TraitNames gets)
         {
             List<Sim> no = new List<Sim>();
             for (int i = 0; i < n; )
@@ -94,6 +97,8 @@ namespace Ts3Agent
                 bool bad = s.TraitManager.HasAnyElement(TraitNames.Insane, TraitNames.NeverDull, TraitNames.Charismatic, TraitNames.GoodSenseOfHumor, TraitNames.StoneHearted, TraitNames.NoJealousy, TraitNames.SocialButterfly);
                 bad |= s.TraitManager.HasAnyElement(TraitNames.Loner, TraitNames.Shy, TraitNames.MeanSpirited, TraitNames.Loser, TraitNames.HotHeaded, TraitNames.Neurotic);
                 bad |= s.Conversation != null || s.BuffManager.HasAnyElement(BuffNames.Betrayed, BuffNames.CheeryCherry);
+                Trait against;
+                bad |= i == 0 && gets != TraitNames.Unknown && s.TraitManager.IsConflictingTrait(gets, out against);
                 for (int j = 0; j < i; j++) bad |= sFtmqSims[j].Household == s.Household || sFtmqSims[j].Genealogy.IsBloodRelated(s.Genealogy);
                 if (!bad) sFtmqSims[i++] = s;
             }
@@ -102,6 +107,14 @@ namespace Ts3Agent
         static void FtmqTrait(Sim s, TraitNames t)
         {
             if (s.TraitManager.HasElement(t)) return;
+            if (s.TraitManager.TraitsMaxed())  // every town Sim has all his traits: one of them waits until the undo
+                foreach (Trait x in new List<Trait>(s.TraitManager.List))
+                {
+                    if (!x.IsVisible || x.IsReward || x.AddListenerFunction != null || s.TraitManager.IsAcademicTrait(x.Guid)) continue;
+                    s.TraitManager.RemoveElement(x.Guid);
+                    sFtmqMoved.Add(new KeyValuePair<Sim, TraitNames>(s, x.Guid));
+                    if (!s.TraitManager.TraitsMaxed()) break;
+                }
             s.TraitManager.AddElement(t);
             if (!s.TraitManager.HasElement(t)) throw new McpException("the trait " + t + " was refused");
             sFtmqTraits.Add(new KeyValuePair<Sim, TraitNames>(s, t));
@@ -118,6 +131,8 @@ namespace Ts3Agent
         {
             foreach (KeyValuePair<Sim, TraitNames> t in sFtmqTraits) if (t.Key != null && !t.Key.HasBeenDestroyed) t.Key.TraitManager.RemoveElement(t.Value);
             sFtmqTraits.Clear();
+            foreach (KeyValuePair<Sim, TraitNames> t in sFtmqMoved) if (t.Key != null && !t.Key.HasBeenDestroyed) t.Key.TraitManager.AddElement(t.Value);
+            sFtmqMoved.Clear();
             for (int i = 0; i < 4; i++)
             {
                 Sim s = sFtmqSims[i];
@@ -178,7 +193,7 @@ namespace Ts3Agent
             {
                 case "traitlearned":
                 {
-                    FtmqPeople(2);
+                    FtmqPeople(2, TraitNames.MeanSpirited);
                     FtmqTrait(sFtmqSims[0], TraitNames.MeanSpirited);
                     break;
                 }
@@ -211,14 +226,14 @@ namespace Ts3Agent
                 }
                 case "badtalkreact":
                 {
-                    FtmqPeople(2);
+                    FtmqPeople(2, TraitNames.HotHeaded);
                     FtmqTrait(sFtmqSims[0], TraitNames.HotHeaded);
                     FtmqBeside(sFtmqSims[1], sFtmqSims[0]);
                     break;
                 }
                 case "childleavestalk":
                 {
-                    FtmqPeople(1);
+                    FtmqPeople(1, TraitNames.FamilyOriented);
                     FtmqTrait(sFtmqSims[0], TraitNames.FamilyOriented);
                     SimDescription kid = Genetics.MakeSim(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
                     if (kid == null) throw new McpException("childleavestalk_force: the game made no child");
