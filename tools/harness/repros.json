@@ -292712,5 +292712,1229 @@
         ]
       }
     }
+  },
+  {
+    "id": "telescopequeued-force",
+    "bug": "the Cleanup of both telescope orders removes all three alarms of the telescope and its footprint, also when the order never got to it. The search hangs on one alarm that is set again only after a find (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: telescopequeued (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One Sim searches the galaxy, a second one is sent there, finds it taken or is called off. The first looks on for hours and finds nothing; a star gazer gets no thought balloons and no meteor. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111010 up). on: 'verdict: FIXED' (fixed 111011 up). errors 111012 = 0.",
+    "switches": [
+      "telescopequeued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": false
+        },
+        "mustMatch": "\"telescopequeued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC is at work at a telescope made for the test, the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TelescopequeuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "mustMatch": "\"telescopequeued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC is at work at a telescope made for the test, the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TelescopequeuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"telescopequeued\":false": {
+        "match": [
+          "{\"telescopequeued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"telescopequeued\":true}"
+        ]
+      },
+      "\"telescopequeued\":true": {
+        "match": [
+          "{\"telescopequeued\":true}"
+        ],
+        "noMatch": [
+          "{\"telescopequeued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "telescopequeued result (switch off): would 111010=1, fixed 111011=0, errors 111012=0"
+        ],
+        "noMatch": [
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=0",
+          "telescopequeued result (switch off): would 111010=0, fixed 111011=0, errors 111012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=0"
+        ],
+        "noMatch": [
+          "telescopequeued result (switch off): would 111010=1, fixed 111011=0, errors 111012=0",
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=2",
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=0, errors 111012=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoboothstay-force",
+    "bug": "`Cleanup` calls `RemoveSims` when `WooHooer` is null. `Run` sets it first of all, so null means only that this order never ran, not that the booth has to be emptied (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: photoboothstay (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A couple is in the booth. The queued WooHoo of somebody else is cancelled, and the couple must leave. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111013 up). on: 'verdict: FIXED' (fixed 111014 up). errors 111015 = 0.",
+    "switches": [
+      "photoboothstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothstay": false
+        },
+        "mustMatch": "\"photoboothstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC is in a photo booth made for the test, the waiting WooHoo order of another one is cancelled"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothstay": true
+        },
+        "mustMatch": "\"photoboothstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC is in a photo booth made for the test, the waiting WooHoo order of another one is cancelled"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoboothstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoboothstay force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothstay force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoboothstay force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoboothstay force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothstay force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoboothstay force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoboothstay\":false": {
+        "match": [
+          "{\"photoboothstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothstay\":true}"
+        ]
+      },
+      "\"photoboothstay\":true": {
+        "match": [
+          "{\"photoboothstay\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoboothstay result (switch off): would 111013=1, fixed 111014=0, errors 111015=0"
+        ],
+        "noMatch": [
+          "photoboothstay result (switch on): would 111013=1, fixed 111014=1, errors 111015=0",
+          "photoboothstay result (switch off): would 111013=0, fixed 111014=0, errors 111015=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoboothstay result (switch on): would 111013=1, fixed 111014=1, errors 111015=0"
+        ],
+        "noMatch": [
+          "photoboothstay result (switch off): would 111013=1, fixed 111014=0, errors 111015=0",
+          "photoboothstay result (switch on): would 111013=1, fixed 111014=1, errors 111015=2",
+          "photoboothstay result (switch on): would 111013=1, fixed 111014=0, errors 111015=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dominoqueued-force",
+    "bug": "`Cleanup` empties all four seats and ends the game whoever the order belongs to. A Sim who is not seated in time is taken off the list of players and the others begin; his order is still there and fails when he arrives (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: dominoqueued (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Four Sims are called to dominoes and one comes late. The three others start, and when he gets there their game ends. The same when his order is cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111016 up). on: 'verdict: FIXED' (fixed 111017 up). errors 111018 = 0.",
+    "switches": [
+      "dominoqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": false
+        },
+        "mustMatch": "\"dominoqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a game is on at a table made for the test, the order of an NPC who is not in it ends"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "mustMatch": "\"dominoqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a game is on at a table made for the test, the order of an NPC who is not in it ends"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dominoqueued\":false": {
+        "match": [
+          "{\"dominoqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dominoqueued\":true}"
+        ]
+      },
+      "\"dominoqueued\":true": {
+        "match": [
+          "{\"dominoqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"dominoqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dominoqueued result (switch off): would 111016=1, fixed 111017=0, errors 111018=0"
+        ],
+        "noMatch": [
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=0",
+          "dominoqueued result (switch off): would 111016=0, fixed 111017=0, errors 111018=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=0"
+        ],
+        "noMatch": [
+          "dominoqueued result (switch off): would 111016=1, fixed 111017=0, errors 111018=0",
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=2",
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=0, errors 111018=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "portaluselist-force",
+    "bug": "`CatchABeam.Cleanup` calls `ClearUseList` on the arrival portal. After a trip that is broken off the footprint of that portal stays on as well (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: portaluselist (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims use the same portal. When the first has walked away, the second counts as gone and a third can start in the middle of him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111019 up). on: 'verdict: FIXED' (fixed 111020 up). errors 111021 = 0.",
+    "switches": [
+      "portaluselist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portaluselist": false
+        },
+        "mustMatch": "\"portaluselist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC stands in the arrival portal, the trip of another one to it ends"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortaluselistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portaluselist": true
+        },
+        "mustMatch": "\"portaluselist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC stands in the arrival portal, the trip of another one to it ends"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortaluselistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portaluselist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portaluselist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "portaluselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"portaluselist force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portaluselist force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"portaluselist force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"portaluselist force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portaluselist force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"portaluselist force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"portaluselist\":false": {
+        "match": [
+          "{\"portaluselist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"portaluselist\":true}"
+        ]
+      },
+      "\"portaluselist\":true": {
+        "match": [
+          "{\"portaluselist\":true}"
+        ],
+        "noMatch": [
+          "{\"portaluselist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0"
+        ],
+        "noMatch": [
+          "portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0",
+          "portaluselist result (switch off): would 111019=0, fixed 111020=0, errors 111021=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0"
+        ],
+        "noMatch": [
+          "portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0",
+          "portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=2",
+          "portaluselist result (switch on): would 111019=1, fixed 111020=0, errors 111021=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pethouseline-force",
+    "bug": "`WoohooPetHouse.Cleanup` calls `SimLine.DoReset`, which empties the whole line, also for an order that never ran (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: pethouseline (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A pet waits at the pet house while two others are in it. When they are done, or a queued order for it is cancelled, the waiting one loses its place and gives up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111022 up). on: 'verdict: FIXED' (fixed 111023 up). errors 111024 = 0.",
+    "switches": [
+      "pethouseline"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pethouseline": false
+        },
+        "mustMatch": "\"pethouseline\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs stand in the line of a pet house made for the test, the WooHoo of one of them ends"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PethouselineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pethouseline": true
+        },
+        "mustMatch": "\"pethouseline\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs stand in the line of a pet house made for the test, the WooHoo of one of them ends"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PethouselineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pethouseline": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pethouseline": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pethouseline_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pethouseline force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pethouseline force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pethouseline force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pethouseline force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pethouseline force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pethouseline force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pethouseline\":false": {
+        "match": [
+          "{\"pethouseline\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pethouseline\":true}"
+        ]
+      },
+      "\"pethouseline\":true": {
+        "match": [
+          "{\"pethouseline\":true}"
+        ],
+        "noMatch": [
+          "{\"pethouseline\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pethouseline result (switch off): would 111022=1, fixed 111023=0, errors 111024=0"
+        ],
+        "noMatch": [
+          "pethouseline result (switch on): would 111022=1, fixed 111023=1, errors 111024=0",
+          "pethouseline result (switch off): would 111022=0, fixed 111023=0, errors 111024=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pethouseline result (switch on): would 111022=1, fixed 111023=1, errors 111024=0"
+        ],
+        "noMatch": [
+          "pethouseline result (switch off): would 111022=1, fixed 111023=0, errors 111024=0",
+          "pethouseline result (switch on): would 111022=1, fixed 111023=1, errors 111024=2",
+          "pethouseline result (switch on): would 111022=1, fixed 111023=0, errors 111024=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "queuedwork-force",
+    "bug": "the Cleanups of `BowlingLane.UpgradeCosmicBowling`, `FirePit.PutOutFire` and `Miner.Drill` clear the mark \"being upgraded\" or \"being put out\", or stop the noise of the drill, also for an order that never got to work (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: queuedwork (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims are sent to do the same job and one is called off. The lane or fire then counts as free while the other still works at it, and the miner drills without disturbing anybody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111025 up). on: 'verdict: FIXED' (fixed 111026 up). errors 111027 = 0.",
+    "switches": [
+      "queuedwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": false
+        },
+        "mustMatch": "\"queuedwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuedworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "mustMatch": "\"queuedwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuedworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"queuedwork\":false": {
+        "match": [
+          "{\"queuedwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"queuedwork\":true}"
+        ]
+      },
+      "\"queuedwork\":true": {
+        "match": [
+          "{\"queuedwork\":true}"
+        ],
+        "noMatch": [
+          "{\"queuedwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0"
+        ],
+        "noMatch": [
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0",
+          "queuedwork result (switch off): would 111025=0, fixed 111026=0, errors 111027=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0"
+        ],
+        "noMatch": [
+          "queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0",
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=2",
+          "queuedwork result (switch on): would 111025=1, fixed 111026=0, errors 111027=0"
+        ]
+      }
+    }
   }
 ]

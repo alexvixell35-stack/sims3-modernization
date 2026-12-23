@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro portaluselist-force (2026-12-22): portaluselist off then on (runtime switch, default on): one NPC stands in the arrival portal, the trip of another one to it ends; off = BROKEN (would 111019), on = FIXED (fixed 111020). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-portaluselist",
+      "note": "[est 8 min] portaluselist off then on (runtime switch, default on): one NPC stands in the arrival portal, the trip of another one to it ends; off = BROKEN (would 111019), on = FIXED (fixed 111020).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "portaluselist-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPortaluselist(, |$)": 1,
+        "^ts3fixes: portaluselist result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: portaluselist result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: portaluselist result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPortaluselist(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPortaluselist, kZzz",
+            "ts3fixes: settings on: kPortaluselist"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPortaluselistX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: portaluselist result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0"
+          ],
+          "noMatch": [
+            "ts3fixes: portaluselist result (switch off): would 111019=0, fixed 111020=0, errors 111021=0",
+            "ts3fixes: portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0",
+            "portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0"
+          ]
+        },
+        "^ts3fixes: portaluselist result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0"
+          ],
+          "noMatch": [
+            "ts3fixes: portaluselist result (switch on): would 111019=1, fixed 111020=0, errors 111021=0",
+            "ts3fixes: portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0",
+            "portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0"
+          ]
+        },
+        "^ts3fixes: portaluselist result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=2"
+          ],
+          "noMatch": [
+            "ts3fixes: portaluselist result (switch on): would 111019=1, fixed 111020=1, errors 111021=0",
+            "ts3fixes: portaluselist result (switch off): would 111019=1, fixed 111020=0, errors 111021=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

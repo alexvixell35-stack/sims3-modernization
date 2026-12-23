@@ -83,6 +83,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kCallpetshome = true;  // ON by default (EA bug fix); callpetshome (docs/12171): 'Call Everybody Home' also calls the family's pets
         [Tunable] public static bool kNocityhallreward = true;  // ON by default (EA bug fix); nocityhallreward (docs/12140): profession rewards are given at once when the town has no city hall
         [Tunable] public static bool kNoschoolgraduate = true;  // ON by default (EA bug fix); noschoolgraduate (docs/12140): a Sim who went to school graduates also when the town has no school on that day
+        [Tunable] public static bool kTelescopequeued = true;  // ON by default (EA bug fix); telescopequeued (docs/12401): somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
+        [Tunable] public static bool kPhotoboothstay = true;  // ON by default (EA bug fix); photoboothstay (docs/12401): a cancelled WooHoo order no longer sends the Sims in the photo booth away
+        [Tunable] public static bool kDominoqueued = true;  // ON by default (EA bug fix); dominoqueued (docs/12401): the order of a Sim who is not in the domino game no longer ends the game
+        [Tunable] public static bool kPortaluselist = true;  // ON by default (EA bug fix); portaluselist (docs/12401): a traveller takes only himself off the use list of the portal he arrives at
+        [Tunable] public static bool kPethouseline = true;  // ON by default (EA bug fix); pethouseline (docs/12401): pet WooHoo takes only its own two pets out of the line at the pet house
+        [Tunable] public static bool kQueuedwork = true;  // ON by default (EA bug fix); queuedwork (docs/12401): the same rule for the bowling lane upgrade, putting out a fire pit and the miner
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

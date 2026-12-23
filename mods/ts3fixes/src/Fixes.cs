@@ -740,6 +740,7 @@ namespace Ts3Fixes
             ApplyTripDeath();          // TripDeath.cs (docs/12222): tripgravehome, tripwidow, tripdeadjob, peturnplace, peturnhome; hooks only when on at load
             ApplyFullHouse();          // FullHouse.cs (docs/12171): curfewwarnall, dogpaperreader, curfewmovebreak, petpotionowner, gardencredit, callpetshome; hooks only when on at load
             ApplySmallTowns();         // SmallTowns.cs (docs/12140): nocityhallreward, noschoolgraduate; hooks only when on at load
+            ApplyOthersOrder();        // OthersOrder.cs (docs/12401): telescopequeued, photoboothstay, dominoqueued, portaluselist, pethouseline, queuedwork; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2119,6 +2120,7 @@ namespace Ts3Fixes
         // [113000-113014] tripgravehome / tripwidow / tripdeadjob / peturnplace / peturnhome (TripDeath.cs, docs/12222; block 113000-113029): would / fixed / errors each, in that order.
         // [112050-112067] curfewwarnall / dogpaperreader / curfewmovebreak / petpotionowner / gardencredit / callpetshome (FullHouse.cs, docs/12171; block 112050-112079): would / fixed / errors each, in that order.
         // [109700-109705] nocityhallreward / noschoolgraduate (SmallTowns.cs, docs/12140; block 109700-109729): would / fixed / errors each, in that order.
+        // [111010-111027] telescopequeued / photoboothstay / dominoqueued / portaluselist / pethouseline / queuedwork (OthersOrder.cs, docs/12401; block 111010-111029): would / fixed / errors each, in that order.
         const int kCounterSlots = 113030;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2914,6 +2916,12 @@ namespace Ts3Fixes
                 case "callpetshome": return Instantiator.kCallpetshome;  // FullHouse.cs (docs/12171): 'Call Everybody Home' also calls the family's pets, ON (EA bug fix)
                 case "nocityhallreward": return Instantiator.kNocityhallreward;  // SmallTowns.cs (docs/12140): profession rewards are given at once when the town has no city hall, ON (EA bug fix)
                 case "noschoolgraduate": return Instantiator.kNoschoolgraduate;  // SmallTowns.cs (docs/12140): a Sim who went to school graduates also when the town has no school on that day, ON (EA bug fix)
+                case "telescopequeued": return Instantiator.kTelescopequeued;  // OthersOrder.cs (docs/12401): somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope, ON (EA bug fix)
+                case "photoboothstay": return Instantiator.kPhotoboothstay;  // OthersOrder.cs (docs/12401): a cancelled WooHoo order no longer sends the Sims in the photo booth away, ON (EA bug fix)
+                case "dominoqueued": return Instantiator.kDominoqueued;  // OthersOrder.cs (docs/12401): the order of a Sim who is not in the domino game no longer ends the game, ON (EA bug fix)
+                case "portaluselist": return Instantiator.kPortaluselist;  // OthersOrder.cs (docs/12401): a traveller takes only himself off the use list of the portal he arrives at, ON (EA bug fix)
+                case "pethouseline": return Instantiator.kPethouseline;  // OthersOrder.cs (docs/12401): pet WooHoo takes only its own two pets out of the line at the pet house, ON (EA bug fix)
+                case "queuedwork": return Instantiator.kQueuedwork;  // OthersOrder.cs (docs/12401): the same rule for the bowling lane upgrade, putting out a fire pit and the miner, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
