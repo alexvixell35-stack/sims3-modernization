@@ -24,16 +24,16 @@ namespace Ts3Agent
     {
         static void RegisterForceFaithfulLiking()
         {
-            Dispatcher.Register("faithfulliking_force", delegate (Args a) { return FtfRun(a, 0); });
+            Dispatcher.Register("faithfulliking_force", delegate (Args a) { return FtfwRun(a, 0); });
         }
 
-        static readonly string[] kFtfSwitch = { "faithfulliking" };
-        static readonly int[] kFtfWould = { 74150 };
-        const BindingFlags kFtfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFtfBase;
-        static bool sFtfSet;
+        static readonly string[] kFtfwSwitch = { "faithfulliking" };
+        static readonly int[] kFtfwWould = { 74150 };
+        const BindingFlags kFtfwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFtfwBase;
+        static bool sFtfwSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FtfPick(params Sim[] not)
+        static Sim FtfwPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -47,13 +47,13 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FtfObj<T>(params string[] names) where T : GameObject
+        static T FtfwObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFtfMade.Add(t); return t; }
+                if (t != null) { sFtfwMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
@@ -61,47 +61,47 @@ namespace Ts3Agent
         }
 
         // An object with the class T on a model of the base game (EA's own overload; the test needs the class, not the looks).
-        static T FtfNew<T>(string model) where T : GameObject
+        static T FtfwNew<T>(string model) where T : GameObject
         {
             T t = GlobalFunctions.CreateObjectOutOfWorld(model, typeof(T)) as T;
             if (t == null) throw new McpException("could not make a " + typeof(T).Name);
-            sFtfMade.Add(t);
+            sFtfwMade.Add(t);
             return t;
         }
 
-        static readonly List<GameObject> sFtfMade = new List<GameObject>();
-        delegate void FtfVoidFn();
-        static object FtfGet(object o, Type t, string f) { return t.GetField(f, kFtfAll).GetValue(o); }
-        static void FtfSet(object o, Type t, string f, object v) { t.GetField(f, kFtfAll).SetValue(o, v); }
-        static Delegate FtfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFtfAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FtfMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFtfwMade = new List<GameObject>();
+        delegate void FtfwVoidFn();
+        static object FtfwGet(object o, Type t, string f) { return t.GetField(f, kFtfwAll).GetValue(o); }
+        static void FtfwSet(object o, Type t, string f, object v) { t.GetField(f, kFtfwAll).SetValue(o, v); }
+        static Delegate FtfwFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFtfwAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FtfwMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFtfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFtfwAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static readonly Sim[] sFtfSims = new Sim[2];
-        static object sFtfWas;
-        static bool sFtfGave, sFtfBug;
-        static float sFtfLiked;
-        static string sFtfWhat;
+        static readonly Sim[] sFtfwSims = new Sim[2];
+        static object sFtfwWas;
+        static bool sFtfwGave, sFtfwBug;
+        static float sFtfwLiked;
+        static string sFtfwWhat;
 
-        static object FtfRun(Args a, int part)
+        static object FtfwRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFtfSwitch[part], op = a.Str("op", "read");
+            string sw = kFtfwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FtfUndo(); sFtfSet = true; FtfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFtfSet; FtfUndo(); return r; }
-            if (!sFtfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FtfwUndo(); sFtfwSet = true; FtfwSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFtfwSet; FtfwUndo(); return r; }
+            if (!sFtfwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 74152) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtfBase = (int[])c.Clone(); FtfTrigger(part, r); return r; }
+            if (op == "trigger") { sFtfwBase = (int[])c.Clone(); FtfwTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFtfWould[part];
-            int would = c[ws] - sFtfBase[ws], fixd = c[ws + 1] - sFtfBase[ws + 1], err = c[ws + 2] - sFtfBase[ws + 2];
+            if (sFtfwBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFtfwWould[part];
+            int would = c[ws] - sFtfwBase[ws], fixd = c[ws + 1] - sFtfwBase[ws + 1], err = c[ws + 2] - sFtfwBase[ws + 2];
             bool bug;
-            string detail = FtfRead(part, out bug);
+            string detail = FtfwRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -109,67 +109,67 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FtfSetup(int part, Dictionary<string, object> r)
+        static void FtfwSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFtfSwitch[part];
+            string sw = kFtfwSwitch[part];
             switch (sw)
             {
                 case "faithfulliking":
                 {
-                    sFtfSims[0] = FtfPick(); sFtfSims[1] = FtfPick(sFtfSims);
-                    SimDescription a = sFtfSims[0].SimDescription, b = sFtfSims[1].SimDescription;
-                    sFtfWas = FtfGet(a, typeof(SimDescription), "mReputation");
-                    sFtfGave = !b.TraitManager.HasElement(TraitNames.Good) && b.TraitManager.AddElement(TraitNames.Good);
+                    sFtfwSims[0] = FtfwPick(); sFtfwSims[1] = FtfwPick(sFtfwSims);
+                    SimDescription a = sFtfwSims[0].SimDescription, b = sFtfwSims[1].SimDescription;
+                    sFtfwWas = FtfwGet(a, typeof(SimDescription), "mReputation");
+                    sFtfwGave = !b.TraitManager.HasElement(TraitNames.Good) && b.TraitManager.AddElement(TraitNames.Good);
                     if (!b.TraitManager.HasElement(TraitNames.Good)) throw new McpException("faithfulliking_force: the trait was refused");
-                    sFtfLiked = Relationship.Get(a, b, true).LTR.Liking;
+                    sFtfwLiked = Relationship.Get(a, b, true).LTR.Liking;
                     break;
                 }
             }
         }
 
-        static void FtfTrigger(int part, Dictionary<string, object> r)
+        static void FtfwTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFtfSwitch[part];
+            string sw = kFtfwSwitch[part];
             switch (sw)
             {
                 case "faithfulliking":
                 {
-                    SimDescription a = sFtfSims[0].SimDescription, b = sFtfSims[1].SimDescription;
+                    SimDescription a = sFtfwSims[0].SimDescription, b = sFtfwSims[1].SimDescription;
                     LongTermRelationship l = Relationship.Get(a, b, true).LTR;
                     ReputationStatistics none = new ReputationStatistics(), faithful = new ReputationStatistics();
-                    FtfSet(faithful, typeof(ReputationStatistics), "mReputation", Reputation.EternallyFaithful);
-                    FtfSet(a, typeof(SimDescription), "mReputation", none);
+                    FtfwSet(faithful, typeof(ReputationStatistics), "mReputation", Reputation.EternallyFaithful);
+                    FtfwSet(a, typeof(SimDescription), "mReputation", none);
                     l.SetLiking(10f);
                     l.UpdateLikingFromSTC(ShortTermContextTypes.Friendly, 1f);
                     float plain = l.Liking - 10f;
-                    FtfSet(a, typeof(SimDescription), "mReputation", faithful);
+                    FtfwSet(a, typeof(SimDescription), "mReputation", faithful);
                     l.SetLiking(10f);
                     l.UpdateLikingFromSTC(ShortTermContextTypes.Friendly, 1f);
                     float more = l.Liking - 10f;
                     if (plain <= 0f) throw new McpException("faithfulliking_force: a friendly talk brings nothing between these two");
-                    sFtfBug = more <= plain * 1.01f;
-                    sFtfWhat = "a good Sim likes a friendly talk by " + plain.ToString("0.00") + ", with an eternally faithful Sim by " + more.ToString("0.00");
+                    sFtfwBug = more <= plain * 1.01f;
+                    sFtfwWhat = "a good Sim likes a friendly talk by " + plain.ToString("0.00") + ", with an eternally faithful Sim by " + more.ToString("0.00");
                     break;
                 }
             }
         }
 
-        static string FtfRead(int part, out bool bug)
+        static string FtfwRead(int part, out bool bug)
         {
-            bug = sFtfBug;
-            return sFtfWhat;
+            bug = sFtfwBug;
+            return sFtfwWhat;
         }
 
-        static void FtfUndo()
+        static void FtfwUndo()
         {
-            if (sFtfSims[0] != null && sFtfSims[1] != null)
+            if (sFtfwSims[0] != null && sFtfwSims[1] != null)
             {
-                FtfSet(sFtfSims[0].SimDescription, typeof(SimDescription), "mReputation", sFtfWas);
-                if (sFtfGave) sFtfSims[1].SimDescription.TraitManager.RemoveElement(TraitNames.Good);
-                Relationship.Get(sFtfSims[0].SimDescription, sFtfSims[1].SimDescription, true).LTR.SetLiking(sFtfLiked);
+                FtfwSet(sFtfwSims[0].SimDescription, typeof(SimDescription), "mReputation", sFtfwWas);
+                if (sFtfwGave) sFtfwSims[1].SimDescription.TraitManager.RemoveElement(TraitNames.Good);
+                Relationship.Get(sFtfwSims[0].SimDescription, sFtfwSims[1].SimDescription, true).LTR.SetLiking(sFtfwLiked);
             }
-            sFtfWas = null; sFtfGave = false; sFtfSims[0] = null; sFtfSims[1] = null; sFtfWhat = null; sFtfBug = false;
-            sFtfSet = false; sFtfBase = null;
+            sFtfwWas = null; sFtfwGave = false; sFtfwSims[0] = null; sFtfwSims[1] = null; sFtfwWhat = null; sFtfwBug = false;
+            sFtfwSet = false; sFtfwBase = null;
         }
     }
 }
