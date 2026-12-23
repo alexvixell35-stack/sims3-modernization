@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "skillgainmult-force",
+    "bug": "Five buffs (fairy creative / mind aura effect, Hive Mind, Midnight Mud Buzz, Genius IQ) pass their skill gain multiplier to SkillManager.AddToSkillGainModifier, which adds it to a sum that Skill.ComputeSkillGainMod adds to 1: a tuned 1.5x arrives as 2.5x (docs/2950)",
+    "fix": "ts3fixes SkillGainMult.cs: skillgainmult (default on, restores EA intent), docs/2950",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim, teen or older; Supernatural or University Life installed)",
+    "note": "Case trace: BuffManager.AddElement runs the buff's OnAddition (BuffInstanceCreativeAuraEffect.OnAddition -> ApplyBuffEffects; BuffHiveMind.OnAddition), which calls AddToSkillGainModifier(skill, multiplier) -> ChangeSkillGainModifier adds the amount to mSkillModifiers[skill]. Skill.ComputeSkillGainMod returns 1 + max(-1, OverallModifier + GetSkillGainModifier(guid) + trait and buff bonuses): no branch treats the stored value as a multiplier, so there is no fallback that scales it back. The force step runs that same chain on a Sim that holds none of the buffs: EA's ComputeSkillGainMod for Painting and Logic, EA's AddElement, ComputeSkillGainMod again, the stored sum's rise (what EA added), EA's RemoveElement, ComputeSkillGainMod again. Off: Painting's gain rises by the whole multiplier (BROKEN). On: by multiplier - 1 (FIXED). The fairy aura does not cover Logic, so Logic must stay put; after removal both are back. The hook is installed only when kSkillGainMult is True at load (the default); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31001 up; on fixed 31000 up; errors 31002 = 0.",
+    "switches": [
+      "skillgainmult"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainmult": false
+        },
+        "mustMatch": "\"skillgainmult\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim without the buffs, with Painting and Logic"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: per buff EA's AddElement, ComputeSkillGainMod with it, RemoveElement, ComputeSkillGainMod after"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillGainMultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainmult": true
+        },
+        "mustMatch": "\"skillgainmult\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim without the buffs, with Painting and Logic"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: per buff EA's AddElement, ComputeSkillGainMod with it, RemoveElement, ComputeSkillGainMod after"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillGainMultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainmult": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillgainmult": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillgainmult_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the test buff and skills if left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 2.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (BROKEN); hive mind: EA added 2.00, Painting gain 1.00 -> 3.00 -> 1.00, Logic gain 1.00 -> 3.00 -> 1.00 (BROKEN); would 31001 +4, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (FIXED); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (FIXED); would 31001 +0, fixed 31000 +4, guard 31003 +0, errors 31002 +0; verdict: FIXED\"}",
+          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (NOBUG); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (NOBUG); would 31001 +0, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (FIXED); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (FIXED); would 31001 +0, fixed 31000 +4, guard 31003 +0, errors 31002 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 2.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (BROKEN); hive mind: EA added 2.00, Painting gain 1.00 -> 3.00 -> 1.00, Logic gain 1.00 -> 3.00 -> 1.00 (BROKEN); would 31001 +4, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: BROKEN\"}",
+          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (NOBUG); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (NOBUG); would 31001 +0, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"skillgainmult\":false": {
+        "match": [
+          "{\"skillgainmult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillgainmult\":true}"
+        ]
+      },
+      "\"skillgainmult\":true": {
+        "match": [
+          "{\"skillgainmult\":true}"
+        ],
+        "noMatch": [
+          "{\"skillgainmult\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillgainmult result (switch off): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0"
+        ],
+        "noMatch": [
+          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=0",
+          "skillgainmult result (switch off): would 31001=0, fixed 31000=0, guard 31003=0, errors 31002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=0"
+        ],
+        "noMatch": [
+          "skillgainmult result (switch off): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0",
+          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=2",
+          "skillgainmult result (switch on): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "skillgainmult-force",
-    "bug": "Five buffs (fairy creative / mind aura effect, Hive Mind, Midnight Mud Buzz, Genius IQ) pass their skill gain multiplier to SkillManager.AddToSkillGainModifier, which adds it to a sum that Skill.ComputeSkillGainMod adds to 1: a tuned 1.5x arrives as 2.5x (docs/2950)",
-    "fix": "ts3fixes SkillGainMult.cs: skillgainmult (default on, restores EA intent), docs/2950",
-    "save": "Baseline-BP-Spring (any world with an instantiated human Sim, teen or older; Supernatural or University Life installed)",
-    "note": "Case trace: BuffManager.AddElement runs the buff's OnAddition (BuffInstanceCreativeAuraEffect.OnAddition -> ApplyBuffEffects; BuffHiveMind.OnAddition), which calls AddToSkillGainModifier(skill, multiplier) -> ChangeSkillGainModifier adds the amount to mSkillModifiers[skill]. Skill.ComputeSkillGainMod returns 1 + max(-1, OverallModifier + GetSkillGainModifier(guid) + trait and buff bonuses): no branch treats the stored value as a multiplier, so there is no fallback that scales it back. The force step runs that same chain on a Sim that holds none of the buffs: EA's ComputeSkillGainMod for Painting and Logic, EA's AddElement, ComputeSkillGainMod again, the stored sum's rise (what EA added), EA's RemoveElement, ComputeSkillGainMod again. Off: Painting's gain rises by the whole multiplier (BROKEN). On: by multiplier - 1 (FIXED). The fairy aura does not cover Logic, so Logic must stay put; after removal both are back. The hook is installed only when kSkillGainMult is True at load (the default); the arms flip the runtime switch.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31001 up; on fixed 31000 up; errors 31002 = 0.",
-    "switches": [
-      "skillgainmult"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillgainmult": false
-        },
-        "mustMatch": "\"skillgainmult\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Sim without the buffs, with Painting and Logic"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: per buff EA's AddElement, ComputeSkillGainMod with it, RemoveElement, ComputeSkillGainMod after"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: test state removed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkillGainMultCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillgainmult": true
-        },
-        "mustMatch": "\"skillgainmult\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Sim without the buffs, with Painting and Logic"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: per buff EA's AddElement, ComputeSkillGainMod with it, RemoveElement, ComputeSkillGainMod after"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: test state removed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkillGainMultCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skillgainmult": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "skillgainmult": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "skillgainmult_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the test buff and skills if left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 2.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (BROKEN); hive mind: EA added 2.00, Painting gain 1.00 -> 3.00 -> 1.00, Logic gain 1.00 -> 3.00 -> 1.00 (BROKEN); would 31001 +4, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (FIXED); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (FIXED); would 31001 +0, fixed 31000 +4, guard 31003 +0, errors 31002 +0; verdict: FIXED\"}",
-          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (NOBUG); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (NOBUG); would 31001 +0, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (FIXED); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (FIXED); would 31001 +0, fixed 31000 +4, guard 31003 +0, errors 31002 +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"skillgainmult force (switch off): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 2.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (BROKEN); hive mind: EA added 2.00, Painting gain 1.00 -> 3.00 -> 1.00, Logic gain 1.00 -> 3.00 -> 1.00 (BROKEN); would 31001 +4, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: BROKEN\"}",
-          "{\"line\":\"skillgainmult force (switch on): Ann Lee; creative aura: EA added 1.50, Painting gain 1.00 -> 1.50 -> 1.00, Logic gain 1.00 -> 1.00 -> 1.00 (NOBUG); hive mind: EA added 2.00, Painting gain 1.00 -> 2.00 -> 1.00, Logic gain 1.00 -> 2.00 -> 1.00 (NOBUG); would 31001 +0, fixed 31000 +0, guard 31003 +0, errors 31002 +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"skillgainmult\":false": {
-        "match": [
-          "{\"skillgainmult\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"skillgainmult\":true}"
-        ]
-      },
-      "\"skillgainmult\":true": {
-        "match": [
-          "{\"skillgainmult\":true}"
-        ],
-        "noMatch": [
-          "{\"skillgainmult\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "skillgainmult result (switch off): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0"
-        ],
-        "noMatch": [
-          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=0",
-          "skillgainmult result (switch off): would 31001=0, fixed 31000=0, guard 31003=0, errors 31002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=0"
-        ],
-        "noMatch": [
-          "skillgainmult result (switch off): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0",
-          "skillgainmult result (switch on): would 31001=4, fixed 31000=4, guard 31003=0, errors 31002=2",
-          "skillgainmult result (switch on): would 31001=4, fixed 31000=0, guard 31003=0, errors 31002=0"
-        ]
-      }
-    }
   }
 ]
