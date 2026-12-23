@@ -580,7 +580,7 @@ namespace Ts3Fixes
                 if (sLiveCur == L) sLiveCur = null;
                 if (!dry) { share = ConsumedShare(L); GuardAdd(L, us); }
                 feat = L.Feat;
-                try { SearchEnd(L, dry, share); } catch (Exception) { PatchCounters()[121]++; }
+                try { SearchEnd(L, dry, share); } catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
                 LiveRelease(L);
             }
             LiveStat(dry ? kSDryRuns : kSConsumed);
@@ -1235,7 +1235,7 @@ namespace Ts3Fixes
                         if (ek != 0) sEnq[ek] = AutShadowNative.Config(19);
                     }
                 }
-                catch (Exception) { PatchCounters()[121]++; }
+                catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
                 AddOrig(a);
             }
             public static void AddOrig(AutonomyT a) { } // receives AutonomyManager.Add's original header
@@ -1252,11 +1252,11 @@ namespace Ts3Fixes
                 if (hhProbe) HhSearchNote((AutonomyT)(object)this, best, r, hhBusy);
                 if (ShortcutOn("autlastsearch")) LastSearchNote(((AutonomyT)(object)this).Actor, best, r);
                 // Mode 3 only: the hook is in every package since O6, and G8Note walks every Sim each sim-hour
-                try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception) { PatchCounters()[121]++; }
+                try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
                 if (best != null && ReferenceEquals(best, sDirectInst))
                 {
                     sDirectInst = null;
-                    try { if (r) DirectTag(best, ((AutonomyT)(object)this).Actor); } catch (Exception) { PatchCounters()[kCUnExc]++; }
+                    try { if (r) DirectTag(best, ((AutonomyT)(object)this).Actor); } catch (Exception err) { PatchCounters()[kCUnExc]++; ErrText("autunseen", err); }
                 }
                 return r;
             }
@@ -1297,7 +1297,7 @@ namespace Ts3Fixes
                 if (sLastSearch.Count >= 4096) sLastSearch.Clear();  // bounded; the census reads the latest only
                 sLastSearch[actor.SimDescription.SimDescriptionId] = Sims3.Gameplay.Utilities.SimClock.CurrentTicks + "|" + what;
             }
-            catch (Exception) { PatchCounters()[kCUnExc]++; }
+            catch (Exception err) { PatchCounters()[kCUnExc]++; ErrText("autunseen", err); }
         }
 
         // ---- docs/222 unseen-direct ----
@@ -1305,13 +1305,13 @@ namespace Ts3Fixes
         static int SafeUfWhy(Sim s)
         {
             try { return s == null ? -1 : UfWhy(s); }
-            catch (Exception) { PatchCounters()[kCUnExc]++; return -1; }
+            catch (Exception err) { PatchCounters()[kCUnExc]++; ErrText("autunseen", err); return -1; }
         }
         // docs/1024 §1: UfWhyCut (no household line) for worker-answer paths; -1 on a failed check as SafeUfWhy
         static int SafeUfWhyCut(Sim s)
         {
             try { return s == null ? -1 : UfWhyCut(s); }
-            catch (Exception) { PatchCounters()[kCUnExc]++; return -1; }
+            catch (Exception err) { PatchCounters()[kCUnExc]++; ErrText("autunseen", err); return -1; }
         }
 
         // the B14 consumer of a direct search: every object of every B13 slice (no late fallback). A new slice re-checks the

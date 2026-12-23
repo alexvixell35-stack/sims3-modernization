@@ -85,7 +85,7 @@ namespace Ts3Fixes
             int why;
             try { why = NsWhy(s, h, out cat, out idx, out outfit, out laundry); }
             catch (ResetException) { throw; }
-            catch (Exception) { c[1491]++; return false; }
+            catch (Exception err) { c[1491]++; ErrText("unseenoutfitnospin", err); return false; }
             if (why != 0) { if (why > 1) c[why]++; return false; }
             // EA's ChangeOutfit order: laundry first (the old category), then the helper fields, then the outfit
             Sims3.Gameplay.Controllers.LaundryManager.OnClothesChanged(s, s.GetCurrentOutfitCategoryFromOutfitInGameObject(), cat, laundry);

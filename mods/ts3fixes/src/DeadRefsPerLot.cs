@@ -74,7 +74,7 @@ namespace Ts3Fixes
                 sPl.Note(o.ObjectId.Value, k, DrPlLot(o));
                 int[] c = PatchCounters(); c[1721]++; DrPlGauges(c);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         // A snapshot was taken: re-seed from it and hand back its typed lists (one pass over it instead of five filters).
@@ -89,7 +89,7 @@ namespace Ts3Fixes
                 if (k == 0) continue;
                 DrPlAdd(r, o, k);
                 GameObject g = (GameObject)o;
-                try { sPl.Note(g.ObjectId.Value, k, DrPlLot(g)); } catch (Exception) { c[410]++; }
+                try { sPl.Note(g.ObjectId.Value, k, DrPlLot(g)); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             }
             sPl.Seeded = true;
             c[1720]++; DrPlGauges(c);
@@ -148,7 +148,7 @@ namespace Ts3Fixes
                 DestroyOrig();
                 SdiUrnDestroy(this, id);  // docs/359 (SimDescIndex.cs)
                 if (id == 0 || !sPl.Seeded || !sPl.Has(id)) return;
-                try { if (GameObject.GetObject(new ObjectGuid(id)) == null && sPl.Drop(id)) { int[] c = PatchCounters(); c[1722]++; DrPlGauges(c); } } catch (Exception) { PatchCounters()[410]++; }
+                try { if (GameObject.GetObject(new ObjectGuid(id)) == null && sPl.Drop(id)) { int[] c = PatchCounters(); c[1722]++; DrPlGauges(c); } } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
             }
             public void DestroyOrig() { } // GameObject.Destroy (overrides that call base reach it; the rest are pruned at the next gather)
         }
@@ -159,7 +159,7 @@ namespace Ts3Fixes
             {
                 LotOrig(lot);
                 if (!sPl.Seeded || !sPl.Has(ObjectId.Value) || !DrPlLive()) return;
-                try { if (sPl.Move(ObjectId.Value, DrPlLot(this))) { int[] c = PatchCounters(); c[1721]++; DrPlGauges(c); } } catch (Exception) { PatchCounters()[410]++; }
+                try { if (sPl.Move(ObjectId.Value, DrPlLot(this))) { int[] c = PatchCounters(); c[1721]++; DrPlGauges(c); } } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
             }
             public void LotOrig(Lot lot) { } // GameObject.InternalOnSetLotCurrent (all 10 EA overrides call base)
         }

@@ -75,7 +75,7 @@ namespace Ts3Fixes
                 if ((sDrPins.Opens & 255) == 0) DrPinDropDead(c); // no delta pass may run for long (switch off): prune here too
                 DrPinGauges(c);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
             return task;
         }
 
@@ -90,7 +90,7 @@ namespace Ts3Fixes
                 if (ids != null) foreach (ulong id in ids) DrPinNote(id);
                 DrPinGauges(PatchCounters());
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         // into the use set (the next delta pass steps it) when the slim index is kept; otherwise the next pass walks anyway
@@ -135,7 +135,7 @@ namespace Ts3Fixes
             public ScriptExecuteType InitHook(bool postLoad)
             {
                 ScriptExecuteType t = InitOrig(postLoad);
-                if (sDrPins.Count > 0) try { sDrPins.Attach(Simulator.CurrentTask.Value, ObjectId.Value); } catch (Exception) { PatchCounters()[410]++; }
+                if (sDrPins.Count > 0) try { sDrPins.Attach(Simulator.CurrentTask.Value, ObjectId.Value); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
                 DrPlInit(this);
                 SdiUrnInit(this);  // docs/359: urnstones the world gains (SimDescIndex.cs)
                 return t;
@@ -150,7 +150,7 @@ namespace Ts3Fixes
             {
                 InteractionInstance ii = (object)this as InteractionInstance;
                 ulong slot = 0;
-                try { GameObject s = ii != null ? ii.Target as GameObject : null; if (s != null) slot = DrObjId(GameObject.GetObject(Slots.GetContainedObject(s.ObjectId, 2820733094u))); } catch (Exception) { PatchCounters()[410]++; }
+                try { GameObject s = ii != null ? ii.Target as GameObject : null; if (s != null) slot = DrObjId(GameObject.GetObject(Slots.GetContainedObject(s.ObjectId, 2820733094u))); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
                 ulong t = DrPinOpen(DrTargetId(ii), slot);
                 try { return RunOrig(); } finally { DrPinClose(t); }
             }
@@ -206,7 +206,7 @@ namespace Ts3Fixes
             public void StartHook()
             {
                 ulong inst = 0;
-                try { if (sDrPinInstrument != null) inst = DrObjId(sDrPinInstrument.GetValue(this)); } catch (Exception) { PatchCounters()[410]++; }
+                try { if (sDrPinInstrument != null) inst = DrObjId(sDrPinInstrument.GetValue(this)); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
                 ulong t = DrPinOpen(inst, 0);
                 try { StartOrig(); } finally { DrPinClose(t); }
             }
@@ -234,7 +234,7 @@ namespace Ts3Fixes
             {
                 InteractionInstance ii = (object)this as InteractionInstance;
                 ulong hand = 0;
-                try { Sim a = ii != null ? ii.InstanceActor : null; if (a != null) hand = DrObjId(a.GetObjectInRightHand()); } catch (Exception) { PatchCounters()[410]++; }
+                try { Sim a = ii != null ? ii.InstanceActor : null; if (a != null) hand = DrObjId(a.GetObjectInRightHand()); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
                 ulong t = DrPinOpen(DrTargetId(ii), hand);
                 try { return RunOrig(); } finally { DrPinClose(t); }
             }
@@ -248,7 +248,7 @@ namespace Ts3Fixes
             {
                 InteractionInstance ii = (object)this as InteractionInstance;
                 ulong chair = 0;
-                try { object s = ii != null ? ii.Target : null; if (s != null && sDrPinChair != null) chair = DrObjId(sDrPinChair.GetValue(s)); } catch (Exception) { PatchCounters()[410]++; }
+                try { object s = ii != null ? ii.Target : null; if (s != null && sDrPinChair != null) chair = DrObjId(sDrPinChair.GetValue(s)); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
                 ulong t = DrPinOpen(DrTargetId(ii), chair);
                 try { return RunOrig(); } finally { DrPinClose(t); }
             }

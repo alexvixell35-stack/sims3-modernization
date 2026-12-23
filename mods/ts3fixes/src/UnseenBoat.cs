@@ -392,7 +392,7 @@ namespace Ts3Fixes
                 PatchCounters()[4640]++;
                 return false;
             }
-            catch (Exception) { PatchCounters()[4641]++; return true; }
+            catch (Exception err) { PatchCounters()[4641]++; ErrText("unseenboatgenboat", err); return true; }
         }
     }
 }

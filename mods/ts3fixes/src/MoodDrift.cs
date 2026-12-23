@@ -73,7 +73,7 @@ namespace Ts3Fixes
                     for (int i = 0; i < sum.Length; i++) target[i] = sum[i];
                     c[2252] += diff;
                 }
-                catch (Exception) { PatchCounters()[2253]++; }
+                catch (Exception err) { PatchCounters()[2253]++; ErrText("mooddrift", err); }
             }
             public void UpdateOrig(float simMinutesPassed) { }
         }

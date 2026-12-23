@@ -45,7 +45,7 @@ namespace Ts3Fixes
                     portal ? r.GetPathLength(1u) : -1f, Instantiator.kStairChainLen);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSchErrors]++; return false; }
+            catch (Exception err) { PatchCounters()[kSchErrors]++; ErrText("stairchain", err); return false; }
         }
 
         // true = drop the animation (stairchain on and in scope); counts go / would / exempt.

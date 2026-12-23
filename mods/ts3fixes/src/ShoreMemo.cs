@@ -72,7 +72,7 @@ namespace Ts3Fixes
                         }
                     }
                 }
-                catch (Exception) { c[5898]++; keyed = false; row = null; }
+                catch (Exception err) { c[5898]++; ErrText("shore", err); keyed = false; row = null; }
                 if (row != null)
                 {
                     c[5892]++;
@@ -98,7 +98,7 @@ namespace Ts3Fixes
                         if (sShore.Count >= 256) sShore.Clear();
                         sShore[k] = new ShoreRow { Ok = r, Pos = posResults == null ? null : (Vector3[])posResults.Clone(), Rot = orientResults == null ? null : (Quaternion[])orientResults.Clone(), At = now };
                     }
-                    catch (Exception) { c[5898]++; }
+                    catch (Exception err) { c[5898]++; ErrText("shore", err); }
                 }
                 return r;
             }

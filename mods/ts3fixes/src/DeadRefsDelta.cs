@@ -86,7 +86,7 @@ namespace Ts3Fixes
             if (o == null || !DrIdxLive()) return;
             int[] c = PatchCounters();
             if (!ShortcutOn("deadrefdelta")) { DrIdxUnseed(c); return; }
-            try { DrIdxNoteHolders(o); c[1674]++; } catch (Exception) { c[410]++; }
+            try { DrIdxNoteHolders(o); c[1674]++; } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             DrIdxGauges(c);
         }
 
@@ -210,7 +210,7 @@ namespace Ts3Fixes
         {
             GameObject o = x as GameObject;
             int[] c = PatchCounters();
-            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception) { c[410]++; return; }
+            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); return; }
             ulong id = o.ObjectId.Value;
             bool hold = sDrHolders != null && sDrHolders.ContainsKey(id);
             bool use = !sDrSlim || sDrUseAll || (sDrUseTaken != null && sDrUseTaken.ContainsKey(id));
@@ -232,18 +232,18 @@ namespace Ts3Fixes
                         if (c[1678]++ < 5) ShortcutLog("deadrefdelta verify: " + o.GetType().Name + " " + id.ToString("X") + " holds " + gone + " gone entries outside the taken holders (owner " + OwnerGone(o) + ", handlers " + HandlerGone(o) + ")");
                     }
                 }
-                catch (Exception) { c[410]++; }
+                catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             }
-            if (use) try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception) { c[410]++; }
+            if (use) try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             if (hold)
             {
                 c[1672]++;
-                try { OwnerBody(o); } catch (Exception) { c[410]++; }
-                try { HandlerBody(o); } catch (Exception) { c[410]++; }
-                try { if (sDrIdxCook) CookingBody(o); } catch (Exception) { c[410]++; }
-                try { DrIdxNoteHolders(o); } catch (Exception) { c[410]++; }
+                try { OwnerBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+                try { HandlerBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+                try { if (sDrIdxCook) CookingBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+                try { DrIdxNoteHolders(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             }
-            if (sDrSlim && use) try { if (DrUseHeld(o)) sDrIdx.NoteUse(id); } catch (Exception) { c[410]++; }
+            if (sDrSlim && use) try { if (DrUseHeld(o)) sDrIdx.NoteUse(id); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
         }
 
         // kSimDestroyed (target = the Sim) / kSimDescriptionDisposed: the holders of that Sim / description are due

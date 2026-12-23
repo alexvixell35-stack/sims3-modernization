@@ -60,10 +60,10 @@ namespace Ts3Fixes
                 Matrix44 mat = default(Matrix44);
                 bool direct = false;
                 try { direct = IcDecide(c, wasNull, ref mat); }
-                catch (Exception)
+                catch (Exception err)
                 {
                     
-                    c[1427]++;
+                    c[1427]++; ErrText("icecreamdirect", err);
                     direct = false;
                 }
                 if (!direct)
@@ -96,7 +96,7 @@ namespace Ts3Fixes
                     else if (why == TripStageCore.kIcSeenGoal) c[1425]++;
                     else c[1423]++;
                 }
-                catch (Exception) {  c[1427]++; }
+                catch (Exception err) {  c[1427]++; ErrText("icecreamdirect", err); }
             }
 
             // true = skip the plan and the drive. mat is the parking matrix reserved for the truck (as EA's third line takes it)

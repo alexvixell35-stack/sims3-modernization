@@ -91,7 +91,7 @@ namespace Ts3Fixes
                 VfwWalkHere(sim, target, 8500, 8503);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[8504]++; }
+            catch (Exception err) { c[8504]++; ErrText("vhomefadewalk", err); }
         }
 
         // EA's own off-screen road spot for a Sim at start (World.FindPlaceOnRoadOffScreen, 30 m then 200 m, as EA's service
@@ -176,7 +176,7 @@ namespace Ts3Fixes
                     + ", virtual home " + VfwLotFacts(sim.SimDescription.VirtualLotHome) + ", from lot 0x" + (at != null ? at.LotId.ToString("X") : "0")
                     + " level " + sim.Level + " at " + V(sim.Position) + ", " + (UfWhy(sim) != 0 ? "seen" : "unseen"));
             }
-            catch (Exception) { c[8504]++; }
+            catch (Exception err) { c[8504]++; ErrText("vhomefadewalk", err); }
         }
 
         static string VfwLotFacts(Lot lot)
