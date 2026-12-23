@@ -21,7 +21,7 @@ namespace Ts3Fixes
     // instrument's JamController field to null right before RemoveJammer(Actor, true), and JamWithInstrument.Cleanup
     // removes the jammer only while that field still points at the controller.
     // [inferred] So a Sim reset in that wait leaves its JamInfo in mJammers; when it is mJammers[0], no event 200 comes
-    // any more and every later leaver of that jam hangs. Counter [4064] measures how often the first jammer is such a one.
+    // any more and every later leaver of that jam hangs. Counter [97932] measures how often the first jammer is such a one.
     // Fix: every 10 sim-minutes a pass walks the live jam controllers (BandInstrument.JamController of every band
     // instrument, plus the controllers of the last pass that still hold a waiting jammer, since a leaver's own instrument
     // has already let go). A jammer seen in the same wait state at three passes in a row (so at least 20 sim-minutes)
@@ -32,12 +32,12 @@ namespace Ts3Fixes
     // longer points at this controller (EA's own null write above). PendingExit is written by RemoveJammer only.
     // Scope (HhSharedCore.Scope with IsPlayerSim, as mopclaim / cleandefer): jamexitstuck = NPCs, jamexitstuckhh =
     // household and selected Sims; a Sim of unknown scope or none (a jammer left behind) counts as household.
-    // Counters [4062] Exited written, [4063] Playing written, [4064] of those, the jam's first jammer was detached from
-    // the controller or its Sim gone, [4065] would: stuck leavers left alone (scope switch off, once per stuck state), [4066]
+    // Counters [97930] Exited written, [97931] Playing written, [97932] of those, the jam's first jammer was detached from
+    // the controller or its Sim gone, [97933] would: stuck leavers left alone (scope switch off, once per stuck state), [97934]
     // errors. Log "jamexitstuck: ..." capped at 100 lines a session, no names.
     public static partial class Fixes
     {
-        const int kJes = 4062;
+        const int kJes = 97930;
         internal const int kJesNone = 0, kJesWait = 1, kJesExited = 2, kJesPlaying = 3, kJesLeft = 4;
         const int kJesSeen = 3;  // sightings 10 sim-minutes apart: the state held at least 20 sim-minutes
         internal sealed class JesTrack { public JamInfo.PlayState St; public int Seen; }
@@ -71,7 +71,7 @@ namespace Ts3Fixes
         {
             bool on = ShortcutOn("jamexitstuck"), hh = ShortcutOn("jamexitstuckhh");
             // both switches off: the same read-only tracking still runs (one GetObjects<BandInstrument> every 10 sim-minutes),
-            // so a stuck leaver counts as would [4065] and nothing is written
+            // so a stuck leaver counts as would [97933] and nothing is written
             if (sJesJammers == null) { sJes.Clear(); sJesCtl.Clear(); return; }
             int[] c = PatchCounters();
             Dictionary<JamController, bool> ctl = new Dictionary<JamController, bool>();  // controller -> an instrument points at it
@@ -184,8 +184,8 @@ namespace Ts3Fixes
         static string JesResult()
         {
             int[] c = PatchCounters();
-            return "jamexitstuck result (switch " + JesSwitch() + "): would 4065=" + c[kJes + 3] + ", fixed 4062=" + c[kJes] + ", errors 4066=" + c[kJes + 4]
-                + ", playing written 4063=" + c[kJes + 1] + ", first jammer detached 4064=" + c[kJes + 2];
+            return "jamexitstuck result (switch " + JesSwitch() + "): would 97933=" + c[kJes + 3] + ", fixed 97930=" + c[kJes] + ", errors 97934=" + c[kJes + 4]
+                + ", playing written 97931=" + c[kJes + 1] + ", first jammer detached 97932=" + c[kJes + 2];
         }
 
         // forced repro (jamexitstuck-force): 'force' builds a JamController never attached to an instrument whose two jammers

@@ -28,30 +28,30 @@
       "regexCases": {
         "^ts3fixes: jamexitstuck result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: jamexitstuck result (switch off): would 4065=2, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch off): would 97933=2, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x"
           ],
           "noMatch": [
-            "ts3fixes: jamexitstuck result (switch off): would 4065=0, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x",
-            "ts3fixes: jamexitstuck result (switch on): would 4065=2, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x",
-            "jamexitstuck result (switch off): would 4065=2, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch off): would 97933=0, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x",
+            "ts3fixes: jamexitstuck result (switch on): would 97933=2, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x",
+            "jamexitstuck result (switch off): would 97933=2, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x"
           ]
         },
         "^ts3fixes: jamexitstuck result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: jamexitstuck result (switch on): would 4065=0, fixed 4062=2, errors 4066=0, playing written 4063=0, first jammer detached 4064=2 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch on): would 97933=0, fixed 97930=2, errors 97934=0, playing written 97931=0, first jammer detached 97932=2 | jamexitstuck counters: x"
           ],
           "noMatch": [
-            "ts3fixes: jamexitstuck result (switch on): would 4065=0, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x",
-            "ts3fixes: jamexitstuck result (switch off): would 4065=2, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch on): would 97933=0, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x",
+            "ts3fixes: jamexitstuck result (switch off): would 97933=2, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x"
           ]
         },
         "^ts3fixes: jamexitstuck result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: jamexitstuck result (switch on): would 4065=0, fixed 4062=2, errors 4066=3, playing written 4063=0, first jammer detached 4064=2 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch on): would 97933=0, fixed 97930=2, errors 97934=3, playing written 97931=0, first jammer detached 97932=2 | jamexitstuck counters: x"
           ],
           "noMatch": [
-            "ts3fixes: jamexitstuck result (switch on): would 4065=0, fixed 4062=2, errors 4066=0, playing written 4063=0, first jammer detached 4064=2 | jamexitstuck counters: x",
-            "ts3fixes: jamexitstuck result (switch off): would 4065=2, fixed 4062=0, errors 4066=0, playing written 4063=0, first jammer detached 4064=0 | jamexitstuck counters: x"
+            "ts3fixes: jamexitstuck result (switch on): would 97933=0, fixed 97930=2, errors 97934=0, playing written 97931=0, first jammer detached 97932=2 | jamexitstuck counters: x",
+            "ts3fixes: jamexitstuck result (switch off): would 97933=2, fixed 97930=0, errors 97934=0, playing written 97931=0, first jammer detached 97932=0 | jamexitstuck counters: x"
           ]
         },
         "^FAIL\\b": {

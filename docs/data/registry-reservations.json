@@ -14163,12 +14163,12 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "fixes-4062",
+      "id": "fixes-97930",
       "kind": "fixes",
-      "from": 4062,
-      "to": 4066,
+      "from": 97930,
+      "to": 97934,
       "by": "Dalexlol",
-      "what": "jamexitstuck (JamExitStuck.cs), contributor range, reserved by hand: free in source, registry and open PRs",
+      "what": "(moved from 4062-4066) jamexitstuck (JamExitStuck.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-04T12:00:00.000Z"
     }
   ]
