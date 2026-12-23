@@ -71,6 +71,29 @@ namespace Ts3Agent
         static AlarmHandle FgnqAlarm(Urnstone s) { return (AlarmHandle)FgnqGet(s, typeof(Urnstone), "mGhostAlarm"); }
         static float FgnqLeft(HauntedGnome g) { return g.GetTimeLeft((AlarmHandle)FgnqGet(g, typeof(HauntedGnome), "mGhostAlarm"), TimeUnit.Hours); }
         static void FgnqWait(HauntedGnome g, float hours) { ((FgnqHours)FgnqFn(typeof(FgnqHours), g, typeof(HauntedGnome), "CreateGhostSpawnAlarm"))(hours); }
+        // EA's order at a load (GameObject.Init): OnLoad without a lot, then the lot, then OnStartup.
+        static void FgnqReload(HauntedGnome g)
+        {
+            Lot lot = g.InternalLotCurrent;
+            typeof(GameObject).GetField("mLotCurrent", kFgnqAll).SetValue(g, null);
+            try { g.OnLoad(); }
+            finally { g.InternalOnSetLotCurrent(lot); }
+            g.OnStartup();
+        }
+        // How many calls for a ghost wait for this gnome. More than one: a saved one was left behind at a load.
+        static int FgnqCalls(HauntedGnome g)
+        {
+            AlarmManager m = g.InternalLotCurrent == null ? AlarmManager.Global : g.InternalLotCurrent.AlarmManager;
+            System.Collections.IDictionary timers = (System.Collections.IDictionary)FgnqGet(m, typeof(AlarmManager), "mTimers");
+            int n = 0;
+            foreach (object list in timers.Values)
+                foreach (object t in (System.Collections.IEnumerable)list)
+                {
+                    Delegate call = t.GetType().GetField("CallBack", kFgnqAll).GetValue(t) as Delegate;
+                    if (call != null && call.Target == (object)g && call.Method.Name == "SpawnGhost") n++;
+                }
+            return n;
+        }
         static InteractionInstance FgnqMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFgnqAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -141,11 +164,12 @@ namespace Ts3Agent
                 // The old references are dead after a load.
                 Urnstone stone = FgnqFind();
                 if (stone == null || stone.MyGhost == null) throw new McpException("the test ghost is not in the save");
-                float home = AlarmManager.Global.GetTimeLeft(FgnqAlarm(stone), TimeUnit.Hours), best = float.MaxValue;
-                foreach (HauntedGnome g in Sims3.Gameplay.Queries.GetObjects<HauntedGnome>()) { float l = FgnqLeft(g); if (l > 0f && l < best) best = l; }
-                bool gnome = best <= 3.1f;
-                r["line"] = "ghostnights census (switch " + (ModOn("ghosthomeagain") == true && ModOn("gnomehauntload") == true ? "on" : "off") + "): the ghost goes home in " + home.ToString("0.0")
-                    + " hours (0.0 = never), the gnome's ghost comes in " + (best == float.MaxValue ? "no" : best.ToString("0.0")) + " hours; verdict: " + (home <= 0f && !gnome ? "BROKEN" : home > 0f && gnome ? "FIXED" : "NOBUG");
+                float home = AlarmManager.Global.GetTimeLeft(FgnqAlarm(stone), TimeUnit.Hours), wait = 0f;
+                int calls = 0;
+                foreach (HauntedGnome g in Sims3.Gameplay.Queries.GetObjects<HauntedGnome>()) { wait = FgnqLeft(g); calls += FgnqCalls(g); }  // saveset made the only one
+                bool on = ModOn("ghosthomeagain") == true && ModOn("gnomehauntload") == true, kept = wait > 0f && wait <= 3.1f;
+                r["line"] = "ghostnights census (switch " + (on ? "on" : "off") + "): the ghost goes home in " + home.ToString("0.0") + " hours (0.0 = never), ghost verdict: " + (home <= 0f ? "BROKEN" : on ? "FIXED" : "NOBUG")
+                    + "; the gnome's ghost comes in " + wait.ToString("0.0") + " hours, calls waiting " + calls + ", gnome verdict: " + (!on ? kept ? "NOBUG" : "BROKEN" : kept && calls == 1 ? "FIXED" : "BROKEN");
                 return r;
             }
             if (what == "sleepset")
@@ -319,7 +343,7 @@ namespace Ts3Agent
                 }
                 case "gnomehauntload":
                 {
-                    sFgnqGnome.OnLoad();
+                    FgnqReload(sFgnqGnome);
                     float load = FgnqLeft(sFgnqGnome);
                     FgnqWait(sFgnqGnome, 3f);
                     sFgnqGnome.SetObjectToReset();

@@ -1,6 +1,6 @@
 # 12223. Ghosts night after night (2026-12-23)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/GhostNights.cs`, checks in `GhostNightsChecks.cs`. A swap is installed, with an
+Status: built from code. One save and load ran in game on 2026-12-23: `ghosthomeagain` repaired, `gnomehauntload` not; its load part was changed after that and has NOT RUN since. Source `mods/ts3fixes/src/GhostNights.cs`, checks in `GhostNightsChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -30,7 +30,7 @@ The one number that is ours is the hour between two calls home (`kGntRepeatHours
 
 - Cause: the wait for the next ghost (24 hours in the shipped tuning) is not saved and starts anew at every load. A reset makes a new alarm first and then deletes it, because alarms that are not saved go at a reset, so the gnome is quiet until the next load. The load also starts the wait and the fear around the gnome when it is in a pocket, where EA had stopped both.
 - When: A player who saves and loads more often than once a game day never sees the ghost of the gnome.
-- Fix: the gnome's alarm is made as a saved one, and at a load or a reset the time left is taken over; EA's full wait is the upper limit. In a pocket the gnome gets EA's own stop again right after the load. The first load of an old save still starts the full wait, because nothing was saved. Without the mod EA's load removes the saved alarm and makes its own, so nothing is left behind.
+- Fix: the gnome's alarm is made as a saved one, and at a load or a reset the time left is taken over; EA's full wait is the upper limit. EA loads an object in three steps: `OnLoad` while it has no lot, then it is put on its lot, then `OnStartup`. The saved alarm is in the lot's alarm manager, so in `OnLoad` it cannot be found or removed, and `OnStartup` starts the wait once more. The fix therefore lets `OnLoad` make no alarm and takes the time over in `OnStartup`. In a pocket the gnome gets EA's own stop again right after `OnStartup`. The first load of an old save still starts the full wait, because nothing was saved. Without the mod the save loads as before: EA's load does not see the saved alarm and makes its own beside it. The saved one calls one ghost when its time is up, restarts EA's wait and is gone.
 
 ## Overlap
 
@@ -44,6 +44,8 @@ The one number that is ours is the hour between two calls home (`kGntRepeatHours
 - A ghost who is destroyed in the short time between fading out and the next alarm leaves a grave without any alarm. Open.
 
 ## Repros
+
+`ghostnights-saveload` in game (2026-12-23, all fixes on), saved with the gnome's ghost 2.9 hours away: loaded with both switches off 23.6 hours and no call home for the ghost; with both on the ghost goes home in 4.8 hours, but the gnome still waited 23.8. The fix read the time left in `OnLoad`, before the gnome had its lot. The census now gives the ghost and the gnome a verdict each and counts the calls waiting for the gnome (more than one: a saved one was left behind). `gnomehauntload-force` called `OnLoad` on a gnome that already had its lot, which a load never does; it now follows EA's order.
 
 First run in game: no verdict for any of the three. `protectedcoward-force` took a Sim who could not get the Coward trait; the step now takes out what excludes it, or one trait when all places are taken, and gives it back at the end. In the other two the game stood still for 8.6 and 14.1 s while it answered the switch step, longer than the 8 s the harness waits. The samples of the first 0.6 s show the game's garbage collector, started by a request for a large block, most likely the test agent's own answer; what filled the rest was not sampled; none of this branch's test steps had run. Those steps now wait up to 60 s.
 

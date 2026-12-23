@@ -68,6 +68,7 @@ namespace Ts3Fixes
             {
                 Patch(typeof(HauntedGnome), "CreateGhostSpawnAlarm", new Type[] { typeof(float) }, typeof(GntWaitHook), "WaitHook", "WaitOrig");
                 Patch(typeof(HauntedGnome), "OnLoad", Type.EmptyTypes, typeof(GntGnomeLoadHook), "LoadHook", "LoadOrig");
+                Patch(typeof(HauntedGnome), "OnStartup", Type.EmptyTypes, typeof(GntGnomeStartHook), "StartHook", "StartOrig");
                 Type info = typeof(GameObject).GetNestedType("ResetInformation", kGntAll);  // protected: the hook takes it as object
                 if (GntHave("gnomehauntload", info, "GameObject.ResetInformation"))
                     Patch(typeof(HauntedGnome), "DoReset", new Type[] { info }, typeof(GntGnomeResetHook), "ResetHook", "ResetOrig");
@@ -263,10 +264,14 @@ namespace Ts3Fixes
 
         // ---- gnomehauntload ----------------------------------------------------------------------------------------------
 
-        static HauntedGnome sGntGnome;  // the gnome EA is loading or resetting right now
+        // EA's load of an object: OnLoad while it has no lot yet, then it is put on its lot, then OnStartup. The saved alarm is in the
+        // lot's manager, so in OnLoad nobody finds it, and OnStartup starts the wait once more. The time left is taken over there.
+        static HauntedGnome sGntLoading;  // the gnome whose OnLoad runs right now
+        static HauntedGnome sGntGnome;  // the gnome EA is starting or resetting right now
         static float sGntLeft;          // and what was left of its wait, in hours
 
-        static AlarmManager GntManager(GameObject o) { return o.LotCurrent == null || o.LotCurrent.AlarmManager == null ? AlarmManager.Global : o.LotCurrent.AlarmManager; }
+        // The object's own lot, as EA's AddAlarm: LotCurrent would ask what it stands on, which may not have its lot yet.
+        static AlarmManager GntManager(GameObject o) { return o.InternalLotCurrent == null || o.InternalLotCurrent.AlarmManager == null ? AlarmManager.Global : o.InternalLotCurrent.AlarmManager; }
 
         static float GntLeft(HauntedGnome g) { return GntManager(g).GetTimeLeft((AlarmHandle)sGntGnomeAlarm.GetValue(g), TimeUnit.Hours); }
 
@@ -299,6 +304,7 @@ namespace Ts3Fixes
             {
                 HauntedGnome g = (HauntedGnome)(object)this;
                 bool on = ShortcutOn("gnomehauntload");
+                if (on && sGntLoading == g) return;  // OnStartup, right after, makes the alarm; until then the saved handle stays
                 WaitOrig(on && sGntGnome == g ? GntWait(sGntLeft, hours) : hours);
                 if (!on) return;
                 // EA's alarm is not saved, and EA's reset deletes it right after it was made. As a saved one it survives both.
@@ -313,21 +319,33 @@ namespace Ts3Fixes
         {
             public void LoadHook()
             {
+                sGntLoading = (HauntedGnome)(object)this;
+                try { LoadOrig(); }
+                finally { sGntLoading = null; }
+            }
+            public void LoadOrig() { }
+        }
+
+        public class GntGnomeStartHook
+        {
+            public void StartHook()
+            {
                 HauntedGnome g = (HauntedGnome)(object)this;
                 bool keep = GntNote(g);
-                try { LoadOrig(); }
+                try { StartOrig(); }
                 finally { if (keep) GntNoted(g); }
                 try
                 {
                     // In a pocket it neither calls nor frightens: EA stops both when it is put there, and starts them again when it is taken out.
                     if (!g.InInventory || !GntTry("gnomehauntload", kGntGnome)) return;
                     ((GntPocket)Bind(typeof(GntPocket), g, typeof(HauntedGnome).GetMethod("HauntedAddToInventoryEvent", kGntAll)))(g, null);
+                    GntManager(g).RemoveAlarm((AlarmHandle)sGntGnomeAlarm.GetValue(g));  // EA's own call does nothing for an object without a lot
                     GntDone(GntLeft(g) <= 0f, kGntGnome);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGntGnome + 2]++; }
             }
-            public void LoadOrig() { }
+            public void StartOrig() { }
         }
 
         delegate void GntPocket(Sims3.Gameplay.Interfaces.IGameObject gnome, Inventory inventory);

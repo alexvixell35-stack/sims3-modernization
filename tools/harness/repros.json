@@ -271349,8 +271349,8 @@
     "bug": "after a load a stranded ghost stays out and the haunted gnome waits its full time again (docs/12223)",
     "fix": "ts3fixes GhostNights.cs: ghosthomeagain, gnomehauntload (default on, EA bug fix), docs/12223",
     "save": "Baseline-BP-Spring",
-    "note": "A real save and two loads: a ghost whose call home was lost and a gnome with 3 hours left are saved with the switches on, loaded with both off, then with both on. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off load: verdict BROKEN. on load: verdict FIXED, errors 113502 and 113508 stay 0.",
+    "note": "A real save and two loads: a ghost whose call home was lost and a gnome with 3 hours left are saved with the switches on, loaded with both off, then with both on. First run 2026-12-23: the ghost part repaired, the gnome part not; the gnome fix was changed after it and has not run in game yet.",
+    "expect": "off load: ghost verdict BROKEN, gnome verdict BROKEN. on load: ghost verdict FIXED, gnome verdict FIXED with one call waiting; errors 113502 and 113508 stay 0.",
     "switches": [
       "ghosthomeagain",
       "gnomehauntload"
@@ -271504,8 +271504,18 @@
           "what": "census"
         },
         "waitS": 1,
-        "mustMatch": "census \\(switch off\\).*verdict: BROKEN",
-        "note": "off: what is left after the load"
+        "mustMatch": "census \\(switch off\\).*ghost verdict: BROKEN",
+        "note": "off: the ghost after the load (the line shows both)"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch off\\).*gnome verdict: BROKEN",
+        "note": "off: the gnome after the load (the line shows both)"
       },
       {
         "cmd": "patches",
@@ -271570,8 +271580,18 @@
           "what": "census"
         },
         "waitS": 1,
-        "mustMatch": "census \\(switch on\\).*verdict: FIXED",
-        "note": "on: what is left after the load"
+        "mustMatch": "census \\(switch on\\).*ghost verdict: FIXED",
+        "note": "on: the ghost after the load (the line shows both)"
+      },
+      {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch on\\).*gnome verdict: FIXED",
+        "note": "on: the gnome after the load (the line shows both)"
       },
       {
         "cmd": "reflect_call",
@@ -271647,22 +271667,6 @@
           "{\"line\": \"ghostnights before the save: the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 3.0 hours; state WRONG\"}"
         ]
       },
-      "census \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 24.0 hours; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 2.9 hours; verdict: FIXED\"}"
-        ]
-      },
-      "census \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 2.9 hours; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 24.0 hours; verdict: BROKEN\"}"
-        ]
-      },
       "\"ghosthomeagain\":true": {
         "match": [
           "{\"ghosthomeagain\":true}"
@@ -271685,6 +271689,39 @@
         ],
         "noMatch": [
           "x result (switch on): would 1=1, fixed 2=0, errors 3=0"
+        ]
+      },
+      "census \\(switch off\\).*ghost verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), ghost verdict: BROKEN; the gnome's ghost comes in 23.6 hours, calls waiting 2, gnome verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.8 hours (0.0 = never), ghost verdict: FIXED; the gnome's ghost comes in 2.8 hours, calls waiting 1, gnome verdict: FIXED\"}"
+        ]
+      },
+      "census \\(switch off\\).*gnome verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), ghost verdict: BROKEN; the gnome's ghost comes in 23.6 hours, calls waiting 2, gnome verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.8 hours (0.0 = never), ghost verdict: FIXED; the gnome's ghost comes in 2.8 hours, calls waiting 1, gnome verdict: FIXED\"}"
+        ]
+      },
+      "census \\(switch on\\).*ghost verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.8 hours (0.0 = never), ghost verdict: FIXED; the gnome's ghost comes in 2.8 hours, calls waiting 1, gnome verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), ghost verdict: BROKEN; the gnome's ghost comes in 23.6 hours, calls waiting 2, gnome verdict: BROKEN\"}"
+        ]
+      },
+      "census \\(switch on\\).*gnome verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.8 hours (0.0 = never), ghost verdict: FIXED; the gnome's ghost comes in 2.8 hours, calls waiting 1, gnome verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), ghost verdict: BROKEN; the gnome's ghost comes in 23.6 hours, calls waiting 2, gnome verdict: BROKEN\"}",
+          "{\"line\": \"ghostnights census (switch on): the ghost goes home in 4.8 hours (0.0 = never), ghost verdict: FIXED; the gnome's ghost comes in 23.8 hours, calls waiting 2, gnome verdict: BROKEN\"}"
         ]
       }
     }
