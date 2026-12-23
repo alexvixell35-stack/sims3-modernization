@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cprqueued-force (2026-12-22): cprqueued off then on (runtime switch, default on): cancels a CPR order that never began; off = BROKEN (would 70090), on = FIXED (fixed 70091). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cprqueued",
+      "note": "[est 8 min] cprqueued off then on (runtime switch, default on): cancels a CPR order that never began; off = BROKEN (would 70090), on = FIXED (fixed 70091).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "cprqueued-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCprqueued(, |$)": 1,
+        "^ts3fixes: cprqueued result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cprqueued result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cprqueued result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCprqueued(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCprqueued, kZzz",
+            "ts3fixes: settings on: kCprqueued"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCprqueuedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cprqueued result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cprqueued result (switch off): would 70090=0, fixed 70091=0, errors 70092=0",
+            "ts3fixes: cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0",
+            "cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0"
+          ]
+        },
+        "^ts3fixes: cprqueued result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cprqueued result (switch on): would 70090=1, fixed 70091=0, errors 70092=0",
+            "ts3fixes: cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0",
+            "cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0"
+          ]
+        },
+        "^ts3fixes: cprqueued result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cprqueued result (switch on): would 70090=1, fixed 70091=1, errors 70092=0",
+            "ts3fixes: cprqueued result (switch off): would 70090=1, fixed 70091=0, errors 70092=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

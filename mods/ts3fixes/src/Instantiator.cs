@@ -470,6 +470,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kHarvestMoonWish = true;  // ON by default (EA bug fix); harvestmoonwish (docs/6705): the wish Harvest a Plant During a Full Moon is fulfilled by harvesting
         [Tunable] public static bool kSkittishDogAnim = true;  // ON by default (EA bug fix); skittishdoganim (docs/6703): a frightened dog plays the clip for its own age and size
         [Tunable] public static bool kSkittishMoonOnly = true;  // ON by default (EA bug fix); skittishmoononly (docs/6703): cats and dogs are skittish about the full moon only on a full-moon night
+        [Tunable] public static bool kCprqueued = true;  // ON by default (EA bug fix); cprqueued (docs/8303): a lifeguard whose waiting CPR order is cancelled does not change clothes or stop on the way out of the pool
+        [Tunable] public static bool kCompetitionqueued = true;  // ON by default (EA bug fix); competitionqueued (docs/8303): a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes
+        [Tunable] public static bool kHottubqueued = true;  // ON by default (EA bug fix); hottubqueued (docs/8303): a second repair order does not open a hot tub that is being repaired
+        [Tunable] public static bool kTurnqueued = true;  // ON by default (EA bug fix); turnqueued (docs/8303): the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

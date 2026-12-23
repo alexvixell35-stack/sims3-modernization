@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hottubqueued-force (2026-12-22): hottubqueued off then on (runtime switch, default on): cancels a waiting order to repair, upgrade or tinker while another Sim does the same work; off = BROKEN (would 70096), on = FIXED (fixed 70097). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hottubqueued",
+      "note": "[est 8 min] hottubqueued off then on (runtime switch, default on): cancels a waiting order to repair, upgrade or tinker while another Sim does the same work; off = BROKEN (would 70096), on = FIXED (fixed 70097).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "hottubqueued-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHottubqueued(, |$)": 1,
+        "^ts3fixes: hottubqueued result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hottubqueued result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hottubqueued result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHottubqueued(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHottubqueued, kZzz",
+            "ts3fixes: settings on: kHottubqueued"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHottubqueuedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hottubqueued result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hottubqueued result (switch off): would 70096=0, fixed 70097=0, errors 70098=0",
+            "ts3fixes: hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0",
+            "hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0"
+          ]
+        },
+        "^ts3fixes: hottubqueued result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hottubqueued result (switch on): would 70096=1, fixed 70097=0, errors 70098=0",
+            "ts3fixes: hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0",
+            "hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0"
+          ]
+        },
+        "^ts3fixes: hottubqueued result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hottubqueued result (switch on): would 70096=1, fixed 70097=1, errors 70098=0",
+            "ts3fixes: hottubqueued result (switch off): would 70096=1, fixed 70097=0, errors 70098=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
