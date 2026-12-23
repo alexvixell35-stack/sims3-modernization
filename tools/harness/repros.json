@@ -270811,7 +270811,6 @@
         "args": {
           "questsimspawn": true
         },
-        "timeoutS": 60,
         "waitS": 1,
         "note": "switch back to the default"
       },
@@ -271119,7 +271118,6 @@
         "args": {
           "questsimspawn": true
         },
-        "timeoutS": 60,
         "waitS": 1,
         "note": "switch back to the default"
       },
