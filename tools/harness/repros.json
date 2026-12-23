@@ -273863,5 +273863,1406 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "promdateage-force",
+    "bug": "the prom remembers its couples and looks only whether the date is still alive, not whether he is still a teen. First kiss and going steady then take him without a look at the age (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: promdateage (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One of a prom couple has a birthday in the days between the question and the prom. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114650 up). on: 'verdict: FIXED' (fixed 114651 up). errors 114652 = 0.",
+    "switches": [
+      "promdateage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promdateage": false
+        },
+        "mustMatch": "\"promdateage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a prom, a teen without a date and an adult"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the two are entered as a prom couple, and EA is asked for their dates"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromdateageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promdateage": true
+        },
+        "mustMatch": "\"promdateage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a prom, a teen without a date and an adult"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the two are entered as a prom couple, and EA is asked for their dates"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromdateageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promdateage": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promdateage": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promdateage_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"promdateage force (switch off): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promdateage force (switch on): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"promdateage force (switch off): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"promdateage force (switch on): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promdateage force (switch off): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"promdateage force (switch on): prom couple of a teen and an adult: the teen has a date True, the adult has a date True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"promdateage\":false": {
+        "match": [
+          "{\"promdateage\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"promdateage\":true}"
+        ]
+      },
+      "\"promdateage\":true": {
+        "match": [
+          "{\"promdateage\":true}"
+        ],
+        "noMatch": [
+          "{\"promdateage\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "promdateage result (switch off): would 114650=1, fixed 114651=0, errors 114652=0"
+        ],
+        "noMatch": [
+          "promdateage result (switch on): would 114650=1, fixed 114651=1, errors 114652=0",
+          "promdateage result (switch off): would 114650=0, fixed 114651=0, errors 114652=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promdateage result (switch on): would 114650=1, fixed 114651=1, errors 114652=0"
+        ],
+        "noMatch": [
+          "promdateage result (switch off): would 114650=1, fixed 114651=0, errors 114652=0",
+          "promdateage result (switch on): would 114650=1, fixed 114651=1, errors 114652=2",
+          "promdateage result (switch on): would 114650=1, fixed 114651=0, errors 114652=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boothflirty-force",
+    "bug": "the value for an attractive Sim (1.3) is written over the value for a flirting one (4) instead of only when it is larger (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: boothflirty (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A vampire or a Sim with Great Kisser, Hopeless Romantic or Attractive runs the booth and uses \"Be Flirty\": it changes nothing, and a plain Sim who flirts draws three times better. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114653 up). on: 'verdict: FIXED' (fixed 114654 up). errors 114655 = 0.",
+    "switches": [
+      "boothflirty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothflirty": false
+        },
+        "mustMatch": "\"boothflirty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a kissing booth"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own score of the booth is read for a flirting, an attractive, and a flirting and attractive Sim"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothflirtyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothflirty": true
+        },
+        "mustMatch": "\"boothflirty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a kissing booth"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own score of the booth is read for a flirting, an attractive, and a flirting and attractive Sim"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothflirtyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothflirty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boothflirty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boothflirty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boothflirty force (switch off): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boothflirty force (switch on): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boothflirty force (switch off): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boothflirty force (switch on): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boothflirty force (switch off): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boothflirty force (switch on): draw of the booth: flirting 4, attractive 1.3, both 1.3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boothflirty\":false": {
+        "match": [
+          "{\"boothflirty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boothflirty\":true}"
+        ]
+      },
+      "\"boothflirty\":true": {
+        "match": [
+          "{\"boothflirty\":true}"
+        ],
+        "noMatch": [
+          "{\"boothflirty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boothflirty result (switch off): would 114653=1, fixed 114654=0, errors 114655=0"
+        ],
+        "noMatch": [
+          "boothflirty result (switch on): would 114653=1, fixed 114654=1, errors 114655=0",
+          "boothflirty result (switch off): would 114653=0, fixed 114654=0, errors 114655=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boothflirty result (switch on): would 114653=1, fixed 114654=1, errors 114655=0"
+        ],
+        "noMatch": [
+          "boothflirty result (switch off): would 114653=1, fixed 114654=0, errors 114655=0",
+          "boothflirty result (switch on): would 114653=1, fixed 114654=1, errors 114655=2",
+          "boothflirty result (switch on): would 114653=1, fixed 114654=0, errors 114655=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bachelorleft-force",
+    "bug": "the end of the party cleans up the host and his housemates only. A guest is cleaned up on his way home, and when the party is cut short nobody is sent home (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: bachelorleft (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Guests are there and the household is switched, the host moves out or is deleted. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114656 up). on: 'verdict: FIXED' (fixed 114657 up). errors 114658 = 0.",
+    "switches": [
+      "bachelorleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorleft": false
+        },
+        "mustMatch": "\"bachelorleft\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: a bachelor party of the active Sim with one guest in costume and party mood"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: the party is ended with EA's own Exit"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BachelorleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorleft": true
+        },
+        "mustMatch": "\"bachelorleft\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: a bachelor party of the active Sim with one guest in costume and party mood"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: the party is ended with EA's own Exit"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BachelorleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorleft": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorleft": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bachelorleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bachelorleft force (switch off): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorleft force (switch on): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bachelorleft force (switch off): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bachelorleft force (switch on): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorleft force (switch off): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bachelorleft force (switch on): guest of a bachelor party that was cut short: party mood True, party outfit before True, now True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bachelorleft\":false": {
+        "match": [
+          "{\"bachelorleft\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bachelorleft\":true}"
+        ]
+      },
+      "\"bachelorleft\":true": {
+        "match": [
+          "{\"bachelorleft\":true}"
+        ],
+        "noMatch": [
+          "{\"bachelorleft\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0"
+        ],
+        "noMatch": [
+          "bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0",
+          "bachelorleft result (switch off): would 114656=0, fixed 114657=0, errors 114658=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=0"
+        ],
+        "noMatch": [
+          "bachelorleft result (switch off): would 114656=1, fixed 114657=0, errors 114658=0",
+          "bachelorleft result (switch on): would 114656=1, fixed 114657=1, errors 114658=2",
+          "bachelorleft result (switch on): would 114656=1, fixed 114657=0, errors 114658=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bachelorretry-force",
+    "bug": "the party is marked as used up when it is planned on the phone, and only a new partner takes the mark away (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: bachelorretry (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The party is planned, and the household is switched or moves before it begins. The phone does not offer the party again for this engagement. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114659 up). on: 'verdict: FIXED' (fixed 114660 up). errors 114661 = 0.",
+    "switches": [
+      "bachelorretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": false
+        },
+        "mustMatch": "\"bachelorretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim has used up the bachelor party"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a party that has begun and a party 12 hours ahead are ended with EA's own Exit"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BachelorretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": true
+        },
+        "mustMatch": "\"bachelorretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim has used up the bachelor party"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a party that has begun and a party 12 hours ahead are ended with EA's own Exit"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BachelorretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bachelorretry force (switch off): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorretry force (switch on): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bachelorretry force (switch off): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bachelorretry force (switch on): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorretry force (switch off): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bachelorretry force (switch on): party that began without guests: used up True; party cancelled 12 hours before: used up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bachelorretry\":false": {
+        "match": [
+          "{\"bachelorretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bachelorretry\":true}"
+        ]
+      },
+      "\"bachelorretry\":true": {
+        "match": [
+          "{\"bachelorretry\":true}"
+        ],
+        "noMatch": [
+          "{\"bachelorretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bachelorretry result (switch off): would 114659=1, fixed 114660=0, errors 114661=0"
+        ],
+        "noMatch": [
+          "bachelorretry result (switch on): would 114659=1, fixed 114660=1, errors 114661=0",
+          "bachelorretry result (switch off): would 114659=0, fixed 114660=0, errors 114661=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bachelorretry result (switch on): would 114659=1, fixed 114660=1, errors 114661=0"
+        ],
+        "noMatch": [
+          "bachelorretry result (switch off): would 114659=1, fixed 114660=0, errors 114661=0",
+          "bachelorretry result (switch on): would 114659=1, fixed 114660=1, errors 114661=2",
+          "bachelorretry result (switch on): would 114659=1, fixed 114660=0, errors 114661=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "celebinvitelost-force",
+    "bug": "the request is a single value that belongs to the next party. The end of any other NPC party sets it to 0, the daily roll sets it to 0 before it has found a host, and it is not saved (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: celebinvitelost (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A great party with a celebrity among the guests earns the invitation, and then another NPC party ends in the same night, no host fits the next day, or the game is saved and loaded. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114662 up). on: 'verdict: FIXED' (fixed 114663 up). errors 114664 = 0.",
+    "switches": [
+      "celebinvitelost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": false
+        },
+        "mustMatch": "\"celebinvitelost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC party is planned"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own request for a celebrity's party is made, the other party is ended with Exit, then a day without a possible host is played through"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": true
+        },
+        "mustMatch": "\"celebinvitelost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC party is planned"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own request for a celebrity's party is made, the other party is ended with Exit, then a day without a possible host is played through"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"celebinvitelost force (switch off): invitation of level 3: after another party's end 0, after a day without a host 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebinvitelost force (switch on): invitation of level 3: after another party's end 0, after a day without a host 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"celebinvitelost force (switch off): invitation of level 3: after another party's end 0, after a day without a host 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"celebinvitelost force (switch on): invitation of level 3: after another party's end 0, after a day without a host 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebinvitelost force (switch off): invitation of level 3: after another party's end 0, after a day without a host 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"celebinvitelost force (switch on): invitation of level 3: after another party's end 0, after a day without a host 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"celebinvitelost\":false": {
+        "match": [
+          "{\"celebinvitelost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"celebinvitelost\":true}"
+        ]
+      },
+      "\"celebinvitelost\":true": {
+        "match": [
+          "{\"celebinvitelost\":true}"
+        ],
+        "noMatch": [
+          "{\"celebinvitelost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0"
+        ],
+        "noMatch": [
+          "celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0",
+          "celebinvitelost result (switch off): would 114662=0, fixed 114663=0, errors 114664=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=0"
+        ],
+        "noMatch": [
+          "celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0",
+          "celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=2",
+          "celebinvitelost result (switch on): would 114662=1, fixed 114663=0, errors 114664=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bachelorretry-saveload",
+    "bug": "a cancelled bachelor party stays used up (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: bachelorretry (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: a planned bachelor party is cancelled with bachelorretry on, the game is saved and loaded, and the mark is read again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict FIXED. after the load: verdict KEPT.",
+    "switches": [
+      "bachelorretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": true
+        },
+        "mustMatch": "\"bachelorretry\":true",
+        "waitS": 1,
+        "note": "bachelorretry on"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "setup"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "trigger"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "before the save"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "do",
+          "what": "note"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "note": "the host is remembered"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-retry"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-retry.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-retry.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-retry.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "bachelorretry_force",
+        "args": {
+          "op": "do",
+          "what": "retry"
+        },
+        "mustMatch": "after the load: .*verdict: KEPT",
+        "note": "the mark after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-retry"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bachelorretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bachelorretry force (switch on): x; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorretry force (switch on): x; would 0, fixed 0, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\"bachelorretry\":true": {
+        "match": [
+          "{\"bachelorretry\":true}"
+        ],
+        "noMatch": [
+          "{\"bachelorretry\":false}"
+        ]
+      },
+      "after the load: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"bachelorretry after the load: party used up False; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bachelorretry after the load: party used up True; verdict: BROKEN\"}"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "celebinvitelost-saveload",
+    "bug": "an earned celebrity invitation is lost over a load (docs/12232)",
+    "fix": "ts3fixes EventRest.cs: celebinvitelost (default on, EA bug fix), docs/12232",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: an invitation is earned with celebinvitelost on, the game is saved, the static is cleared as a new session does it, the save is loaded, and the invitation is read again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict FIXED. after the load: verdict KEPT.",
+    "switches": [
+      "celebinvitelost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": true
+        },
+        "mustMatch": "\"celebinvitelost\":true",
+        "waitS": 1,
+        "note": "celebinvitelost on"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "setup"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "trigger"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "before the save"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "note": "same hour"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-celeb"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-celeb.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "do",
+          "what": "forget"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "note": "the static is cleared, as in a new session"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-celeb.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-celeb.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "do",
+          "what": "celeb"
+        },
+        "mustMatch": "after the load: .*verdict: KEPT",
+        "note": "the invitation after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-celeb"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebinvitelost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"celebinvitelost force (switch on): x; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebinvitelost force (switch on): x; would 0, fixed 0, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\"celebinvitelost\":true": {
+        "match": [
+          "{\"celebinvitelost\":true}"
+        ],
+        "noMatch": [
+          "{\"celebinvitelost\":false}"
+        ]
+      },
+      "after the load: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"celebinvitelost after the load: invitation of level 3; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"celebinvitelost after the load: invitation of level 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
   }
 ]

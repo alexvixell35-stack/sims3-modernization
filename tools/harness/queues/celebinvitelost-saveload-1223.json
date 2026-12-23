@@ -1,0 +1,37 @@
+{
+  "note": "celebinvitelost-saveload (2026-12-23): One real save and one load: an invitation is earned with celebinvitelost on, the game is saved, the static is cleared as a new session does it, the save is loaded, and the invitation is read again. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "celebinvitelost-saveload",
+      "note": "[est 20 min] One real save and one load: an invitation is earned with celebinvitelost on, the game is saved, the static is cleared as a new session does it, the save is loaded, and the invitation is read again. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "celebinvitelost-saveload"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
