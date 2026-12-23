@@ -957,3 +957,5 @@ gradcleanup_force,ForceTermFixesHandlers,Live,none: EA's end of the ceremony on 
 degreeage_force,ForceTermFixesHandlers,Live,none: EA's terms away from the university town for a child of another household; degrees taken off again (docs/8500 repro),stress,,handler,none
 examskipped_force,ForceTermFixesHandlers,Live,none: EA's end of an exam that is in the queue of an NPC with a job (docs/8500 repro),stress,,handler,none
 classtoolate_force,ForceTermFixesHandlers,Live,none: EA's class and exam orders for a test Sim with EA's enrolment; the end hour is called early (docs/8500 repro),stress,,handler,live
+repro_earlyconsign,ReproEarlyConsignHandlers,Live,none: a household Sim is taken out of the household for one call and EA's trip-home handlers are called (docs/12308 repro),stress,,handler,none
+repro_consignreturnhh,ReproConsignReturnHandlers,Live,none: an item is consigned and EA's trip-home handler is called (docs/2099 repro),stress,,handler,live

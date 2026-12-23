@@ -2325,6 +2325,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kStandemptytype = true;  // ON by default (EA bug fix); standemptytype (docs/12267): the own choice at a food stand draws only kinds of food that are on the menu now
         [Tunable] public static bool kBaristacancel = true;  // ON by default (EA bug fix); baristacancel (docs/12267): an order at the coffee bar cancelled while it is served is not paid
         [Tunable] public static bool kCoffeenorecipe = true;  // ON by default (EA bug fix); coffeenorecipe (docs/12267): coffee from the machine always has a recipe, so the cup can get empty
+        [Tunable] public static bool kConsignReturnHh = true;  // ON (EA intent, 2026-12-21); consignreturnhh (docs/2099): items still consigned when a trip home starts come back with their interactions on again (EA's OnPreReturnHome skips the EnableInteractions its cancel and expiry paths call)
+        [Tunable] public static bool kEarlyRelic = true;  // ON (bug fix, EA intent); earlyrelic (docs/12308): a relic claimed by a Sim who left a trip early is no longer destroyed on the way home
+        [Tunable] public static bool kEarlyConsign = true;  // ON (crash guard); earlyconsign (docs/12308): a Sim who left a trip early and had used a consignment register no longer stops the family's way home
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";

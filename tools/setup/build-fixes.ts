@@ -1439,6 +1439,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenLaneSnap value="True" />
     <kUnseenLegSnap value="True" />
     <kPhotoBoothFunds value="True" />
+    <kConsignReturnHh value="True" />
+    <kEarlyConsign value="True" />
+    <kEarlyRelic value="True" />
     <kShellLighting value="True" />
     <kBonfireSpice value="True" />
     <kDjCleanup value="True" />

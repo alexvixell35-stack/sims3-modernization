@@ -1,0 +1,17 @@
+{
+  "note": "repro-1221: forced repro of consignreturnhh (PR #1191): OFF arm counts would-fix, ON arm fixed, errors 0",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-consignreturnhh-1221",
+      "asi": "game-copy/ts3native.asi.rmc1217-retail167",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": ["-disablestoryprogression"],
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {"profile": {"minutes": 1, "seed": 12345, "noSamplers": true, "noProf": true, "repro": "consignreturnhh-forced"}}
+    }
+  ]
+}

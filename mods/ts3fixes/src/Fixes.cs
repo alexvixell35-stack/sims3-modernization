@@ -928,6 +928,8 @@ namespace Ts3Fixes
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
             ApplySvcLeaveAlarm();  // docs/12100 (SvcLeaveAlarm.cs): svcleavealarm, off by default
+            ApplyConsignReturn();   // docs/2099 (ConsignReturn.cs): consignreturnhh, off by default; swaps the four consignment OnPreReturnHome handlers only when on at load
+            ApplyEarlyConsign();   // docs/12308 (EarlyConsign.cs): earlyconsign; guards the trip-home event, the four register hooks above call EcnBefore
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2334,7 +2336,7 @@ namespace Ts3Fixes
         // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
         // [61000-61020] lampkeep / itemstatekeep / showlampgift / lampquestagain / raisedeadlist / ltrorder / geniefreehome (GenieLampFix.cs, docs/7200; block 61000-61029): would / fixed / errors each, in that order.
         // [72000-72020] gradestuck / techgown / latestgown / gradfinale / gradcleanup / degreeage / examskipped (TermFixes.cs, docs/8500; block 72000-72029): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116633;
+        const int kCounterSlots = 116643;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2974,6 +2976,9 @@ namespace Ts3Fixes
                 case "birdtvnull": return Instantiator.kBirdTvNull;
                 case "gohomewalk": return Instantiator.kGoHomeWalk;
                 case "gohomespot2": return Instantiator.kGoHomeSpot2;
+                case "consignreturnhh": return Instantiator.kConsignReturnHh;  // EA bug fix, household-visible, off (ConsignReturn.cs, docs/2099)
+                case "earlyrelic": return Instantiator.kEarlyRelic;  // on (EarlyConsign.cs, docs/12308)
+                case "earlyconsign": return Instantiator.kEarlyConsign;  // crash guard, on (EarlyConsign.cs, docs/12308)
                 case "photoboothfunds": return Instantiator.kPhotoBoothFunds;
                 case "shelllighting": return Instantiator.kShellLighting;
                 case "bonfirespice": return Instantiator.kBonfireSpice;

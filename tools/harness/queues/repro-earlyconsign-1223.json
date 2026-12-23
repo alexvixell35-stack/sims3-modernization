@@ -1,0 +1,69 @@
+{
+  "note": "docs/12308 (PR #1191): earlyconsign and earlyrelic, OFF BROKEN and ON FIXED; consignreturnhh once more, its hooks call the new code",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-earlyconsign-1223",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "earlyconsign-forced"
+        }
+      }
+    },
+    {
+      "id": "repro-earlyrelic-1223",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "earlyrelic-forced"
+        }
+      }
+    },
+    {
+      "id": "repro-consignreturnhh-1223",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "consignreturnhh-forced"
+        }
+      }
+    }
+  ]
+}
