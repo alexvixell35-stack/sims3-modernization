@@ -1693,6 +1693,11 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kDuelCar = true;  // ON by default; duelcar (docs/12355): the rival's car goes after a phone challenge to a performance duel
+        [Tunable] public static bool kBoatFishCount = true;  // ON by default; boatfishcount (docs/12355): a boat counts down only an angler it counted up, so it waits for whoever fishes
+        [Tunable] public static bool kDaycareChildReset = true;  // ON by default; daycarechildreset (docs/12355): a school child reset on the way to or from the daycare is sent on again
+        [Tunable] public static bool kSingAGramLeft = true;  // ON by default; singagramleft (docs/12355): a singer ordered by phone is removed after the job, one hidden Sim less per order
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static

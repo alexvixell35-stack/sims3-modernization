@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12355",
+      "kind": "doc",
+      "from": 12355,
+      "to": 12355,
+      "by": "leftbehind1223",
+      "what": "duelcar, boatfishcount, daycarechildreset, singagramleft",
+      "at": "2026-12-23T21:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-118141",
+      "kind": "fixes",
+      "from": 118141,
+      "to": 118170,
+      "by": "leftbehind1223",
+      "what": "duelcar 118141-118143, boatfishcount 118144-118147, daycarechildreset 118148-118150, singagramleft 118151-118155, the rest spare",
+      "at": "2026-12-23T21:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -1,0 +1,309 @@
+{
+  "note": "The four forced repros of docs/12355 and the save-load test of singagramleft (2026-12-23). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-duelcar",
+      "note": "[guess 18 min] duelcar off then on (runtime switch, default on): the rival comes by car, then a second time and is reset on the way; off = BROKEN (would 118141), on = FIXED (118142).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "duelcar-force"
+      },
+      "timeoutMin": 70,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDuelCar(, |$)": 1,
+        "^ts3fixes: duelcar result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: duelcar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDuelCar(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDuelCar, kZzz",
+            "ts3fixes: settings on: kDuelCar"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDuelCarX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: duelcar result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: duelcar result (switch off): would 118141=1, fixed 118142=0"
+          ],
+          "noMatch": [
+            "ts3fixes: duelcar result (switch off): would 118141=0, fixed 118142=0",
+            "ts3fixes: duelcar result (switch on): would 118141=1, fixed 118142=1",
+            "duelcar result (switch off): would 118141=1, fixed 118142=0"
+          ]
+        },
+        "^ts3fixes: duelcar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: duelcar result (switch on): would 118141=1, fixed 118142=1"
+          ],
+          "noMatch": [
+            "ts3fixes: duelcar result (switch on): would 118141=1, fixed 118142=0",
+            "ts3fixes: duelcar result (switch off): would 118141=1, fixed 118142=1",
+            "duelcar result (switch on): would 118141=1, fixed 118142=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-boatfishcount",
+      "note": "[guess 3 min] boatfishcount off then on (runtime switch, default on): a fishing order that never began, then an angler, then an old count below zero; off = BROKEN (would 118144), on = FIXED (118145).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boatfishcount-force"
+      },
+      "timeoutMin": 70,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoatFishCount(, |$)": 1,
+        "^ts3fixes: boatfishcount result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: boatfishcount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoatFishCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoatFishCount, kZzz",
+            "ts3fixes: settings on: kBoatFishCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoatFishCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: boatfishcount result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: boatfishcount result (switch off): would 118144=1, fixed 118145=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boatfishcount result (switch off): would 118144=0, fixed 118145=0",
+            "ts3fixes: boatfishcount result (switch on): would 118144=1, fixed 118145=1",
+            "boatfishcount result (switch off): would 118144=1, fixed 118145=0"
+          ]
+        },
+        "^ts3fixes: boatfishcount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: boatfishcount result (switch on): would 118144=1, fixed 118145=1"
+          ],
+          "noMatch": [
+            "ts3fixes: boatfishcount result (switch on): would 118144=1, fixed 118145=0",
+            "ts3fixes: boatfishcount result (switch off): would 118144=1, fixed 118145=1",
+            "boatfishcount result (switch on): would 118144=1, fixed 118145=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-daycarechildreset",
+      "note": "[guess 12 min] daycarechildreset off then on (runtime switch, default on): the child is reset on the way in and on the way home; off = BROKEN (would 118148), on = FIXED (118149).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "daycarechildreset-force"
+      },
+      "timeoutMin": 70,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDaycareChildReset(, |$)": 1,
+        "^ts3fixes: daycarechildreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: daycarechildreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDaycareChildReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDaycareChildReset, kZzz",
+            "ts3fixes: settings on: kDaycareChildReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDaycareChildResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: daycarechildreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: daycarechildreset result (switch off): would 118148=1, fixed 118149=0"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarechildreset result (switch off): would 118148=0, fixed 118149=0",
+            "ts3fixes: daycarechildreset result (switch on): would 118148=1, fixed 118149=1",
+            "daycarechildreset result (switch off): would 118148=1, fixed 118149=0"
+          ]
+        },
+        "^ts3fixes: daycarechildreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: daycarechildreset result (switch on): would 118148=1, fixed 118149=1"
+          ],
+          "noMatch": [
+            "ts3fixes: daycarechildreset result (switch on): would 118148=1, fixed 118149=0",
+            "ts3fixes: daycarechildreset result (switch off): would 118148=1, fixed 118149=1",
+            "daycarechildreset result (switch on): would 118148=1, fixed 118149=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-singagramleft",
+      "note": "[guess 25 min] singagramleft off then on (runtime switch, default on): a sing-a-gram is ordered by phone and performed; off = BROKEN (would 118151), on = FIXED (118152).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singagramleft-force"
+      },
+      "timeoutMin": 70,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramLeft(, |$)": 1,
+        "^ts3fixes: singagramleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: singagramleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSingAGramLeft(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSingAGramLeft, kZzz",
+            "ts3fixes: settings on: kSingAGramLeft"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSingAGramLeftX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: singagramleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: singagramleft result (switch off): would 118151=1, fixed 118152=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singagramleft result (switch off): would 118151=0, fixed 118152=0",
+            "ts3fixes: singagramleft result (switch on): would 118151=1, fixed 118152=1",
+            "singagramleft result (switch off): would 118151=1, fixed 118152=0"
+          ]
+        },
+        "^ts3fixes: singagramleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: singagramleft result (switch on): would 118151=1, fixed 118152=1"
+          ],
+          "noMatch": [
+            "ts3fixes: singagramleft result (switch on): would 118151=1, fixed 118152=0",
+            "ts3fixes: singagramleft result (switch off): would 118151=1, fixed 118152=1",
+            "singagramleft result (switch on): would 118151=1, fixed 118152=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "singagramleft-saveload",
+      "note": "[guess 20 min] LAST: singagramleft on, the save after two singers is written and loaded: the removed one is gone, the friend is there.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singagramleft-saveload"
+      },
+      "timeoutMin": 70,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

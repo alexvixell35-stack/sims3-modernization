@@ -270679,6 +270679,1148 @@
     ]
   },
   {
+    "id": "duelcar-force",
+    "bug": "the rival's car stays at the curb for good after a phone challenge to a performance duel (docs/12355)",
+    "fix": "ts3fixes LeftBehind.cs: duelcar (default on, EA bug fix), docs/12355",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a played Sim makes EA's phone challenge to a resident twice; the second time the resident is reset while he drives. Control: the same drive without EA's sign-up order keeps its car. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118141 up). on: 'verdict: FIXED' (118142 up).",
+    "switches": [
+      "duelcar"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "duelcar": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"duelcar\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "duelcar_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: the rival comes by car, then a second time and is reset on the way"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "duelcar force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "duelcar result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "duelcar": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"duelcar\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "duelcar_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: the rival comes by car, then a second time and is reset on the way"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "duelcar force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "duelcar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "duelcar": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "duelcar_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftbehind check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftbehind check: hooks missing: LbhQueueHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"duelcar\":false": {
+        "match": [
+          "{\"duelcar\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"duelcar\":true}"
+        ]
+      },
+      "\"duelcar\":true": {
+        "match": [
+          "{\"duelcar\":true}"
+        ],
+        "noMatch": [
+          "{\"duelcar\":false}"
+        ]
+      },
+      "duelcar force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"duelcar force (switch off): car still there after the rival came True, after he was reset on the way True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"duelcar force (switch off): car still there after the rival came True, after he was reset on the way True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"duelcar force (switch on): car still there after the rival came False, after he was reset on the way False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "duelcar force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"duelcar force (switch on): car still there after the rival came False, after he was reset on the way False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"duelcar force (switch on): car still there after the rival came True, after he was reset on the way True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"duelcar force (switch off): car still there after the rival came True, after he was reset on the way True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "duelcar result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"duelcar result (switch off): would 118141=1, fixed 118142=0, errors 118143=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"duelcar result (switch off): would 118141=0, fixed 118142=0, errors 118143=0\"}",
+          "{\"result\": \"duelcar result (switch on): would 118141=1, fixed 118142=0, errors 118143=0\"}"
+        ]
+      },
+      "duelcar result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"duelcar result (switch on): would 118141=0, fixed 118142=1, errors 118143=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"duelcar result (switch on): would 118141=0, fixed 118142=0, errors 118143=0\"}",
+          "{\"result\": \"duelcar result (switch off): would 118141=0, fixed 118142=1, errors 118143=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boatfishcount-force",
+    "bug": "a boat miscounts its anglers and later sails off with one still fishing (docs/12355)",
+    "fix": "ts3fixes LeftBehind.cs: boatfishcount (default on, EA bug fix), docs/12355",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's fishing order and a rowing boat out of the world, put together by hand: nobody sails and no boat waits in this test. Control: an angler who begins and stops. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118144 up). on: 'verdict: FIXED' (118145 up).",
+    "switches": [
+      "boatfishcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatfishcount": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boatfishcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boatfishcount_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a fishing order that never began, then an angler, then an old count below zero"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boatfishcount force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boatfishcount result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatfishcount": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"boatfishcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "boatfishcount_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a fishing order that never began, then an angler, then an old count below zero"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "boatfishcount force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "boatfishcount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatfishcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatfishcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftbehind check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftbehind check: hooks missing: LbhQueueHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"boatfishcount\":false": {
+        "match": [
+          "{\"boatfishcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatfishcount\":true}"
+        ]
+      },
+      "\"boatfishcount\":true": {
+        "match": [
+          "{\"boatfishcount\":true}"
+        ],
+        "noMatch": [
+          "{\"boatfishcount\":false}"
+        ]
+      },
+      "boatfishcount force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boatfishcount force (switch off): after an order that never began the boat counts -1, with one angler 0, with one angler in an old save -1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatfishcount force (switch off): after an order that never began the boat counts -1, with one angler 0, with one angler in an old save -1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"boatfishcount force (switch on): after an order that never began the boat counts 0, with one angler 1, with one angler in an old save 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "boatfishcount force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boatfishcount force (switch on): after an order that never began the boat counts 0, with one angler 1, with one angler in an old save 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boatfishcount force (switch on): after an order that never began the boat counts -1, with one angler 0, with one angler in an old save -1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"boatfishcount force (switch off): after an order that never began the boat counts -1, with one angler 0, with one angler in an old save -1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "boatfishcount result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"boatfishcount result (switch off): would 118144=1, fixed 118145=0, errors 118146=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"boatfishcount result (switch off): would 118144=0, fixed 118145=0, errors 118146=0\"}",
+          "{\"result\": \"boatfishcount result (switch on): would 118144=1, fixed 118145=0, errors 118146=0\"}"
+        ]
+      },
+      "boatfishcount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"boatfishcount result (switch on): would 118144=0, fixed 118145=1, errors 118146=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"boatfishcount result (switch on): would 118144=0, fixed 118145=0, errors 118146=0\"}",
+          "{\"result\": \"boatfishcount result (switch off): would 118144=0, fixed 118145=1, errors 118146=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daycarechildreset-force",
+    "bug": "a school child reset on the way to or from the daycare is never sent on (docs/12355)",
+    "fix": "ts3fixes LeftBehind.cs: daycarechildreset (default on, EA bug fix), docs/12355",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a played grown-up without work gets the Daycare career for the test, a resident school child is his customer. Control in both halves: the order fails without a reset and EA tries again by itself. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118148 up). on: 'verdict: FIXED' (118149 up).",
+    "switches": [
+      "daycarechildreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarechildreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"daycarechildreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "daycarechildreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: the child is reset on the way in and on the way home"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "daycarechildreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "daycarechildreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarechildreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"daycarechildreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "daycarechildreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: the child is reset on the way in and on the way home"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "daycarechildreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "daycarechildreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycarechildreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daycarechildreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftbehind check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftbehind check: hooks missing: LbhQueueHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"daycarechildreset\":false": {
+        "match": [
+          "{\"daycarechildreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarechildreset\":true}"
+        ]
+      },
+      "\"daycarechildreset\":true": {
+        "match": [
+          "{\"daycarechildreset\":true}"
+        ],
+        "noMatch": [
+          "{\"daycarechildreset\":false}"
+        ]
+      },
+      "daycarechildreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daycarechildreset force (switch off): reset on the way in: sent on False, on the way home: sent on False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarechildreset force (switch off): reset on the way in: sent on False, on the way home: sent on False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"daycarechildreset force (switch on): reset on the way in: sent on True, on the way home: sent on True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "daycarechildreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daycarechildreset force (switch on): reset on the way in: sent on True, on the way home: sent on True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daycarechildreset force (switch on): reset on the way in: sent on False, on the way home: sent on False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"daycarechildreset force (switch off): reset on the way in: sent on False, on the way home: sent on False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "daycarechildreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"daycarechildreset result (switch off): would 118148=1, fixed 118149=0, errors 118150=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"daycarechildreset result (switch off): would 118148=0, fixed 118149=0, errors 118150=0\"}",
+          "{\"result\": \"daycarechildreset result (switch on): would 118148=1, fixed 118149=0, errors 118150=0\"}"
+        ]
+      },
+      "daycarechildreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"daycarechildreset result (switch on): would 118148=0, fixed 118149=1, errors 118150=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"daycarechildreset result (switch on): would 118148=0, fixed 118149=0, errors 118150=0\"}",
+          "{\"result\": \"daycarechildreset result (switch off): would 118148=0, fixed 118149=1, errors 118150=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singagramleft-force",
+    "bug": "every singer ordered by phone stays in the save as a hidden Sim (docs/12355)",
+    "fix": "ts3fixes LeftBehind.cs: singagramleft (default on, EA bug fix), docs/12355",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's phone order, twice; the price is given back. Control: the first singer becomes a friend of the caller and must stay. The song itself is not judged. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118151 up). on: 'verdict: FIXED' (118152 up).",
+    "switches": [
+      "singagramleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"singagramleft\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "singagramleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a sing-a-gram is ordered by phone and performed"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "singagramleft force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "singagramleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"singagramleft\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "singagramleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a sing-a-gram is ordered by phone and performed"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "singagramleft force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftBehindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "singagramleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "leftbehind check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "leftbehind check: hooks missing: LbhQueueHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"singagramleft\":false": {
+        "match": [
+          "{\"singagramleft\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramleft\":true}"
+        ]
+      },
+      "\"singagramleft\":true": {
+        "match": [
+          "{\"singagramleft\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramleft\":false}"
+        ]
+      },
+      "singagramleft force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singagramleft force (switch off): after the job the singer is still in the service household True, his Sim still exists True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singagramleft force (switch off): after the job the singer is still in the service household True, his Sim still exists True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"singagramleft force (switch on): after the job the singer is still in the service household False, his Sim still exists False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "singagramleft force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singagramleft force (switch on): after the job the singer is still in the service household False, his Sim still exists False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singagramleft force (switch on): after the job the singer is still in the service household True, his Sim still exists True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"singagramleft force (switch off): after the job the singer is still in the service household True, his Sim still exists True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "singagramleft result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"singagramleft result (switch off): would 118151=1, fixed 118152=0, errors 118153=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"singagramleft result (switch off): would 118151=0, fixed 118152=0, errors 118153=0\"}",
+          "{\"result\": \"singagramleft result (switch on): would 118151=1, fixed 118152=0, errors 118153=0\"}"
+        ]
+      },
+      "singagramleft result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"singagramleft result (switch on): would 118151=0, fixed 118152=1, errors 118153=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"singagramleft result (switch on): would 118151=0, fixed 118152=0, errors 118153=0\"}",
+          "{\"result\": \"singagramleft result (switch off): would 118151=0, fixed 118152=1, errors 118153=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singagramleft-saveload",
+    "bug": "every singer ordered by phone stays in the save as a hidden Sim (docs/12355)",
+    "fix": "ts3fixes LeftBehind.cs: singagramleft (default on, EA bug fix), docs/12355",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load. With the switch on one singer comes, sings and is removed; the save is written and loaded. After the load neither his record nor his Sim is there, and the singer who became a friend is. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "after the load: verdict HEALED.",
+    "switches": [
+      "singagramleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": true
+        },
+        "mustMatch": "\"singagramleft\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "two singers come and go",
+        "until": {
+          "cmd": "singagramleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        }
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "keep"
+        },
+        "mustMatch": "on: removed, the friend stays; ready to save",
+        "note": "the ids are kept for after the load, the undo list is dropped"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-lbh1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-lbh1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-lbh1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-lbh1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "loaded"
+        },
+        "timeoutS": 60,
+        "mustMatch": "after the load: .*verdict: HEALED",
+        "note": "the removed singer is not in the loaded save, the friend is"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-lbh1223"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": true
+        },
+        "note": "switch on"
+      }
+    ],
+    "regexCases": {
+      "\"singagramleft\":true": {
+        "match": [
+          "{\"singagramleft\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramleft\":false}"
+        ]
+      },
+      "on: removed, the friend stays; ready to save": {
+        "match": [
+          "on: removed, the friend stays; ready to save"
+        ],
+        "noMatch": [
+          "on: NOT removed"
+        ]
+      },
+      "after the load: .*verdict: HEALED": {
+        "match": [
+          "after the load: removed singer there False, friend there True; verdict: HEALED"
+        ],
+        "noMatch": [
+          "after the load: removed singer there True, friend there True; verdict: NOT HEALED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
