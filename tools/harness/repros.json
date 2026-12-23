@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "medicalstuck-force",
+    "bug": "MedicalEmergencySituation sets mRunning (and its re-push alarm) only inside StartPanic.MedicalEmergency.Run: when that force-pushed interaction is dropped (victim reset or push cancelled) the situation stays in StartPanic for good, the victim keeps the role and broadcaster, and the static sEmergencyInProgress blocks every later medical emergency until reload (docs/2564)",
+    "fix": "ts3fixes SituWatch.cs row 7: medicalstuck (ON by default) watches StartPanic and, with nothing pending for two watch ticks, runs EA's Exit",
+    "save": "any world with a hospital (Baseline-SV-Spring)",
+    "note": "Case trace: Create makes the situation only when sEmergencyInProgress is false; StartPanic.Init exits at once without a doctor on the lot (DoctorTest: selectable, Medical level >= kMinimumCareerLevelForEmergency), else cancels the victim's queue and force-pushes MedicalEmergency with no callbacks; mRunning and mGetSickAgainAlarm come only from its Run, so after a reset before Run no EA code moves the situation on (no alarm, no OnFailure, CleanUp only from Exit). medicalstuck_force makes a household Sim a Medical doctor with EA's join/promote, moves a free NPC beside it, calls Create and resets the victim before the push runs. Off: still StartPanic, not running, sEmergencyInProgress true after 40 s. On: exited, flag clear. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (StartPanic, not running, emergency in progress), would 14400 >= 1. on: 'verdict: FIXED' (exited), fixed 13540 >= 1. errors 6388 = 0",
+    "switches": [
+      "medicalstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the watch runs on sim-time alarms (3 sim-min ticks)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "medicalstuck": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"medicalstuck\":false",
+        "note": "off arm: EA's code"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "doctor of the household, a free NPC beside it"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "Create, victim reset before the push runs; two idle watch ticks and the act tick pass"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MedicalStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "medicalstuck": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"medicalstuck\":true",
+        "note": "on arm: the fix (hook installed at load)"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "the off arm's emergency ends through EA's Exit; a new free NPC"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "the same dropped push; the watch exits it"
+      },
+      {
+        "cmd": "medicalstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MedicalStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "medicalstuck": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "medicalstuck": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\"medicalstuck\":false": {
+        "match": [
+          "{\"medicalstuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"medicalstuck\":true,\"x\":false}"
+        ]
+      },
+      "\"medicalstuck\":true": {
+        "match": [
+          "{\"medicalstuck\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"medicalstuck\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"medicalstuck force (switch off): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"medicalstuck force (switch on): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"medicalstuck force (switch off): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"medicalstuck force (switch on): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"medicalstuck force (switch off): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}",
+          "{\"line\":\"medicalstuck force (switch on): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "medicalstuck result (switch off): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2"
+        ],
+        "noMatch": [
+          "medicalstuck result (switch off): would 14400=0, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2",
+          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=0 (situwatch shared), armed 6385=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=0 (situwatch shared), armed 6385=2"
+        ],
+        "noMatch": [
+          "medicalstuck result (switch on): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2",
+          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=2 (situwatch shared), armed 6385=2",
+          "medicalstuck result (switch off): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,193 +274051,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "medicalstuck-force",
-    "bug": "MedicalEmergencySituation sets mRunning (and its re-push alarm) only inside StartPanic.MedicalEmergency.Run: when that force-pushed interaction is dropped (victim reset or push cancelled) the situation stays in StartPanic for good, the victim keeps the role and broadcaster, and the static sEmergencyInProgress blocks every later medical emergency until reload (docs/2564)",
-    "fix": "ts3fixes SituWatch.cs row 7: medicalstuck (ON by default) watches StartPanic and, with nothing pending for two watch ticks, runs EA's Exit",
-    "save": "any world with a hospital (Baseline-SV-Spring)",
-    "note": "Case trace: Create makes the situation only when sEmergencyInProgress is false; StartPanic.Init exits at once without a doctor on the lot (DoctorTest: selectable, Medical level >= kMinimumCareerLevelForEmergency), else cancels the victim's queue and force-pushes MedicalEmergency with no callbacks; mRunning and mGetSickAgainAlarm come only from its Run, so after a reset before Run no EA code moves the situation on (no alarm, no OnFailure, CleanUp only from Exit). medicalstuck_force makes a household Sim a Medical doctor with EA's join/promote, moves a free NPC beside it, calls Create and resets the victim before the push runs. Off: still StartPanic, not running, sEmergencyInProgress true after 40 s. On: exited, flag clear. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (StartPanic, not running, emergency in progress), would 14400 >= 1. on: 'verdict: FIXED' (exited), fixed 13540 >= 1. errors 6388 = 0",
-    "switches": [
-      "medicalstuck"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "setup": true,
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "the watch runs on sim-time alarms (3 sim-min ticks)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "medicalstuck": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"medicalstuck\":false",
-        "note": "off arm: EA's code"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "doctor of the household, a free NPC beside it"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "Create, victim reset before the push runs; two idle watch ticks and the act tick pass"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 0,
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MedicalStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 0,
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "medicalstuck": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"medicalstuck\":true",
-        "note": "on arm: the fix (hook installed at load)"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "the off arm's emergency ends through EA's Exit; a new free NPC"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "the same dropped push; the watch exits it"
-      },
-      {
-        "cmd": "medicalstuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 0,
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MedicalStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 0,
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "medicalstuck": true
-        },
-        "waitS": 1,
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "medicalstuck": true
-        },
-        "note": "default on"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        }
-      }
-    ],
-    "regexCases": {
-      "\"medicalstuck\":false": {
-        "match": [
-          "{\"medicalstuck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"medicalstuck\":true,\"x\":false}"
-        ]
-      },
-      "\"medicalstuck\":true": {
-        "match": [
-          "{\"medicalstuck\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"medicalstuck\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"medicalstuck force (switch off): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"medicalstuck force (switch on): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
-          "{\"line\":\"medicalstuck force (switch off): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"medicalstuck force (switch on): victim Bo Lee, doctor Jo Bunch, exited True, state none, running False, emergency in progress False; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"medicalstuck force (switch off): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}",
-          "{\"line\":\"medicalstuck force (switch on): victim Ann Lee, doctor Jo Bunch, exited False, state StartPanic, running False, emergency in progress True; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "medicalstuck result (switch off): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2"
-        ],
-        "noMatch": [
-          "medicalstuck result (switch off): would 14400=0, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2",
-          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=0 (situwatch shared), armed 6385=2"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=0 (situwatch shared), armed 6385=2"
-        ],
-        "noMatch": [
-          "medicalstuck result (switch on): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2",
-          "medicalstuck result (switch on): would 14400=1, fixed 13540=1, errors 6388=2 (situwatch shared), armed 6385=2",
-          "medicalstuck result (switch off): would 14400=1, fixed 13540=0, errors 6388=0 (situwatch shared), armed 6385=2"
-        ]
-      }
-    }
   }
 ]
