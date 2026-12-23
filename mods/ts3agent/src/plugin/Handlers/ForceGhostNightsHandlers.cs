@@ -181,7 +181,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FgnqUndo(); sFgnqSet = true; FgnqSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFgnqSet; FgnqUndo(); return r; }
-            if (!sFgnqSet) throw new McpException(sw + "_force: run op setup first");
+            if (!sFgnqSet && (op != "do" || a.Str("what") == "sleepread")) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 113508) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFgnqBase = (int[])c.Clone(); FgnqTrigger(part, r); return r; }
