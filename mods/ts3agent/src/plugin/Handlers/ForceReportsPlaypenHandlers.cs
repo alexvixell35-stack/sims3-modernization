@@ -87,6 +87,8 @@ namespace Ts3Agent
 
         static void RpwfGive(InteractionDefinition d, IGameObject target, Sim s)
         {
+            // a new test Sim can be hungry, and EA's test refuses the order then; he is destroyed with the repro
+            foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Fun, CommodityKind.Social }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
             InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: " + s.FirstName + " does not take the order " + d.GetType().FullName + (i == null ? "" : FrspWhy(i, s)));
         }
