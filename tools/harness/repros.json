@@ -270707,6 +270707,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": false
@@ -270726,6 +270737,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": true
@@ -270743,6 +270765,17 @@
         "mustMatch": "secondhomeorders rows \\(switch on\\): .*verdict: FIXED",
         "note": "rows, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -270788,6 +270821,30 @@
           "{\"line\": \"secondhomeorders rows (switch on): offered in the second home: SetBedOwnership; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomeorders rows (switch off): offered in the second home: SetBedOwnership; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomeorders check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomeorders check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomeorders result (switch off): would 118731=1, fixed 118732=0, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch off): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=1, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
       }
     }
   },
@@ -270820,6 +270877,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": false
@@ -270839,6 +270907,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": true
@@ -270856,6 +270935,17 @@
         "mustMatch": "secondhomeorders bed \\(switch on\\): .*verdict: FIXED",
         "note": "bed, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -270901,6 +270991,30 @@
           "{\"line\": \"secondhomeorders bed (switch on): bed in the second home is his True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomeorders bed (switch off): bed in the second home is his True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomeorders check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomeorders check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomeorders result (switch off): would 118731=1, fixed 118732=0, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch off): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=1, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
       }
     }
   },
@@ -270933,6 +271047,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": false
@@ -270952,6 +271077,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": true
@@ -270969,6 +271105,17 @@
         "mustMatch": "secondhomeorders alarm \\(switch on\\): .*verdict: FIXED",
         "note": "alarm, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -271014,6 +271161,30 @@
           "{\"line\": \"secondhomeorders alarm (switch on): after the ring in the second home the clock is still set True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomeorders alarm (switch off): after the ring in the second home the clock is still set True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomeorders check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomeorders check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomeorders result (switch off): would 118731=1, fixed 118732=0, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch off): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=1, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
       }
     }
   },
@@ -271046,6 +271217,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": false
@@ -271065,6 +271247,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": true
@@ -271082,6 +271275,17 @@
         "mustMatch": "secondhomeorders lock \\(switch on\\): .*verdict: FIXED",
         "note": "lock, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -271127,6 +271331,30 @@
           "{\"line\": \"secondhomeorders lock (switch on): order locked the door for him alone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomeorders lock (switch off): order locked the door for him alone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomeorders check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomeorders check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomeorders result (switch off): would 118731=1, fixed 118732=0, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch off): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=1, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
       }
     }
   },
@@ -271159,6 +271387,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": false
@@ -271178,6 +271417,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomeorders": true
@@ -271195,6 +271445,17 @@
         "mustMatch": "secondhomeorders sale \\(switch on\\): .*verdict: FIXED",
         "note": "sale, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomeordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -271240,6 +271501,30 @@
           "{\"line\": \"secondhomeorders sale (switch on): after the sale the family's lock is gone True; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomeorders sale (switch off): after the sale the family's lock is gone True; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomeorders check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomeorders check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomeorders result (switch off): would 118731=1, fixed 118732=0, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch off): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=1, errors 118733=0"
+        ],
+        "noMatch": [
+          "secondhomeorders result (switch on): would 118731=0, fixed 118732=0, errors 118733=0"
+        ]
       }
     }
   },
@@ -271272,6 +271557,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomesleepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomesleep": false
@@ -271291,6 +271587,17 @@
         "timeoutS": 120
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomesleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also to the log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "secondhomesleep": true
@@ -271308,6 +271615,17 @@
         "mustMatch": "secondhomesleep score \\(switch on\\): .*verdict: FIXED",
         "note": "score, arm on",
         "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondhomesleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also to the log)"
       }
     ],
     "cleanup": [
@@ -271352,6 +271670,30 @@
         "noMatch": [
           "{\"line\": \"secondhomesleep score (switch on): score of a free bed in the second home 0.9; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
           "{\"line\": \"secondhomesleep score (switch off): score of a free bed in the second home 0.9; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "secondhomesleep check (switch on): hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "secondhomesleep check (switch on): hooks missing: sale; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomesleep result (switch off): would 118734=1, fixed 118735=0, errors 118736=0"
+        ],
+        "noMatch": [
+          "secondhomesleep result (switch off): would 118734=0, fixed 118735=0, errors 118736=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondhomesleep result (switch on): would 118734=0, fixed 118735=1, errors 118736=0"
+        ],
+        "noMatch": [
+          "secondhomesleep result (switch on): would 118734=0, fixed 118735=0, errors 118736=0"
         ]
       }
     }

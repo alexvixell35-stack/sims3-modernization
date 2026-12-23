@@ -283,7 +283,7 @@ namespace Ts3Agent
             {
                 SorfWhile<int>(s.Household, clock.LotCurrent, SorfAs.Home, delegate { SorfDo(s, SorfOffers(s, clock, "+SetAlarmClock")[0], s); return 0; });
                 set = s.WakeupAlarmClocks.Contains(clock);
-                AlarmTimerCallback ring = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), Activator.CreateInstance(wake, new object[] { s }), "AlarmWakeUpCallback");
+                AlarmTimerCallback ring = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), Activator.CreateInstance(wake, new object[] { s }), "AlarmWakeUpCallback");  // bind-ok: closed delegate on an object of ours, the way EA makes it
                 AlarmHandle first = s.WakeupAlarm;
                 SorfWhile<int>(s.Household, clock.LotCurrent, SorfAs.Second, delegate { ring(); return 0; });
                 kept = s.WakeupAlarmClocks.Contains(clock);
