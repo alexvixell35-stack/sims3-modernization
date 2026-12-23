@@ -77,7 +77,17 @@ namespace Ts3Agent
         delegate void FzbVoidFn();
         static object FzbGet(object o, Type t, string f) { return t.GetField(f, kFzbAll).GetValue(o); }
         static void FzbSet(object o, Type t, string f, object v) { t.GetField(f, kFzbAll).SetValue(o, v); }
-        static Delegate FzbFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFzbAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: a Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        static Delegate FzbFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFzbAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) f = t.GetMethod(m, kFzbAll, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FzbMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFzbAll | BindingFlags.DeclaredOnly).GetValue(null);
