@@ -85,6 +85,7 @@ namespace Ts3Agent
                     foreach (FairyHouse h in Sims3.Gameplay.Queries.GetObjects<FairyHouse>())
                         if (h != null && h.InWorld && h.LotCurrent == sFgfA.LotCurrent) { sFgfHouse = h; break; }
                     if (sFgfHouse == null) { sFgfA = null; throw new McpException("pollenpunch_force: no fairy house on the Sim's lot (the repro's buy_object step buys one)"); }
+                    if (!ForceHelp.Unfog(sFgfHouse) || !ForceHelp.Unfog(sFgfA)) { sFgfA = null; throw new McpException("pollenpunch_force: the Sim or the fairy house is in an unexplored room and there is no free spot outside it"); }
                     if (!sFgfA.OccultManager.AddOccultType(OccultTypes.Fairy, false, false, false)) { sFgfA = null; throw new McpException("pollenpunch_force: could not make the Sim a fairy for the test"); }
                     sFgfFairy = true;
                     sFgfA.InteractionQueue.CancelAllInteractions();
@@ -127,7 +128,8 @@ namespace Ts3Agent
                 {
                     // every sim minute: cancel the drink as soon as it runs (it lasts 20 sim minutes)
                     sFgfAlarm = sFgfA.AddAlarmRepeating(1f, TimeUnit.Minutes, FgfCancelDrink, "pollenpunch_force", AlarmType.NeverPersisted);
-                    r["queued"] = sFgfA.InteractionQueue.AddNext(FairyHouse.Drink.Singleton.CreateInstance(sFgfHouse, sFgfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    ForceHelp.Push(sw, sFgfA, FairyHouse.Drink.Singleton.CreateInstance(sFgfHouse, sFgfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    r["queued"] = true;
                 }
                 return r;
             }
