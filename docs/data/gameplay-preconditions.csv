@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+babymachineleft_force,ForceCalledOffHandlers,Live,"none: the baby machine order of an NPC is given up at once (docs/12285 repro)",stress,"a hospital and three free adults nobody plays",handler,none
+mealguestleft_force,ForceCalledOffHandlers,Live,"none: a guest order is given and taken back, hunger is put back (docs/12285 repro)",stress,"a restaurant and three free adults nobody plays",handler,none
