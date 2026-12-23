@@ -401,6 +401,7 @@ tools/selftest/overwatchspread/run.ts SLOW
 tools/selftest/replanlog/run.ts SLOW
 tools/selftest/routesrc/run.ts SLOW
 tools/selftest/savecomplete/run.ts SLOW
+tools/selftest/showtimeleads/run.ts SLOW
 tools/selftest/standwait/run.ts SLOW
 tools/selftest/stepaside/run.ts SLOW
 tools/selftest/unloaddesim/run.ts SLOW
@@ -628,7 +629,6 @@ tools/harness/walk-target.ts PURE
 tools/selftest/savedlanding/run.ts PURE
 tools/selftest/ssremap/run.ts PURE
 tools/selftest/plantalarms/run.ts PURE
-tools/selftest/showtimeleads/run.ts PURE
 tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
