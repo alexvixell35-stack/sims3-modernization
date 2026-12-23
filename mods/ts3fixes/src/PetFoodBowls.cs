@@ -328,7 +328,7 @@ namespace Ts3Fixes
             public bool PoolHook(Sim sim)
             {
                 bool there = PoolOrig(sim);
-                return PfdTip(there, sPfdPool.GetValue(this).ToString() == "PerformingForTips");
+                return PfdTip(there, (PoolTable.GameState)sPfdPool.GetValue(this) == PoolTable.GameState.PerformingForTips);
             }
             public bool PoolOrig(Sim sim) { return false; }
         }
