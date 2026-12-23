@@ -54,6 +54,7 @@ namespace Ts3Fixes
 
         static void ApplyJukebox()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sJbxNext.Clear(); };  // places in a playlist of the game played before
             const BindingFlags nested = BindingFlags.Public | BindingFlags.NonPublic;
             bool cancel = ShortcutOn("playlistcancel"), first = ShortcutOn("playlistfirst"), couples = ShortcutOn("jukecouples"), silent = ShortcutOn("jukesilent");
             if (ShortcutOn("jukestay"))

@@ -77,3 +77,7 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `jukesilent-force` covers the reset and the stereo upgrade; the "Change Song" cancel and
 the missing next song have no repro. Neither have the Enter key and going on from the kept place. Lines that start with `setup:` are failures of the test, `control:` is a real one.
+
+## Another save in the same session
+
+The kept place in the playlist is forgotten when the world is left. Before, the same jukebox in a save loaded afterwards could go on once from the place of the other game. Read in the code, not tried in the game.
