@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "mermaidleaveboat-force",
+    "bug": "EA's route options give a grown mermaid no boat (SimRoutingComponent.SetRouteOptions) because she swims, and the way off a houseboat at sea switches swimming off (ExitHouseboatThroughBoat) because one takes a boat; EA turned the boat back on for her only on visits to dive lots (docs/11101)",
+    "fix": "ts3fixes DiverMermaid.cs: mermaidleaveboat (default off), docs/11101",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Visit, Go Here on land and a job without a carpool would fail while the boat is at sea. This effect is INFERRED from the two options, not seen: the off arm of the repro shows whether a plan fails and she stays aboard. NOBUG in the off arm means the lead is wrong and the switch goes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98030 up). on: 'verdict: FIXED' (fixed 98031 up). errors 98032 = 0.",
+    "switches": [
+      "mermaidleaveboat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidleaveboat": false
+        },
+        "mustMatch": "\"mermaidleaveboat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a grown mermaid on a houseboat at sea (another household's)"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: plans her way to the nearest community lot on land and orders the visit"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidleaveboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidleaveboat": true
+        },
+        "mustMatch": "\"mermaidleaveboat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a grown mermaid on a houseboat at sea (another household's)"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: plans her way to the nearest community lot on land and orders the visit"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidleaveboatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidleaveboat": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidleaveboat": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidleaveboat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidleaveboat\":false": {
+        "match": [
+          "{\"mermaidleaveboat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidleaveboat\":true}"
+        ]
+      },
+      "\"mermaidleaveboat\":true": {
+        "match": [
+          "{\"mermaidleaveboat\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidleaveboat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidleaveboat result (switch off): would 98030=1, fixed 98031=0, errors 98032=0"
+        ],
+        "noMatch": [
+          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=0",
+          "mermaidleaveboat result (switch off): would 98030=0, fixed 98031=0, errors 98032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=0"
+        ],
+        "noMatch": [
+          "mermaidleaveboat result (switch off): would 98030=1, fixed 98031=0, errors 98032=0",
+          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=2",
+          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=0, errors 98032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "divetired-force",
+    "bug": "ScubaDive may be chosen by free will and advertises Fun 100, and neither its test nor its tuning knows Fatigued or Exhausted; GetInPool refuses both (docs/11101)",
+    "fix": "ts3fixes DiverMermaid.cs: divetired (default on, EA's own rule for pools; orders of the player and grown mermaids are left alone), docs/11101",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: An exhausted Sim begins to drown when the swim posture starts, so also when he comes back up from a dive he chose himself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98033 up). on: 'verdict: FIXED' (fixed 98034 up). errors 98035 = 0.",
+    "switches": [
+      "divetired"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divetired": false
+        },
+        "mustMatch": "\"divetired\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivetiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divetired": true
+        },
+        "mustMatch": "\"divetired\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivetiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divetired": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "divetired": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "divetired_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"divetired\":false": {
+        "match": [
+          "{\"divetired\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"divetired\":true}"
+        ]
+      },
+      "\"divetired\":true": {
+        "match": [
+          "{\"divetired\":true}"
+        ],
+        "noMatch": [
+          "{\"divetired\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0"
+        ],
+        "noMatch": [
+          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0",
+          "divetired result (switch off): would 98033=0, fixed 98034=0, errors 98035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0"
+        ],
+        "noMatch": [
+          "divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0",
+          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=2",
+          "divetired result (switch on): would 98033=1, fixed 98034=0, errors 98035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "diveagain-force",
+    "bug": "after every dive a Sim must wait (shipped kWaitToDiveTimePerLevel, 160 to 60 minutes by skill level), and the order is over when the air is (docs/11101)",
+    "fix": "ts3fixes DiverMermaid.cs: diveagain (default on, the user's decision 2026-12-22: the order goes on, only without a new order and with all needs fine), docs/11101",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98036 up). on: 'verdict: FIXED' (fixed 98037 up). errors 98038 = 0.",
+    "switches": [
+      "diveagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveagain": false
+        },
+        "mustMatch": "\"diveagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "off arm: the active Sim, swimming at a dive lot for beginners"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: orders a dive, lets the air run out, ends the pause"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveagain": true
+        },
+        "mustMatch": "\"diveagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 20,
+        "note": "on arm: the active Sim, swimming at a dive lot for beginners"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: orders a dive, lets the air run out, ends the pause"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "diveagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"diveagain\":false": {
+        "match": [
+          "{\"diveagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"diveagain\":true}"
+        ]
+      },
+      "\"diveagain\":true": {
+        "match": [
+          "{\"diveagain\":true}"
+        ],
+        "noMatch": [
+          "{\"diveagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "diveagain result (switch off): would 98036=1, fixed 98037=0, errors 98038=0"
+        ],
+        "noMatch": [
+          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=0",
+          "diveagain result (switch off): would 98036=0, fixed 98037=0, errors 98038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=0"
+        ],
+        "noMatch": [
+          "diveagain result (switch off): would 98036=1, fixed 98037=0, errors 98038=0",
+          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=2",
+          "diveagain result (switch on): would 98036=1, fixed 98037=0, errors 98038=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "mermaidleaveboat-force",
-    "bug": "EA's route options give a grown mermaid no boat (SimRoutingComponent.SetRouteOptions) because she swims, and the way off a houseboat at sea switches swimming off (ExitHouseboatThroughBoat) because one takes a boat; EA turned the boat back on for her only on visits to dive lots (docs/11101)",
-    "fix": "ts3fixes DiverMermaid.cs: mermaidleaveboat (default off), docs/11101",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Visit, Go Here on land and a job without a carpool would fail while the boat is at sea. This effect is INFERRED from the two options, not seen: the off arm of the repro shows whether a plan fails and she stays aboard. NOBUG in the off arm means the lead is wrong and the switch goes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 98030 up). on: 'verdict: FIXED' (fixed 98031 up). errors 98032 = 0.",
-    "switches": [
-      "mermaidleaveboat"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidleaveboat": false
-        },
-        "mustMatch": "\"mermaidleaveboat\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: a grown mermaid on a houseboat at sea (another household's)"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: plans her way to the nearest community lot on land and orders the visit"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidleaveboatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidleaveboat": true
-        },
-        "mustMatch": "\"mermaidleaveboat\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: a grown mermaid on a houseboat at sea (another household's)"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: plans her way to the nearest community lot on land and orders the visit"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidleaveboatCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidleaveboat": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidleaveboat": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mermaidleaveboat_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidleaveboat force (switch off): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidleaveboat force (switch on): a mermaid on a houseboat at sea: a way to land exists False, after the order to visit it she left the boat False, she cannot leave; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mermaidleaveboat\":false": {
-        "match": [
-          "{\"mermaidleaveboat\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidleaveboat\":true}"
-        ]
-      },
-      "\"mermaidleaveboat\":true": {
-        "match": [
-          "{\"mermaidleaveboat\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidleaveboat\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mermaidleaveboat result (switch off): would 98030=1, fixed 98031=0, errors 98032=0"
-        ],
-        "noMatch": [
-          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=0",
-          "mermaidleaveboat result (switch off): would 98030=0, fixed 98031=0, errors 98032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=0"
-        ],
-        "noMatch": [
-          "mermaidleaveboat result (switch off): would 98030=1, fixed 98031=0, errors 98032=0",
-          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=1, errors 98032=2",
-          "mermaidleaveboat result (switch on): would 98030=1, fixed 98031=0, errors 98032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "divetired-force",
-    "bug": "ScubaDive may be chosen by free will and advertises Fun 100, and neither its test nor its tuning knows Fatigued or Exhausted; GetInPool refuses both (docs/11101)",
-    "fix": "ts3fixes DiverMermaid.cs: divetired (default on, EA's own rule for pools; orders of the player and grown mermaids are left alone), docs/11101",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: An exhausted Sim begins to drown when the swim posture starts, so also when he comes back up from a dive he chose himself. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 98033 up). on: 'verdict: FIXED' (fixed 98034 up). errors 98035 = 0.",
-    "switches": [
-      "divetired"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divetired": false
-        },
-        "mustMatch": "\"divetired\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DivetiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divetired": true
-        },
-        "mustMatch": "\"divetired\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DivetiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divetired": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "divetired": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "divetired_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"divetired force (switch off): an exhausted Sim: may dive of his own free will True, on an order True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"divetired force (switch on): an exhausted Sim: may dive of his own free will True, on an order True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"divetired\":false": {
-        "match": [
-          "{\"divetired\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"divetired\":true}"
-        ]
-      },
-      "\"divetired\":true": {
-        "match": [
-          "{\"divetired\":true}"
-        ],
-        "noMatch": [
-          "{\"divetired\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0"
-        ],
-        "noMatch": [
-          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0",
-          "divetired result (switch off): would 98033=0, fixed 98034=0, errors 98035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0"
-        ],
-        "noMatch": [
-          "divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0",
-          "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=2",
-          "divetired result (switch on): would 98033=1, fixed 98034=0, errors 98035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "diveagain-force",
-    "bug": "after every dive a Sim must wait (shipped kWaitToDiveTimePerLevel, 160 to 60 minutes by skill level), and the order is over when the air is (docs/11101)",
-    "fix": "ts3fixes DiverMermaid.cs: diveagain (default on, the user's decision 2026-12-22: the order goes on, only without a new order and with all needs fine), docs/11101",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 98036 up). on: 'verdict: FIXED' (fixed 98037 up). errors 98038 = 0.",
-    "switches": [
-      "diveagain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveagain": false
-        },
-        "mustMatch": "\"diveagain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 20,
-        "note": "off arm: the active Sim, swimming at a dive lot for beginners"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 120,
-        "note": "off arm: orders a dive, lets the air run out, ends the pause"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiveagainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveagain": true
-        },
-        "mustMatch": "\"diveagain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 20,
-        "note": "on arm: the active Sim, swimming at a dive lot for beginners"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 120,
-        "note": "on arm: orders a dive, lets the air run out, ends the pause"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiveagainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveagain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "diveagain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "diveagain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"diveagain\":false": {
-        "match": [
-          "{\"diveagain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"diveagain\":true}"
-        ]
-      },
-      "\"diveagain\":true": {
-        "match": [
-          "{\"diveagain\":true}"
-        ],
-        "noMatch": [
-          "{\"diveagain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "diveagain result (switch off): would 98036=1, fixed 98037=0, errors 98038=0"
-        ],
-        "noMatch": [
-          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=0",
-          "diveagain result (switch off): would 98036=0, fixed 98037=0, errors 98038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=0"
-        ],
-        "noMatch": [
-          "diveagain result (switch off): would 98036=1, fixed 98037=0, errors 98038=0",
-          "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=2",
-          "diveagain result (switch on): would 98036=1, fixed 98037=0, errors 98038=0"
-        ]
-      }
-    }
   }
 ]
