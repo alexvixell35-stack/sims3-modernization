@@ -149,11 +149,35 @@ namespace Ts3Agent
         {
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, target), sFccwHired, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
             InteractionInstance i = d.CreateInstanceFromParameters(ref p);
-            if (!sFccwHired.InteractionQueue.Add(i)) throw new McpException("the game refused the order " + d.GetType().FullName);
+            if (!sFccwHired.InteractionQueue.Add(i)) throw new McpException("the game refused the order " + d.GetType().FullName + FrspWhy(i, sFccwHired));
             return i;
         }
 
         static InteractionDefinition FccwDef(Type outer, string nested) { return (InteractionDefinition)outer.GetNestedType(nested, kFccwAll).GetField("Singleton", kFccwAll | BindingFlags.DeclaredOnly).GetValue(null); }
+
+        // The tool EA's test asks for in the pocket; an NPC who is given the career has none.
+        static void FccwTool<T>(ulong instance) where T : class
+        {
+            if (sFccwHired.Inventory.ContainsType(typeof(T), 1)) return;
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1D, 0x18000000)) as GameObject;
+            if (!(o is T)) throw new McpException("setup: the game made no " + typeof(T).Name);
+            sFccwMade.Add(o);
+            if (!sFccwHired.Inventory.TryToAdd(o) || !sFccwHired.Inventory.ContainsType(typeof(T), 1)) throw new McpException("setup: the " + typeof(T).Name + " is not in the pocket");
+        }
+
+        // What keeps the second gnome or ghost from being taken: printed when the case does not show.
+        static string FccwLeft(int part)
+        {
+            string s = "";
+            foreach (IGameObject o in sFccwAll)
+            {
+                Sims3.Gameplay.Objects.Environment.MagicGnomeBase g = o as Sims3.Gameplay.Objects.Environment.MagicGnomeBase;
+                Sim ghost = o as Sim;
+                s += "[" + (o.LotCurrent == sFccwHired.LotCurrent ? "same lot" : "OTHER LOT") + (o.InUse ? ", in use" : "") + (g != null && !g.IsAngry ? ", NOT ANGRY" : "")
+                    + (ghost != null && ghost.InteractionQueue.Count > 0 ? ", " + ghost.InteractionQueue.Count + " orders" : "") + "]";
+            }
+            return ", targets " + s;
+        }
 
         static T FccwNew<T>(string name, ProductVersion v) where T : GameObject
         {
@@ -267,6 +291,7 @@ namespace Ts3Agent
                     FccwBegin(OccupationNames.PrivateEye, 2);
                     foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l != sFccwLot && sFccwAll.Count < 3) sFccwAll.Add(l);
                     if (sFccwAll.Count < 2) throw new McpException("fewer than two community lots");
+                    FccwTool<IMagnifyingGlass>(0x989CB1);
                     FccwCase(PrivateEyeInteractions.SnoopForClues.Singleton, sFccwAll, 3);
                     break;
                 }
@@ -275,6 +300,7 @@ namespace Ts3Agent
                     FccwBegin(OccupationNames.PrivateEye, 4);
                     foreach (ICanBeDusted o in sFccwLot.GetObjects<ICanBeDusted>()) if (o.InWorld && sFccwAll.Count < 3) sFccwAll.Add(o);
                     if (sFccwAll.Count < 2) throw new McpException("fewer than two objects to dust on this lot");
+                    FccwTool<IDustingKit>(0x989CF0);
                     FccwCase(PrivateEyeInteractions.DustForPrints.Singleton, sFccwAll, 3);
                     break;
                 }
@@ -283,6 +309,9 @@ namespace Ts3Agent
                     FccwBegin(OccupationNames.PrivateEye, 2);
                     foreach (Sims3.Gameplay.Objects.Electronics.Computer c in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Electronics.Computer>()) if (sFccwAll.Count == 0 && c.InWorld && !c.InUse && c.IsComputerUsable(sFccwHired, true, false, false)) sFccwAll.Add(c);
                     if (sFccwAll.Count == 0) throw new McpException("no free computer in the world");
+                    // EA's tuning takes the order only at a community lot or as a greeted guest, and the fix goes on only on the same lot
+                    FrspStand(sFccwHired, sFccwAll[0].Position);
+                    sFccwLot = sFccwHired.LotCurrent;
                     ((PrivateEye)sFccwHired.Occupation).ReportsToWrite = 2;
                     ((PrivateEye)sFccwHired.Occupation).ReportProgress = 0f;
                     break;
@@ -367,6 +396,9 @@ namespace Ts3Agent
         {
             Sim s = sFccwHired;
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException(kFccwSwitch[part] + "_force: the Sim is still busy (longer waitS after setup)");
+            // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
+            if (part == 2) foreach (IGameObject o in sFccwAll) ((Sim)o).InteractionQueue.CancelAllInteractions();
+            string left = part == 1 || part == 2 ? FccwLeft(part) : "";
             FccwFirst(part);
             if (part == 5 || part == 4) sFccwFirst = sFccwAll[0];
             if (part == 5 || part == 4) sFccwAll.RemoveAt(0);  // done: EA takes it off the list
@@ -374,7 +406,7 @@ namespace Ts3Agent
             s.InteractionQueue.DeQueue(true);  // the ordered task is finished
             InteractionInstance next = s.InteractionQueue.GetHeadInteraction();
             sFccwBug = next == null;
-            sFccwWhat = "one task was ordered and is done, one is left, the Sim stands there " + sFccwBug;
+            sFccwWhat = "one task was ordered and is done, one is left, the Sim stands there " + sFccwBug + left;
             if (next != null) r["next"] = next.GetType().FullName;
             s.InteractionQueue.CancelAllInteractions();
             // Then an order that ends the way EA's CancelAllInteractions (lightning, a meteor, a phone call) leaves a running one: UserCanceled
@@ -405,6 +437,7 @@ namespace Ts3Agent
                 FccwStats(true);
                 if (sFccwHired.OpportunityManager != null) ((Dictionary<ulong, Opportunity>)FccwGet(sFccwHired.OpportunityManager, typeof(Sims3.Gameplay.Utilities.GenericManager<OpportunityNames, Opportunity, Opportunity>), "mValues")).Remove((ulong)OpportunityCategory.Career);
             }
+            FrspBack();
             FccwTest(null);
             if (sFccwJob is GhostHunter.GhostHunterJob) ((FccwVoidFn)FccwFn(typeof(FccwVoidFn), sFccwJob, typeof(GhostHunter.GhostHunterJob), "ShutDown"))();
             if (sFccwJob is FireFightingJob)
