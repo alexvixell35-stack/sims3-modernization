@@ -1,0 +1,200 @@
+{
+  "note": "The forced repros and the save test of questsimspawn (docs/12395, 2026-12-23). The save test last. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "questsimspawn-force",
+      "note": "[est 6 min] A quest step is lost when the merchant it needs is not in the world, and an import is cancelled when a target asked for by role is gone (docs/12395). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "questsimspawn-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": 1,
+        "^ts3fixes: questsimspawn result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawn, kZzz",
+            "ts3fixes: settings on: kQuestSimSpawn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: questsimspawn result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: questsimspawn result (switch off): would 119456=1, fixed 119457=0"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimspawn result (switch off): would 119456=0, fixed 119457=0",
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=1",
+            "questsimspawn result (switch off): would 119456=1, fixed 119457=0"
+          ]
+        },
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=0",
+            "ts3fixes: questsimspawn result (switch off): would 119456=1, fixed 119457=1",
+            "questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "questsimspawn-empty-force",
+      "note": "[est 5 min] A quest step is lost when the shop's role is empty at that moment (docs/12395). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "questsimspawn-empty-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": 1,
+        "^ts3fixes: questsimspawn result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawn, kZzz",
+            "ts3fixes: settings on: kQuestSimSpawn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: questsimspawn result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: questsimspawn result (switch off): would 119456=1, fixed 119457=0"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimspawn result (switch off): would 119456=0, fixed 119457=0",
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=1",
+            "questsimspawn result (switch off): would 119456=1, fixed 119457=0"
+          ]
+        },
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=0",
+            "ts3fixes: questsimspawn result (switch off): would 119456=1, fixed 119457=1",
+            "questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "questsimspawn-save",
+      "note": "[est 8 min] A quest step that waits for its Sim must survive a save, and a cancelled quest must not come back (docs/12395). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "questsimspawn-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": 1,
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSpawn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawn, kZzz",
+            "ts3fixes: settings on: kQuestSimSpawn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kQuestSimSpawnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimspawn result (switch on): would 119456=1, fixed 119457=0",
+            "ts3fixes: questsimspawn result (switch off): would 119456=1, fixed 119457=1",
+            "questsimspawn result (switch on): would 119456=1, fixed 119457=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

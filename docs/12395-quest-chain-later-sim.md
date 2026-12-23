@@ -15,7 +15,7 @@ For the reported step (`EP1_Quest_Necteaux11` -> `11a`) the later steps ask for 
 
 **How many quests:** of 159 quests with several steps in the tables, 21 have such a step (18 World Adventures, 3 Ambitions), 130 steps in all. 5 of them start on an arrival in another world.
 
-## The step's own Sim is missing (`questsimspawn`, ON; built 2026-12-23, no repro yet, not run in game)
+## The step's own Sim is missing (`questsimspawn`, ON; built 2026-12-23, not run in game)
 
 `mods/ts3fixes/src/QuestSimSpawn.cs`. EA drops a step whose own merchant or local is not in the world. Now the step waits and the Sim is brought in:
 
@@ -44,13 +44,29 @@ An opportunity that ends with "one of the targets is no longer available" on arr
 
 simler90's core replaces `CheckAllRequirements`. The difference: a first step must belong to the current world, also when it is only tested. The walk through the later steps is the same, so the fault is there too. We call the installed method and copy nothing.
 
-`questsimspawn` calls `AddOpportunityNow` and `AddOpportunityFromTravel` as installed. Whether simler90 changes those two was not looked at.
+simler90's core (UPDATE242) leaves `AddOpportunityNow`, `AddOpportunityFromTravel` and `UpdateOpportunities` as EA made them: none is in `docs/data/mod-method-diff.csv`, and the whole decompiled `OpportunityManager` is the same but for the order of attributes. So both fixes meet EA's code there.
 
 Nothing of ours goes into the save. The added step is the one EA gives when the merchant is there.
 
 ## Repro
 
-`questsimspawn` has none yet. The repro below runs with it off.
+None of these has been run in game.
+
+`questsimspawn-force` (queue `questsimspawn-1223`), without a trip. A role Sim is made as a description without a body, in a role type nobody has in the town, and a quest step asks for that role:
+
+- `before`, outside his hours: he is placed, the step is added at once.
+- `shift`, in his hours: EA's role start brings him, the step is added at the next try.
+- `gone`: EA's import with a target who exists no more, for a quest that asks for the role. The other Sim becomes the target.
+- `dead`, control: the quest asked for one dead Sim. EA cancels as before, nothing waits.
+- Each time: one body of that Sim, no errors, not given up. The first three run off and on.
+
+`questsimspawn-empty-force`: all Sims of one role type of the town lose the job, EA's role task hires again, the step is added. The undo gives the jobs back.
+
+`questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save.
+
+Not shown: a real trip, a shop with a register, a vacation local, the 24 hours and their message, the 24 steps a save loses. `dead` shows that EA drops the import; EA's message itself is taken out by the test.
+
+The repro below runs with `questsimspawn` off.
 
 `questchainkeep-force` (queue `questchain-1223`), without a trip: a quest of the tables gets "a nectar merchant is here" on a later step, in a town that has none. Then EA's own chained add runs, off and on. Controls: own merchant missing = refused, new offer = refused, nothing missing = added, lists put back. Not shown: a real arrival in France.
 

@@ -345,3 +345,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 questchainkeep_force,ForceQuestChainHandlers,Live,"none (forced repro, test set-up): puts a missing merchant on a later step of a quest, lets the played Sim go on with it, cancels it and puts the lists back",stress,,handler,live
+questsimspawn_force,ForceQuestSimSpawnHandlers,Live,"none (forced repro, test set-up): a quest step of the played Sim asks for a role Sim made without a body (or a role emptied for the test), EA adds or imports it; undo cancels it and puts tables, jobs and Sim back",stress,,handler,live
