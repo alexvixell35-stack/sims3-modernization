@@ -270679,6 +270679,143 @@
     ]
   },
   {
+    "id": "omniseedquality-forced",
+    "bug": "RewardsManager.GiveRewards' OmniPlantSeeds RandomQuality case picks Enum.GetValues(Quality)[RandomUtil.GetInt(Length - 1)]; GetInt includes its max, so Quality.Any comes up 1 in 12 per seed and PlantableComponent throws on it inside the seed's creation (docs/2199)",
+    "fix": "ts3fixes OmniSeedQuality.cs: omniseedquality / omniseedqualityhh give a reward seed created with Quality.Any EA's own GetInt(1, 11) quality",
+    "save": "any world with the omni plant (Baseline-BP); the selected Sim of the active household",
+    "note": "Case trace: GiveRewards (swapped: records its Actor) runs the OmniPlantSeeds case for rewardInfo.mGuid == ulong.MaxValue, mAmount times: the enum pick, then PlantableNonIngredient.Create (swapped) with that quality; the hook only acts on Quality.Any with a recorded actor. repro_omniseedquality builds the RewardInfo EA's parser makes from the shipped entry 'OmniPlantSeeds,RandomQuality,3' with 60 seeds (Any at least once 99.5 %) and calls EA's GiveRewards for the selected Sim (compiled). The Sim is of the active household, so omniseedqualityhh decides (both flipped). Off: EA's Any seed throws (caught by the step) and would 11751 counts it; on: fixed 11750, no throw. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: omniseedquality_would >= 1 (EA's behaviour kept, would-fix counted); on: omniseedquality_fixed >= 1; omniseedquality_errors 0",
+    "fixesRequire": "omniseedquality_would>=1,omniseedquality_fixed>=1,omniseedquality_errors<1",
+    "switches": [
+      "omniseedquality",
+      "omniseedqualityhh"
+    ],
+    "regexCases": {
+      "\"omniseedquality\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_would\":0}"
+        ]
+      },
+      "\"omniseedquality\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_fixed\":0}"
+        ]
+      },
+      "\"omniseedquality_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":1,\"omniseedquality_errors\":0}",
+          "{\"applied\":\"ok\",\"omniseedquality_would\":12,\"omniseedquality_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":0,\"omniseedquality_errors\":0}"
+        ]
+      },
+      "\"omniseedquality_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":2,\"omniseedquality_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":0,\"omniseedquality_errors\":0}",
+          "{\"applied\":\"ok\",\"omniseedquality_fixedx\":3}"
+        ]
+      },
+      "\"omniseedquality_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":0}",
+          "{\"applied\":\"ok\",\"omniseedquality_errors\":0,\"omniseedquality_fixed\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":1}",
+          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":10}"
+        ]
+      },
+      "\"threw\":false": {
+        "match": [
+          "{\"sim\":\"Ann Smith\",\"amount\":60,\"given\":true,\"seeds_added\":60,\"threw\":false}"
+        ],
+        "noMatch": [
+          "{\"error\":\"IndexOutOfRangeException: x\",\"sim\":\"Ann Smith\",\"amount\":60,\"given\":false,\"seeds_added\":3,\"threw\":true}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "omniseedquality": false,
+          "omniseedqualityhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"omniseedquality\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_omniseedquality",
+        "args": {
+          "amount": 60
+        },
+        "waitS": 2,
+        "note": "off: EA's GiveRewards with 60 RandomQuality omni seeds"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"omniseedquality_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "omniseedquality": true,
+          "omniseedqualityhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"omniseedquality\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_omniseedquality",
+        "args": {
+          "amount": 60
+        },
+        "waitS": 2,
+        "note": "on: EA's GiveRewards with 60 RandomQuality omni seeds",
+        "mustMatch": "\"threw\":false"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"omniseedquality_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"omniseedquality_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "omniseedquality": true,
+          "omniseedqualityhh": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,142 +274000,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "omniseedquality-forced",
-    "bug": "RewardsManager.GiveRewards' OmniPlantSeeds RandomQuality case picks Enum.GetValues(Quality)[RandomUtil.GetInt(Length - 1)]; GetInt includes its max, so Quality.Any comes up 1 in 12 per seed and PlantableComponent throws on it inside the seed's creation (docs/2199)",
-    "fix": "ts3fixes OmniSeedQuality.cs: omniseedquality / omniseedqualityhh give a reward seed created with Quality.Any EA's own GetInt(1, 11) quality",
-    "save": "any world with the omni plant (Baseline-BP); the selected Sim of the active household",
-    "note": "Case trace: GiveRewards (swapped: records its Actor) runs the OmniPlantSeeds case for rewardInfo.mGuid == ulong.MaxValue, mAmount times: the enum pick, then PlantableNonIngredient.Create (swapped) with that quality; the hook only acts on Quality.Any with a recorded actor. repro_omniseedquality builds the RewardInfo EA's parser makes from the shipped entry 'OmniPlantSeeds,RandomQuality,3' with 60 seeds (Any at least once 99.5 %) and calls EA's GiveRewards for the selected Sim (compiled). The Sim is of the active household, so omniseedqualityhh decides (both flipped). Off: EA's Any seed throws (caught by the step) and would 11751 counts it; on: fixed 11750, no throw. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: omniseedquality_would >= 1 (EA's behaviour kept, would-fix counted); on: omniseedquality_fixed >= 1; omniseedquality_errors 0",
-    "fixesRequire": "omniseedquality_would>=1,omniseedquality_fixed>=1,omniseedquality_errors<1",
-    "switches": [
-      "omniseedquality",
-      "omniseedqualityhh"
-    ],
-    "regexCases": {
-      "\"omniseedquality\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_would\":0}"
-        ]
-      },
-      "\"omniseedquality\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_fixed\":0}"
-        ]
-      },
-      "\"omniseedquality_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":1,\"omniseedquality_errors\":0}",
-          "{\"applied\":\"ok\",\"omniseedquality_would\":12,\"omniseedquality_fixed\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"omniseedquality\":false,\"omniseedquality_would\":0,\"omniseedquality_errors\":0}"
-        ]
-      },
-      "\"omniseedquality_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":2,\"omniseedquality_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"omniseedquality\":true,\"omniseedquality_fixed\":0,\"omniseedquality_errors\":0}",
-          "{\"applied\":\"ok\",\"omniseedquality_fixedx\":3}"
-        ]
-      },
-      "\"omniseedquality_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":0}",
-          "{\"applied\":\"ok\",\"omniseedquality_errors\":0,\"omniseedquality_fixed\":2}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":1}",
-          "{\"applied\":\"ok\",\"omniseedquality_fixed\":2,\"omniseedquality_errors\":10}"
-        ]
-      },
-      "\"threw\":false": {
-        "match": [
-          "{\"sim\":\"Ann Smith\",\"amount\":60,\"given\":true,\"seeds_added\":60,\"threw\":false}"
-        ],
-        "noMatch": [
-          "{\"error\":\"IndexOutOfRangeException: x\",\"sim\":\"Ann Smith\",\"amount\":60,\"given\":false,\"seeds_added\":3,\"threw\":true}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "omniseedquality": false,
-          "omniseedqualityhh": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"omniseedquality\":false",
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "repro_omniseedquality",
-        "args": {
-          "amount": 60
-        },
-        "waitS": 2,
-        "note": "off: EA's GiveRewards with 60 RandomQuality omni seeds"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"omniseedquality_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "omniseedquality": true,
-          "omniseedqualityhh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"omniseedquality\":true",
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "repro_omniseedquality",
-        "args": {
-          "amount": 60
-        },
-        "waitS": 2,
-        "note": "on: EA's GiveRewards with 60 RandomQuality omni seeds",
-        "mustMatch": "\"threw\":false"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"omniseedquality_fixed\":[1-9]",
-        "note": "ON: fixed counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"omniseedquality_errors\":0[,}]",
-        "note": "errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "omniseedquality": true,
-          "omniseedqualityhh": true
-        },
-        "note": "back to the default (on)"
-      }
-    ]
   }
 ]
