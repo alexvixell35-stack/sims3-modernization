@@ -25,6 +25,8 @@ namespace Ts3Fixes
     // No teleport, no route change. Sites:
     //   windowreachmemo / windowreachmemohh: Windows.PlanRouteToExtinguish (WindowReachMemo.cs, docs/714).
     //   reachmemofire / reachmemofirehh: Fire.PlanRouteToExtinguish (below).
+    //   reachmemodish / reachmemodishhh: Sink / SinkCounter.CanRouteToSink, Dishwasher.CanRouteToDishwasher (ReachMemoDish.cs).
+    //   reachmemopuddle / reachmemopuddlehh: Sim.AutonomousSplashInPuddle (ReachMemoPuddle.cs).
     //
     // reachmemofire / reachmemofirehh (tunings kReachMemoFire, kReachMemoFireHh, kReachMemoMinutes 30; default off).
     // [verified, decompiled] ExtinguishBase.RemoveFire (the extinguish interactions of household Sims and firefighters)
@@ -96,10 +98,16 @@ namespace Ts3Fixes
         // points obstructed) depends on; stampPath: what a path answer (no path, locked portal) depends on (ReachMemoCore.PathType).
         static bool RmLookup(string key, IGameObject target, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
         {
+            return RmLookup(key, target.Position, stamp, stampPath, ttlMinutes, out type);
+        }
+
+        // The same for a target that is a point (reachmemopuddle: a rain puddle): pos is where it is now.
+        static bool RmLookup(string key, Vector3 pos, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
+        {
             type = RoutePlanResultType.Unknown;
             RmEntry e;
             if (!sRm.TryGetValue(key, out e)) return false;
-            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - target.Position).LengthSqr() < 0.01f,
+            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - pos).LengthSqr() < 0.01f,
                 ReachMemoCore.PathType((int)e.Type) ? e.StampPath == stampPath : e.Stamp == stamp))
             {
                 type = e.Type;
@@ -116,9 +124,19 @@ namespace Ts3Fixes
             if (key == null || route == null) return false;
             RoutePlanResultType t = route.PlanResult.mType;
             if (!ReachMemoCore.Remember((int)t, mask)) return false;
-            if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
-            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, StampPath = stampPath, Type = t };
+            RmPut(key, target, stamp, stampPath, t);
             return true;
+        }
+
+        static void RmPut(string key, IGameObject target, long stamp, long stampPath, RoutePlanResultType t)
+        {
+            RmPut(key, target.Position, stamp, stampPath, t);
+        }
+
+        static void RmPut(string key, Vector3 pos, long stamp, long stampPath, RoutePlanResultType t)
+        {
+            if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
+            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = pos, Stamp = stamp, StampPath = stampPath, Type = t };
         }
 
         // EA's failure answer without planning: a fresh route of the router with the remembered result.
@@ -172,7 +190,7 @@ namespace Ts3Fixes
                         key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + RmGroup(actor) + "/" + actor.Level;
                         RoutePlanResultType t;
                         bool hit = RmLookup(key, this, stamp, stampPath, Instantiator.kReachMemoMinutes, out t);
-                        bool player = IsPlayerSim(actor);
+                        bool player = false;  // docs/1024: a memo applies to every Sim
                         int v = ReachMemoCore.Decide(hit, false, player, ShortcutOn("reachmemofire"), ShortcutOn("reachmemofirehh"));
                         if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRm + 1 : kRm]++; return RmFailed(actor, t); }
                         if (v == ReachMemoCore.kWould) PatchCounters()[kRm + 2]++;
@@ -186,6 +204,7 @@ namespace Ts3Fixes
                 {
                     int[] pc = PatchCounters();
                     pc[kRm + 5]++;
+                    if (actor != null && !IsPlayerSim(actor)) sRmNpcCalls++;  // ReachMemoCheck state: the NPC's own share of the EA calls
                     pc[kRm + 6] += unchecked(System.Environment.TickCount - t0);
                     if (RmStore(key, this, stamp, stampPath, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
                 }
@@ -203,6 +222,7 @@ namespace Ts3Fixes
         //            the Sim (the probe fails) and at least one fire burns there; else "NO CASE"
         //   gatex    the same, but NO CASE throws (the repro's hard setup gate)
         //   home     every household Sim stood on an outdoor spot of the home lot (repro placement; s2601-s2603 had them off it)
+        //   away     every household Sim stood on the nearest other lot 40 m or more off (NPC phases: only the NPC plans)
         //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
         //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
         //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
@@ -212,6 +232,7 @@ namespace Ts3Fixes
         //   pushnpc  push, on that Sim (its queue cleared, stood back on the lot first when a fire reaction took it off)
         //   state    switches, fires (inside / outside), counters since clear
         static int[] sRmSnap;
+        static int sRmNpcCalls, sRmNpcSnap;  // EA fire plans of Sims the player does not control (s2665: household Sims 50 m off still planned)
         static Sim sRmNpc;
 
         static bool RmNpcOk(Sim s)
@@ -261,7 +282,7 @@ namespace Ts3Fixes
             if (sRmSnap == null) sRmSnap = new int[20];
             int[] d = new int[8];
             for (int i = 0; i < 8; i++) d[i] = c[kRm + i] - sRmSnap[i];
-            return "EA calls " + d[5] + " (" + d[6] + " ms), skipped npc " + d[0] + " hh " + d[1] + ", would " + d[2] + ", remembered " + d[3]
+            return "EA calls " + d[5] + " (" + d[6] + " ms; NPC " + (sRmNpcCalls - sRmNpcSnap) + "), skipped npc " + d[0] + " hh " + d[1] + ", would " + d[2] + ", remembered " + d[3]
                 + ", stale " + d[7] + ", errors " + d[4];
         }
 
@@ -276,6 +297,7 @@ namespace Ts3Fixes
                     RmClear();
                     int[] c = PatchCounters();
                     sRmSnap = new int[20];
+                    sRmNpcSnap = sRmNpcCalls;
                     for (int i = 0; i < 20; i++) sRmSnap[i] = c[kRm + i];
                     return "reachmemo clear: done";
                 }
@@ -295,6 +317,31 @@ namespace Ts3Fixes
                         moved++;
                     }
                     return "reachmemo home: moved " + moved;
+                }
+                if (what == "away")
+                {
+                    // NPC phases: every household Sim stood on the nearest other lot at least 40 m off, so only the NPC
+                    // plans the fires (s2645 / s2647: household Sims' fire reactions planned too and swamped the NPC counts)
+                    Lot far = null;
+                    float best = float.MaxValue;
+                    foreach (Lot l in LotManager.AllLots)
+                    {
+                        if (l == null || l == lot || l.IsWorldLot) continue;
+                        float d2 = (l.Position - lot.Position).LengthSqr();
+                        if (d2 >= 1600f && d2 < best) { best = d2; far = l; }
+                    }
+                    if (far == null) return "reachmemo away: none (no other lot 40 m off)";
+                    int moved = 0;
+                    foreach (Sim s in new List<Sim>(sim.Household.Sims))
+                    {
+                        if (s == null || s.HasBeenDestroyed) continue;
+                        Vector3 p = RmLotSpot(far);
+                        if (p == Vector3.Invalid) continue;
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.SetPosition(p);
+                        moved++;
+                    }
+                    return "reachmemo away: moved " + moved + " to lot " + far.LotId.ToString("X") + " (" + (int)Math.Sqrt(best) + " m)";
                 }
                 // every Fire of the world on this lot (s2602: Lot.GetObjects<Fire> gave 0 while the lot's FireManager held the
                 // room's fires); the lot's own list and FireManager count go in the gate line

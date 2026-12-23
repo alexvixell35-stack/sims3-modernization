@@ -22,8 +22,8 @@ player and test logs only as support. Built from code, offline self-check; **not
 |---|------|---------|--------------------|----------|------|
 | 1 | `Windows.SpreadWindowFire` -> `TestCanBeSetOnFire` -> `PlanRouteToExtinguish` | 5-min alarm per burning window | none | measured 2,794 plans, 3.6 s in one fire (docs/714) | `windowreachmemo(hh)`, now on the shared memo |
 | 2 | `ExtinguishBase.RemoveFire` -> `Fire.PlanRouteToExtinguish` | every pass of every extinguish run (household, firefighter, pushed again by the situation) | none: `Fire.StartExtinguishAlarm` is empty | 2-3 plans per unreachable fire per pass; 5-30 fires in a house fire: tens to hundreds of plans, ~0.1-0.5 s per fire event | `reachmemofire(hh)` |
-| 3 | `ServingContainer_CleanUp.GetBestObjectToWashDishes` -> `CheckInUseAndRoutable` -> `Sink.CanRouteToSink` / `Dishwasher.CanRouteToDishwasher` | every dish clean-up (room, then whole lot) | none | 2-6 slot plans per clean-up; a geometry-blocked sink is rare, locked rooms are `reachcache`'s (docs/688) | lead |
-| 4 | `SocialTest.TestHorseWooHoo` -> `GetClosestAvailableBoxStallForWooHoo` | social / autonomy test of a horse pair | none | one radial plan per box stall per test; Pets with horses only | lead |
+| 3 | `ServingContainer_CleanUp.GetBestObjectToWashDishes` -> `CheckInUseAndRoutable` -> `Sink.CanRouteToSink` / `Dishwasher.CanRouteToDishwasher` | every dish clean-up (room, then whole lot) | none | 2-6 slot plans per clean-up; a geometry-blocked sink is rare, locked rooms are `reachcache`'s (docs/688) | `reachmemodish(hh)` (§6) |
+| 4 | `SocialTest.TestHorseWooHoo` -> `GetClosestAvailableBoxStallForWooHoo` | social / autonomy test of a horse pair | none | one radial plan per free box stall per test, but the social is not autonomous (§5): pie menu only | not the shape (§5) |
 | 5 | `GhostHunter.VerifyConsistency` -> `IsObjectInValidLocation` | 10-min alarm during the job | self-heals (moves the spirit) | a few plans per 10 min | no |
 | - | `Lot.GetRoutableIndoorPositions` (party guests, firefighter small fires) | once per party / emergency | none, but one-shot | a closed room plans every object x fire position | `indoorcap` (CandidateLoops.cs #5) already caps it |
 | - | `LotManager.RunStuckCheck`, `CarNpcWithNoDriver`, `PrivateEye` snoop | alarm / loop | random points | not memo-able (no fixed target) | no |
@@ -118,3 +118,83 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
     Medians: EA plan calls -79 %, planner ms -75 %. Every reachable fire was put out, and errors were 0 in every phase.
   - **reachmemofirehh: PROVEN in game** (s2606). reachmemofire (NPCs) runs the same hook behind the other switch and was not
     exercised by this repro (household Sims only).
+
+## 5. Leads 3 and 4 checked (2026-12-09, decompiled)
+
+- **Lead 3, dish clean-up sink pick: the shape holds.** `ServingContainer_CleanUp.Run` ends every dish trip with
+  `GetBestObjectToWashDishes`: `GlobalFunctions.GetClosestObject` over `Lot.GetObjects<Sink>()`, then `<Dishwasher>`,
+  then `<FutureFoodSynthesizer>`, first for the Sim's room, then (nothing found) for the whole lot. Its validity test
+  `CheckInUseAndRoutable` runs for every candidate before the distance compare, and calls `Sink.CanRouteToSink` (one
+  `PlanToSlot` to `RoutingSlot_0`, `RoutingSlot_1` for children; `SinkCounter` overrides it with the counter's surface slot
+  plan) and `Dishwasher.CanRouteToDishwasher` (one `PlanToSlot`). Plans per pass: every sink and dishwasher in the Sim's
+  room, plus every one on the lot when none in the room is reachable (room ones twice). The clean-up's Test only counts
+  sinks / dishwashers on the lot (`CheckSink`: not broken, not charred), never reach, so with no reachable one the Sim
+  plays the route failure, puts the dishes down dirty (`Food.PutHeldObjectDownOnCounterTableOrFloor`), and the next
+  clean-up (autonomy, the player, the next meal) plans them all again. sinkfree (`SinkFree.cs`, on by default) calls
+  `CanRouteToSink` once more per kitchen sink in its own pick. `BarTray.CleanUp`'s sink pick has no route test.
+- **Lead 4, horse box stall scan: not the shape, skipped.** The only stall scan that plans is
+  `SocialTest.GetClosestAvailableBoxStallForWooHoo` (one `PlanToPointRadialRange` per free stall, routed by the target
+  horse). It is the ProcTest of the `HorseWooHoo` social ("Try for Foal"), whose social data says `auto="False"
+  udo="True"`: not autonomous, so it runs only when the player opens a horse's pie menu (and once in `OnHorseWooHoo`),
+  not every autonomy pass. The horse sleep pick (`Sim.AutonomousPutHorseIntoBoxStall.GetBoxStallForHorse`) and `AddHorse` scan stalls
+  with no plan; `BoxStall`'s own route loops plan one stall (a 5-try loop with push-aside, a 3-try wander), not a scan.
+
+## 6. `reachmemodish` / `reachmemodishhh` (`ReachMemoDish.cs`)
+
+- Tunings `kReachMemoDish`, `kReachMemoDishHh` (default off), `kReachMemoMinutes` (30, shared). `reachmemodish` covers
+  NPCs; `reachmemodishhh` household and selected Sims and works only with `reachmemodish` on
+  (`ReachMemoCore.DecideGated`). Hooks installed only when `reachmemodish` is on at load: `Sink.CanRouteToSink`,
+  `SinkCounter.CanRouteToSink`, `Dishwasher.CanRouteToDishwasher` (all three probes, so EA's pick and sinkfree's both use it).
+- Key (probe kind, sink or dishwasher, Sim, Sim's level and start room group: `RmGroup`, §3; the first version held the
+  Sim's room, the miss the s2794 puddle soak showed: a clean-up starts wherever the meal was eaten). Kept: no destination, no path, locked portal
+  (`kMaskDish`). Not kept: all points obstructed (a dish, toy or laundry dropped in live mode in front of the sink moves no
+  portal-cache version, so that answer could outlive its blocker), Sim-blocked spots, aborts, the generic failure.
+- Dropped: lot portal-cache version change (build / buy exit, a door placed or moved, a door lock or room restriction
+  changed), the object moved or gone (a new one has a new id), another room group or level of the Sim (another key), 30 sim-min.
+- A hit returns false (EA's own answer when the probe's plan fails) without planning; the trip itself
+  (`Sink.WashDishes`, `UseDishwasher` routes) is untouched; nothing is moved or redirected. A player's order runs as EA's:
+  the probe answer is the one EA's plan gave within the last 30 sim-min with nothing on the lot changed.
+- The result type comes from the plan funnel: the probe registers its Sim, and `RouteBackoffHook.PlanHook` reports the
+  final result of that Sim's plan (`RmdNote`); an answer is kept only when the probe made exactly one plan (a plan can
+  yield, so probes are per Sim).
+- Counters 8240-8247: skipped NPC, skipped household, would skip (switch off), remembered, errors, EA probes planned, EA
+  ms, failed probes not kept; stale entries in 8237 with the other sites.
+- Known effect to watch (as s2605 for fires): a failure that comes back at once can make the Sim retry sooner; the dish
+  is put down dirty as before.
+- Forced repro `reachmemo-dish` (package `--on kReachMemoDish`): a closed doorless 2x2 room with one pedestal sink, a
+  group meal outdoors, hard gate `ReachMemoDishCheck gatex` (one sink, no dishwasher, Sim outdoors, EA-equal `PlanToSlot`
+  fails), phases off, on, off, on with 5 pushed clean-ups each; plans per pass = EA probes / 5 (expected off 1 per pass,
+  on 1 for the whole phase). sinkfree off in every phase.
+- Proof status: built (Roslyn on Linux against the game DLLs), offline self-check `tools/selftest/reachmemo` 109/109;
+  **not yet run in game**.
+
+## 7. `reachmemopuddle` / `reachmemopuddlehh` (`ReachMemoPuddle.cs`, 2026-12-10, `post/memosiblings-1209`)
+
+**Not imported (v0.3.5 import, 2026-12-12):** `ReachMemoPuddle.cs` and its repro `reachmemo-puddle*` are left out of this repo until the puddle memo is proven in game (the PR marks it NOT PROVEN). Only the dish part (§5-6) of #1025 is imported; the shared memo (`ReachMemo.cs`, with `reachmemofire`, default off) is its dependency.
+
+- Log lead (IP soaks s2781-s2784, Collins): `routefail: ... AutonomousSplashInPuddle target Sim, Plan async FailedBecauseNoDestinationSpecified`
+  82+ times per run (Cristobel 24, Rosemarie 21, Omar 17, Christopher 12, Martina 8); every goal 928.1-929.1,61.0,1208.8-1209.8,
+  level 2 room 12; the strand line says only room 9 connects (s2783 L2554).
+- EA [verified, decompiled `Sim+AutonomousSplashInPuddle`]: Test asks only `World.HasAnyValidRainPuddlesOnLot`; Run sorts the lot's
+  valid outdoor puddles by distance and plans a sync `PlanToPoint` to the nearest three until one works, else returns false. No
+  memory: every autonomous pick plans the same unreachable puddles again.
+- Fix: Run registers its Sim; `RouteBackoffHook.PlanHook` reports each plan's goal and final result (`RmpNote`). Both plan
+  paths reach it: the "Plan async" lines are native jobs started from the same `PlanHook`, which returns their result. After Run,
+  each plan's goal is matched to the lot's puddle within 1 m, and each puddle whose plan failed with no destination, no path or a
+  locked portal (`kMaskPuddle`) is kept per (lot, puddle point rounded to 0.5 m, Sim, level, start room group) for
+  `kReachMemoMinutes`. The room group is the smallest room id of the rooms linked to the Sim's room by `World.GetConnectedRooms`
+  (`RmGroup`, shared with the fire and dish keys, §3); off a lot or while any door of the lot is locked it is the room alone.
+  The autonomy test answers false (EA's own "nothing to splash in") when each puddle Run could plan is remembered for that Sim:
+  the three valid puddles nearest the Sim, ties kept (`ReachMemoCore.PicksRemembered`). One not yet planned keeps EA's answer.
+  Dropped as the shared memo's entries (portal-cache version, another level or room group = another key, age). Only the
+  autonomous pick changes; the splash interaction is untouched. Not kept: all points obstructed.
+- s2794 soak (on): 18 answers stored, 0 tests refused. Two causes in the first version: the key held the Sim's room, and the
+  Collins Sims tried the same three roof puddles from rooms 3, 4, 7 and 11 (a new key each pick); and the test asked for every
+  valid puddle of the lot, while Run only ever plans the nearest three. Both fixed above.
+- `reachmemopuddle`: NPCs; `reachmemopuddlehh`: household and selected Sims, only with `reachmemopuddle` on (`DecideGated`). The
+  logged case is a household (needs both). Hooks (`Run` stub `RunOrig`, `Definition.Test` stub `TestOrig`) installed only when
+  `reachmemopuddle` is on at load. Counters 8756-8760: refused NPC, refused household, would (off), remembered, errors.
+- Check: `ReachMemoPuddleCheck result|lot`; self-check `tools/selftest/reachmemo` (mask, PicksRemembered, RoomGroup). Repro `reachmemo-puddle`
+  (natural, Collins IP soak; a forced one needs rain). Open: why a rain puddle forms in room 12 (level 2, `outdoorsOnly` passes:
+  a roofless deck or balcony?), and MopPuddle on the stairs side (`DestinationPortalLocked`, the portal-lock lead) is not this site.
+- Proof status: built from code (Roslyn on Linux against the game DLLs), offline self-check; **not yet run in game**.

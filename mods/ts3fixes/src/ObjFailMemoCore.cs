@@ -110,5 +110,9 @@ namespace Ts3Fixes
         }
 
         public void Clear() { mMemo.Clear(); mBlocked = 0; }
+
+        // objfailmemohh (docs/939 §3): a household Sim's failure counts only when it is structural: no path at all and no
+        // blocker named (a Sim, an object or a locked portal in the way is transient and never counts)
+        public static bool HhCounts(int result, bool blockerNone) { return result == kNoPath && blockerNone; }
     }
 }
