@@ -43,7 +43,9 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 
 ## Overlap
 
-No open PR hooks the same methods. #569, #614, #704, #977 and #1099 hook `DoReset` of other classes, none of them the dryer's or the shared one.
+- Among the open PRs, none installs a hook on these methods with a direct `Patch` line. #1099 names `Dryer.DryerFinishedCallback` in a table of alarm callbacks (`GenericCatchUpCore.cs`); what it does there was not checked. #1712 names the grill's and the oven's `InUse` in a list; not checked either.
+- #569, #614, #704, #977 and #1099 mention `DoReset`, but only of other classes, never the shared one.
+- `cleanupvfx` (in main) acts on the `Cleanup` of the cook orders in the mod "Sims 3 Store Updates", which brings its own copies of the grill and oven. Our four fixes act on EA's classes, so `storegrillinuse` and `storeplatterleak` do nothing for those copies.
 
 ## Repros
 
