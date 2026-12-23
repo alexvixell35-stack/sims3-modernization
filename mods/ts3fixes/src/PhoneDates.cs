@@ -75,7 +75,11 @@ namespace Ts3Fixes
             if ((stop || jam) && DtbHave("datetripcancel, jamcancelstay", sDtbOnFail, "IopWithCallbacks.mCallbackOnFailure"))
             {
                 ApplyPlayerClick();
-                if (!sPlcTell.Contains(DtbNote)) sPlcTell.Add(DtbNote);
+                if (!sPlcTell.Contains(DtbNote))
+                {
+                    sPlcTell.Add(DtbNote);
+                    World.OnWorldQuitEventHandler += delegate { sDtbClicks.Clear(); };  // no order of one world is kept into the next
+                }
             }
         }
 
