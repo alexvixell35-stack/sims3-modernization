@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -148,11 +149,22 @@ namespace Ts3Agent
         }
 
         // A place where the played Sim is, without moving him: only its answers matter, it is in no list of the game.
-        class FvnSpot : GardeningMetaObject, IMetaObject
+        // Every member of the interface is here: the game asks EA's method when a derived class only declares it again (seen in the run of 12-23).
+        class FvnSpot : GameObject, IMetaObject
         {
             public MetaAutonomyVenueType Kind;
-            public new bool IsActorHereOrComingHere(Sim sim) { return true; }
-            public override MetaAutonomyVenueType GetMetaAutonomyVenueType() { return Kind; }
+            readonly System.Collections.ArrayList mAds = new System.Collections.ArrayList();
+            public System.Collections.ArrayList MetaAds { get { return mAds; } }
+            public int NumRecentVenueCounts { get { return 0; } }
+            public bool SatisfiesCommodity(CommodityKind c) { return false; }
+            public float HowMuchItWantsSimToCome(Sim sim, float hours24) { return 0f; }
+            public MetaAutonomyVenueType GetMetaAutonomyVenueType() { return Kind; }
+            public void SetRandomChanceThatChangesOnceADay() { }
+            public void UpdateVenueCount() { }
+            public string MetaObjectString() { return "test place"; }
+            public Autonomy.VenueCount GetVenueCount(int i) { return null; }
+            public bool IsActorHereOrComingHere(Sim sim) { return true; }
+            public HotSpotStatus GetHotSpotStatus() { return HotSpotStatus.None; }
         }
 
         // Every townie is asked for every kind of venue that has all three sorts of guests now. Controls: with no fitting NPC known for the place
