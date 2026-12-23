@@ -270679,6 +270679,786 @@
     ]
   },
   {
+    "id": "minifridgeline-force",
+    "bug": "a Sim who walks away from the mini fridge's line (the player takes his order back) is still counted as first in line, so the next Sim never gets a snack (docs/12312)",
+    "fix": "ts3fixes FestLines.cs: minifridgeline (default on, EA bug fix), docs/12312",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack. Real orders where there are some, waited for by state; same Sims and spot in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116683 up). on: 'verdict: FIXED' (fixed 116684 up). errors 116685 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "minifridgeline"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minifridgeline": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"minifridgeline\":false"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: set up the Sims and the place"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "minifridgeline_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900
+        },
+        "note": "off arm: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "minifridgeline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the snack;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinifridgelineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "minifridgeline result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minifridgeline": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"minifridgeline\":true"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: set up the Sims and the place",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "minifridgeline_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900
+        },
+        "note": "on arm: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "minifridgeline force \\(switch on\\): the line is free, the second Sim gets the snack;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinifridgelineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "minifridgeline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minifridgeline": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "minifridgeline": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "minifridgeline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the snack;.*verdict: BROKEN": {
+        "match": [
+          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 0; verdict: FIXED",
+          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: NOBUG",
+          "minifridgeline force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "minifridgeline force (switch on): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ]
+      },
+      "minifridgeline force \\(switch on\\): the line is free, the second Sim gets the snack;.*verdict: FIXED": {
+        "match": [
+          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "minifridgeline force (switch on): setup: the Sims were not in place; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"minifridgeline\":false": {
+        "match": [
+          "{\"minifridgeline\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"minifridgeline\":true}"
+        ]
+      },
+      "\"minifridgeline\":true": {
+        "match": [
+          "{\"minifridgeline\":true}"
+        ],
+        "noMatch": [
+          "{\"minifridgeline\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
+        ]
+      },
+      "minifridgeline result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "minifridgeline result (switch off): would 116683=1, fixed 116684=0, errors 116685=0"
+        ],
+        "noMatch": [
+          "minifridgeline result (switch off): would 116683=0, fixed 116684=0, errors 116685=0",
+          "minifridgeline result (switch on): would 116683=1, fixed 116684=1, errors 116685=0"
+        ]
+      },
+      "minifridgeline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "minifridgeline result (switch on): would 116683=0, fixed 116684=1, errors 116685=0"
+        ],
+        "noMatch": [
+          "minifridgeline result (switch off): would 116683=1, fixed 116684=0, errors 116685=0",
+          "minifridgeline result (switch on): would 116683=0, fixed 116684=0, errors 116685=0",
+          "minifridgeline result (switch on): would 116683=0, fixed 116684=1, errors 116685=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deskline-force",
+    "bug": "a customer who is called off while he walks up to the kissing booth stays first in line, so the next customer is never kissed (docs/12312)",
+    "fix": "ts3fixes FestLines.cs: deskline (default on, EA bug fix), docs/12312",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss. Real orders where there are some, waited for by state; same Sims and spot in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116686 up). on: 'verdict: FIXED' (fixed 116687 up). errors 116688 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "deskline"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated, inside the booth's hours (check)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deskline": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"deskline\":false"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: set up the Sims and the place"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "deskline_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900
+        },
+        "note": "off arm: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "deskline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the kiss;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesklineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "deskline result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deskline": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"deskline\":true"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: set up the Sims and the place",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "deskline_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 900
+        },
+        "note": "on arm: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "deskline force \\(switch on\\): the line is free, the second Sim gets the kiss;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesklineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "deskline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deskline": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deskline": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "deskline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "deskline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the kiss;.*verdict: BROKEN": {
+        "match": [
+          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 0; verdict: FIXED",
+          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: NOBUG",
+          "deskline force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "deskline force (switch on): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ]
+      },
+      "deskline force \\(switch on\\): the line is free, the second Sim gets the kiss;.*verdict: FIXED": {
+        "match": [
+          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "deskline force (switch on): setup: the Sims were not in place; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"deskline\":false": {
+        "match": [
+          "{\"deskline\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"deskline\":true}"
+        ]
+      },
+      "\"deskline\":true": {
+        "match": [
+          "{\"deskline\":true}"
+        ],
+        "noMatch": [
+          "{\"deskline\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
+        ]
+      },
+      "deskline result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0"
+        ],
+        "noMatch": [
+          "deskline result (switch off): would 116686=0, fixed 116687=0, errors 116688=0",
+          "deskline result (switch on): would 116686=1, fixed 116687=1, errors 116688=0"
+        ]
+      },
+      "deskline result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=0"
+        ],
+        "noMatch": [
+          "deskline result (switch off): would 116686=1, fixed 116687=0, errors 116688=0",
+          "deskline result (switch on): would 116686=0, fixed 116687=0, errors 116688=0",
+          "deskline result (switch on): would 116686=0, fixed 116687=1, errors 116688=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "facepainttrip-force",
+    "bug": "face paint loses its timer when the Sim travels and then never wears off (docs/12312)",
+    "fix": "ts3fixes FestLines.cs: facepainttrip (default on, EA bug fix), docs/12312",
+    "save": "Baseline-BP-Spring",
+    "note": "Case: no real trip: EA's paint and timer with half an hour left, the departure part and the arrival part of the fix are called, the timer is removed in between as EA does when it builds the Sim anew. Real orders where there are some, waited for by state; same Sims and spot in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116692 up). on: 'verdict: FIXED' (fixed 116693 up). errors 116694 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "facepainttrip"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facepainttrip": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"facepainttrip\":false"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: set up the Sims and the place"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "facepainttrip_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: no real trip: EA's paint and timer with half an hour left, the departure part and the arrival part of the fix are called, the timer is removed in between as EA does when it builds the Sim anew"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "facepainttrip force \\(switch off\\): the paint stays;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FacepainttripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "facepainttrip result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facepainttrip": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"facepainttrip\":true"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: set up the Sims and the place",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "facepainttrip_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: no real trip: EA's paint and timer with half an hour left, the departure part and the arrival part of the fix are called, the timer is removed in between as EA does when it builds the Sim anew"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "facepainttrip force \\(switch on\\): the paint wears off by itself;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FacepainttripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "facepainttrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facepainttrip": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "facepainttrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "facepainttrip force \\(switch off\\): the paint stays;.*verdict: BROKEN": {
+        "match": [
+          "facepainttrip force (switch off): the paint stays; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "facepainttrip force (switch on): the paint wears off by itself; would 0, fixed 1, errors 0; verdict: FIXED",
+          "facepainttrip force (switch off): the paint stays; would 1, fixed 0, errors 0; verdict: NOBUG",
+          "facepainttrip force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "facepainttrip force (switch on): the paint stays; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ]
+      },
+      "facepainttrip force \\(switch on\\): the paint wears off by itself;.*verdict: FIXED": {
+        "match": [
+          "facepainttrip force (switch on): the paint wears off by itself; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "facepainttrip force (switch off): the paint stays; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "facepainttrip force (switch on): the paint wears off by itself; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "facepainttrip force (switch on): the paint wears off by itself; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "facepainttrip force (switch on): setup: the Sims were not in place; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"facepainttrip\":false": {
+        "match": [
+          "{\"facepainttrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"facepainttrip\":true}"
+        ]
+      },
+      "\"facepainttrip\":true": {
+        "match": [
+          "{\"facepainttrip\":true}"
+        ],
+        "noMatch": [
+          "{\"facepainttrip\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
+        ]
+      },
+      "facepainttrip result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "facepainttrip result (switch off): would 116692=1, fixed 116693=0, errors 116694=0"
+        ],
+        "noMatch": [
+          "facepainttrip result (switch off): would 116692=0, fixed 116693=0, errors 116694=0",
+          "facepainttrip result (switch on): would 116692=1, fixed 116693=1, errors 116694=0"
+        ]
+      },
+      "facepainttrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "facepainttrip result (switch on): would 116692=0, fixed 116693=1, errors 116694=0"
+        ],
+        "noMatch": [
+          "facepainttrip result (switch off): would 116692=1, fixed 116693=0, errors 116694=0",
+          "facepainttrip result (switch on): would 116692=0, fixed 116693=0, errors 116694=0",
+          "facepainttrip result (switch on): would 116692=0, fixed 116693=1, errors 116694=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
