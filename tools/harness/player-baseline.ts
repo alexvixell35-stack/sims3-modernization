@@ -25,7 +25,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readd
 import { execFileSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { BIN } from './game-exe.ts';
+import { BIN, GAME_EXE } from './game-exe.ts';
 import { MAIN_ROOT, QUEUE_DIR } from './hold.ts';
 import { REWIND_ON } from './rewind-smoke.ts';
 
@@ -178,11 +178,12 @@ export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   }
   return out;
 }
-const running = (): string => { // TS3W.exe or a queue.ts process, '' when none
+// mutant: ["only the Steam exe counts as the game", "$_.Name -eq '${exe}'", "$_.Name -eq 'TS3W.exe'"]
+const running = (exe = GAME_EXE): string => { // the game or a queue.ts process, '' when none
   try {
     const out = process.platform === 'win32'
-      ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'TS3W.exe' -or ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'queue\\.ts') } | ForEach-Object { $_.Name }"], { timeout: 30000, windowsHide: true }).toString()
-      : execFileSync('ps', ['-eo', 'args'], { timeout: 30000, windowsHide: true }).toString().split('\n').filter(l => /TS3W\.exe|queue\.ts/.test(l)).join('\n');
+      ? execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq '${exe}' -or ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'queue\\.ts') } | ForEach-Object { $_.Name }`], { timeout: 30000, windowsHide: true }).toString()
+      : execFileSync('ps', ['-eo', 'args'], { timeout: 30000, windowsHide: true }).toString().split('\n').filter(l => l.includes(exe) || /queue\.ts/.test(l)).join('\n');
     return out.trim();
   } catch (e) { return `process list failed: ${String(e).split('\n')[0]}`; }
 };
@@ -307,6 +308,7 @@ function selfCheck() {
     put(join(base, 'top', 'Options.ini'), 'old'); put(join(base, 'mods-manifest.tsv'), '1\t2026-01-01\t./old.package\n');
     put(join(user, 'Mods', 'Packages', 'ts3agent.package'), 'agent'); put(join(user, 'Options.ini'), 'fullscreen = 0');
     record(ar, user, bin); assert.throws(() => accept(undefined, base, { user, busy: 'TS3W.exe' }), /--from-record/);
+    { const own = process.platform === 'win32' ? 'powershell.exe' : 'ps'; assert.ok(running(own).includes(own), 'running() finds the process name it is given (here the query itself), not only TS3W.exe'); }
     assert.match(accept(ar, base, { user, now: new Date(2026, 11, 7, 6, 45) }), /accepted 3 config files \+ 2 Mods files .*_prev-20261207-0645/);
     assert.equal(readFileSync(join(base, 'top', 'Options.ini'), 'utf8'), 'fullscreen = 0'); assert.equal(readFileSync(join(base, '_prev-20261207-0645', 'top', 'Options.ini'), 'utf8'), 'old');
     assert.ok(existsSync(join(base, '_prev-20261207-0645', 'mods-manifest.tsv')));

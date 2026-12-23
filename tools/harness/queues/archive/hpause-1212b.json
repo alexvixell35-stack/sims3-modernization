@@ -1,0 +1,40 @@
+{
+ "note": "hpause-1212b: one fresh load, pause-by-speed-check on fix/harness-setspeed-pause-1212. Bin copy BinRewindSlots.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/hhq-1212a/ts3fixes.package",
+   "pinReason": "any ts3fixes build: the repro checks the harness clock guard, no switch",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-pausespeed-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 10 min] fresh load: pause-by-speed-check (a repro set_speed pause of 90 s with no pausesClock)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "pause-by-speed-check",
+       "minutes": 5
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

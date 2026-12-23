@@ -91,6 +91,42 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { PatchCounters()[2507]++; }
             }
+
+            // InitHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void InitHook_v035(WeddingCeremony parent)
+            {
+                InitOrig(parent);
+                if (!ShortcutOn("weddingcancel")) return;  // fast path: switch off
+                try
+                {
+                    object st = this;
+                    Sim jilter = sWcJilter.GetValue(st) as Sim;
+                    if (jilter == null)
+                    {
+                        AlarmHandle h = (AlarmHandle)sWcAlarm.GetValue(st);
+                        if (parent == null || parent.RingGiver == null) return;
+                        if (!WcEndAlarm(true, false, h != AlarmHandle.kInvalidHandle)) return;
+                        AlarmTimerCallback cb = (AlarmTimerCallback)Fixes.Bind(typeof(AlarmTimerCallback), st, sWcEnd);
+                        float wait = (float)sWcWait.GetValue(null);
+                        sWcAlarm.SetValue(st, AlarmManager.Global.AddAlarm(wait, TimeUnit.Hours, cb, "Wait For Wedding Ceremoney to Finish", AlarmType.AlwaysPersisted, parent.RingGiver));
+                        PatchCounters()[2505]++;
+                        return;
+                    }
+                    if (parent == null || parent.Audience == null || parent.RingGiver == null || parent.RingReceiver == null) return;
+                    Sim jilted = jilter != parent.RingGiver ? parent.RingGiver : parent.RingReceiver;
+                    foreach (Sim guest in parent.Audience.ToArray())
+                    {
+                        bool valid = guest != null && guest != jilter && guest != jilted && parent.IsAudienceMemberValid(guest);
+                        Relationship toJilted = valid ? Relationship.Get(jilted, guest, false) : null;
+                        if (!WcInsultGuest(true, true, valid, toJilted != null && toJilted.LTR != null && toJilted.LTR.IsPositive)) continue;
+                        Relationship toJilter = Relationship.Get(jilter, guest, true);
+                        if (toJilter == null || toJilter.STC == null) continue;
+                        toJilter.STC.Set(jilter, guest, CommodityTypes.Insulting, 150f);
+                        PatchCounters()[2506]++;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2507]++; }
+            }
             public void InitOrig(WeddingCeremony parent) { } // receives WeddingCeremony.WeddingCanceled.Init's original body
         }
     }

@@ -55,6 +55,12 @@ namespace Ts3Fixes
     //    the missing ones as the constructor does.
     public static partial class Fixes
     {
+        static int sDfCall;  // of v0.3.6, used only by the kept released bodies
+        static int sDfErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sDfLead;  // of v0.3.6, used only by the kept released bodies
+        static int sDfNemesis;  // of v0.3.6, used only by the kept released bodies
+        static int sDfPhone;  // of v0.3.6, used only by the kept released bodies
+        static int sDfResult;  // of v0.3.6, used only by the kept released bodies
         static readonly MethodInfo sDfScoreReason = typeof(GroupingSituation).GetMethod("CheckForScoreReason", kInstAll, null, new Type[] { typeof(GroupingSituation.LeavingReasons), typeof(Sim) }, null);
         static readonly MethodInfo sDfHappiness = typeof(GroupingSituation).GetMethod("GetLeavingHappiness", kInstAll, null, new Type[] { typeof(Sim), typeof(bool) }, null);
         static readonly MethodInfo sDfShowResult = typeof(GroupingSituation).GetMethod("ShowDateGroupResult", kInstAll, null, new Type[] { typeof(IEnumerable<Sim>), typeof(GroupingSituation.HappinessLevel), typeof(bool) }, null);
@@ -135,6 +141,16 @@ namespace Ts3Fixes
                 if (!swap) return StartOrig(initiator, receiver, askedForADate);
                 return StartOrig(receiver, initiator, askedForADate);
             }
+
+            // StartHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static GroupingSituation StartHook_v036(Sim initiator, Sim receiver, bool askedForADate)
+            {
+                bool swap = false;
+                try { swap = Fixes.DfLeadSwap(initiator, receiver, askedForADate); } catch (Exception) { sDfErrors++; swap = false; }
+                if (!swap) return StartOrig(initiator, receiver, askedForADate);
+                sDfLead++;
+                return StartOrig(receiver, initiator, askedForADate);
+            }
             public static GroupingSituation StartOrig(Sim initiator, Sim receiver, bool askedForADate) { return null; } // receives GroupingSituation.StartGroupingSituation's original header
         }
 
@@ -201,6 +217,26 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { DfErr(kDfResultErr); }
             }
+
+            // ScoreHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ScoreHook_v036(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult)
+            {
+                GroupingSituation gs = (GroupingSituation)(object)this;
+                int level = DatingFixCore.kNoResult;
+                bool tns = false;
+                try { level = Fixes.DfDateLevel(gs, participant, reason, showGroupResult, out tns); } catch (Exception) { sDfErrors++; level = DatingFixCore.kNoResult; }
+                ScoreOrig(participant, reason, showGroupResult);
+                if (level == DatingFixCore.kNoResult) return;
+                try
+                {
+                    IEnumerable<Sim> members = gs.Participants;
+                    if (members == null) return;
+                    // EA's call below its selectable return: notice to the leader, Great / Bad Date to every selectable member
+                    sDfShowResult.Invoke(gs, new object[] { new List<Sim>(members), (GroupingSituation.HappinessLevel)level, tns });
+                    sDfResult++;
+                }
+                catch (Exception) { sDfErrors++; }
+            }
             public void ScoreOrig(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult) { } // receives GroupingSituation.ScoreDateParticipant's original header
         }
 
@@ -258,6 +294,35 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { DfErr(kDfMotiveErr); }
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(Sim participant)
+            {
+                Motive[] ms = null;
+                float[] v = null;
+                Motives.MotiveChangeArrows[] a = null;
+                try
+                {
+                    ms = Fixes.DfJoinMotives(participant);
+                    if (ms != null)
+                    {
+                        v = new float[4];
+                        a = new Motives.MotiveChangeArrows[4];
+                        for (int i = 0; i < 2; i++)
+                        {
+                            if (ms[i] == null) continue;
+                            v[2 * i] = ms[i].Value; v[2 * i + 1] = ms[i].Delta;
+                            a[2 * i] = ms[i].UIArrow; a[2 * i + 1] = ms[i].TargetUIArrow;
+                        }
+                    }
+                }
+                catch (Exception) { sDfErrors++; ms = null; }
+                AddOrig(participant);
+                if (ms == null) return;
+                // shortcut: any Fun / Social drop during the join counts as EA's (its own code lowers nothing else; a listener of its events could, none known; docs/2050)
+                try { for (int i = 0; i < 2; i++) Fixes.DfRaise(participant, ms[i], v[2 * i], v[2 * i + 1], a[2 * i], a[2 * i + 1]); }
+                catch (Exception) { sDfErrors++; }
+            }
             public void AddOrig(Sim participant) { } // receives GroupingSituation.AddParticpant's original header
         }
 
@@ -299,6 +364,20 @@ namespace Ts3Fixes
                 finally { sDfCallChance.SetValue(null, chance); }
                 PatchCounters()[kDfCallFixed]++;
             }
+
+            // AlarmHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AlarmHook_v036()
+            {
+                bool block = false;
+                try { block = Fixes.DfCallBlocked((AttractionNPCBehaviorController)(object)this); } catch (Exception) { sDfErrors++; block = false; }
+                if (!block) { AlarmOrig(); return; }
+                // EA's no-call path (validity check, next day's alarm) with a 0% chance; the alarm runs on the sim thread
+                float chance = (float)sDfCallChance.GetValue(null);
+                sDfCallChance.SetValue(null, 0f);
+                try { AlarmOrig(); }
+                finally { sDfCallChance.SetValue(null, chance); }
+                sDfCall++;
+            }
             public void AlarmOrig() { } // receives AttractionNPCBehaviorController.AttractionDateAlarm's original header
         }
 
@@ -327,6 +406,16 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { DfErr(kDfNemesisErr); }
+                return ok;
+            }
+
+            // TestHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool TestHook_v036(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                bool ok = TestOrig(actor, target, topic, isAutonomous, ref greyedOutTooltipCallback);
+                if (!ok || OnWorker()) return ok;
+                try { if (Fixes.DfNemesisHidden(actor, target)) { sDfNemesis++; return false; } }
+                catch (Exception) { sDfErrors++; }
                 return ok;
             }
             public static bool TestOrig(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SocialTest.TestDeclareNemesis's original header
@@ -377,6 +466,28 @@ namespace Ts3Fixes
                 PatchCounters()[kDfPhoneFixed]++;
                 return false;
             }
+
+            // TestHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool TestHook_v036(Sim a, Phone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                int what = DatingFixCore.kPhoneEa;
+                Relationship r = null;
+                // the worker (AutShadow) takes EA's test: the lift below writes the pair for the length of the call
+                if (!OnWorker()) { try { what = Fixes.DfPhoneWhat(this, a, out r); } catch (Exception) { sDfErrors++; what = DatingFixCore.kPhoneEa; } }
+                if (what == DatingFixCore.kPhoneLift)
+                {
+                    DateAndTime bad = r.WhenLastHadBadDate;
+                    r.WhenLastHadBadDate = new DateAndTime(0L);  // EA's cooldown check passes: the caller is exempt, as in person
+                    sDfPhone++;
+                    try { return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback); }
+                    finally { r.WhenLastHadBadDate = bad; }
+                }
+                bool ok = TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
+                if (!ok || what != DatingFixCore.kPhoneBlock) return ok;
+                greyedOutTooltipCallback = InteractionInstance.CreateTooltipCallback(GroupingSituation.LocalizeString("BadDateCooldownTooltip"));
+                sDfPhone++;
+                return false;
+            }
             public bool TestOrig(Sim a, Phone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives Phone.CallInviteToLot.Definition.Test's original header
         }
 
@@ -404,6 +515,13 @@ namespace Ts3Fixes
                 try { Fixes.DfListen((WeddingCeremony)(object)this); }
                 catch (ResetException) { throw; }
                 catch (Exception) { DfErr(kDfListenErr); }
+            }
+
+            // PostLoadHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void PostLoadHook_v036()
+            {
+                PostLoadOrig();
+                try { Fixes.DfListen((WeddingCeremony)(object)this); } catch (Exception) { sDfErrors++; }
             }
             public void PostLoadOrig() { } // receives WeddingCeremony.PostLoad's original header
         }

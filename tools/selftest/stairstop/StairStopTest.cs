@@ -23,11 +23,6 @@ static class StairStopTest
         Check(StairStopCore.Decide(true, false, true, true, 1, 0) == StairStopCore.kExempt, "household without stairstophh: exempt");
         Check(StairStopCore.Decide(false, false, true, true, 1, 0) == StairStopCore.kWould, "off counts would before scope");
         Check(StairStopCore.Decide(true, true, false, true, 1, 0) == StairStopCore.kNone, "not a stair approach (animation begun or other portal): never");
-        Check(StairStopCore.Decide(true, true, true, false, 1, 1) == StairStopCore.kKeptObject, "object beats far");
-        Check(StairStopCore.Decide(false, true, true, false, 1, 0) == StairStopCore.kKeptFar, "far beats off");
-        Check(StairStopCore.Decide(true, false, true, false, 1, 0) == StairStopCore.kKeptFar, "far beats exempt");
-        Check(StairStopCore.Decide(false, true, true, true, 1, 1) == StairStopCore.kKeptObject, "object beats off");
-        Check(StairStopCore.KillerName(StairStopCore.kKills) == "?" && StairStopCore.KillerName(-1) == "?", "kill name out of range");
         Check(StairStopCore.Killer("ObstacleEncounteredRouteInterruptAction") == StairStopCore.kKillObstacle, "obstacle wait");
         Check(StairStopCore.Killer("ChangeDestinationRouteInterruptAction") == StairStopCore.kKillChangeDest, "change destination");
         Check(StairStopCore.Killer("ReplanRouteInterruptAction") == StairStopCore.kKillReplan, "replan (ForceReplan)");

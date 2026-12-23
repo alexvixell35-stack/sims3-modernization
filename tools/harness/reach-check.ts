@@ -4,9 +4,13 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WALK_OPS } from './walk-target.ts';
+import { FW_OPS } from './fire-watch.ts';
 
 // Ops the harness (repro.ts) or ts3native answer itself, so no ts3agent Register("...") exists for them (counted 2026-12-11).
-export const LOCAL_OPS = new Set(['recloud_all', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'power_cells', 'screenshot', 'delete_scratch', 'clouded_sweep']);
+// mutant: ["value steps not local", "'value_mark', 'value_check', ", ""]
+// mutant: ["missing save passes", "&& !ctx.saveOk(save)", "&& false"]
+export const LOCAL_OPS = new Set(['recloud_all', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'power_cells', 'screenshot', 'delete_scratch', 'clouded_sweep', 'fire_watch', 'walk_target']);
 // steps whose answer is a check of in-world state; right after picker_play the world may still be settling
 export const CHECK_OPS = new Set(['reflect_call', 'reflect_get', 'native_check', 'list_sims', 'list_objects', 'lot_info', 'sim_where', 'clock_state', 'household_where']);
 
@@ -37,6 +41,18 @@ export function reachProblems(save: string | undefined, steps: any[] | undefined
   for (const w of worlds) if (!ctx.worldOk(w)) out.push({ level: 'ERROR', msg: `world ${w} not installed (key does not resolve, or the EP that ships it is missing)` });
   const bad = [...new Set(steps.map(s => s?.cmd).filter((c): c is string => !!c && !ctx.agentOps.has(c) && !LOCAL_OPS.has(c)))];
   for (const c of bad) out.push({ level: 'ERROR', msg: `agent op ${c} not registered in ts3agent` });
+  // walk_target (repro.ts, walk-target.ts) is local but sends these agent commands itself
+  // mutant: ["walk_target's own commands not checked", "if (steps.some(s => s?.cmd === 'walk_target'))", "if (false)"]
+  if (steps.some(s => s?.cmd === 'fire_watch')) for (const c of FW_OPS) if (!ctx.agentOps.has(c)) out.push({ level: 'ERROR', msg: `fire_watch needs agent op ${c}, not registered in ts3agent` });
+  if (steps.some(s => s?.cmd === 'walk_target')) for (const c of WALK_OPS) if (!ctx.agentOps.has(c)) out.push({ level: 'ERROR', msg: `walk_target needs agent op ${c}, not registered in ts3agent` });
+  // an agent answer lists its keys in hash order (2026-12-19: three tests failed on it): a mustMatch that names two JSON keys without a lookahead only fits one order
+  // mutant: ["key order not warned", "k.size >= 2 && !/\\(\\?=/.test(m)", "false"]
+  steps.forEach((s, i) => {
+    const m = s?.mustMatch;
+    if (typeof m !== 'string') return;
+    const k = new Set([...m.matchAll(/"(\w+)"\s*:/g)].map(x => x[1]));
+    if (k.size >= 2 && !/\(\?=/.test(m)) out.push({ level: 'WARN', msg: `step ${i + 1} ${s.cmd} mustMatch names JSON keys ${[...k].join(', ')} in one fixed order (answers come in hash order): use a lookahead per key` });
+  });
   // hollow risk: the step right after a (non-soft) picker_play is a check with no until-wait and not soft
   steps.forEach((s, i) => {
     if (s?.cmd !== 'picker_play' || s.soft) return;
@@ -54,13 +70,19 @@ function selfCheck() {
   assert.deepEqual(reachProblems('Gone', ok, ctx).map(r => r.level), ['ERROR'], 'save missing');
   assert.match(reachProblems('menu', [{ cmd: 'load_world', args: { file: 'B.world' } }], ctx)[0].msg, /world B\.world not installed/);
   assert.match(reachProblems('menu', [{ cmd: 'nope_op' }], ctx)[0].msg, /nope_op not registered/);
-  assert.equal(reachProblems('menu', [{ cmd: 'screenshot' }], ctx).length, 0, 'harness-local op is fine');
+  assert.equal(reachProblems('menu', [{ cmd: 'screenshot' }, { cmd: 'value_mark' }, { cmd: 'value_check' }], ctx).length, 0, 'harness-local op is fine');
   const hollow = reachProblems('menu', [{ cmd: 'picker_play' }, { cmd: 'reflect_call' }], ctx);
   assert.deepEqual(hollow.map(r => r.level), ['WARN'], 'check right after play, no until');
   assert.equal(reachProblems('menu', [{ cmd: 'picker_play' }, { cmd: 'reflect_call', until: {} }], ctx).length, 0, 'until-wait: no warn');
   assert.equal(reachProblems('menu', [{ cmd: 'picker_play' }, { cmd: 'set_speed' }, { cmd: 'reflect_call' }], ctx).length, 0, 'a step between: no warn');
   assert.equal(reachProblems('menu', [{ cmd: 'picker_play', soft: true }, { cmd: 'reflect_call' }], ctx).length, 0, 'soft play is not a cut');
   assert.equal(reachProblems('menu', undefined, ctx).length, 0);
+  assert.deepEqual(reachProblems('menu', [{ cmd: 'walk_target' }], ctx).map(r => r.msg), ['sim_where', 'sim_route_to', 'route_points', 'go_here'].map(c => `walk_target needs agent op ${c}, not registered in ts3agent`));
+  assert.equal(reachProblems('menu', [{ cmd: 'walk_target' }], { ...ctx, agentOps: new Set([...ctx.agentOps, 'sim_where', 'sim_route_to', 'route_points', 'go_here']) }).length, 0, 'walk_target with its commands');
+  const km = (m: string) => reachProblems('menu', [{ cmd: 'reflect_call', mustMatch: m }], ctx).filter(r => /fixed order/.test(r.msg)).length;
+  assert.equal(km('"armed":\\s*false[^}]*"why":"x"'), 1, 'two keys in fixed order: warn');
+  assert.equal(km('(?=[^]*"armed":\\s*false)(?=[^]*"why":"x)'), 0, 'lookaheads: no warn');
+  assert.equal(km('"armed":\\s*true'), 0, 'one key: no warn');
   console.log('reach-check self-check ok');
 }
 if (import.meta.main) { if (process.argv.includes('--self-check')) selfCheck(); else { console.error('usage: reach-check.ts --self-check (library for queue.ts --dry-run)'); process.exit(2); } }
