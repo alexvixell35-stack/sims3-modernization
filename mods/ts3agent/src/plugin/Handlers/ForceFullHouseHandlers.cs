@@ -154,12 +154,12 @@ namespace Ts3Agent
             bool has = to != null && to.Inventory.Contains(sFfhPaper);
             if (!going && sFfhOver == 0)
             {
-                sFfhOver = Environment.TickCount | 1;
+                sFfhOver = System.Environment.TickCount | 1;
                 sFfhWay = "errand over: dog to the sleeper " + FfhFar(sleeper) + " m, to the awake one " + FfhFar(reader) + " m, exit reason " + sFfhDog.ExitReason
                     + ", orders of the awake one " + reader.InteractionQueue.Count + ", paper in use " + sFfhPaper.InUse + ", held " + (sFfhPaper.Parent != null);
             }
             // 30 s for the pick-up: our guess. The order of the one who counts as asleep is enough.
-            if (!going && (has || to == sleeper || Environment.TickCount - sFfhOver > 30000))
+            if (!going && (has || to == sleeper || System.Environment.TickCount - sFfhOver > 30000))
             {
                 if (sFfhWhat == null)
                 {
