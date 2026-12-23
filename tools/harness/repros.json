@@ -270734,7 +270734,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatenowordCheck",
           "args": [
             "result"
           ]
@@ -270786,7 +270786,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatenowordCheck",
           "args": [
             "result"
           ]
@@ -270938,7 +270938,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatetripcancelCheck",
           "args": [
             "result"
           ]
@@ -270990,7 +270990,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatetripcancelCheck",
           "args": [
             "result"
           ]
@@ -271142,7 +271142,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatemovingonCheck",
           "args": [
             "result"
           ]
@@ -271194,7 +271194,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.DatemovingonCheck",
           "args": [
             "result"
           ]
@@ -271346,7 +271346,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.HostoutsidestuckCheck",
           "args": [
             "result"
           ]
@@ -271398,7 +271398,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.HostoutsidestuckCheck",
           "args": [
             "result"
           ]
@@ -271499,7 +271499,7 @@
     "bug": "a jam a played band member was called to starts again five minutes after the player cancelled it, and everything else he was told to do is cancelled for it (docs/12279)",
     "fix": "ts3fixes PhoneDates.cs: jamcancelstay (default on, EA bug fix), docs/12279",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: call a band member of your own household to a jam and cancel his order on the way to the instrument. The repro calls EA's failure step with the reason the player's cancel leaves behind. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: call a band member of your own household to a jam and cancel his order on the way to the instrument. The repro gives an order that carries the jam's own failure step (a way to another lot stands in for the way to the instrument), waits until it runs and clicks it away as the queue on screen does. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116015 up). on: 'verdict: FIXED' (fixed 116016 up). errors 116017 = 0.",
     "switches": [
       "jamcancelstay"
@@ -271528,15 +271528,15 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "off arm: the selected Sim and an idle NPC"
+        "waitS": 8,
+        "note": "off arm: the selected Sim gets the order"
       },
       {
         "cmd": "jamcancelstay_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
+        "waitS": 20,
         "note": "off arm: the player cancels a jam the selected Sim was called to"
       },
       {
@@ -271550,7 +271550,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.JamcancelstayCheck",
           "args": [
             "result"
           ]
@@ -271580,15 +271580,15 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "on arm: the selected Sim and an idle NPC"
+        "waitS": 8,
+        "note": "on arm: the selected Sim gets the order"
       },
       {
         "cmd": "jamcancelstay_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 5,
+        "waitS": 20,
         "note": "on arm: the player cancels a jam the selected Sim was called to"
       },
       {
@@ -271602,7 +271602,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.JamcancelstayCheck",
           "args": [
             "result"
           ]

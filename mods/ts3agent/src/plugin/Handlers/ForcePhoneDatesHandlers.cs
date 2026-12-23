@@ -42,10 +42,9 @@ namespace Ts3Agent
         static BandInstrumentSituation.JoinJammingSession sFdtbJam;
         static float? sFdtbEnergy;
         static int sFdtbNotes;
-        static bool sFdtbJamDone;
-        static string sFdtbJamError;
+        static ulong sFdtbJamOrder;
+        static int sFdtbJamEnd;  // 1 it ended, 2 the next try was set
         delegate void FdtbVoid();
-        delegate void FdtbStep(Sim s, float x);
 
         static Sim FdtbPick(Sim me)
         {
@@ -126,6 +125,15 @@ namespace Ts3Agent
             sFdtbNpc = FdtbPick(me);
             me.InteractionQueue.CancelAllInteractions();
             if (part == 1) sFdtbTrip = new InviteToLotSituation(me, sFdtbNpc, FdtbLot(), true);  // as the phone call does; both set out
+            if (part == 4)  // an order that carries the jam's own failure step; a way to another lot stands in for the way to the instrument
+            {
+                sFdtbJamEnd = 0; sFdtbJamOrder = 0;
+                sFdtbJam = new BandInstrumentSituation.JoinJammingSession(new BandInstrumentSituation(sFdtbNpc, me.SimDescription, true, me.LotCurrent));
+                BandInstrumentSituation.JoinJammingSession jam = sFdtbJam;
+                InteractionInstance i = GoToLot.Singleton.CreateInstanceWithCallbacks(FdtbLot(), me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, null, null, jam.OnFailure);
+                if (!me.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+                sFdtbJamOrder = i.Id;
+            }
         }
 
         static void FdtbTrigger(int part)
@@ -144,7 +152,7 @@ namespace Ts3Agent
                 {
                     InteractionInstance i = FdtbOrder(sFdtbTrip.Lot);
                     if (i == null || me.InteractionQueue.GetCurrentInteraction() != i) throw new McpException("setup: the trip is not running yet");
-                    me.InteractionQueue.CancelInteraction(i.Id);
+                    if (!Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("setup: the trip was not cancelled");  // the click on the queue on screen
                     break;
                 }
                 case 2:  // the two are a group and have gone on; the ten minute check comes
@@ -175,21 +183,19 @@ namespace Ts3Agent
                 }
                 case 4:  // a jam the selected Sim was called to has been cancelled by the player
                 {
-                    BandInstrumentSituation b = new BandInstrumentSituation(npc, me.SimDescription, true, me.LotCurrent);
-                    BandInstrumentSituation.JoinJammingSession jam = sFdtbJam = new BandInstrumentSituation.JoinJammingSession(b);
-                    FdtbStep fail = (FdtbStep)Delegate.CreateDelegate(typeof(FdtbStep), jam, typeof(BandInstrumentSituation.JoinJammingSession).GetMethod("OnFailure", kFdtbAll));  // bind-ok: EA's concrete method
-                    sFdtbJamDone = false; sFdtbJamError = null;
-                    // EA ends the whole thing where a script may not wait, so it has to run in a task
+                    InteractionInstance i = me.InteractionQueue.GetCurrentInteraction();
+                    if (i == null || i.Id != sFdtbJamOrder) throw new McpException("setup: the order is not running yet");
+                    if (!Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("setup: the order was not cancelled");  // the click on the queue on screen
+                    BandInstrumentSituation.JoinJammingSession jam = sFdtbJam;
+                    FieldInfo alarm = typeof(BandInstrumentSituation.JoinJammingSession).GetField("mTryAgainAlarmHandle", kFdtbAll);
+                    // the next try comes after 5 sim-minutes and ends for want of an instrument, so what happens is noted at once
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                     {
-                        try
+                        while (jam == sFdtbJam && sFdtbJamEnd == 0)
                         {
-                            me.AddExitReason(ExitReason.UserCanceled);
-                            fail(me, 0f);
+                            sFdtbJamEnd = jam.SituationExited ? 1 : alarm.GetValue(jam).Equals(AlarmHandle.kInvalidHandle) ? 0 : 2;
+                            Simulator.Sleep(0u);
                         }
-                        catch (Exception e) { sFdtbJamError = e.GetType().Name + ": " + e.Message; }
-                        me.RemoveExitReason(ExitReason.UserCanceled);
-                        sFdtbJamDone = true;
                     }));
                     break;
                 }
@@ -231,10 +237,8 @@ namespace Ts3Agent
                 }
                 default:
                 {
-                    if (!sFdtbJamDone || sFdtbJamError != null) throw new McpException("setup: the step did not run: " + (sFdtbJamError ?? "still waiting"));
-                    object alarm = typeof(BandInstrumentSituation.JoinJammingSession).GetField("mTryAgainAlarmHandle", kFdtbAll).GetValue(sFdtbJam);
-                    bad = !sFdtbJam.SituationExited && !alarm.Equals(AlarmHandle.kInvalidHandle);
-                    if (!bad && !sFdtbJam.SituationExited) throw new McpException("setup: neither ended nor waiting for the next try");
+                    if (sFdtbJamEnd == 0) throw new McpException("setup: the cancelled order has not ended yet");
+                    bad = sFdtbJamEnd == 2;
                     return "the player cancels a jam: it is ordered again " + bad;
                 }
             }
@@ -243,7 +247,7 @@ namespace Ts3Agent
         static void FdtbUndo()
         {
             foreach (Situation s in new Situation[] { sFdtbTrip, sFdtbVisit, sFdtbJam }) if (s != null && !s.SituationExited) s.Exit();
-            bool any = sFdtbTrip != null || sFdtbVisit != null;
+            bool any = sFdtbTrip != null || sFdtbVisit != null || sFdtbJam != null;
             sFdtbTrip = null; sFdtbVisit = null; sFdtbJam = null;
             if (sFdtbMe != null && !sFdtbMe.HasBeenDestroyed)
             {

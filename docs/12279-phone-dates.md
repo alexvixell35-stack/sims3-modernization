@@ -46,8 +46,12 @@ hours of hanging out, at whose start the date (the group) begins.
   `ExitReason.UserCanceled`.
 - Fix: for a played Sim whose trip was cancelled by the player, EA's count of tries is set to "used up" before EA's body runs. It takes its own
   way out. A trip that failed for another reason keeps EA's retries. A cancel in the moment of arrival counts as arrived, as before.
-- "By the player" is read from the cancelled order itself, else from the Sim's exit reason. A script that cancels with EA's plain
-  `CancelInteraction` or `CancelAllInteractions` leaves the same note and cannot be told apart; EA's own test has the same limit.
+- "By the player" is known from the click itself. The exit reason is no proof: EA's own `CancelAllInteractions()` and `CancelInteraction(id)` leave
+  the same `UserCanceled`. Only the queue on screen calls `HudModel.CancelInteraction` and `HudModel.CancelSocializing` [verified, decompiled:
+  no other caller in both assemblies], so both are hooked and note which step of which Sim was clicked away. A trip that a script cancels keeps
+  EA's retries.
+- An order clicked away while it still waits in the queue should end at once in EA's own code, which gives up where a script may not wait. That
+  the click arrives in such a place is an assumption, not measured; if it does not, the fix acts there too.
 - The chat of a "Meet at" (`MeetUp.OnSocialFailed`) repeats three times in the same way, a minute later. Cancelled by the player it now goes to
   EA's last step at once. A date does that already.
 - The other Sim still goes to the meeting place, as after EA's last try.
@@ -65,6 +69,7 @@ hours of hanging out, at whose start the date (the group) begins.
   guest is in distress or it is 3 at night.
 - Fix: any other end takes EA's step after a good chat: hosts who are not played ask him in, a played household has EA's waiting time to do so,
   then he leaves. Only NPC guests who are still on the lot, not asked in yet and have nothing waiting on another lot.
+- The counts of the ends go by the exit reasons, so "by the player" can also be a script of EA's. The fix does not depend on it.
 - Pets as guests have no failure step at all there and are left alone.
 - How often it happens is not known. Each broken-off chat writes a line `hostoutsidestuck: chat outside broken off, ...` with both exit reasons
   to ts3native.log, and `HostoutsidestuckCheck result` shows the four counts. Both need the switch on when the game loads.
@@ -73,7 +78,8 @@ hours of hanging out, at whose start the date (the group) begins.
 
 - Cause: `BandInstrumentSituation.JoinJammingSession.OnFailure` gives a played band member a second try five minutes later without asking who
   ended the first. That try begins with `CancelAllInteractions`, so new orders of the player are lost.
-- Fix: as in `datetripcancel`. EA's way out also puts the instrument back.
+- Fix: as in `datetripcancel`, by the click. EA's way out also puts the instrument back. A jam that EA itself cancels keeps its second try.
+- An order the queue does not take at all ends the jam at once in EA's code too (`TryToJoinJam` returns false and the caller exits).
 - A jam that has begun is not repeated by EA either way.
 
 ## The same pattern elsewhere
@@ -101,5 +107,7 @@ one with another name could be missed). Result:
 `<switch>-force`, queues `force-<switch>-1223`. They use the selected Sim and an idle NPC; notices are counted by their text in the game's list.
 
 - `datenoword-force` covers the refusal at the beginning of the date (tired partner). The other rows of the table have no forced repro.
-- `datetripcancel-force` waits until the trip runs and cancels it as the queue on screen does. The chat has no forced repro.
-- `jamcancelstay-force` calls EA's failure step with the exit reason a cancel leaves behind; no instruments are needed.
+- `datetripcancel-force` waits until the trip runs and clicks it away. The chat has no forced repro.
+- `jamcancelstay-force` gives an order that carries the jam's own failure step and clicks it away. A way to another lot stands in for the way to
+  the instrument; no instruments are needed.
+- Both click as the queue on screen does (`HudModel.CancelInteraction`).

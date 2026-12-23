@@ -10,6 +10,7 @@ using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI;
+using HudModel = Sims3.Gameplay.UI.HudModel;
 
 namespace Ts3Fixes
 {
@@ -71,8 +72,13 @@ namespace Ts3Fixes
                 Patch(typeof(VisitSituation.HostOutside), "FailedToInteractWithHost", step, typeof(DtbHostHook), "HostHook", "HostOrig");
                 Patch(typeof(VisitSituation.HostOutside), "SetStateVisitorWantsToComeIn", step, typeof(DtbWellHook), "WellHook", "WellOrig");
             }
-            if (ShortcutOn("jamcancelstay") && DtbHave("jamcancelstay", sDtbJamFails, "JoinJammingSession.mNumFails"))
-                Patch(typeof(BandInstrumentSituation.JoinJammingSession), "OnFailure", step, typeof(DtbJamHook), "JamHook", "JamOrig");
+            bool jam = ShortcutOn("jamcancelstay") && DtbHave("jamcancelstay", sDtbJamFails, "JoinJammingSession.mNumFails");
+            if (jam) Patch(typeof(BandInstrumentSituation.JoinJammingSession), "OnFailure", step, typeof(DtbJamHook), "JamHook", "JamOrig");
+            if ((stop || jam) && DtbHave("datetripcancel, jamcancelstay", sDtbOnFail, "IopWithCallbacks.mCallbackOnFailure"))
+            {
+                Patch(typeof(HudModel), "CancelInteraction", new Type[] { typeof(ulong) }, typeof(DtbClickHook), "ClickHook", "ClickOrig");
+                Patch(typeof(HudModel), "CancelSocializing", Type.EmptyTypes, typeof(DtbTalkHook), "TalkHook", "TalkOrig");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -100,20 +106,71 @@ namespace Ts3Fixes
             return g != null && g.IsSimInGroup(b);
         }
 
-        // Was it the player who broke this off? The step itself knows who cancelled it (also when it was still waiting in the queue); a step
-        // that has no note asks the Sim, as EA does in BandInstrumentSituation.GetMemberToLot.OnRouteToLotFailed.
-        static bool DtbByPlayer(Situation s, Sim actor)
+        // Which steps did the player click away? The exit reason does not tell: EA's own CancelAllInteractions and CancelInteraction(id) leave
+        // the same UserCanceled. Only the queue on screen goes through HudModel, so a click is noted there, by the situation step whose
+        // failure callback the order carries (the jam's order is not in Situation.Interactions).
+        sealed class DtbClick
         {
-            if (!DtbAlive(actor) || !actor.IsSelectable) return false;
-            bool noted = false;
-            if (s != null)
-                foreach (InteractionInstance i in s.Interactions)
-                    if (i != null && i.InstanceActor == actor && i.Cancelled)
-                    {
-                        if ((i.CancelledReason & ExitReason.UserCanceled) != 0) return true;
-                        noted = true;
-                    }
-            return !noted && actor.HasExitReason(ExitReason.UserCanceled);
+            public object Step;
+            public Sim Who;
+        }
+
+        static readonly FieldInfo sDtbOnFail = typeof(IopWithCallbacks).GetField("mCallbackOnFailure", kDtbAll);
+        static readonly List<DtbClick> sDtbClicks = new List<DtbClick>();
+
+        // id 0: the chat that is running (the click on the partner's picture)
+        static void DtbNote(ulong id)
+        {
+            try
+            {
+                Sim s = Sim.ActiveActor;
+                if (!DtbAlive(s) || s.InteractionQueue == null || sDtbOnFail == null) return;
+                InteractionInstance head = id == 0 ? s.InteractionQueue.GetCurrentInteraction() : null;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                {
+                    if (i == null || (id == 0 ? i != head : i.Id != id)) continue;
+                    IopWithCallbacks iop = i.InteractionObjectPair as IopWithCallbacks;
+                    Delegate fail = iop == null ? null : sDtbOnFail.GetValue(iop) as Delegate;
+                    object step = fail == null ? null : fail.Target;
+                    bool chat = step is InviteToLotSituation.MeetUp;
+                    if (!chat && (id == 0 || !(step is InviteToLotSituation.BothGoToLot || step is BandInstrumentSituation.JoinJammingSession))) continue;
+                    if (sDtbClicks.Count >= 8) sDtbClicks.RemoveAt(0);  // a step that ended well leaves its note behind
+                    DtbClick c = new DtbClick();
+                    c.Step = step; c.Who = s;
+                    sDtbClicks.Add(c);
+                    return;
+                }
+            }
+            catch (Exception) { PatchCounters()[kDtbTrip + 2]++; }
+        }
+
+        // Was it the player who broke this step off? The note is used up by asking.
+        static bool DtbByPlayer(object step, Sim who)
+        {
+            bool found = false;
+            for (int i = sDtbClicks.Count - 1; i >= 0; i--)
+                if (sDtbClicks[i].Step == step && sDtbClicks[i].Who == who) { sDtbClicks.RemoveAt(i); found = true; }
+            return found;
+        }
+
+        public class DtbClickHook
+        {
+            public bool ClickHook(ulong id)
+            {
+                DtbNote(id);
+                return ClickOrig(id);
+            }
+            public bool ClickOrig(ulong id) { return false; }
+        }
+
+        public class DtbTalkHook
+        {
+            public void TalkHook()
+            {
+                DtbNote(0);
+                TalkOrig();
+            }
+            public void TalkOrig() { }
         }
 
         // One of EA's own texts of this situation, said by the Sim it is about.
@@ -223,8 +280,10 @@ namespace Ts3Fixes
                 int fails = 0;
                 try
                 {
-                    away = v != null && DtbAlive(actor) && actor.IsSelectable && actor.LotCurrent != v.Lot;
-                    cancelled = away && DtbByPlayer(me, actor);
+                    bool click = DtbByPlayer(me, actor);
+                    // where a script may not wait (a click on an order that still waits, a reset) EA ends it at once itself
+                    away = v != null && DtbAlive(actor) && actor.IsSelectable && actor.LotCurrent != v.Lot && Simulator.CheckYieldingContext(false);
+                    cancelled = away && click;
                     if (cancelled && sDtbTripFails != null)
                     {
                         stop = ShortcutOn("datetripcancel");
@@ -261,7 +320,7 @@ namespace Ts3Fixes
                 try
                 {
                     InviteToLotSituation v = me.Parent;
-                    cancelled = v != null && !v.IsDate && (DtbByPlayer(me, v.SimA) || DtbByPlayer(me, v.SimB));
+                    cancelled = DtbByPlayer(me, actor) && v != null && !v.IsDate;
                     if (cancelled)
                     {
                         stop = ShortcutOn("datetripcancel");
@@ -293,7 +352,7 @@ namespace Ts3Fixes
                 bool cancelled = false, stop = false;
                 try
                 {
-                    cancelled = DtbByPlayer(me, s);
+                    cancelled = DtbByPlayer(me, s) && Simulator.CheckYieldingContext(false);  // else EA ends it at once itself
                     stop = cancelled && ShortcutOn("jamcancelstay");
                     if (stop) sDtbJamFails.SetValue(me, kDtbNoMore);  // EA's last way out also gives the instrument back
                 }
@@ -325,6 +384,9 @@ namespace Ts3Fixes
 
         // ---- hostoutsidestuck --------------------------------------------------------------------------------------------
 
+        // For the count only: EA's own scripts leave this reason too.
+        static bool DtbUserReason(Sim s) { return DtbAlive(s) && s.IsSelectable && s.HasExitReason(ExitReason.UserCanceled); }
+
         static readonly FieldInfo sDtbOutdoor = typeof(VisitSituation.HostOutside).GetField("mOutdoorHost", kDtbAll);
 
         // Is something on another lot waiting in his queue (his way home, for example)?
@@ -349,7 +411,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sim host = sDtbOutdoor == null ? null : sDtbOutdoor.GetValue(me) as Sim;
-                    int end = noWay ? 1 : DtbByPlayer(me, actor) || DtbByPlayer(null, host) ? 2 : 3;
+                    int end = noWay ? 1 : DtbUserReason(actor) || DtbUserReason(host) ? 2 : 3;
                     PatchCounters()[kDtbEnds + end]++;
                     DiagLine("hostoutsidestuck: chat outside broken off, " + (end == 1 ? "no way to the host" : end == 2 ? "by the player" : "otherwise")
                         + "; guest's reason " + (actor == null ? "none" : actor.ExitReason.ToString()) + ", host's " + (host == null ? "none" : host.ExitReason.ToString()));
