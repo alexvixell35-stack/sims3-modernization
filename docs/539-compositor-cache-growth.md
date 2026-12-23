@@ -889,3 +889,20 @@ Fix (s3sscompat.cpp, `[S3SSCompat] StaleWriteGuard=1 Log=1`, code and release in
 - Not covered: S3SS's `Uninstall` (UI toggle) restores the original bytes to the same stale address through its own patch helper, not `SafeReassert` [inferred from source; not seen in our runs]. Player workaround without ts3native: `[patches.LotStreamingOptimizations] streamingSettings = false` in `S3SS.toml`.
 Selftest `TestS3ssCompat` (s3sscompat-test.h): fake module with the 1.6.3 bytes and relocated absolute dwords: unknown sha and a changed call-window or `SafeReassert` byte stand aside with nothing written; known sha (either case) retargets the call to `S3cThunk`; `S3cFix` and the thunk (called as S3SS calls it): exe-global, live and 12-byte targets untouched, a stale heap target redirected to the live `WorldManager+0xEC` with the same data and size, `[0x11ECBC4]` = 0 skipped.
 Pair s3ssguard-1109 = float5catch-1109b with ts3native 0.36.236 and its ini plus `[S3SSCompat] StaleWriteGuard=1 Log=1` (every float-5 detector kept, so the effect is measurable). Next: the float-5 travel job on this pair: expect `s3ss compat: stale maintained write ... -> 0x...` at world load #2 and later, and no `float5 sticky: write ... Sims3SettingsSetter+0xE6FFB` / `uaf: write after free ... value 0x40A00000`.
+
+### 22.1 EA app 1.69.47: the stale write is redirected there too (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+Until now `kS3cRedirect` was false on every `TS3A_TABLE` build because `WorldManager+0xEC` was not checked on EA 1.69: a
+stale write was skipped there instead of being sent to the live setting. Checked: the "Streaming" settings registration
+`0xC671E0` maps to `0xC66560` (sigmap unique) and the two functions are identical up to `ret` (412 instructions, only
+image addresses masked; struct offsets compared as they are). On EA, `lea ecx, [esi+0ECh]` at `0xC669E1` is passed with
+`push 0x10C3EF8`, the string `Camera speed threshold` (Steam `0x1079558`), and the constructor part writes the default
+with `movss [esi+0ECh], xmm0` at `0xC66688`. The lot-scoring gate `0xC6C290` -> `0xC6B610` (existing row) is identical
+too, with `comiss xmm0, [ebx+0ECh]`. The WorldManager slot row `0x11ECBC4` -> `0x1246C54` (already in the table) is
+carried by 456 Steam xrefs that match once in EA, all with that operand (154 have no signature, 1 is ambiguous; none
+disagrees).
+
+Code: `kS3cRedirect` is false only under `TS3A_RETAIL` now (retail unchanged); EA redirects as Steam. EA read-back (with
+S3SS 1.6.3 installed): `s3ss compat: stale write guard on (S3SS 1.6.3 sha ..., known-buggy): SafeReassert call S3SS+0x28CDB
+retargeted; stale 4-byte heap targets (not the live [0x01246C54]+0xEC camera speed threshold) redirected to the live
+WorldManager+0xEC; exe-global targets untouched; Log=1`. Ledger docs/51 §651.

@@ -1,0 +1,661 @@
+{
+  "note": "atlas-p1-routeaware-rerun1-1204: rerun of atlas-p1-routeaware-1204 on boundless-atlas PR #75 (dfaf1a2). First run: every lot mark refused (Lot id has no footprint component), NPC 480 m away drove; hh-target refused by \"Sim reference: queued interaction\" (safe, rule too narrow); priority-in line lost to the 20-line log cap. correctness queue for Atlas P1 route-aware page-out ([PagedLots] RouteAware=1 with [Rings] CrossGate=1, boundless-atlas PR #48 merge 42ebd03, harness driver PR #51 merge 952b8d5, design docs/020 section 13). Five Sunset Valley (Baseline-SV) jobs, each its own game session: (1) an NPC routing through a lot goes around it once paged out; (2) a page-out is deferred while an NPC targets the lot, then completes; (3) a Sim targeting a paged-out lot triggers a priority page-in; (4) a lot a household Sim is heading to is never paged out; (5) a household Sim routes around a paged-out lot that is not its destination (Rodney approved). The old \"a Sim is routing within 250 m\" refusal must never appear (logForbid). Page-out steps retry only the transient \"a Sim is on the lot\" refusal. Claims 13.3 to 13.6 and 13.8 of docs/020 are unproven until this runs. Builds: Atlas asi game-copy/atlas-routeaware2-1204/atlas.asi (sha256 11106272), mod set game-copy/mod-sets/atlas-routeaware2-1204 (atlas.package sha256 6f76dfea, pkg=28df90b4). Household edge wait stays the crossing gate (top priority at 10 s, vanilla route at 30 s); Rodney asked for at most 10 s, not changed here. Repinned 2026-12-04 (copy -1204r) to the combined build atlas-main-1204r (Atlas main 6942e8a, native rebase version 24); TaskLocals=1 and VacatedScan=1 plus the G-687..G-691 proof lines on every one-way slide job.",
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": {
+      "match": [
+        "paged lots: probe on (Probe=1, FarM=250), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ],
+      "noMatch": [
+        "paged lots: probe on (Probe=1, FarM=250), 25 internal calls registered, command file atlas-cmd.txt next to the asi",
+        "paged lots: off (Probe=0)"
+      ]
+    },
+    "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": {
+      "match": [
+        "paged lots: RouteAware=1 (docs/020 12: route-aware page-out, needs [Rings] CrossGate=1)"
+      ],
+      "noMatch": [
+        "paged lots: RouteAware=0 (docs/020 12: route-aware page-out, needs [Rings] CrossGate=1)"
+      ]
+    },
+    "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": {
+      "match": [
+        "p1 routeaware routeaware-1 on (needs [Rings] CrossGate=1 for its route records)"
+      ],
+      "noMatch": [
+        "p1 routeaware routeaware-1 off"
+      ]
+    },
+    "^atlas:fog gate fog-1 hooks sim in": {
+      "match": [
+        "atlas:fog gate fog-1 hooks sim in, car in, boat in, houseboat in"
+      ],
+      "noMatch": [
+        "atlas:fog gate fog-1 hooks off",
+        "atlas:fog gate fog-1 hooks sim out (CrossGate stays off: no route is held)"
+      ]
+    },
+    "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": {
+      "match": [
+        "p1 self-check: PASS (32 checks, 0 failed), page format version 1, header 64 bytes"
+      ],
+      "noMatch": [
+        "p1 self-check: FAIL page header size"
+      ]
+    },
+    "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": {
+      "match": [
+        "p1: script half ready (loadA-5), native probe version 2"
+      ],
+      "noMatch": [
+        "p1: script half not ready"
+      ]
+    },
+    "^p1: RESULT PASS out lot 0x[0-9A-F]{16} objects [1-9]\\d*$": {
+      "match": [
+        "p1: RESULT PASS out lot 0x0908001F82494770 objects 12"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS out lot 0x0908001F82494770 objects 0",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
+      ]
+    },
+    "^p1: RESULT PASS drop [1-9]\\d*$": {
+      "match": [
+        "p1: RESULT PASS drop 12"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS drop 0",
+        "p1: RESULT PASS in"
+      ]
+    },
+    "^p1: RESULT PASS in$": {
+      "match": [
+        "p1: RESULT PASS in"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS in 3",
+        "p1: RESULT FAIL in"
+      ]
+    },
+    "^p1: RESULT PASS verify objects [1-9]\\d*$": {
+      "match": [
+        "p1: RESULT PASS verify objects 12"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS verify objects 0",
+        "p1: RESULT FAIL verify objects 12"
+      ]
+    },
+    "^p1 routeaware: lot 0x[0-9A-F]{16} marked unroutable \\(owner 0x[0-9A-F]{16}, marks \\d+\\)$": {
+      "match": [
+        "p1 routeaware: lot 0x0908001FDB5CDC40 marked unroutable (owner 0x00000A2B00000001, marks 1)"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001FDB5CDC40 marked unroutable (marks 1)",
+        "p1 routeaware: mark of lot 0x0908001FDB5CDC40 REFUSED: the route manager refused the footprint"
+      ]
+    },
+    "^p1 routeaware: sim 0x[0-9A-F]{16} replans around a marked lot \\(household=0\\)$": {
+      "match": [
+        "p1 routeaware: sim 0x0000000100000001 replans around a marked lot (household=0)"
+      ],
+      "noMatch": [
+        "p1 routeaware: sim 0x0000000100000001 replans around a marked lot (household=1)"
+      ]
+    },
+    "^p1 routeaware: route of sim 0x[0-9A-F]{16} planned around a marked lot \\(household=0\\)$": {
+      "match": [
+        "p1 routeaware: route of sim 0x0000000100000001 planned around a marked lot (household=0)"
+      ],
+      "noMatch": [
+        "p1 routeaware: route of sim 0x0000000100000001 planned around a marked lot (household=1)"
+      ]
+    },
+    "^p1 routeaware: lot 0x[0-9A-F]{16} routable again \\(paged in": {
+      "match": [
+        "p1 routeaware: lot 0x0908001F82494770 routable again (paged in, marks 0)"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001F82494770 routable again (page-out deferred, marks 0)",
+        "p1 routeaware: lot 0x0908001F82494770 marked unroutable (marks 1)"
+      ]
+    },
+    "a Sim is routing within": {
+      "match": [
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is routing within 250 m"
+      ],
+      "noMatch": [
+        "p1: RESULT REFUSED lot 0x0908001F82494770: nearer than 250 m to a household Sim"
+      ]
+    },
+    "^p1 routeaware FAULT": {
+      "match": [
+        "p1 routeaware FAULT step=around NullReferenceException: x"
+      ],
+      "noMatch": [
+        "p1 routeaware routeaware-1 on (needs [Rings] CrossGate=1 for its route records)"
+      ]
+    },
+    "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": {
+      "match": [
+        "p1 routeaware: mark of lot 0x0908001FDB5CDC40 REFUSED: the route manager refused the footprint",
+        "p1 routeaware: mark of lot 0x0908001FDB5CDC40 REFUSED by the route manager"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001FDB5CDC40 marked unroutable (owner 0x00000A2B00000001, marks 1)"
+      ]
+    },
+    "still routes through a marked lot": {
+      "match": [
+        "p1 routeaware: sim 0x0000000100000001 still routes through a marked lot after its replan"
+      ],
+      "noMatch": [
+        "p1 routeaware: sim 0x0000000100000001 replans around a marked lot (household=0)"
+      ]
+    },
+    "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": {
+      "match": [
+        "p1 routeaware: lot 0x0908001F82494770 is the only way for a route (household=1): mark dropped, replan FAILED"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001F82494770 is the only way for a route (household=1): mark dropped, replan ok",
+        "p1 routeaware: lot 0x0908001F82494770 is the only way for a route (household=0): mark dropped, replan FAILED"
+      ]
+    },
+    "^p1: RESULT FAIL ": {
+      "match": [
+        "p1: RESULT FAIL verify objects 3"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS verify objects 3",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
+      ]
+    },
+    "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: a Sim is on the lot$)": {
+      "match": [
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is routing within 250 m",
+        "p1: RESULT REFUSED no last paged lot for 'same'"
+      ],
+      "noMatch": [
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot",
+        "p1: RESULT PASS out lot 0x0908001F82494770 objects 12"
+      ]
+    },
+    "^p1 routeaware: page-out deferred: (a route targets the lot|a routing Sim's state names the lot \\(target\\)|a routing Sim's route is not known \\(unknown state\\))$": {
+      "match": [
+        "p1 routeaware: page-out deferred: a routing Sim's route is not known (unknown state)",
+        "p1 routeaware: page-out deferred: a route targets the lot"
+      ],
+      "noMatch": [
+        "p1 routeaware: page-out deferred: the lot is the only way through for a route",
+        "p1 routeaware: page-out deferred: a route goes through the lot and its mark is not live"
+      ]
+    },
+    "^p1 routeaware: deferral gave up after ": {
+      "match": [
+        "p1 routeaware: deferral gave up after 120000 ms: a route targets the lot"
+      ],
+      "noMatch": [
+        "p1 routeaware: page-out deferred: a route targets the lot"
+      ]
+    },
+    "^p1 routeaware: priority page-in of lot 0x[0-9A-F]{16} \\(a Sim waits for it\\): ": {
+      "match": [
+        "p1 routeaware: priority page-in of lot 0x0908001F82494770 (a Sim waits for it): PASS loadA path A"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001F82494770 marked unroutable (marks 1)"
+      ]
+    },
+    "^p1: RESULT PASS loadA .*\\(route-aware priority page-in\\)$": {
+      "match": [
+        "p1: RESULT PASS loadA path A (route-aware priority page-in)"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS loadA path A",
+        "p1: RESULT PASS in"
+      ]
+    },
+    "^p1 routeaware: plan blocked by the mark of lot 0x[0-9A-F]{16} \\(destination\\); mark ignored for this route, household=0$": {
+      "match": [
+        "p1 routeaware: plan blocked by the mark of lot 0x0908001F82494770 (destination); mark ignored for this route, household=0"
+      ],
+      "noMatch": [
+        "p1 routeaware: plan blocked by the mark of lot 0x0908001F82494770 (destination); mark ignored for this route, household=1"
+      ]
+    },
+    "^p1: RESULT REFUSED lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim|Sim reference: queued interaction|.*\\(deferred 120000 ms, safety net\\))$": {
+      "match": [
+        "p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: queued interaction",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: nearer than 250 m to a household Sim",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a route targets the lot (deferred 120000 ms, safety net)"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS out lot 0x0908001FDB5CDC40 objects 28",
+        "p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: interaction target"
+      ]
+    },
+    "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim$|Sim reference: queued interaction$|.*\\(deferred 120000 ms, safety net\\)$))": {
+      "match": [
+        "p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: interaction target",
+        "p1: RESULT REFUSED a page is out (stage 2): its file may be the only copy of the lot's objects"
+      ],
+      "noMatch": [
+        "p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: queued interaction",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: nearer than 250 m to a household Sim"
+      ]
+    },
+    "^p1: RESULT PASS (out|drop) ": {
+      "match": [
+        "p1: RESULT PASS out lot 0x0908001F82494770 objects 12",
+        "p1: RESULT PASS drop 12"
+      ],
+      "noMatch": [
+        "p1: RESULT PASS in",
+        "p1: RESULT PASS verify objects 12"
+      ]
+    },
+    "^p1 routeaware: route of sim 0x[0-9A-F]{16} planned around a marked lot \\(household=1\\)$": {
+      "match": [
+        "p1 routeaware: route of sim 0x0000000100000001 planned around a marked lot (household=1)"
+      ],
+      "noMatch": [
+        "p1 routeaware: route of sim 0x0000000100000001 planned around a marked lot (household=0)"
+      ]
+    },
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+        "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+      ]
+    },
+    "^\\[Rewind\\] Park on: ": {
+      "match": [
+        "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+      ],
+      "noMatch": [
+        "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+        "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+      ]
+    },
+    "tuning: broken script mod AtlasMod": {
+      "match": [
+        "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+      ],
+      "noMatch": [
+        "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+      ]
+    },
+    "REFUSED by the route manager": {
+      "match": [
+        "p1 routeaware: mark of lot 0x0908001FDB5CDC40 REFUSED by the route manager"
+      ],
+      "noMatch": [
+        "p1 routeaware: lot 0x0908001FDB5CDC40 routable again (paged in or no longer pending, marks 0)"
+      ]
+    },
+    "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": {
+      "match": [
+        "atlas:script pkg=cee92185 (script half loadA-5), commit 6942e8a"
+      ],
+      "noMatch": [
+        "atlas:script pkg=8c529c76 (script half loadA-5), commit 6942e8a",
+        "atlas:script pkg=cee92185 (script half loadA-5), commit 8c3b1f0",
+        "atlas:script pkg=cee92185 (script half loadA-5)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "atlas-p1-ra-npc-through",
+      "note": "[est 8 min] NPC routing through a lot goes around it once paged out: out same with the route running, drop, replan (replansNpc >= 1), a new route planned around (aroundNpc >= 1), in, verify.",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+      "modSet": "game-copy/mod-sets/atlas-main-1204r",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Rewind.Park": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "pinReason": "Repinned 2026-12-04 to the combined build atlas-main-1204r (boundless-atlas main 6942e8a: PR #72 Rd gaps, #73 G-687/G-688, #74 commit stamp, #75 route-aware mark, #76 G-689/G-690/G-691, #77 RdLazy gate, #78 task-locals shift; native rebase version 24; RdLazy stays 0 except rdgaps-lazy-pond). asi game-copy/atlas-main-1204r/atlas.asi sha256 27bbee75, mod set atlas-main-1204r (package sha256 b52ee142, pkg=cee92185, script half loadA-5, commit 6942e8a); the asi and package ship together. Version read-backs end \", commit 6942e8a\" (no $ after the link stamp).",
+      "save": "Baseline-SV",
+      "timeoutMin": 30,
+      "extraAsi": {
+        "asi": "game-copy/atlas-main-1204r/atlas.asi",
+        "sha256": "27bbee75f6fb01cb74ee4860770fba75acf2c91c20f463b70a7d9a68bea79c65",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.LoaderA": 1,
+          "PagedLots.BudgetMs": 3,
+          "PagedLots.Verbose": 0,
+          "PagedLots.RouteAware": 1,
+          "Rings.CrossGate": 1
+        },
+        "logRequire": {
+          "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": 1,
+          "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": 1,
+          "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": 1,
+          "^atlas:fog gate fog-1 hooks sim in": 1,
+          "^atlas:fog stages start version \\d+ FogStages=0 CrossGate=1 Prefetch=0 tile 2048 m$": 1,
+          "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": 1,
+          "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": 1,
+          "^p1: RESULT PASS out lot 0x[0-9A-F]{16} objects [1-9]\\d*$": 1,
+          "^p1: RESULT PASS drop [1-9]\\d*$": 1,
+          "^p1: RESULT PASS in$": 1,
+          "^p1: RESULT PASS verify objects [1-9]\\d*$": 1,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} marked unroutable \\(owner 0x[0-9A-F]{16}, marks \\d+\\)$": 1,
+          "^p1 routeaware: sim 0x[0-9A-F]{16} replans around a marked lot \\(household=0\\)$": 1,
+          "^p1 routeaware: route of sim 0x[0-9A-F]{16} planned around a marked lot \\(household=0\\)$": 1,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} routable again \\(paged in": 1
+        },
+        "logForbid": {
+          "a Sim is routing within": 0,
+          "^p1 routeaware FAULT": 0,
+          "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": 0,
+          "still routes through a marked lot": 0,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": 0,
+          "^p1: RESULT FAIL ": 0,
+          "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: a Sim is on the lot$)": 0,
+          "REFUSED by the route manager": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-p1-ra-npc-through-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0
+      }
+    },
+    {
+      "id": "atlas-p1-ra-defer-complete",
+      "note": "[est 8 min] page-out deferred while an NPC targets the lot, completes after the route is cancelled (deferrals >= 1, deferGiveUps 0), drop, in, verify.",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+      "modSet": "game-copy/mod-sets/atlas-main-1204r",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Rewind.Park": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "pinReason": "Repinned 2026-12-04 to the combined build atlas-main-1204r (boundless-atlas main 6942e8a: PR #72 Rd gaps, #73 G-687/G-688, #74 commit stamp, #75 route-aware mark, #76 G-689/G-690/G-691, #77 RdLazy gate, #78 task-locals shift; native rebase version 24; RdLazy stays 0 except rdgaps-lazy-pond). asi game-copy/atlas-main-1204r/atlas.asi sha256 27bbee75, mod set atlas-main-1204r (package sha256 b52ee142, pkg=cee92185, script half loadA-5, commit 6942e8a); the asi and package ship together. Version read-backs end \", commit 6942e8a\" (no $ after the link stamp).",
+      "save": "Baseline-SV",
+      "timeoutMin": 30,
+      "extraAsi": {
+        "asi": "game-copy/atlas-main-1204r/atlas.asi",
+        "sha256": "27bbee75f6fb01cb74ee4860770fba75acf2c91c20f463b70a7d9a68bea79c65",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.LoaderA": 1,
+          "PagedLots.BudgetMs": 3,
+          "PagedLots.Verbose": 0,
+          "PagedLots.RouteAware": 1,
+          "Rings.CrossGate": 1
+        },
+        "logRequire": {
+          "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": 1,
+          "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": 1,
+          "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": 1,
+          "^atlas:fog gate fog-1 hooks sim in": 1,
+          "^atlas:fog stages start version \\d+ FogStages=0 CrossGate=1 Prefetch=0 tile 2048 m$": 1,
+          "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": 1,
+          "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": 1,
+          "^p1: RESULT PASS out lot 0x[0-9A-F]{16} objects [1-9]\\d*$": 1,
+          "^p1: RESULT PASS drop [1-9]\\d*$": 1,
+          "^p1: RESULT PASS in$": 1,
+          "^p1: RESULT PASS verify objects [1-9]\\d*$": 1,
+          "^p1 routeaware: page-out deferred: (a route targets the lot|a routing Sim's state names the lot \\(target\\)|a routing Sim's route is not known \\(unknown state\\))$": 1
+        },
+        "logForbid": {
+          "a Sim is routing within": 0,
+          "^p1 routeaware FAULT": 0,
+          "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": 0,
+          "still routes through a marked lot": 0,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": 0,
+          "^p1: RESULT FAIL ": 0,
+          "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: a Sim is on the lot$)": 0,
+          "^p1 routeaware: deferral gave up after ": 0,
+          "REFUSED by the route manager": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-p1-ra-defer-complete-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0
+      }
+    },
+    {
+      "id": "atlas-p1-ra-priority-in",
+      "note": "[est 8 min] a Sim targeting a paged-out lot triggers the route-aware priority page-in (priorityIn >= 1, RESULT PASS loadA), then verify.",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+      "modSet": "game-copy/mod-sets/atlas-main-1204r",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Rewind.Park": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "pinReason": "Repinned 2026-12-04 to the combined build atlas-main-1204r (boundless-atlas main 6942e8a: PR #72 Rd gaps, #73 G-687/G-688, #74 commit stamp, #75 route-aware mark, #76 G-689/G-690/G-691, #77 RdLazy gate, #78 task-locals shift; native rebase version 24; RdLazy stays 0 except rdgaps-lazy-pond). asi game-copy/atlas-main-1204r/atlas.asi sha256 27bbee75, mod set atlas-main-1204r (package sha256 b52ee142, pkg=cee92185, script half loadA-5, commit 6942e8a); the asi and package ship together. Version read-backs end \", commit 6942e8a\" (no $ after the link stamp).",
+      "save": "Baseline-SV",
+      "timeoutMin": 30,
+      "extraAsi": {
+        "asi": "game-copy/atlas-main-1204r/atlas.asi",
+        "sha256": "27bbee75f6fb01cb74ee4860770fba75acf2c91c20f463b70a7d9a68bea79c65",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.LoaderA": 1,
+          "PagedLots.BudgetMs": 3,
+          "PagedLots.Verbose": 0,
+          "PagedLots.RouteAware": 1,
+          "Rings.CrossGate": 1
+        },
+        "logRequire": {
+          "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": 1,
+          "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": 1,
+          "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": 1,
+          "^atlas:fog gate fog-1 hooks sim in": 1,
+          "^atlas:fog stages start version \\d+ FogStages=0 CrossGate=1 Prefetch=0 tile 2048 m$": 1,
+          "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": 1,
+          "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": 1,
+          "^p1: RESULT PASS out lot 0x[0-9A-F]{16} objects [1-9]\\d*$": 1,
+          "^p1: RESULT PASS drop [1-9]\\d*$": 1,
+          "^p1: RESULT PASS verify objects [1-9]\\d*$": 1,
+          "^p1 routeaware: priority page-in of lot 0x[0-9A-F]{16} \\(a Sim waits for it\\): ": 1,
+          "^p1: RESULT PASS loadA .*\\(route-aware priority page-in\\)$": 1,
+          "^p1 routeaware: plan blocked by the mark of lot 0x[0-9A-F]{16} \\(destination\\); mark ignored for this route, household=0$": 1
+        },
+        "logForbid": {
+          "a Sim is routing within": 0,
+          "^p1 routeaware FAULT": 0,
+          "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": 0,
+          "still routes through a marked lot": 0,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": 0,
+          "^p1: RESULT FAIL ": 0,
+          "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: a Sim is on the lot$)": 0,
+          "REFUSED by the route manager": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-p1-ra-priority-in-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0
+      }
+    },
+    {
+      "id": "atlas-p1-ra-hh-target",
+      "note": "[est 8 min] a lot a household Sim is heading to is never paged out: out same is deferred, then refused only by \"nearer than 250 m to a household Sim\" (or the 120 s safety net); no out or drop PASS.",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+      "modSet": "game-copy/mod-sets/atlas-main-1204r",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Rewind.Park": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "pinReason": "Repinned 2026-12-04 to the combined build atlas-main-1204r (boundless-atlas main 6942e8a: PR #72 Rd gaps, #73 G-687/G-688, #74 commit stamp, #75 route-aware mark, #76 G-689/G-690/G-691, #77 RdLazy gate, #78 task-locals shift; native rebase version 24; RdLazy stays 0 except rdgaps-lazy-pond). asi game-copy/atlas-main-1204r/atlas.asi sha256 27bbee75, mod set atlas-main-1204r (package sha256 b52ee142, pkg=cee92185, script half loadA-5, commit 6942e8a); the asi and package ship together. Version read-backs end \", commit 6942e8a\" (no $ after the link stamp).",
+      "save": "Baseline-SV",
+      "timeoutMin": 30,
+      "extraAsi": {
+        "asi": "game-copy/atlas-main-1204r/atlas.asi",
+        "sha256": "27bbee75f6fb01cb74ee4860770fba75acf2c91c20f463b70a7d9a68bea79c65",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.LoaderA": 1,
+          "PagedLots.BudgetMs": 3,
+          "PagedLots.Verbose": 0,
+          "PagedLots.RouteAware": 1,
+          "Rings.CrossGate": 1
+        },
+        "logRequire": {
+          "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": 1,
+          "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": 1,
+          "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": 1,
+          "^atlas:fog gate fog-1 hooks sim in": 1,
+          "^atlas:fog stages start version \\d+ FogStages=0 CrossGate=1 Prefetch=0 tile 2048 m$": 1,
+          "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": 1,
+          "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": 1,
+          "^p1 routeaware: page-out deferred: (a route targets the lot|a routing Sim's state names the lot \\(target\\)|a routing Sim's route is not known \\(unknown state\\))$": 1,
+          "^p1: RESULT REFUSED lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim|Sim reference: queued interaction|.*\\(deferred 120000 ms, safety net\\))$": 1
+        },
+        "logForbid": {
+          "a Sim is routing within": 0,
+          "^p1 routeaware FAULT": 0,
+          "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": 0,
+          "still routes through a marked lot": 0,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": 0,
+          "^p1: RESULT FAIL ": 0,
+          "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim$|Sim reference: queued interaction$|.*\\(deferred 120000 ms, safety net\\)$))": 0,
+          "^p1: RESULT PASS (out|drop) ": 0,
+          "REFUSED by the route manager": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-p1-ra-hh-target-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0
+      }
+    },
+    {
+      "id": "atlas-p1-ra-hh-through",
+      "note": "[est 8 min] a household Sim routes around a paged-out lot that is not its destination (aroundHousehold >= 1, noWayHousehold 0), then in, verify.",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+      "modSet": "game-copy/mod-sets/atlas-main-1204r",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Rewind.Park": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "pinReason": "Repinned 2026-12-04 to the combined build atlas-main-1204r (boundless-atlas main 6942e8a: PR #72 Rd gaps, #73 G-687/G-688, #74 commit stamp, #75 route-aware mark, #76 G-689/G-690/G-691, #77 RdLazy gate, #78 task-locals shift; native rebase version 24; RdLazy stays 0 except rdgaps-lazy-pond). asi game-copy/atlas-main-1204r/atlas.asi sha256 27bbee75, mod set atlas-main-1204r (package sha256 b52ee142, pkg=cee92185, script half loadA-5, commit 6942e8a); the asi and package ship together. Version read-backs end \", commit 6942e8a\" (no $ after the link stamp).",
+      "save": "Baseline-SV",
+      "timeoutMin": 30,
+      "extraAsi": {
+        "asi": "game-copy/atlas-main-1204r/atlas.asi",
+        "sha256": "27bbee75f6fb01cb74ee4860770fba75acf2c91c20f463b70a7d9a68bea79c65",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.LoaderA": 1,
+          "PagedLots.BudgetMs": 3,
+          "PagedLots.Verbose": 0,
+          "PagedLots.RouteAware": 1,
+          "Rings.CrossGate": 1
+        },
+        "logRequire": {
+          "^atlas:script pkg=cee92185 \\(script half loadA-5\\), commit 6942e8a$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), 28 internal calls registered, ": 1,
+          "^paged lots: RouteAware=1 \\(docs/020 12: route-aware page-out, needs \\[Rings\\] CrossGate=1\\)$": 1,
+          "^p1 routeaware routeaware-1 on \\(needs \\[Rings\\] CrossGate=1 for its route records\\)$": 1,
+          "^atlas:fog gate fog-1 hooks sim in": 1,
+          "^atlas:fog stages start version \\d+ FogStages=0 CrossGate=1 Prefetch=0 tile 2048 m$": 1,
+          "^p1 self-check: PASS \\(\\d+ checks, 0 failed\\), page format version 1, header 64 bytes$": 1,
+          "^p1: script half ready \\(loadA-\\d+\\), native probe version \\d+$": 1,
+          "^p1: RESULT PASS out lot 0x[0-9A-F]{16} objects [1-9]\\d*$": 1,
+          "^p1: RESULT PASS drop [1-9]\\d*$": 1,
+          "^p1: RESULT PASS in$": 1,
+          "^p1: RESULT PASS verify objects [1-9]\\d*$": 1,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} marked unroutable \\(owner 0x[0-9A-F]{16}, marks \\d+\\)$": 1,
+          "^p1 routeaware: route of sim 0x[0-9A-F]{16} planned around a marked lot \\(household=1\\)$": 1,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} routable again \\(paged in": 1
+        },
+        "logForbid": {
+          "a Sim is routing within": 0,
+          "^p1 routeaware FAULT": 0,
+          "^p1 routeaware: mark of lot 0x[0-9A-F]{16} REFUSED": 0,
+          "still routes through a marked lot": 0,
+          "^p1 routeaware: lot 0x[0-9A-F]{16} is the only way for a route \\(household=1\\): mark dropped, replan FAILED$": 0,
+          "^p1: RESULT FAIL ": 0,
+          "^p1: RESULT REFUSED (?!lot 0x[0-9A-F]{16}: a Sim is on the lot$)": 0,
+          "REFUSED by the route manager": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-p1-ra-hh-through-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0
+      }
+    }
+  ]
+}

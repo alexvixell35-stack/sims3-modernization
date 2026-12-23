@@ -1,0 +1,53 @@
+{
+ "note": "control: pinned asi matches, every row present and parsed",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a",
+    "asi": "game-copy/x.m2"
+   },
+   {
+    "id": "b",
+    "asi": "game-copy/x.m2"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "asi": "game-copy/x.m2",
+   "asiSha": "aaa"
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "asi": "game-copy/x.m2",
+   "asiSha": "aaa"
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a": "PASS",
+   "b": "PASS"
+  },
+  "agent": false
+ }
+}

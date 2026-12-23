@@ -16,7 +16,7 @@ const FG = "Add-Type 'using System; using System.Runtime.InteropServices; public
   " [DllImport(\"user32.dll\")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);" +
   " [DllImport(\"kernel32.dll\")] public static extern uint GetCurrentThreadId(); }'";
 const ps = (script: string): string => {
-  try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 15000 }).toString().trim(); } catch { return ''; }
+  try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 15000 }).toString().trim(); } catch { return ''; }
 };
 
 export function focusGame(): boolean {

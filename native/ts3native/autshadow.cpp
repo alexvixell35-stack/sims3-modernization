@@ -1152,6 +1152,7 @@ static bool AsSetAdd(AsSet& s, AsU64 id) {
     CapFull(CAP_ASSET);
     return false;
 }
+static void LaAsApply();  // lanea.cpp (included later)
 static void AsSetClear(AsSet& s) {
     for (LONG i = 0; i < s.n; i++) s.k[s.at[i]] = 0;
     s.n = 0;
@@ -2963,6 +2964,7 @@ LONG AsCut() {
     LARGE_INTEGER tp[6];  // phase ends: learn, prep, refresh, age, audit (publish = t1)
     QueryPerformanceCounter(&tp[0]);
     // what changed: the epoch (or no tracking) refreshes everything; else dirty objects, their children, list generation
+    LaAsApply();  // docs/321 §10 [LaneA] (lanea.cpp): lot / world events since the last cut clear or drop rows here, at the cut
     const LONG epoch = g_asEpoch;
     const bool full = epoch != g_asEpochSeen || !g_asTracked;
     const bool newEpoch = epoch != g_asEpochSeen;
@@ -3462,7 +3464,7 @@ static bool ApplyAutShadow(const wchar_t* ini) {
     g_asTracked = false;  // until routesnap's detour delivers world event 7
     AsInstallRun(ini, (ts3native_counters.mtReady & 2) != 0);  // part 2 rides [MonoThread]'s Simulate slot stub
     const Ts3nAutShadow& k = ts3native_autshadow;
-    Log("%s autonomy shadow: Guard=%ls, %ld IC slots guarded (%ld in front of routesnap's stubs, %ld left), %ld of %d "
+    Log("%s autonomy shadow: Guard=%ls, %ld IC slots guarded (%ld in front of routesnap's stubs, %ld left), %ld of %d "  // log-path: ok [AutShadow] Guard ini value
         "descriptor ICs, F2 %s, change tracking %s; Mode=%d (%s), Sample=%d, WarmIn=%d, Ledger=%d (docs/122 §13-§14, docs/51 ledger probe)",
         k.guardSlots && g_asFmtTramp && g_snJmp[SN_WEV] && g_asMode >= 0 ? "OK  " : "PART", guard, k.guardSlots, k.guardChained,
         k.guardSkipped, k.descIcs, AS_NDESC, g_asFmtTramp ? "on" : "SKIPPED", g_snJmp[SN_WEV] ? "from routesnap's World_FireEvent detour" :

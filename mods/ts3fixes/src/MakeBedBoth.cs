@@ -84,7 +84,7 @@ namespace Ts3Fixes
         {
             if (part.RoutingSlot == null || part.RoutingSlot.Length == 0) return false;
             Route r = sim.CreateRoute();
-            return r != null && r.PlanToSlot(bed, part.RoutingSlot).Succeeded();
+            return r != null && r.PlanToSlot(part.RouteTarget ?? bed, part.RoutingSlot).Succeeded();  // the part's own walk object (the upper bunk's is its container, docs/723)
         }
 
         // Made first, unmade second: a single bed's parts copy a "made" to the other part.
@@ -95,7 +95,7 @@ namespace Ts3Fixes
         }
 
         // User rule 2026-11-23: a bed half a Sim could only be snapped onto (its slot is behind a wall) is not made by
-        // hand. When the Sim gets up and is put back on real ground (BlockedUse.cs BuPutBack), that half takes the other
+        // hand. When the Sim gets up and is put back on real ground (BlockedUse.cs BuPostureSet, BuOutPre), that half takes the other
         // half's flag: made when the other is made, unmade when it is unmade. Flag only: the model's pose stays.
         internal static void MbFollow(Sim sim, Sims3.Gameplay.Abstracts.GameObject obj, Vector3 slot)
         {

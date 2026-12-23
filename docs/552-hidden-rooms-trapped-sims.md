@@ -257,3 +257,87 @@ newest ~11 files (by 22:10 the 19:12-19:39 files are gone as well), so the earli
 correlation with the hr packages was an artifact. No ts3fixes change; `etderefdiag` stays (holder lines now also mark
 destroyed holders with their id). Open, minor: the dead `MovieSet` alarms (EA leaves its alarms when the object is
 dropped at load; AlarmManager drops a timer whose object is gone).
+
+## 12. "Bartenders still getting stuck on hidden rooms" (player report 2026-11-30): not reproduced, diagnostics added
+
+**Report.** A bartender in a black, unlit world-builder hidden room next to a venue, route-fail balloon, with
+`hiddenroomnpc` and `hiddenroomspawn` on (both default ON upstream and on the combo).
+
+**Angles checked [verified, decompiled + in game, Bridgeport new game, ts3native ci-46094846892, upstream/main defaults].**
+- Spawn: the Bartender role (`Bartending.Bartender`, base `Role.StartRole`) instantiates through
+  `SimDescription.Instantiate(lot)` (virtual home NPC door slots skip hidden slots; elevator and corner fallbacks are
+  `hiddenroomspawn`'s hooks) and pushes `Tend` (`RouteToSlot(bar, RoutingSlot_0)`); `SimulateRole` re-pushes `Tend` only
+  while the Sim is off the bar's lot. No placement of its own.
+- Bar slots in a hidden room: `HiddenSafeSpotCheck barslots`: 20 bars, 120 routing slots, 0 in a hidden or closed room;
+  `BarStaffCheck scan`: every bartender spot `reach out`.
+- EA's reset keeps a Sim inside a hidden room with a door: suspected because `IsPointInLotSafelyRoutable` plans with an
+  anonymous adult route and `Sim.OnPortalPathPlan` applies door rules only when the route has an actor
+  (`if (args.Actor != null)`). Disproven in game: `HiddenSafeSpotCheck scan`: 84 hidden rooms (40 with portals), 82 with
+  an FGL spot inside, EA's test accepts 0 (the native planner closes hidden-room portals without an actor). A
+  `hiddenroomsafespot` switch built on that idea was dropped before commit.
+- A trapped bartender with the defaults (`HiddenSafeSpotCheck run`): Ruby Muddler (Eugi's, hidden void r12 beside the bar)
+  and Ti Bellino (Bridgeport Sports Zone, r11): the reset placement lands outside the room; put back inside,
+  `hiddenroomnpc` moved them out after 15 and 11 sim-min, and neither went back in over 3-6 sim-hours (counters 2379 = 2,
+  2380-2383 = 0).
+- Natural: two Bridgeport sessions (12 min at double speed, 25 min at ultra, the 1-minute in/out watcher on): no Sim
+  entered a hidden room.
+
+**Open.** How the reported bartender got in is not known. Fits: a lot or world not in these runs (a custom venue whose
+bar stands against a hidden room, other worlds), or a third time in one sim-day (`hiddenroomnpc` stops after two tries a
+sim-day; a seen Sim then waits for StuckWatchdog's sim-day rule). Next: the player's `HiddenRoomCheck who` /
+`HiddenSafeSpotCheck barslots` output on that lot, or its lot file, then repro `bar-hidden-room-trap` there.
+
+**Also fixed.** `hiddenroomnpc`'s log line named the room after the move ("from hidden room 3") when
+`AttemptToPutInSafeLocation` had already moved the Sim; it now names the room it left.
+
+## 13. Entry path found: NRaas Overwatch's route-fail reset drops the Sim at the failed destination (`owresethidden`, default ON since the 2026-12-03 import)
+
+Static hunt over every path that sets or routes a community-lot Sim's position without a hidden-room test (EA, NRaas,
+ts3fixes, ts3native). The one confirmed path:
+
+- **NRaas Overwatch Stuck Check V2** (`StuckCheck.OnPostPlan` on `Route.PostPlanCallback`, on by default): 10 failed
+  plans from one spot over 30 sim-minutes -> `ResetTask.Perform(sim, r.GetDestPoint(), "Unroutable")` ->
+  `Instantiation.AttemptToPutInSafeLocation(sim, destination)`. With a destination it never asks EA's safe-spot test: it
+  calls `SetPosition(FindRoutableLocation(dest))`, a `FindGoodLocation` (Routable | PreferEmptyTiles, then None) with no
+  StayInRoom, no room and no routability test. A bartender whose `Tend` / `IdleTend` route to the bar slot keeps
+  failing (the route-fail balloon) is put at, or on the nearest free tile to, that slot, and behind a bar that is the
+  world builder's hidden void. `hiddenroomnpc` then needs one or two 10-minute passes and stops after two tries a
+  sim-day, so a bar whose slot keeps failing can put the Sim back in again.
+- Forced (repro `owreset-hidden-room`, s740 2026-11-30, Bridgeport, `hiddenroomnpc` off): Overwatch's own
+  `ResetTask.Perform` with a destination inside the hidden void beside the bar. Off: Daisy Swizzle (Eugi's, r12) and
+  Ryan Atkins (Bridgeport Sports Zone, r11) both left inside the hidden room (2/2 BROKEN). On (backstop only, first
+  version): both placed outside (r3, r2) in the same tick (2/2 FIXED).
+
+**Fix `owresethidden`** (OverwatchNotice.cs, on the existing `StuckCheck.ResetTask.OnPerform` hook):
+- **Prevention** (`OwResetHiddenBefore`): before Overwatch's reset runs, its `mDestination` is checked the way Overwatch
+  will use it (the same FindGoodLocation search as `FindRoutableLocation`). If that landing is in a hidden or closed room
+  (`HrSpotBad`), the destination is replaced by a spot EA's reset accepts: FindGoodLocation from the destination that
+  passes `Sim.IsPointInLotSafelyRoutable` (the visible side of the wall), else EA's `AttemptToFindSafeLocation`, else
+  the lot's entry point. Overwatch then runs unchanged, so the Sim never stands in the room, not even for a tick. A good
+  landing (or an NRaas build that already rejects hidden rooms) is left alone.
+- **Backstop** (`OwResetHiddenAfter`): a Sim still in a hidden or closed room after the reset is placed by EA's
+  `AttemptToPutInSafeLocation(false)` in the same tick. If even that leaves it inside, `hiddenroomnpc`'s two tries a
+  sim-day start over once for that Sim (a new entry by another path, not a snap loop; HiddenRoom.cs `HrOwRetrapped`).
+- Overwatch already teleports the Sim; only the landing changes. No door is crossed. Tomb mummies are left alone.
+- Counters: [5140] destinations replaced (prevented), [5124] backstop re-placed, [5125] still in a bad spot after EA's
+  placement, [5126] errors, [5127] landing predicted bad with the switch off, [5141] hiddenroomnpc tries restarted.
+- s741 (2026-11-30, `hiddenroomnpc` at its default, on): off 3/3 left inside ([5127] 3); on 3/3 outside with the
+  destination replaced before the reset ([5140] 3, backstop [5124] 0, [5125]/[5126] 0). The cap restart ([5141]) is
+  static only: it needs EA's placement to fail too, which the repro does not force.
+- Upstream: Chain-Reaction/NRaas PR #55 (the same check inside `Instantiation.AttemptToPutInSafeLocation`). With it,
+  the prevention finds nothing to change.
+
+Judged and not a path (static, with the in-game scans from sec 12):
+
+| Path | Where | Puts or keeps a Sim in a hidden room? |
+|---|---|---|
+| EA reset / `AttemptToPutInSafeLocation` | Sim.cs `AttemptToFindSafeLocation` | No: every candidate passes `IsPointInLotSafelyRoutable` (0 of 82) |
+| Role start / restore on load | Role.cs `StartRole`, `OnLoadFixUp` -> `RestoreRoleOnLoad` | No placement; Tend routes |
+| Bartender `Tend` / `IdleTend` loop | BarAdvanced.cs `RouteToBarAsBartender` = `RouteToSlot(RoutingSlot_0)` | Routes only; fails at a closed door (feeds Overwatch above) |
+| Bar slots | `HiddenSafeSpotCheck barslots` | 0 of 120 in a hidden or closed room |
+| Hired bartender route fail | BartenderServiceSituation.cs `OnRouteFailed` | FGL from the mailbox, home lots only (not a venue) |
+| NRaas `ResetSimTask` / `RecoverMissingSims` | Instantiation.cs, no destination | EA's `AttemptToPutInSafeLocation` (safe) |
+| ts3fixes BlockedUse snap-out | BlockedUse.cs (FGL from the route end, no room test) | Possible but unproven; snap-in needs the object's room |
+| ts3fixes WooHooSnap ring / goal FGL | WooHooSnap.cs `PrsSpot`, goal FGL | Social partner ring (`RuWall` test) and the route's own goal |
+| Unseen teleports | UnseenTeleportGoal.cs `UfTpGoalWhy` | No: hidden goals refused |
+| CrowdPort | CrowdPort.cs `CpRhTeleport` | No: rabbit-hole slot |

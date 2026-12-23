@@ -1,10 +1,10 @@
 {
-  "note": "PR #706 forced repro (2026-12-21, built from code, not yet run in game): blockeduse-force (switch on by default: no proof package; on-only, off never snaps).",
+  "note": "PR #706 forced repro (2026-12-21, built from code, not yet run in game): blockeduse-getup-force (switch on by default: no proof package; on-only, off never snaps).",
   "stopQueueOnFail": false,
   "jobs": [
     {
       "id": "force-blockeduse",
-      "note": "[est 6 min] blockeduse PR #706 cases, switch on: snapped NPC put back at get-up, toddler holds no slot (repro blockeduse-force). Pass: fixed 4420 >= 1, errors 0.",
+      "note": "[est 6 min] blockeduse PR #706 cases, switch on: snapped NPC put back at get-up, toddler holds no slot (repro blockeduse-getup-force). Pass: fixed 4420 >= 1, errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
         "profile": {
           "minutes": 6,
           "seed": 12345,
-          "repro": "blockeduse-force"
+          "repro": "blockeduse-getup-force"
         }
       },
       "timeoutMin": 16,

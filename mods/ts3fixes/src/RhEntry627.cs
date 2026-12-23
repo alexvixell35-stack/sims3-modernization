@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
@@ -23,6 +24,8 @@ namespace Ts3Fixes
         // [866] and as a failed "gohere" attempt. The placement itself is residentspawnslot / residentspawnwalk (docs/582).
         // Fix: a PlanFromPoint inside IsPointInLotSafelyRoutable whose start point is not where the follower stands is
         // logged as "spot probe" and kept out of the Sim's route counts. Logging only; no game state changes.
+        // Line form (docs/783 §1): "routefail probe: for <placed NPC> (router <selected Sim>, its door rights), ...", the NPC from
+        // residentspawnslot's per-task context, so the line is never read as the router's own route failure.
         // Counters: [3580] probe plans tagged (switch on), [3581] probe plans counted as the Sim's route (switch off),
         // [3582] errors, [3583] spare.
         const float kRfpSelfM = 1.5f;  // a check of the Sim's own spot (IsInSafeLocation, AttemptToFindSafeLocation) starts here
@@ -66,12 +69,37 @@ namespace Ts3Fixes
                 if (!RfpTag(on, true)) { c[3581]++; return false; }
                 c[3580]++;
                 if (ShortcutOn("routefaillog") && sim.IsInActiveHousehold)
-                    RflLine(false, sim, "spot probe at " + V(spot) + " (stand-in for a placed NPC, not this Sim's route), PlanFromPoint sync "
-                        + res.mType + " blocker " + res.mBlockerType, r.GetApproximateOriginalDestination(), t0, r.Handle, null);
+                {
+                    // docs/783 §1: the line names the NPC being placed (residentspawnslot's context), not the router Sim and its
+                    // interaction; a "routefail probe:" line, so log tools never count it as the router's own route failure
+                    SimDescription placed = RsResident();
+                    if (placed != null) c[8507]++;
+                    DiagLine("routefail probe: for " + VhomeFadeWalkCore.ProbeWho(placed != null ? placed.FullName + " 0x" + placed.SimDescriptionId.ToString("X") : null, sim.FullName)
+                        + ", spot " + V(spot) + ", PlanFromPoint sync " + res.mType + " blocker " + res.mBlockerType + ", from " + RfpCaller()
+                        + ", goal " + V(r.GetApproximateOriginalDestination()) + ", " + (unchecked(SrcNowUs() - t0) / 1000) + " ms, route " + r.Handle.ToString("X8"));
+                }
                 return true;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[3582]++; return false; }
+        }
+
+        // The game frames that asked for the probe (Ts3Fixes frames left out), 6 at most, innermost first: which EA code checks
+        // spots with this Sim's door rights (docs/546 §10.1).
+        static string RfpCaller()
+        {
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            System.Diagnostics.StackTrace st = new System.Diagnostics.StackTrace(1, false);
+            for (int i = 0, n = 0; i < st.FrameCount && n < 6; i++)
+            {
+                System.Reflection.MethodBase m = st.GetFrame(i).GetMethod();
+                Type t = m != null ? m.DeclaringType : null;
+                if (m == null || (t != null && t.Namespace == "Ts3Fixes")) continue;
+                if (b.Length > 0) b.Append(" < ");
+                b.Append((t != null ? t.Name : "?") + "." + m.Name);
+                n++;
+            }
+            return b.Length > 0 ? b.ToString() : "?";
         }
 
         public static object RouteFailProbeCheck(string what)
@@ -118,7 +146,7 @@ namespace Ts3Fixes
         {
             sRheMissing = typeof(RabbitHole).GetMethod("AnimateEnterRabbitHole", kInstAll, null,
                 new Type[] { typeof(Sim), typeof(Slot), typeof(bool), typeof(Route.RouteMetaType) }, null) == null ? "RabbitHole.AnimateEnterRabbitHole" : "";
-            if (sRheMissing.Length > 0) { AppliedLog().Add("rhentryrelax: not found: " + sRheMissing); return; }
+            if (sRheMissing.Length > 0) AppliedLog().Add("rhentryrelax: not found: " + sRheMissing);  // the hook still carries RabbitHoleHook's trip steps
             Patch(typeof(RabbitHole), "RouteNearEntranceAndEnterRabbitHole", typeof(RheEnterHook), "EnterHook", "EnterOrig");
         }
 
@@ -132,19 +160,28 @@ namespace Ts3Fixes
             return nearOn ? kRheNear : kRheEa;
         }
 
-        public class RheEnterHook : RabbitHole
+        // The only hook on RouteNearEntranceAndEnterRabbitHole (issue #92, docs/130 §11): RabbitHoleHook's trip steps
+        // (EnterPre: rabbitholedirect, the rabbithole shortcut) run first, as when they were a second hook under this one.
+        // A Sim saved inside the old two-layer bodies is refused once at the first load after the update (docs/242 §2).
+        public class RheEnterHook : RabbitHoleHook
         {
             public override RabbitHoleTuningClass RabbitHoleTuning { get { return null; } } // never instantiated; required by the base class
 
             public bool EnterHook(Sim a, IRabbitHoleFollowers inst, BeforeEnteringRabbitHoleDelegate beforeEntering, bool canUseCar, Route.RouteMetaType routeMetaType, bool playRouteFailure)
             {
-                // switch off: EA's body only (no wrapper delegate, no extra game calls)
+                // switch off: RabbitHoleHook's steps and EA's body only (no wrapper delegate, no extra game calls)
+                int d;
                 if (sRheMissing.Length > 0 || a == null || !ShortcutOn("rhentryrelax"))
+                {
+                    d = EnterPre(a, inst, beforeEntering, routeMetaType);
+                    if (d != kRhdPass) return d == kRhdEntered;
                     return EnterOrig(a, inst, beforeEntering, canUseCar, routeMetaType, playRouteFailure);
+                }
                 bool acted = false;
                 BeforeEnteringRabbitHoleDelegate wrapped = beforeEntering == null ? null
                     : (BeforeEnteringRabbitHoleDelegate)delegate { acted = true; return beforeEntering(); };
-                if (EnterOrig(a, inst, wrapped, canUseCar, routeMetaType, playRouteFailure)) return true;
+                d = EnterPre(a, inst, wrapped, routeMetaType);
+                if (d != kRhdPass ? d == kRhdEntered : EnterOrig(a, inst, wrapped, canUseCar, routeMetaType, playRouteFailure)) return true;
                 try { return Relaxed(a, inst, beforeEntering, routeMetaType, acted); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3587]++; return false; }
@@ -224,7 +261,7 @@ namespace Ts3Fixes
             }
 
             public bool EnterOrig(Sim a, IRabbitHoleFollowers inst, BeforeEnteringRabbitHoleDelegate beforeEntering, bool canUseCar, Route.RouteMetaType routeMetaType, bool playRouteFailure)
-            { return false; } // receives RabbitHole.RouteNearEntranceAndEnterRabbitHole (after RabbitHoleHook's body)
+            { return false; } // receives RabbitHole.RouteNearEntranceAndEnterRabbitHole's original body
         }
 
         // RhEntryRelaxCheck run: the tier decision with controls (off arm: EA only; household / selected / on screen / not a

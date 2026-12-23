@@ -175,5 +175,5 @@ for (let i = 1; i <= Number(values.trips); i++) {
   await leg(`trip ${i} back`, 'travel_home', {}, away);
   if (prefix) { await saveAs(`${prefix}-trip${i}`); saves.push(`${prefix}-trip${i}`); }
 }
-if (saves.length) log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-stats.ts'), ...saves]).toString());
+if (saves.length) log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-stats.ts'), ...saves], { windowsHide: true }).toString());
 log(`done; ${outFile}`);

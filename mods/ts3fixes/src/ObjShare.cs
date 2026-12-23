@@ -60,7 +60,7 @@ namespace Ts3Fixes
             kLwLineFull = 4492, kLwShort = 4493;
         const int kOjsArmed = 0, kOjsReserved = 1, kOjsTaking = 2, kOjsDone = 3;  // a serving run's steps
 
-        sealed class OjsRhWait { public long Start; public int Length, Decision; public ObjectGuid Holder; public bool CpOpen; }  // CpOpen: crowdport off, held, not counted at the first look
+        sealed class OjsRhWait { public long Start; public int Length, Decision; public ObjectGuid Holder; public bool CpOpen, Unseen; public string View; }  // Unseen / View: docs/686 §37 (UnseenSkip.cs), the view at the start  // CpOpen: crowdport off, held, not counted at the first look
         sealed class OjsServe { public Sim Sim; public ServingContainerGroup Target; public ulong Task; public int State; }
 
         static readonly Dictionary<ulong, OjsServe> sOjsServe = new Dictionary<ulong, OjsServe>();  // serving runs in scope, by Sim
@@ -100,7 +100,7 @@ namespace Ts3Fixes
         // ---- linewaitlog ------------------------------------------------------------------------------------------------
 
         // One finished wait. rhdoor: every wait counts; line: from ObjShareCore.kLogMinutes.
-        static void OjsWaitDone(Sim s, string targetType, bool rhDoor, float min, int length, int outcome)
+        static void OjsWaitDone(Sim s, string targetType, bool rhDoor, float min, int length, int outcome, string view = null)
         {
             int[] c = PatchCounters();
             c[rhDoor ? kLwRhWaits : kLwWaits]++;
@@ -108,12 +108,14 @@ namespace Ts3Fixes
             if (outcome == ObjShareCore.kTimedOut) c[rhDoor ? kLwRhTimeouts : kLwTimeouts]++;
             else if (outcome == ObjShareCore.kCancelled) c[rhDoor ? kLwRhCancelled : kLwCancelled]++;
             sOjsLast = "linewait: " + s.FullName + " " + ShlWho(s) + ", " + SwfIa(s) + ": " + targetType + (rhDoor ? " rhdoor" : " line") + ", waited " + min.ToString("0.0")
-                + " sim-min, line length " + length + ", outcome " + ObjShareCore.kOutcomeNames[outcome] + ", at " + V(s.Position);
+                + " sim-min, line length " + length + ", outcome " + ObjShareCore.kOutcomeNames[outcome] + ", at " + V(s.Position) + (view == null ? "" : ", view " + view);
             if (ShortcutOn("linewaitlog") && sOjsCap.Take(System.Environment.TickCount)) DiagLine(sOjsLast);
+            UnsDumpMaybe();  // docs/686 §37: the counters every 2 real minutes (linewaitlog)
         }
 
         // After SimQueue.WaitForTurn's own body (LdsQueueHook.WaitHook). lengthBefore: Sims in the line when this one asked.
-        static void OjsLineWaitEnd(InteractionInstance interaction, IGameObject target, long startTicks, int lengthBefore, bool got, float timeoutInMinutes)
+        // unseenAtStart / viewStart: docs/686 §37 (UnseenSkip.cs), the view when the Sim asked (viewStart null while linewaitlog is off).
+        static void OjsLineWaitEnd(InteractionInstance interaction, IGameObject target, long startTicks, int lengthBefore, bool got, float timeoutInMinutes, bool unseenAtStart = false, string viewStart = null)
         {
             try
             {
@@ -125,7 +127,9 @@ namespace Ts3Fixes
                 }
                 Sim s = interaction == null ? null : interaction.InstanceActor;
                 if (s == null) return;
-                OjsWaitDone(s, target == null ? "?" : target.GetType().Name, false, min, lengthBefore, ObjShareCore.LineOutcome(got, min, timeoutInMinutes));
+                if (unseenAtStart) UnsCountUnseenWait(false, min);
+                string view = viewStart == null ? null : viewStart + ">" + UnsViewNow(s, target as IHasScriptProxy);
+                OjsWaitDone(s, target == null ? "?" : target.GetType().Name, false, min, lengthBefore, ObjShareCore.LineOutcome(got, min, timeoutInMinutes), view);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { OjsError(0, e); }
@@ -181,6 +185,16 @@ namespace Ts3Fixes
             w.Holder = holder;
             List<ObjectGuid> list;
             w.Length = rh.WaitingToEnterSims.TryGetValue(slot, out list) && list != null ? list.Count : 0;
+            // docs/686 §37 (UnseenSkip.cs): the view at the start (counters 4802-4803, linewaitlog), and rhskipunseen /
+            // rhskiphhunseen: a held slot rhshare does not walk to is walked to by a Sim nobody sees
+            w.Unseen = UnsUnseenRaw(s, rh);
+            if (ShortcutOn("linewaitlog")) w.View = UnseenSkipCore.View(w.Unseen);
+            if (UnsRhSkip(rh, slot, s, d, w.Length))
+            {
+                w.Decision = ObjShareCore.kGo;
+                OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
+                return w;
+            }
             if (d == ObjShareCore.kWould) c[kRhsWould]++;
             else if (d == ObjShareCore.kExempt) c[kRhsExempt]++;
             else if (d == ObjShareCore.kGo) OjsRhShare(rh, slot, s, w);
@@ -193,7 +207,7 @@ namespace Ts3Fixes
         {
             PatchCounters()[kRhsShared]++;
             OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
-            OjsShareLine("rhshare", s.FullName + " " + ShlWho(s) + " walks to enter slot " + slot + " of " + rh.GetType().Name + " held by another Sim, " + w.Length + " waiting, at " + V(s.Position));
+            OjsShareLine("rhshare", s.FullName + " " + ShlWho(s) + " walks to enter slot " + slot + " of " + rh.GetType().Name + " held by another Sim, " + (w == null ? 0 : w.Length) + " waiting, at " + V(s.Position));
         }
 
         // A reservation nobody uses is taken off; the game's code then reserves for the Sim that asked.
@@ -239,6 +253,69 @@ namespace Ts3Fixes
             return ObjShareCore.kGotTurn;
         }
 
+        // The same wait with the record in SaveHold (docs/1016 section 20): the sleeping frame keeps a token and game objects, never the OjsRhWait.
+        // A token lost to a load: the walk-now line counts with no length, the record's end line is skipped, the game's wait follows.
+        static bool OjsRhLoopStart(long t, out ObjectGuid first, out long holderSince)
+        {
+            OjsRhWait w = SaveHold.Get<OjsRhWait>(t);
+            first = w == null ? ObjectGuid.InvalidObjectGuid : w.Holder;
+            holderSince = w == null ? SimClock.CurrentTicks : w.Start;
+            return w != null;
+        }
+
+        static void OjsRhShareT(long t, RabbitHole rh, Slot slot, Sim s) { OjsRhShare(rh, slot, s, SaveHold.Get<OjsRhWait>(t)); }
+
+        static int OjsRhWaitLoopT(long t, RabbitHole rh, Slot slot, Sim s)
+        {
+            ObjectGuid first;
+            long holderSince;
+            if (!OjsRhLoopStart(t, out first, out holderSince)) return ObjShareCore.kGotTurn;
+            List<ObjectGuid> list = OjsRhList(rh, slot);
+            if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);
+            while (true)
+            {
+                s.LoopIdle();
+                Simulator.Sleep(10u);
+                list = OjsRhList(rh, slot);  // a rabbit hole reset clears the table
+                ObjectGuid holder;
+                if (!OjsRhHeld(rh, slot, s, out holder)) break;
+                if (s.HasExitReason(ExitReason.Default))
+                {
+                    if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);
+                    return ObjShareCore.kCancelled;
+                }
+                int d = OjsRhDecide(rh, slot, s, out holder);
+                if (d == ObjShareCore.kGo) { list.Remove(s.ObjectId); OjsRhShareT(t, rh, slot, s); return ObjShareCore.kShared; }
+                if (d == ObjShareCore.kStale) { OjsRhDrop(rh, slot, s, holder, "the holder is gone"); break; }
+                if (d != ObjShareCore.kKeep) break;  // switched off meanwhile: the game's wait
+                if (holder != first) { first = holder; holderSince = SimClock.CurrentTicks; }
+                else if (ObjShareCore.RhBreak(OjsMinutes(holderSince))) { OjsRhDrop(rh, slot, s, holder, "held " + ObjShareCore.kRhStaleMinutes + " sim-min"); break; }
+            }
+            list.Remove(s.ObjectId);  // the game's code enters the Sim again
+            return ObjShareCore.kGotTurn;
+        }
+
+        static int OjsRhDec(long t) { OjsRhWait w = SaveHold.Get<OjsRhWait>(t); return w == null ? -1 : w.Decision; }
+
+        // WaitHook's sleeping part: CpRhIn, then the wait. Only the token is on the frame.
+        static int OjsRhSteps(long t, RabbitHole rh, Slot slot, Sim s)
+        {
+            int dec = OjsRhDec(t);
+            if (dec < 0) return ObjShareCore.kGotTurn;
+            if (dec == ObjShareCore.kGo) return ObjShareCore.kShared;
+            int outcome = CpRhInT(t, rh, slot, s);  // docs/686 section 19 (CrowdPort.cs): a crowd at the slot, or a short wait, then the Sim is set on it
+            if (outcome == ObjShareCore.kGotTurn && OjsRhDec(t) == ObjShareCore.kKeep) outcome = OjsRhWaitLoopT(t, rh, slot, s);
+            return outcome;
+        }
+
+        static void OjsRhEndT(long t, RabbitHole rh, Sim s, int outcome)
+        {
+            OjsRhWait w = SaveHold.Get<OjsRhWait>(t);
+            if (w != null) OjsRhEnd(rh, s, w, outcome);
+        }
+
+        static void OjsRhLateT(long t) { OjsRhWait w = SaveHold.Get<OjsRhWait>(t); if (w != null) CpRhLate(w); }
+
         static void OjsRhEnd(RabbitHole rh, Sim s, OjsRhWait w, int outcome)
         {
             try
@@ -246,7 +323,8 @@ namespace Ts3Fixes
                 float min = OjsMinutes(w.Start);
                 if (outcome == ObjShareCore.kCancelled) PatchCounters()[kRhsCancelLeft]++;
                 else if (outcome == ObjShareCore.kGotTurn) outcome = ObjShareCore.RhOutcome(min);
-                OjsWaitDone(s, rh.GetType().Name, true, min, w.Length, outcome);
+                if (w.Unseen) UnsCountUnseenWait(true, min);
+                OjsWaitDone(s, rh.GetType().Name, true, min, w.Length, outcome, w.View == null ? null : w.View + ">" + UnsViewNow(s, rh));
             }
             catch (ResetException) { throw; }
             catch (Exception e) { OjsError(2, e); }
@@ -256,6 +334,23 @@ namespace Ts3Fixes
         public abstract class OjsRhHook : RabbitHole
         {
             public void WaitHook(Slot slotChosen, Sim s)
+            {
+                RabbitHole rh = RabbitHoleProxy;
+                long t = 0;
+                try { t = SaveHold.Put(OjsRhBegin(rh, slotChosen, s)); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { OjsError(1, e); }
+                if (t == 0) { WaitOrig(slotChosen, s); return; }
+                try
+                {
+                    int outcome = OjsRhSteps(t, rh, slotChosen, s);  // the record lives in SaveHold (docs/1016 section 20), not on this sleeping frame
+                    if (outcome == ObjShareCore.kGotTurn) { WaitOrig(slotChosen, s); OjsRhLateT(t); }
+                    OjsRhEndT(t, rh, s, outcome);
+                }
+                finally { SaveHold.Drop(t); }
+            }
+            // WaitHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void WaitHook_v035(Slot slotChosen, Sim s)
             {
                 RabbitHole rh = RabbitHoleProxy;
                 OjsRhWait w = null;
@@ -278,13 +373,14 @@ namespace Ts3Fixes
 
         // ---- servingshare -----------------------------------------------------------------------------------------------
 
-        static bool OjsServeOthersInScope(Sim a, SimQueue line, List<Sim> users, bool hhOn)
+        // hhUnseenOn: docs/686 §37 servingsharehhunseen, unseen household Sims count as in scope (UnsServeScope).
+        static bool OjsServeOthersInScope(Sim a, SimQueue line, List<Sim> users, bool hhOn, bool hhUnseenOn, IHasScriptProxy platter)
         {
             List<Sim> inLine = line == null ? null : line.SimsInQueue;  // null while nobody is in the line
             if (inLine != null)
-                foreach (Sim o in inLine) if (o != null && o != a && !ShlScope(o, hhOn)) return false;
+                foreach (Sim o in inLine) if (o != null && o != a && !UnsServeScope(o, hhOn, hhUnseenOn, platter)) return false;
             if (users != null)
-                foreach (Sim o in users) if (o != null && o != a && !ShlScope(o, hhOn)) return false;
+                foreach (Sim o in users) if (o != null && o != a && !UnsServeScope(o, hhOn, hhUnseenOn, platter)) return false;
             return true;
         }
 
@@ -296,7 +392,14 @@ namespace Ts3Fixes
             bool busy = target.UseCount > 0 || (target.SimLine != null && target.SimLine.MemberCount() > 0);
             if (busy) c[kSvsRuns]++;
             bool hhOn = ShortcutOn("servingsharehh");
-            int d = ObjShareCore.Serve(ShortcutOn("servingshare"), false, ShlScope(a, hhOn), OjsServeOthersInScope(a, target.SimLine, target.ActorsUsingMe, hhOn));
+            // docs/686 §37 servingsharehhunseen (default off): the player's opt-in that lifts the household rule (household
+            // Sims never count as unseen, CLAUDE.md) for this serving grab only: an unseen household Sim that is not the
+            // selected Sim, at a platter off screen, counts as in scope, decided once here.
+            bool hhUnseenOn = !hhOn && ShortcutOn("servingshare") && ShortcutOn("servingsharehhunseen");
+            bool selfScope = ShlScope(a, hhOn), viaUnseen = false;
+            if (!selfScope && hhUnseenOn && busy && UnsServeScope(a, false, true, target)) { selfScope = true; viaUnseen = true; }
+            int d = ObjShareCore.Serve(ShortcutOn("servingshare"), false, selfScope, OjsServeOthersInScope(a, target.SimLine, target.ActorsUsingMe, hhOn, hhUnseenOn, target));
+            if (d == ObjShareCore.kGo && viaUnseen) c[kUnsServeHh]++;
             if (d != ObjShareCore.kGo)
             {
                 if (busy) c[d == ObjShareCore.kWould ? kSvsWould : d == ObjShareCore.kExempt ? kSvsExempt : kSvsKept]++;
@@ -334,7 +437,8 @@ namespace Ts3Fixes
             {
                 OjsServe k;
                 if (!sOjsServe.TryGetValue(a.ObjectId.Value, out k) || k.State != kOjsArmed || k.Task != Simulator.CurrentTask.Value) return false;
-                if (!OjsServeOthersInScope(a, line, null, ShortcutOn("servingsharehh"))) { PatchCounters()[kSvsKept]++; return false; }
+                bool hhOn = ShortcutOn("servingsharehh");
+                if (!OjsServeOthersInScope(a, line, null, hhOn, !hhOn && ShortcutOn("servingsharehhunseen"), k.Target)) { PatchCounters()[kSvsKept]++; return false; }
                 if (line.MemberCount() > 0 || OjsServeTaking(k.Target, k) > 0) PatchCounters()[kSvsLineSkips]++;
                 return true;
             }

@@ -10,10 +10,10 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Forced repro blockeduse-force (PR #706 follow-ups; built 2026-12-21 from code, not yet run in game). The switch-off
+    // Forced repro blockeduse-getup-force (PR #706 follow-ups; built 2026-12-21 from code, not yet run in game). The switch-off
     // arm has no case: with blockeduse off no Sim is ever snapped onto a slot, so both cases are on-only checks of what
     // the snap leaves behind.
-    // getup: a world NPC is remembered as snapped onto a slot 1.5 m from where it stood (the record BuApproach writes),
+    // getup: a world NPC is remembered as snapped onto a slot 1.5 m from where it stood (the record BuRemember writes),
     //   is put on that slot, sits down in a posture whose container is an out-of-world taxi boat and gets up again through
     //   Sim.set_Posture (the PosturePop.cs hook -> BuPostureSet). FIXED: it is back on its own spot at once (snap out +1);
     //   BROKEN: it still stands on the slot. Controls: a clip record (not a snap) and a 0 m snap leave the Sim where it is.
