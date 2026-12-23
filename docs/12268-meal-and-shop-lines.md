@@ -64,7 +64,8 @@ alarm when the basket is packed up and disposes the effect. No second switch.
 
 - `servingshare` (docs/686 §14, off): a sharing Sim is let past the line before this code is reached, so with both on nothing happens twice.
   `servingshareretry` (#1083) deals with sharing Sims whose walk failed.
-- The line step sits in the shared hook of `SimQueue.WaitForTurn` (`LdsQueueHook`, `ShareLanes.cs`). #1879 hooks the same method around it, for other objects.
+- The line step is called from `FglBegin` (`FridgeBusy.cs`), which main's hook of `SimQueue.WaitForTurn` runs right before EA's wait. That hook
+  body itself is not changed, because a Sim in a save may be asleep in it. #1879 hooks the same method around it, for other objects.
 - `docs/data/mod-method-diff.csv` has no row for `SimQueue`, `InteractionQueue` or `BuyWithRegister`: simler90's core leaves them as EA made them.
 
 ## Test

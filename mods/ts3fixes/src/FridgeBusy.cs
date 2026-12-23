@@ -135,6 +135,7 @@ namespace Ts3Fixes
 
         static void FglBegin(InteractionInstance ii, SimQueue q)
         {
+            MlqLine(ii, q);  // docs/12268 (MealLine.cs): mealeighth. Here and not in LdsQueueHook.WaitHook: a saved Sim may sleep in that body, so it stays as released
             try
             {
                 Sim a = ii == null ? null : ii.InstanceActor;

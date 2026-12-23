@@ -55,7 +55,7 @@ namespace Ts3Fixes
 
         // ---- mealeighth ---------------------------------------------------------------------------------------------------------
 
-        // Called by LdsQueueHook.WaitHook (ShareLanes.cs) right before EA's own wait. With servingshare a sharing Sim never gets here.
+        // Called by FglBegin (FridgeBusy.cs), which LdsQueueHook.WaitHook runs right before EA's own wait. With servingshare a sharing Sim never gets here.
         internal static void MlqLine(InteractionInstance ii, SimQueue line)
         {
             ServingContainerGroup g = ii == null ? null : ii.Target as ServingContainerGroup;
