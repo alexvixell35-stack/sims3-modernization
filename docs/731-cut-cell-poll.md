@@ -69,8 +69,8 @@ CutCellPoll polls every 4th expansion, and at the first expansion after a manage
 sim thread ran a door ask). At most 16,000 clock reads in a search at the game's node cap (0xFA00). With CutCellPoll off
 and CandidateCut on, the cadence is the old one.
 
-**The rule** is CandidateCut's (`PccCutNow`): the session's or job's own deadline, `KdCamHold`, scope unseen (2) or seen NPC
-(3) only; household, selected and unknown scope never (counted `exempt`). The job is marked cut where the other exits mark
+**The rule** is CandidateCut's (`PccCutNow`): the session's or job's own deadline, `KdCamHold`, every known scope
+(household, selected and unknown too since docs/1024: a planner cut is no teleport, fake or save change). The job is marked cut where the other exits mark
 it (`t_fbCapHit`, `t_jobCapAt`), so KindDeadlines' backoff, routefail and the UnseenFallback recovery see an ordinary cut
 job. Log: `route candidate cut: cell after N ms ...` (first cut per plan, 20 a minute); minute line `route candidate: ...
 cut cell poll mode M cuts N`.
@@ -152,7 +152,7 @@ instead of per object.
 | # | how it could go wrong | answer |
 |---|---|---|
 | P1 | the cut leaves the A* object in a state the next search trips on | §2: the exit is the game's own, reached by the game with the open list filled; the next search resets through `0x61E360`. The stub is CandidateCut's (docs/644 §8), which has had no in-game A/B either: the first run of this job is its first |
-| P2 | a household or selected Sim's search is cut | `PccRule`: scope 2 / 3 only, unknown = household; selftest step 5. A household job has no 150 ms deadline at all (KdExemptSeen), only the long ceiling, and the stub would count it exempt there too |
+| P2 | a household or selected Sim's search is cut | wanted since docs/1024 (first version of this file: scope 2 / 3 only). The Sim plans again, nothing is faked; the runs of §8 were made with the old rule. Selftest step 5 |
 | P3 | more failed plans: a search that would have found its path at 160 ms is now cut at 150 | true by design of the deadline; such a job was already marked for a cut at its next search entry and mostly failed anyway (cut jobs: result 16). Counted: `cut cell poll cuts`, `route candidate cut` lines, routefail per plan in the A/B |
 | P4 | the poll costs time in every search | one TLS increment and compare per expansion, a QPC read every 4th; a thread with no deadline returns after the thread compare inside `PccPast` |
 | P5 | FpPark: the boat's turn-helper footprint is missing while its record waits; another route plans through the boat | true for up to the running job's rest (plus the 250 ms rule), for unseen boats only, and already true for the deferred FromTool / discourage records of the same script call. A route planned in that window can clip an unseen boat |
@@ -171,7 +171,7 @@ patch site: it uses the two IC call sites phase 2 already patches. No `Ts3nCount
 
 `cutpoll-test.h`, `TestCutPoll`: the poll rule (cadence, managed call, 16,000 polls at the node cap); `PccCellLoopCut` on a
 fake worker job (both switches off, before the deadline, the 4th-expansion cut and its job marks, the cut right after a
-managed call, household / unknown exempt, seen NPC cut, not the worker slot, no deadline, CandidateCut's own cadence);
+managed call, household, unknown and seen NPC cut, a scope outside 0..3 exempt, not the worker slot, no deadline, CandidateCut's own cadence);
 `FpkWhy` (every reason), `FpkPark` off the job path; the forced-flush line; `AsSet` refusals by set and cut window.
 Not covered offline: the stub's jump into the game's exit (needs the game), the classifier (needs the game's camera).
 

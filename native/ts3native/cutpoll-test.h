@@ -55,15 +55,19 @@ static void TestCutCellPollLoop() {
     assert(PccCellLoopCut(0));   // expansion 2
     assert(!PccCellLoopCut(0));  // 3: the host time was seen, back to the cadence
     assert(PccCellLoopCut(0));   // 4
-    // 5. household (1) and unknown (0) scope: never cut, counted exempt; a seen NPC (3) past its deadline is cut
+    // 5. every known scope is cut (docs/1024): household (1), unknown (0), a seen NPC (3); a value ts3fixes never sends (4)
+    // is not, and counts exempt
     const LONG ex0 = c.cutExempt;
-    t_hcScope = 1, t_pccCellTick = 0;
+    t_hcScope = 4, t_pccCellTick = 0;
     for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0));
-    t_hcScope = 0, t_pccCellTick = 0;
-    for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0));
-    assert(c.cutExempt == ex0 + 4);  // two polls each
+    assert(c.cutExempt == ex0 + 2);  // two polls
+    t_hcScope = 1, t_pccCellTick = 3;
+    assert(PccCellLoopCut(0));
+    t_hcScope = 0, t_pccCellTick = 3;
+    assert(PccCellLoopCut(0));
     t_hcScope = 3, t_pccCellTick = 3;
     assert(PccCellLoopCut(0));
+    assert(c.cutExempt == ex0 + 2);
     // 6. not the worker slot (another thread's job, or no deadline): no cut
     t_hcScope = 2, t_pccCellTick = 3;
     g_pdWkTid = 0;
@@ -76,7 +80,7 @@ static void TestCutCellPollLoop() {
     t_jobHostUs += 1300;
     for (int i = 1; i < 32; i++) assert(!PccCellLoopCut(0));
     assert(PccCellLoopCut(0));
-    assert(g_ccpCuts == savedCuts + 4);  // steps 3, 4 (two), 5: CandidateCut's own cut is not counted as a poll cut
+    assert(g_ccpCuts == savedCuts + 6);  // steps 3, 4 (two), 5 (three): CandidateCut's own cut is not counted as a poll cut
     c = savedC;
     g_ccpMode = savedMode, g_ccpCuts = savedCuts, t_ufJob = savedUf, t_hcScope = savedScope, t_fbCapHit = savedHit, t_jobHostUs = savedHost;
     g_pdWkTid = savedWk, t_fbDeadline = savedDl, t_jobT0 = savedT0, t_jobCapAt = savedCap, t_pd.open = savedOpen;
