@@ -286,6 +286,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBakesalereturn value="True" />
     <kFirepitfish value="True" />
     <kPetbathhere value="True" />
+    <kSplashreact value="True" />
+    <kSplashreactauto value="False" />
+    <kTubteenlot value="True" />
+    <kTubaskfull value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -340801,5 +340801,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "splashreact-force",
+    "bug": "HotTubBase.Splash.PushReactions has no caller, so nobody ever reacts to a splash (docs/12263)",
+    "fix": "ts3fixes TubSplash.cs: splashreact (ON by default (EA bug fix)), docs/12263",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the player lets a Sim splash in the hot tub: the others go on relaxing as if nothing had happened. On: the other one reacts, splashes back, the first one reacts to that, and it ends: 14. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115538 up). on: 'verdict: FIXED' (fixed 115539 up). errors 115540 = 0.",
+    "switches": [
+      "splashreact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreact": false
+        },
+        "mustMatch": "\"splashreact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "off arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: one of them is ordered to splash; every reaction is good, worth 7 liking and followed by a splash back"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplashreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreact": true
+        },
+        "mustMatch": "\"splashreact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "on arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: one of them is ordered to splash; every reaction is good, worth 7 liking and followed by a splash back"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplashreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreact": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "splashreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"splashreact force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"splashreact force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"splashreact force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"splashreact force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"splashreact force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"splashreact force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"splashreact\":false": {
+        "match": [
+          "{\"splashreact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"splashreact\":true}"
+        ]
+      },
+      "\"splashreact\":true": {
+        "match": [
+          "{\"splashreact\":true}"
+        ],
+        "noMatch": [
+          "{\"splashreact\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "splashreact result (switch off): would 115538=1, fixed 115539=0, errors 115540=0"
+        ],
+        "noMatch": [
+          "splashreact result (switch on): would 115538=1, fixed 115539=1, errors 115540=0",
+          "splashreact result (switch off): would 115538=0, fixed 115539=0, errors 115540=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "splashreact result (switch on): would 115538=1, fixed 115539=1, errors 115540=0"
+        ],
+        "noMatch": [
+          "splashreact result (switch off): would 115538=1, fixed 115539=0, errors 115540=0",
+          "splashreact result (switch on): would 115538=1, fixed 115539=1, errors 115540=2",
+          "splashreact result (switch on): would 115538=1, fixed 115539=0, errors 115540=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "splashreactauto-force",
+    "bug": "HotTubBase.Splash.PushReactions has no caller, so nobody ever reacts to a splash (docs/12263)",
+    "fix": "ts3fixes TubSplash.cs: splashreactauto (OFF by default (changes liking without an order)), docs/12263",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim splashes on his own in the hot tub: the others go on relaxing. The hook is in the game while splashreact is on, so the switch works at run time without a package of its own. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115541 up). on: 'verdict: FIXED' (fixed 115542 up). errors 115543 = 0.",
+    "switches": [
+      "splashreactauto"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreactauto": false
+        },
+        "mustMatch": "\"splashreactauto\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "off arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: one of them splashes on his own; every reaction is good, worth 7 liking and followed by a splash back"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplashreactautoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreactauto": true
+        },
+        "mustMatch": "\"splashreactauto\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "on arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: one of them splashes on his own; every reaction is good, worth 7 liking and followed by a splash back"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplashreactautoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreactauto": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "splashreactauto": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "splashreactauto_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"splashreactauto force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"splashreactauto force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"splashreactauto force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"splashreactauto force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"splashreactauto force (switch off): liking after one splash changed by 0 (7 for each reaction); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"splashreactauto force (switch on): liking after one splash changed by 14 (7 for each reaction); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"splashreactauto\":false": {
+        "match": [
+          "{\"splashreactauto\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"splashreactauto\":true}"
+        ]
+      },
+      "\"splashreactauto\":true": {
+        "match": [
+          "{\"splashreactauto\":true}"
+        ],
+        "noMatch": [
+          "{\"splashreactauto\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "splashreactauto result (switch off): would 115541=1, fixed 115542=0, errors 115543=0"
+        ],
+        "noMatch": [
+          "splashreactauto result (switch on): would 115541=1, fixed 115542=1, errors 115543=0",
+          "splashreactauto result (switch off): would 115541=0, fixed 115542=0, errors 115543=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "splashreactauto result (switch on): would 115541=1, fixed 115542=1, errors 115543=0"
+        ],
+        "noMatch": [
+          "splashreactauto result (switch off): would 115541=1, fixed 115542=0, errors 115543=0",
+          "splashreactauto result (switch on): would 115541=1, fixed 115542=1, errors 115543=2",
+          "splashreactauto result (switch on): would 115541=1, fixed 115542=0, errors 115543=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubteenlot-force",
+    "bug": "HotTubBase.OnChildLotChanged asks for children only; the pool's listener and the hot tub's other checks ask for teens and children (docs/12263)",
+    "fix": "ts3fixes TubSplash.cs: tubteenlot (OFF by default), docs/12263",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a teen comes home while two adults skinny dip in the hot tub: they stay until he is near the tub. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115544 up). on: 'verdict: FIXED' (fixed 115545 up). errors 115546 = 0.",
+    "switches": [
+      "tubteenlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubteenlot": false
+        },
+        "mustMatch": "\"tubteenlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "off arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one of them is undressed and EA's lot listener of the tub is told that a teen has come"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubteenlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubteenlot": true
+        },
+        "mustMatch": "\"tubteenlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "on arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one of them is undressed and EA's lot listener of the tub is told that a teen has come"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubteenlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubteenlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tubteenlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tubteenlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tubteenlot force (switch off): a teen comes to the lot: the skinny dipper leaves the tub False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubteenlot force (switch on): a teen comes to the lot: the skinny dipper leaves the tub True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tubteenlot force (switch off): a teen comes to the lot: the skinny dipper leaves the tub False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tubteenlot force (switch on): a teen comes to the lot: the skinny dipper leaves the tub True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubteenlot force (switch off): a teen comes to the lot: the skinny dipper leaves the tub False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tubteenlot force (switch on): a teen comes to the lot: the skinny dipper leaves the tub True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tubteenlot\":false": {
+        "match": [
+          "{\"tubteenlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tubteenlot\":true}"
+        ]
+      },
+      "\"tubteenlot\":true": {
+        "match": [
+          "{\"tubteenlot\":true}"
+        ],
+        "noMatch": [
+          "{\"tubteenlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubteenlot result (switch off): would 115544=1, fixed 115545=0, errors 115546=0"
+        ],
+        "noMatch": [
+          "tubteenlot result (switch on): would 115544=1, fixed 115545=1, errors 115546=0",
+          "tubteenlot result (switch off): would 115544=0, fixed 115545=0, errors 115546=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tubteenlot result (switch on): would 115544=1, fixed 115545=1, errors 115546=0"
+        ],
+        "noMatch": [
+          "tubteenlot result (switch off): would 115544=1, fixed 115545=0, errors 115546=0",
+          "tubteenlot result (switch on): would 115544=1, fixed 115545=1, errors 115546=2",
+          "tubteenlot result (switch on): would 115544=1, fixed 115545=0, errors 115546=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tubaskfull-force",
+    "bug": "AskToJoinHotTub does not ask for a free seat; GetIn then refuses and the guest does nothing (docs/12263)",
+    "fix": "ts3fixes TubSplash.cs: tubaskfull (ON by default (EA bug fix)), docs/12263",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: every seat of the hot tub is taken, the player asks one more Sim to join: nothing happens. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115547 up). on: 'verdict: FIXED' (fixed 115548 up). errors 115549 = 0.",
+    "switches": [
+      "tubaskfull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubaskfull": false
+        },
+        "mustMatch": "\"tubaskfull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "off arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the other seats are booked and EA is asked whether a third Sim can be invited"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubaskfullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubaskfull": true
+        },
+        "mustMatch": "\"tubaskfull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "on arm: two NPCs without a trait that decides the reaction get into a real hot tub placed near one of them"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the other seats are booked and EA is asked whether a third Sim can be invited"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TubaskfullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tubaskfull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tubaskfull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tubaskfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tubaskfull force (switch off): every seat is taken: Ask to Join is offered True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubaskfull force (switch on): every seat is taken: Ask to Join is offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tubaskfull force (switch off): every seat is taken: Ask to Join is offered True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tubaskfull force (switch on): every seat is taken: Ask to Join is offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tubaskfull force (switch off): every seat is taken: Ask to Join is offered True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tubaskfull force (switch on): every seat is taken: Ask to Join is offered False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tubaskfull\":false": {
+        "match": [
+          "{\"tubaskfull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tubaskfull\":true}"
+        ]
+      },
+      "\"tubaskfull\":true": {
+        "match": [
+          "{\"tubaskfull\":true}"
+        ],
+        "noMatch": [
+          "{\"tubaskfull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0"
+        ],
+        "noMatch": [
+          "tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0",
+          "tubaskfull result (switch off): would 115547=0, fixed 115548=0, errors 115549=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0"
+        ],
+        "noMatch": [
+          "tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0",
+          "tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=2",
+          "tubaskfull result (switch on): would 115547=1, fixed 115548=0, errors 115549=0"
+        ]
+      }
+    }
   }
 ]

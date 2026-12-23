@@ -39,6 +39,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBakesalereturn = true;  // ON by default (EA bug fix); bakesalereturn (docs/12261): a seller who won the fight over the bake sale goes back to the table
         [Tunable] public static bool kFirepitfish = true;  // ON by default (EA bug fix); firepitfish (docs/12262): a roasted fish that has been eaten at the fire pit is deleted
         [Tunable] public static bool kPetbathhere = true;  // ON by default (EA bug fix); petbathhere (docs/12262): a bathtub away from home offers the pets that are there, not those at home
+        [Tunable] public static bool kSplashreact = true;  // ON by default (EA bug fix); splashreact (docs/12263): the others in the hot tub react to a splash the player ordered
+        [Tunable] public static bool kSplashreactauto = false;  // OFF by default (changes liking without an order); splashreactauto (docs/12263): the same for a splash a Sim does on his own
+        [Tunable] public static bool kTubteenlot = false;  // OFF by default (would end skinny dipping the player ordered); tubteenlot (docs/12263): skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool
+        [Tunable] public static bool kTubaskfull = true;  // ON by default (EA bug fix); tubaskfull (docs/12263): Ask to Join is greyed out while every seat of the hot tub is taken
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

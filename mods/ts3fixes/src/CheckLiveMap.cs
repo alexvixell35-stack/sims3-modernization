@@ -1070,6 +1070,8 @@ namespace Ts3Fixes
                 case "spelltargetend": return EpLive(typeof(B12StHook), 1);
                 case "spiralshare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "spjobatwork": return EpLive(typeof(BSpAssignHook), 1);
+                case "splashreact": return EpLive(typeof(HtsSplashHook), 1);
+                case "splashreactauto": return EpLive(typeof(HtsSplashHook), 1);
                 case "splashroof": return EpJoin(EpLive(typeof(SplashRoofRunHook), 1), EpLive(typeof(SplashRoofValidHook), 1));
                 case "splitpartner": return EpLive(typeof(SplitPartnerHook), 0);
                 case "splotdensity": return EpLive(typeof(BSpDensityHook), 3);
@@ -1183,6 +1185,8 @@ namespace Ts3Fixes
                 case "troughleak": return EpLive(typeof(HrpLeakHook), 0, "sHrpSource", sHrpSource, null);
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "tubbrokenfx": return EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0));
+                case "tubaskfull": return EpJoin(EpLive(typeof(HtsAskHook), 0), EpLive(typeof(HtsSplashHook), 1));
+                case "tubteenlot": return EpJoin(EpLive(typeof(HtsLotHook), 0), EpLive(typeof(HtsSplashHook), 1));
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
                 case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
                 case "tutorwait": return EpJoin(EpJoin(EpLive(typeof(TubrPupilEndHook), 0), EpLive(typeof(TubrTutorEndHook), 0)), EpLive(typeof(TubrWaitHook), 0));
