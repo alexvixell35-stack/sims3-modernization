@@ -87,15 +87,15 @@ namespace Ts3Fixes
             try
             {
                 sWcnSwingWatch = Type.GetType("Sims3.Store.Objects.BabySwing+WatchChild, Sims3StoreObjects", false);
-                if (sWcnSwingWatch != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnSwingWatchHook), "CleanupHook", "CleanupOrig");
+                if (sWcnSwingWatch != null) Patch(sWcnSwingWatch, "Cleanup", Type.EmptyTypes, typeof(WcnSwingWatchHook), "CleanupHook", "CleanupOrig");
                 sWcnTabRead = Type.GetType("Sims3.Store.Objects.Tablet+ReadBookOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabRead != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabReadHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabRead != null) Patch(sWcnTabRead, "Cleanup", Type.EmptyTypes, typeof(WcnTabReadHook), "CleanupHook", "CleanupOrig");
                 sWcnTabShop = Type.GetType("Sims3.Store.Objects.Tablet+ShopForBooksOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabShop != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabShopHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabShop != null) Patch(sWcnTabShop, "Cleanup", Type.EmptyTypes, typeof(WcnTabShopHook), "CleanupHook", "CleanupOrig");
                 sWcnTabListen = Type.GetType("Sims3.Store.Objects.Tablet+ListenToAudioProgram, Sims3StoreObjects", false);
-                if (sWcnTabListen != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabListenHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabListen != null) Patch(sWcnTabListen, "Cleanup", Type.EmptyTypes, typeof(WcnTabListenHook), "CleanupHook", "CleanupOrig");
                 sWcnTabGame = Type.GetType("Sims3.Store.Objects.Tablet+PlayGameOnTablet, Sims3StoreObjects", false);
-                if (sWcnTabGame != null) Patch(typeof(PoolTable).GetNestedType("PerformForTips", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnTabGameHook), "CleanupHook", "CleanupOrig");
+                if (sWcnTabGame != null) Patch(sWcnTabGame, "Cleanup", Type.EmptyTypes, typeof(WcnTabGameHook), "CleanupHook", "CleanupOrig");
             }
             catch (Exception e) { AppliedLog().Add("waitcancel: Store classes not hooked: " + e.Message); }
         }
