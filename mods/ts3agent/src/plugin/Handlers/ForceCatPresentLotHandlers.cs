@@ -81,7 +81,7 @@ namespace Ts3Agent
                     sCplBase = (int[])CplCounters().Clone();
                     sCplThrew = null;
                     // bind-ok: EA's concrete RunFromInventory (hooked: Invoke threw TargetException, 12-22 load)
-                    try { ((CplRunFn)Delegate.CreateDelegate(typeof(CplRunFn), ii, run))(); }  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above
+                    try { ((CplRunFn)Delegate.CreateDelegate(typeof(CplRunFn), ii, run))(); }  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above
                     catch (Exception e) { if (e is Sims3.SimIFace.ResetException) throw; sCplThrew = e.GetType().Name; }
                     sCplAfter = (int[])CplCounters().Clone();
                     sCplPicked = pick.GetValue(ii) as Sim;
