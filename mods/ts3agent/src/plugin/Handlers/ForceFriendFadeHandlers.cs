@@ -46,7 +46,16 @@ namespace Ts3Agent
         delegate void GfdVoidFn();
         static object GfdGet(object o, Type t, string f) { return t.GetField(f, kGfdAll).GetValue(o); }
         static void GfdSet(object o, Type t, string f, object v) { t.GetField(f, kGfdAll).SetValue(o, v); }
-        static Delegate GfdFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kGfdAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: a social's Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        static Delegate GfdFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kGfdAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
 
         static SimDescription sGfdA, sGfdB, sGfdC;
         static Relationship sGfdRel;
