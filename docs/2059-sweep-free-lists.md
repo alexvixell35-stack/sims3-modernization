@@ -1,6 +1,6 @@
 # 2059. The sweep that walks a free list for every emptied block
 
-Status: `[GcUnlink]` (`gcunlink.cpp`), on by default, runtime switch `gcunlink`. @@STATUS@@
+Status: `[GcUnlink]` (`gcunlink.cpp`), on by default, runtime switch `gcunlink`. Tested in game on 2026-12-23 (one run with both modes, §4).
 
 ## 1. What is wrong
 
@@ -39,4 +39,15 @@ collection into the block's header (`+0x18`). The module looks at that number ag
 
 ## 4. In game
 
-@@GAME@@
+One run of 20 minutes on Icopolis (65 households, 9 saves, switch flipped during play and saves, 2026-12-23). A line is logged for each sweep
+that found emptied blocks and took 20 ms or more in this loop. [measured]
+
+| | sweeps logged | mean | median | longest | per emptied block |
+|---|---|---|---|---|---|
+| game's walk | 13 | 199 ms | 113 ms | 754 ms | 44.7 us |
+| `[GcUnlink]` | 12 | 43 ms | 37 ms | 116 ms | 14.9 us |
+
+The longest free list had 1.69 million entries. 45 waiting blocks were taken into use again before the walk and stayed, as §2 says. No list entry
+was lost, no crash, all saves were written.
+
+With `[GC] SubTimers=1` the timers own the call at `0xE49F81` and this module stays out ("SKIP").
