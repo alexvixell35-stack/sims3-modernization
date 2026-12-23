@@ -88,14 +88,16 @@ namespace Ts3Fixes
 
         // ---- speakerghost ------------------------------------------------------------------------------------------------
 
-        // The broadcasts of this speaker that it no longer knows. Only the lot's list still holds them, and the save with it.
+        // The music broadcasts of this speaker that it no longer knows. Only the lot's list still holds them, and the save with it. A broken
+        // or a haunted speaker has broadcasts of another kind too (RepairableComponent, GhostHunter): only a stereo's callback is music.
         static List<ReactionBroadcaster> WspLost(IPeripheralStereoSpeaker w)
         {
             List<ReactionBroadcaster> lost = new List<ReactionBroadcaster>();
             object saved = w.LotCurrent == null ? null : sWspSaved.GetValue(w.LotCurrent);
             List<ReactionBroadcaster> all = saved == null ? null : (List<ReactionBroadcaster>)sWspReactions.GetValue(saved);
             if (all != null)
-                foreach (ReactionBroadcaster r in all) if (r != null && object.ReferenceEquals(r.BroadcastingObject, w) && !object.ReferenceEquals(r, w.SoundBroadcaster)) lost.Add(r);
+                foreach (ReactionBroadcaster r in all)
+                    if (r != null && object.ReferenceEquals(r.BroadcastingObject, w) && !object.ReferenceEquals(r, w.SoundBroadcaster) && r.OnEnterCallback != null && r.OnEnterCallback.Target is Stereo) lost.Add(r);
             return lost;
         }
 

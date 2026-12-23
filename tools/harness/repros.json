@@ -270930,6 +270930,317 @@
     }
   },
   {
+    "id": "speakerghost-save",
+    "bug": "A save made with a lost music broadcast of a wall speaker has to load with the fix on, and the broadcast has to end when its speaker next plays (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: speakerghost (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Census: lost 1 or more before the save and after the load, 0 after the music was on and off, 0 after the second load. No script error.",
+    "switches": [
+      "speakerghost"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a wall speaker near it"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a second wall speaker"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": false
+        },
+        "mustMatch": "\"speakerghost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stereo and two wall speakers in one room, all off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: turns the music on, moves a speaker three times as the game does, and turns the stereo off"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 2,
+        "note": "before the first save: the lost broadcasts are there",
+        "mustMatch": "census: speakers \\d+, music broadcasts [1-9]\\d*, lost [1-9]"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-speaker1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": true
+        },
+        "mustMatch": "\"speakerghost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-speaker1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-speaker1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 3,
+        "note": "after the load, switch on: the save kept them, and the fix ends nothing at load",
+        "mustMatch": "census: speakers \\d+, music broadcasts [1-9]\\d*, lost [1-9]"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "play"
+        },
+        "waitS": 2,
+        "note": "music on and off: the lost ones are ended, each speaker plays with one",
+        "mustMatch": "play: while it plays: speakers \\d+, music broadcasts [1-9]\\d*, lost 0, .*after it: speakers \\d+, music broadcasts 0, lost 0\\b"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-speaker2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-speaker2.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-speaker2.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 3,
+        "note": "after the second load: none came back",
+        "mustMatch": "census: speakers \\d+, music broadcasts 0, lost 0\\b"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "play"
+        },
+        "waitS": 2,
+        "note": "the speakers still start and stop",
+        "mustMatch": "play: while it plays: speakers \\d+, music broadcasts [1-9]\\d*, lost 0, .*after it: speakers \\d+, music broadcasts 0, lost 0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"speakerghost\":false": {
+        "match": [
+          "{\"speakerghost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"speakerghost\":true}"
+        ]
+      },
+      "\"speakerghost\":true": {
+        "match": [
+          "{\"speakerghost\":true}"
+        ],
+        "noMatch": [
+          "{\"speakerghost\":false}"
+        ]
+      },
+      "census: speakers \\d+, music broadcasts [1-9]\\d*, lost [1-9]": {
+        "match": [
+          "{\"line\": \"speakerghost census: speakers 2, music broadcasts 3, lost 3, of another kind 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakerghost census: speakers 2, music broadcasts 0, lost 0, of another kind 0\"}"
+        ]
+      },
+      "census: speakers \\d+, music broadcasts 0, lost 0\\b": {
+        "match": [
+          "{\"line\": \"speakerghost census: speakers 2, music broadcasts 0, lost 0, of another kind 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakerghost census: speakers 2, music broadcasts 3, lost 3, of another kind 0\"}"
+        ]
+      },
+      "play: while it plays: speakers \\d+, music broadcasts [1-9]\\d*, lost 0, .*after it: speakers \\d+, music broadcasts 0, lost 0\\b": {
+        "match": [
+          "{\"line\": \"speakerghost play: while it plays: speakers 2, music broadcasts 2, lost 0, of another kind 0; after it: speakers 2, music broadcasts 0, lost 0, of another kind 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakerghost play: while it plays: speakers 2, music broadcasts 5, lost 3, of another kind 0; after it: speakers 2, music broadcasts 3, lost 3, of another kind 0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "speakersparks-force",
     "bug": "a broken wall speaker makes a new spark effect at each station change without stopping the last one (docs/12271)",
     "fix": "ts3fixes SpeakerFix.cs: speakersparks (default on, EA bug fix), docs/12271",

@@ -16,7 +16,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12271 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/12271 (one agent step per switch; ops setup|trigger|read|undo, for the save test census|play; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The repro's buy_object steps put a stereo and wall speakers on the home lot.
     public static partial class Handlers
@@ -71,14 +71,49 @@ namespace Ts3Agent
             sFwpSims.Add(s); sFwpBack.Add(s.Position);
         }
 
-        // The music broadcasts of this speaker in the lot's list.
-        static int FwpCasts(WallMountedSpeaker w)
+        // The music broadcasts of this speaker in the lot's list; lost = those that the speaker no longer knows.
+        static int FwpCasts(WallMountedSpeaker w) { int lost, other; return FwpCasts(w, out lost, out other); }
+
+        static int FwpCasts(WallMountedSpeaker w, out int lost, out int other)
         {
+            lost = other = 0;
             FieldInfo saved = typeof(Lot).GetField("mSavedData", kFwpAll);
             int n = 0;
             foreach (ReactionBroadcaster r in (List<ReactionBroadcaster>)saved.FieldType.GetField("mReactions", kFwpAll).GetValue(saved.GetValue(w.LotCurrent)))
-                if (r != null && object.ReferenceEquals(r.BroadcastingObject, w)) n++;
+            {
+                if (r == null || !object.ReferenceEquals(r.BroadcastingObject, w)) continue;
+                if (r.OnEnterCallback == null || !(r.OnEnterCallback.Target is Stereo)) { other++; continue; }
+                n++;
+                if (!object.ReferenceEquals(r, w.SoundBroadcaster)) lost++;
+            }
             return n;
+        }
+
+        // All wall speakers of the home lot, for the save test. "of another kind" = no stereo in the callback (broken, haunted).
+        static string FwpCensus()
+        {
+            int speakers = 0, all = 0, gone = 0, rest = 0;
+            foreach (WallMountedSpeaker w in FwpHome<WallMountedSpeaker>())
+            {
+                int lost, other;
+                all += FwpCasts(w, out lost, out other);
+                speakers++; gone += lost; rest += other;
+            }
+            return "speakers " + speakers + ", music broadcasts " + all + ", lost " + gone + ", of another kind " + rest;
+        }
+
+        // Music on and off again, as a Sim does it.
+        static string FwpPlay()
+        {
+            Stereo stereo = null;
+            foreach (Stereo s in FwpHome<Stereo>()) if (!s.IsCommunityVariant && s.CurrentLotStereoRanking == 0) stereo = s;
+            if (stereo == null) throw new McpException("setup: no first stereo on the home lot");
+            foreach (WallMountedSpeaker w in FwpHome<WallMountedSpeaker>()) if (!w.IsOn) w.TurnOn();
+            stereo.TurnOn();
+            if (!stereo.IsTurnedOn()) throw new McpException("setup: the stereo does not start");
+            string on = FwpCensus();
+            stereo.TurnOff();
+            return "while it plays: " + on + "; after it: " + FwpCensus();
         }
 
         static object FwpRun(Args a, int part)
@@ -87,13 +122,19 @@ namespace Ts3Agent
             string sw = kFwpSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FwpUndo(); sFwpSet = true; FwpSetup(part); return r; }
+            if (op == "census" || op == "play")
+            {
+                FwpForget();  // the save test loads another world: nothing of the setup is undone
+                r["line"] = sw + " " + op + ": " + (op == "play" ? FwpPlay() : FwpCensus());
+                return r;
+            }
             if (op == "undo") { r["undone"] = sFwpSet; FwpUndo(); return r; }
             if (!sFwpSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             int ws = kFwpFirstSlot + 3 * part;
             if (c == null || c.Length <= ws + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFwpBase = (int[])c.Clone(); FwpTrigger(part); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo|census|play");
             if (sFwpBase == null) throw new McpException(sw + "_force: run op trigger before read");
             FwpRead(part);
             int would = c[ws] - sFwpBase[ws], fixd = c[ws + 1] - sFwpBase[ws + 1], err = c[ws + 2] - sFwpBase[ws + 2];
@@ -245,7 +286,6 @@ namespace Ts3Agent
                 w.LotCurrent.OnDisposeReaction(w);  // the lost broadcasts of the off arm
             }
             foreach (VisualEffect v in sFwpSparks) if (!(bool)FwpGet(v, v.GetType(), "mDisposed")) { v.Stop(VisualEffect.TransitionType.HardTransition); v.Dispose(); }
-            sFwpSparks.Clear();
             if (sFwpParty != null) { Situation.sAllSituations.Remove(sFwpParty); sFwpParty.Guests.Clear(); sFwpParty.Dispose(); }
             for (int i = 0; i < sFwpSims.Count; i++)
             {
@@ -256,6 +296,12 @@ namespace Ts3Agent
                 s.Autonomy.DecrementAutonomyDisabled();
                 FwpTo(s, sFwpBack[i]);
             }
+            FwpForget();
+        }
+
+        static void FwpForget()
+        {
+            sFwpSparks.Clear();
             sFwpSims.Clear(); sFwpBack.Clear();
             sFwpStereo = null; sFwpA = sFwpB = null; sFwpLot = null; sFwpParty = null; sFwpWhat = null;
             sFwpBug = sFwpNewSilent = sFwpSet = false; sFwpBase = null;
