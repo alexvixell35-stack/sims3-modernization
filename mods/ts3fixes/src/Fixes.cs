@@ -2256,7 +2256,7 @@ namespace Ts3Fixes
         // [14550-14551] holidayseasonlen would counters (switch off at run time): would skip (holiday ran) / would keep (running holiday).
         // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
         // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116253;
+        const int kCounterSlots = 116293;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -4269,6 +4269,7 @@ namespace Ts3Fixes
                 case "farobjlight": return Instantiator.kFarObjLight;  // docs/358, off
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
                 case "farobjpulseprobe": return Instantiator.kFarObjPulseProbe;  // docs/358 diagnostic, off
+                case "loadleftovers": return Instantiator.kLoadleftovers;  // LoadLeftovers.cs (docs/12289): at world quit every alarm number kept in a static of ours is removed and forgotten, found by type, ON (fix of our own code)
                 case "alarmquitremove": return Instantiator.kAlarmQuitRemove;  // ON in the v0.3.4 RC AlarmQuit.cs (docs/909 section 7): our global alarms removed and their handles forgotten at world quit
                 case "outfitwaitsavedcache": return Instantiator.kOutfitWaitSavedCache;  // OutfitWaitSaved.cs (docs/909): the hourly pass walks the script-object table once per load, then reads the alarm managers' one-shot lists, off
                 case "outfitwaitsavedcacheverify": return Instantiator.kOutfitWaitSavedCacheVerify;  // the cached pass also walks and judges the tasks outside its set (5500, 5501 must stay 0; 5493 is information), off

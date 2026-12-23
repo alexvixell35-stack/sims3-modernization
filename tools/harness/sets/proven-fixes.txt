@@ -579,3 +579,4 @@ reachmemofirehh
 #   dognospot dognospothh
 # docs/12287, not proven in game yet; EA warns the player before the roommates go
 #   movekeeproommates
+# loadleftovers (docs/12289), built 2026-12-23: default ON, so not listed.

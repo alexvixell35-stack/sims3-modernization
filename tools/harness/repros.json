@@ -384916,5 +384916,161 @@
         ]
       }
     }
+  },
+  {
+    "id": "loadleftovers-force",
+    "bug": "a starter of ours removes its alarm of the world before by its number at the next world load; numbers start again in every world, so after a second load in one game start it can end an alarm of somebody else (docs/12289)",
+    "fix": "ts3fixes LoadLeftovers.cs: loadleftovers (default on, fix of our own code), docs/12289",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player loads a second save without closing the game; one alarm of that save never comes. Not a real second load: the quit step runs for one starter and one table, then somebody else's alarm gets the old number and the starter's world load runs. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116283 up). on: 'verdict: FIXED' (forgotten 116284 up). errors 116285 = 0.",
+    "switches": [
+      "loadleftovers"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loadleftovers": false
+        },
+        "mustMatch": "\"loadleftovers\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: the number stays and the other alarm is lost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadleftovers": true
+        },
+        "mustMatch": "\"loadleftovers\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "the search finds the fields"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the number is forgotten and the other alarm lives"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loadleftovers": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "loadleftovers force (switch on): old number kept False, in the table False, its alarm runs on False; the other alarm with the old number lives True; our own runs again True; verdict: FIXED",
+          "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "loadleftovers force (switch on): old number kept False, in the table False, its alarm runs on False; the other alarm with the old number lives True; our own runs again True; verdict: FIXED",
+          "loadleftovers check (switch on): single 30, tables 2, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: BROKEN",
+          "loadleftovers force (switch on): old number kept False, in the table False, its alarm runs on False; the other alarm with the old number lives True; our own runs again True; verdict: UNEXPECTED"
+        ]
+      },
+      "\"loadleftovers\":false": {
+        "match": [
+          "{\"loadleftovers\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loadleftovers\":true}"
+        ]
+      },
+      "\"loadleftovers\":true": {
+        "match": [
+          "{\"loadleftovers\":true}"
+        ],
+        "noMatch": [
+          "{\"loadleftovers\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loadleftovers result (switch off): would 116283=2, fixed 116284=0, errors 116285=0"
+        ],
+        "noMatch": [
+          "loadleftovers result (switch on): would 116283=2, fixed 116284=2, errors 116285=0",
+          "loadleftovers result (switch off): would 116283=0, fixed 116284=0, errors 116285=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loadleftovers result (switch on): would 116283=2, fixed 116284=2, errors 116285=0"
+        ],
+        "noMatch": [
+          "loadleftovers result (switch off): would 116283=2, fixed 116284=0, errors 116285=0",
+          "loadleftovers result (switch on): would 116283=2, fixed 116284=2, errors 116285=1",
+          "loadleftovers result (switch on): would 116283=2, fixed 116284=0, errors 116285=0"
+        ]
+      }
+    }
   }
 ]

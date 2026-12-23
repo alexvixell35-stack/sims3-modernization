@@ -757,6 +757,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kHourlySpread = false;       // off (docs/909): the hourly sweep passes run one a tick in their own task, same order (5494-5495)
         [Tunable] public static bool kPartnerPullIdle = false;    // off (docs/909): partnerpull's pass looks only every second fire while no wait is open (5496-5497)
         [Tunable] public static bool kAlarmQuitRemove = true;    // ON in the v0.3.4 RC (offline-proven, Rodney 2026-12-10); off (docs/909 §7): at world quit our global alarms whose handles we keep are removed and their handles forgotten, so a starter never removes a number of the manager before (5498-5499)
+        [Tunable] public static bool kLoadleftovers = true;  // ON by default (fix of our own code); loadleftovers (docs/12289): at world quit every alarm number kept in a static field of ours is removed and forgotten, so no starter ends an alarm of the next world
         [Tunable] public static bool kDeadRefConvo = true;         // ON since 2026-11-18 (save-matrix bundle, gate: matrix PASS, docs/289 §6), was opt-in: (needs kDeadRefSweep): gone Sims out of NPC-only conversations' members, sweep phase 15 (DeadRefs.cs, docs/517 §4)
         [Tunable] public static bool kTakeARiskGuard = true;      // EA bug fix, ON: political Take a Risk outcome skips a null boss / gone co-worker relationship instead of throwing (TakeARiskGuard.cs, docs/529 §4)
         [Tunable] public static bool kPlaypenFlags = true;        // ON by default (2026-12-10 import, docs/500): playpen busy marks cleared when TakeOut / PlayWithOutsideSim / PlaySocial ends by an exception or reset (EaBugs500.cs)
@@ -2179,6 +2180,7 @@ namespace Ts3Fixes
 
         static Instantiator()
         {
+            World.OnWorldQuitEventHandler += delegate { try { Fixes.LoadLeftoversWorldQuit(); } catch (Exception) { } };  // before every other quit handler of ours, also those Apply adds (LoadLeftovers.cs)
             try { Fixes.Apply(); } // never take the game down at startup
             catch (Exception e) { try { Fixes.AppliedLog().Add("Fixes.Apply stopped: " + e.GetType().Name + ": " + e.Message); } catch (Exception) { } }  // later Apply* calls did not run
             World.OnStartupAppEventHandler += delegate { try { if (kInstantiator) Fixes.ApplyTuned("app startup"); } catch (Exception) { } try { Fixes.TuneIsolateStartup(null); } catch (Exception) { } };  // TuneIsolate.cs (docs/339)
