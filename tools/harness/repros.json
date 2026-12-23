@@ -270679,6 +270679,429 @@
     ]
   },
   {
+    "id": "brewretry-force",
+    "bug": "four of ten brews fail at level 1, and one in five at levels 3 and 4: the ingredients come back, but the order is gone, and the player walks through the dialog again (docs/10802)",
+    "fix": "ts3fixes BrewPractice.cs: brewretry (default on, logic improvement), docs/10802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MixPotion.Run draws the success, plays the failure and returns; Cleanup puts every ingredient back into the inventory. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95060 up). on: 'verdict: FIXED' (fixed 95061 up). errors 95062 = 0.",
+    "switches": [
+      "brewretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "AlchemyStation",
+          "name": "alchemy station",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a alchemy station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brewretry": false
+        },
+        "mustMatch": "\"brewretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with some Spellcraft skill and an alchemy station"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a brew has just run to its end and failed; what is next in his queue?"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrewretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brewretry": true
+        },
+        "mustMatch": "\"brewretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with some Spellcraft skill and an alchemy station"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a brew has just run to its end and failed; what is next in his queue?"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrewretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brewretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brewretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "brewretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"brewretry\":false": {
+        "match": [
+          "{\"brewretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brewretry\":true}"
+        ]
+      },
+      "\"brewretry\":true": {
+        "match": [
+          "{\"brewretry\":true}"
+        ],
+        "noMatch": [
+          "{\"brewretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brewretry result (switch off): would 95060=1, fixed 95061=0, errors 95062=0"
+        ],
+        "noMatch": [
+          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=0",
+          "brewretry result (switch off): would 95060=0, fixed 95061=0, errors 95062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=0"
+        ],
+        "noMatch": [
+          "brewretry result (switch off): would 95060=1, fixed 95061=0, errors 95062=0",
+          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=2",
+          "brewretry result (switch on): would 95060=1, fixed 95061=0, errors 95062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "practiceon-force",
+    "bug": "an ordered spell practice stops after an hour, and the player orders it again and again (docs/10802)",
+    "fix": "ts3fixes BrewPractice.cs: practiceon (default on, EA bug fix), docs/10802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MagicWand.PracticeSpellCasting.LoopDel ends every practice after kDefaultPracticeTime (60), although the note says \"unless the player drags the interaction\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 95063 up). on: 'verdict: FIXED' (fixed 95064 up). errors 95065 = 0.",
+    "switches": [
+      "practiceon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceon": false
+        },
+        "mustMatch": "\"practiceon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: his ordered practice has run for 61 minutes; asks EA whether it is over"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PracticeonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceon": true
+        },
+        "mustMatch": "\"practiceon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: his ordered practice has run for 61 minutes; asks EA whether it is over"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PracticeonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "practiceon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "practiceon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"practiceon\":false": {
+        "match": [
+          "{\"practiceon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"practiceon\":true}"
+        ]
+      },
+      "\"practiceon\":true": {
+        "match": [
+          "{\"practiceon\":true}"
+        ],
+        "noMatch": [
+          "{\"practiceon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "practiceon result (switch off): would 95063=1, fixed 95064=0, errors 95065=0"
+        ],
+        "noMatch": [
+          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=0",
+          "practiceon result (switch off): would 95063=0, fixed 95064=0, errors 95065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=0"
+        ],
+        "noMatch": [
+          "practiceon result (switch off): would 95063=1, fixed 95064=0, errors 95065=0",
+          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=2",
+          "practiceon result (switch on): would 95063=1, fixed 95064=0, errors 95065=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,428 +274286,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "brewretry-force",
-    "bug": "four of ten brews fail at level 1, and one in five at levels 3 and 4: the ingredients come back, but the order is gone, and the player walks through the dialog again (docs/10802)",
-    "fix": "ts3fixes BrewPractice.cs: brewretry (default on, logic improvement), docs/10802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: MixPotion.Run draws the success, plays the failure and returns; Cleanup puts every ingredient back into the inventory. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 95060 up). on: 'verdict: FIXED' (fixed 95061 up). errors 95062 = 0.",
-    "switches": [
-      "brewretry"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "AlchemyStation",
-          "name": "alchemy station",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a alchemy station on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brewretry": false
-        },
-        "mustMatch": "\"brewretry\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with some Spellcraft skill and an alchemy station"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a brew has just run to its end and failed; what is next in his queue?"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BrewretryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brewretry": true
-        },
-        "mustMatch": "\"brewretry\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with some Spellcraft skill and an alchemy station"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a brew has just run to its end and failed; what is next in his queue?"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BrewretryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "brewretry": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "brewretry": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "brewretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"brewretry force (switch off): the order is over after a failed brew True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"brewretry force (switch on): the order is over after a failed brew True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"brewretry\":false": {
-        "match": [
-          "{\"brewretry\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"brewretry\":true}"
-        ]
-      },
-      "\"brewretry\":true": {
-        "match": [
-          "{\"brewretry\":true}"
-        ],
-        "noMatch": [
-          "{\"brewretry\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "brewretry result (switch off): would 95060=1, fixed 95061=0, errors 95062=0"
-        ],
-        "noMatch": [
-          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=0",
-          "brewretry result (switch off): would 95060=0, fixed 95061=0, errors 95062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=0"
-        ],
-        "noMatch": [
-          "brewretry result (switch off): would 95060=1, fixed 95061=0, errors 95062=0",
-          "brewretry result (switch on): would 95060=1, fixed 95061=1, errors 95062=2",
-          "brewretry result (switch on): would 95060=1, fixed 95061=0, errors 95062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "practiceon-force",
-    "bug": "an ordered spell practice stops after an hour, and the player orders it again and again (docs/10802)",
-    "fix": "ts3fixes BrewPractice.cs: practiceon (default on, EA bug fix), docs/10802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: MagicWand.PracticeSpellCasting.LoopDel ends every practice after kDefaultPracticeTime (60), although the note says \"unless the player drags the interaction\". Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 95063 up). on: 'verdict: FIXED' (fixed 95064 up). errors 95065 = 0.",
-    "switches": [
-      "practiceon"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "practiceon": false
-        },
-        "mustMatch": "\"practiceon\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: his ordered practice has run for 61 minutes; asks EA whether it is over"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PracticeonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "practiceon": true
-        },
-        "mustMatch": "\"practiceon\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: his ordered practice has run for 61 minutes; asks EA whether it is over"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PracticeonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "practiceon": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "practiceon": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "practiceon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"practiceon force (switch off): the ordered practice is over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"practiceon force (switch on): the ordered practice is over True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"practiceon\":false": {
-        "match": [
-          "{\"practiceon\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"practiceon\":true}"
-        ]
-      },
-      "\"practiceon\":true": {
-        "match": [
-          "{\"practiceon\":true}"
-        ],
-        "noMatch": [
-          "{\"practiceon\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "practiceon result (switch off): would 95063=1, fixed 95064=0, errors 95065=0"
-        ],
-        "noMatch": [
-          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=0",
-          "practiceon result (switch off): would 95063=0, fixed 95064=0, errors 95065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=0"
-        ],
-        "noMatch": [
-          "practiceon result (switch off): would 95063=1, fixed 95064=0, errors 95065=0",
-          "practiceon result (switch on): would 95063=1, fixed 95064=1, errors 95065=2",
-          "practiceon result (switch on): would 95063=1, fixed 95064=0, errors 95065=0"
-        ]
-      }
-    }
   }
 ]
