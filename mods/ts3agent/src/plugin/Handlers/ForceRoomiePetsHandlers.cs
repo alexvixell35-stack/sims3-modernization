@@ -369,6 +369,9 @@ namespace Ts3Agent
                 typeof(WooHoo).GetField("mJealousyAlarm", kFrmpAll).SetValue(act, AlarmManager.Global.AddAlarm(60f, TimeUnit.Minutes, delegate { }, "agent test", AlarmType.NeverPersisted, tent));
                 tent.PreWooHooBehavior(a, b, act);
                 if (!FrmpLive(tent)) throw new McpException("setup: the act did not start the reactions");
+                // tentwoohooreset (docs/12356, another PR) goes by this mark and would end them first; without it only woohooresetend can act
+                act.IsWooHooing = false;
+                RockGemMetalBase.HandleNearbyWoohoo(a, RockGemMetalBase.HowMuchWooHoo.LessWoohoo);  // what EA's clean-up does with the mark
                 waited.Cleanup();
                 if (!FrmpLive(tent)) throw new McpException("control: an order that never began ended the reactions of another one");
                 act.Cleanup();
