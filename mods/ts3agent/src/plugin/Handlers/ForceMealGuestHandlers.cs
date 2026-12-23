@@ -21,7 +21,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12378, one line "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". "setup:" errors say nothing about the fix.
     // mealguest_force op start, wait, op stop, wait, op read. cakedummy_force op start, wait, op reset, wait, op read. cinemafilm_force op run.
-    // cakedummy_save op plant leaves a stand-in as an old save has it and a visible cake (control), op check counts them after a load. op undo clears up.
+    // cakedummy_save op plant leaves a stand-in as an old save has it and a visible cake (control), op planted counts them before the save, op check counts them after a load. op undo clears up.
     public static partial class Handlers
     {
         static void RegisterForceMealGuest()
@@ -238,8 +238,16 @@ namespace Ts3Agent
                 seen.AddToWorld(); dummy.SetOpacity(0f, 0f); dummy.SetHiddenFlags(HiddenFlags.Everything);
                 Inventory inv = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory; Cake kept = MgfNewCake(at);
                 if (!inv.TryToAdd(kept)) throw new McpException("setup: the family inventory takes no cake");
-                int stand = MgfStandIns(dummy), others = MgfStandIns(null) - stand, shown = MgfVisible(at), kepts = inv.FindAll<Cake>(false).Count;
-                return MgfLine("cakedummy save (plant): stand-in found " + (stand == 1) + ", others " + others + ", visible " + shown + ", in the inventory " + kepts + ", stand-in " + (dummy.Position - at).Length() + " m and visible cake " + (seen.Position - at).Length() + " m from the place; verdict: " + (stand == 1 && shown == 1 && kepts == 1 ? "OK" : "BAD"));
+                return MgfLine("cakedummy save (plant): three cakes made");
+            }
+            if (op == "planted")
+            {
+                // a command of its own: the game's object query does not list objects made in the same command, not even the visible cake (2026-12-23)
+                if (sMgfMade.Count != 3) throw new McpException("setup: run op plant first");
+                Cake seen = (Cake)sMgfMade[0], dummy = (Cake)sMgfMade[1]; int listed = 0;
+                foreach (Cake c in Sims3.Gameplay.Queries.GetObjects<Cake>()) if (sMgfMade.Contains(c)) listed++;
+                int stand = MgfStandIns(dummy), others = MgfStandIns(null) - stand, shown = MgfVisible(at), kepts = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory.FindAll<Cake>(false).Count;
+                return MgfLine("cakedummy save (planted): " + listed + " of 3 in the game's object list, stand-in found " + (stand == 1) + ", others " + others + ", visible " + shown + ", in the inventory " + kepts + ", stand-in " + (dummy.Position - at).Length() + " m and visible cake " + (seen.Position - at).Length() + " m from the place; verdict: " + (stand == 1 && shown == 1 && kepts == 1 ? "OK" : "BAD"));
             }
             int hidden = MgfStandIns(null), visible = MgfVisible(at), bag = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory.FindAll<Cake>(false).Count;
             return MgfLine("cakedummy save (check): hidden " + hidden + ", visible " + visible + ", in the inventory " + bag + ", removed at load " + MgfCount(118867) + "; verdict: " + (hidden == 0 && visible == 1 && bag == 1 && MgfCount(118867) > 0 ? "OK" : "BAD"));

@@ -271347,7 +271347,7 @@
     "fix": "ts3fixes CakeDummy.cs: cakedummy (default on, EA bug fix), docs/12378",
     "save": "Baseline-BP-Spring",
     "note": "Writes a save of its own (Repro-mgc1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "'verdict: OK' at plant and check.",
+    "expect": "'verdict: OK' at planted and check.",
     "switches": [
       "cakedummy"
     ],
@@ -271377,8 +271377,18 @@
           "op": "plant"
         },
         "timeoutS": 60,
-        "mustMatch": "cakedummy save \\(plant\\): .*verdict: OK",
+        "waitS": 2,
+        "mustMatch": "cakedummy save \\(plant\\): three cakes made",
         "note": "an invisible stand-in, a visible cake, a cake in the family inventory"
+      },
+      {
+        "cmd": "cakedummy_save",
+        "args": {
+          "op": "planted"
+        },
+        "timeoutS": 60,
+        "mustMatch": "cakedummy save \\(planted\\): .*verdict: OK",
+        "note": "a later command: the game lists new objects only then"
       },
       {
         "cmd": "save_game",
