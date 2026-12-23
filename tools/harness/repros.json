@@ -274271,5 +274271,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "dominoqueued-force",
+    "bug": "`Cleanup` empties all four seats and ends the game whoever the order belongs to. A Sim who is not seated in time is taken off the list of players and the others begin; his order is still there and fails when he arrives (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: dominoqueued (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Four Sims are called to dominoes and one comes late. The three others start, and when he gets there their game ends. The same when his order is cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111016 up). on: 'verdict: FIXED' (fixed 111017 up). errors 111018 = 0.",
+    "switches": [
+      "dominoqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": false
+        },
+        "mustMatch": "\"dominoqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a game is on at a table made for the test, the order of an NPC who is not in it ends"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "mustMatch": "\"dominoqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a game is on at a table made for the test, the order of an NPC who is not in it ends"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DominoqueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dominoqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dominoqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dominoqueued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dominoqueued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dominoqueued\":false": {
+        "match": [
+          "{\"dominoqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dominoqueued\":true}"
+        ]
+      },
+      "\"dominoqueued\":true": {
+        "match": [
+          "{\"dominoqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"dominoqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dominoqueued result (switch off): would 111016=1, fixed 111017=0, errors 111018=0"
+        ],
+        "noMatch": [
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=0",
+          "dominoqueued result (switch off): would 111016=0, fixed 111017=0, errors 111018=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=0"
+        ],
+        "noMatch": [
+          "dominoqueued result (switch off): would 111016=1, fixed 111017=0, errors 111018=0",
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=1, errors 111018=2",
+          "dominoqueued result (switch on): would 111016=1, fixed 111017=0, errors 111018=0"
+        ]
+      }
+    }
   }
 ]

@@ -7,6 +7,7 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object TelescopequeuedCheck(string what) { return BkoCheck("telescopequeued", what, kBkoScope); }
         public static object PhotoboothstayCheck(string what) { return BkoCheck("photoboothstay", what, kBkoBooth); }
+        public static object DominoqueuedCheck(string what) { return BkoCheck("dominoqueued", what, kBkoDomino); }
 
         // would / fixed / errors are three slots in a row
         static object BkoCheck(string sw, string what, int would)
@@ -21,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = BkoLeave(false, true) && !BkoLeave(true, true) && !BkoLeave(false, false);
+            bool rows = BkoLeave(false, true) && !BkoLeave(true, true) && !BkoLeave(false, false) && BkoNotInGame(false, true) && !BkoNotInGame(true, true) && !BkoNotInGame(false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

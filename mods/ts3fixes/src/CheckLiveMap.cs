@@ -229,6 +229,7 @@ namespace Ts3Fixes
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
+                case "dominoqueued": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null), EpLive(typeof(BkoDominoHook), 0)), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoSearchHook), 0));
                 case "doorbumpdedup": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "doorgen": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DoorGenBuffHook), 2), EpLive(typeof(DoorGenBuffHook2), 2)), EpLive(typeof(DoorGenDescHook), 4)), EpLive(typeof(DoorGenDoorHook), 5)), EpLive(typeof(DoorGenFireHook), 2)), EpLive(typeof(DoorGenHouseholdHook), 4)), EpLive(typeof(DoorGenLotHook), 2)), EpLive(typeof(DoorGenOccultHook), 1)), EpLive(typeof(DoorGenPoolHook), 2)), EpLive(typeof(DoorGenResortHook), 6)), EpLive(typeof(DoorGenRoleHook), 2)), EpLive(typeof(DoorGenRoleTaskHook), 1)), EpLive(typeof(DoorGenServiceHook), 1)), EpLive(typeof(DoorGenSimHook), 2)), EpLive(typeof(DoorGenVipHook), 2));
                 case "doorlockowner": return EpLive(typeof(BDlHook), 2);
@@ -643,7 +644,7 @@ namespace Ts3Fixes
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
-                case "photoboothstay": return EpJoin(EpJoin(EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoSearchHook), 0));
+                case "photoboothstay": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null), EpLive(typeof(BkoDominoHook), 0)), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoSearchHook), 0));
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
@@ -908,7 +909,7 @@ namespace Ts3Fixes
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
-                case "telescopequeued": return EpJoin(EpJoin(EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoSearchHook), 0));
+                case "telescopequeued": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null), EpLive(typeof(BkoDominoHook), 0)), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoSearchHook), 0));
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);
                 case "tendcliphh": return EpLive(typeof(TsRouteHook), 0);

@@ -25,10 +25,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("telescopequeued_force", delegate (Args a) { return FboRun(a, 0); });
             Dispatcher.Register("photoboothstay_force", delegate (Args a) { return FboRun(a, 1); });
+            Dispatcher.Register("dominoqueued_force", delegate (Args a) { return FboRun(a, 2); });
         }
 
-        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay" };
-        static readonly int[] kFboWould = { 111010, 111013 };
+        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued" };
+        static readonly int[] kFboWould = { 111010, 111013, 111016 };
         const BindingFlags kFboAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFboBase;
         static bool sFboSet;
@@ -108,7 +109,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFboSet; FboUndo(); return r; }
             if (!sFboSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 111015) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 111018) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFboBase = (int[])c.Clone(); FboTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFboBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -152,6 +153,12 @@ namespace Ts3Agent
                     foreach (InteractionInstance i in new List<InteractionInstance>(sFboSims[1].InteractionQueue.InteractionList))
                         if (i is Sims3.Gameplay.Objects.Entertainment.PhotoBooth.Exit && i.Target == o) { sFboLeft.Add("sent out of the booth"); ((System.Collections.IList)typeof(InteractionQueue).GetField("mInteractionList", kFboAll).GetValue(sFboSims[1].InteractionQueue)).Remove(i); }
                     o.RemoveFromUseList(sFboSims[1]);
+                    break;
+                }
+                case "dominoqueued":
+                {
+                    Sims3.Gameplay.Objects.HobbiesSkills.DominoTable o = (Sims3.Gameplay.Objects.HobbiesSkills.DominoTable)FboNew("Sims3.Gameplay.Objects.HobbiesSkills.DominoTable");
+                    FboCase(o, "PlayDominoes", false, delegate { o.GameState = Sims3.Gameplay.Objects.HobbiesSkills.DominoTable.DominoGameState.InGame; }, delegate { return o.GameState == Sims3.Gameplay.Objects.HobbiesSkills.DominoTable.DominoGameState.InGame; });
                     break;
                 }
             }

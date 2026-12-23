@@ -16,12 +16,13 @@ namespace Ts3Fixes
     //
     //   telescopequeued  [111010-111012] another Sim's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
     //   photoboothstay   [111013-111015] a cancelled WooHoo order no longer sends the Sims in the photo booth away
+    //   dominoqueued     [111016-111018] the order of a Sim who is not in the domino game no longer ends the game
     //
     // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
     // the whole object. Same rule as docs/8303, for other classes.
     public static partial class Fixes
     {
-        const int kBkoScope = 111010, kBkoBooth = 111013;
+        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016;
         const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
@@ -44,6 +45,7 @@ namespace Ts3Fixes
         static readonly Type[] sBkoScope = { typeof(Telescope).GetNestedType("LookThroughOrStargaze", kBkoAll), typeof(Telescope).GetNestedType("SearchGalaxyInteraction", kBkoAll) };
         static readonly Type sBkoWoo = typeof(PhotoBooth).GetNestedType("WooHoo", kBkoAll);
         static readonly FieldInfo sBkoHooer = sBkoWoo != null ? sBkoWoo.GetField("WooHooer", kBkoAll) : null;
+        static readonly Type[] sBkoDomino = { typeof(DominoTable.PlayDominoes) };
 
         static void ApplyOthersOrder()
         {
@@ -56,12 +58,19 @@ namespace Ts3Fixes
             {
                 if (BkoHave("photoboothstay", sBkoHooer, "PhotoBooth+WooHoo.WooHooer")) Patch(sBkoWoo, "Cleanup", Type.EmptyTypes, typeof(BkoBoothHook), "CleanupHook", "CleanupOrig");
             }
+            if (ShortcutOn("dominoqueued"))
+            {
+                Patch(typeof(DominoTable.PlayDominoes), "Cleanup", Type.EmptyTypes, typeof(BkoDominoHook), "CleanupHook", "CleanupOrig");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // Leave the object alone? This order never got to work and another one of its kind is at work there.
         internal static bool BkoLeave(bool worked, bool otherAtWork) { return !worked && otherAtWork; }
+
+        // Dominoes: is this Sim neither expected nor seated in a game that is on?
+        internal static bool BkoNotInGame(bool listed, bool gameOn) { return !listed && gameOn; }
 
         // ---- shared ----------------------------------------------------------------------------------------------------------
 
@@ -143,6 +152,32 @@ namespace Ts3Fixes
                 if (!lent) return;
                 BkoDone(sBkoHooer.GetValue(this) != null, kBkoBooth);
                 sBkoHooer.SetValue(this, null);
+            }
+            public void CleanupOrig() { }
+        }
+
+        // ---- dominoqueued: who came too late is off the list of players, and his order fails; the others play on ---------------
+
+        static bool BkoOutsider(object me)
+        {
+            try
+            {
+                InteractionInstance i = (InteractionInstance)me;
+                DominoTable t = i.Target as DominoTable;
+                if (t == null) return false;
+                DominoTable.DominoGameState s = t.GameState;
+                return BkoNotInGame(t.FutureDominoPlayersList.Contains(i.InstanceActor) || Array.IndexOf(t.GetCurrentPlayers(), i.InstanceActor) >= 0, s != DominoTable.DominoGameState.None && s != DominoTable.DominoGameState.UserExited);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBkoDomino + 2]++; }
+            return false;
+        }
+
+        public class BkoDominoHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoOutsider(this) || !BkoSkip(this, "dominoqueued", kBkoDomino, sBkoDomino, false)) CleanupOrig();
             }
             public void CleanupOrig() { }
         }
