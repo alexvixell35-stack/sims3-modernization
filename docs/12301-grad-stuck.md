@@ -33,3 +33,9 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`save-gradstuck` (queue `save-gradstuck-1222`) goes through a real save. A dead Sim, an NPC and a family Sim are stuck in the table, the game
+is saved once with the switch off, and that same save is loaded with the switch off and then on. The healed game is saved and loaded once
+more. Judged are the three Sims, the alarm and the counters. The rest of the town goes on after a load, so Sims who come or leave are printed
+and not judged. The two living Sims get a day count for the test: a Sim of the shipped town has none, and EA makes such a Sim a graduate
+at every load, which would hide what the switch does. NOT RUN in game in this form.

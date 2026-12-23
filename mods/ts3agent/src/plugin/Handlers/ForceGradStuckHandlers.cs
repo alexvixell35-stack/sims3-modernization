@@ -40,7 +40,9 @@ namespace Ts3Agent
         static SimDescription sFgsqDead, sFgsqNpc;
         static ulong sFgsqDeadId, sFgsqNpcId, sFgsqFamilyId;
         static bool sFgsqOurs;
-        static string sFgsqCount;
+        static Dictionary<ulong, bool> sFgsqTown;  // every Sim before the save, for the town line only
+        static float sFgsqClock;  // game minutes when the save was made
+        static int[] sFgsqMark;  // the counters before a load
         static int sFgsqEntries, sFgsqAlarms;  // straight after the trigger
 
         static SimDescription FgsqFamily()
@@ -77,15 +79,37 @@ namespace Ts3Agent
             sFgsqOurs = true;
         }
 
-        static string FgsqCount()
+        // For information, never for the verdict: who came to the town or left it since the save (kind of household, age, species; no names).
+        static string FgsqTown()
         {
-            int pairs = 0;
-            foreach (KeyValuePair<SimDescription, Dictionary<SimDescription, Sims3.Gameplay.Socializing.Relationship>> p in Sims3.Gameplay.Socializing.Relationship.sAllRelationships) pairs += p.Value.Count;
-            return "households " + Household.sHouseholdList.Count + ", Sims " + Household.EverySimDescription().Count + ", relationships " + pairs + ", urns " + Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Urnstone>().Length;
+            if (sFgsqTown == null) return "not counted";
+            Dictionary<ulong, bool> now = new Dictionary<ulong, bool>();
+            string came = "";
+            foreach (SimDescription d in Household.EverySimDescription())
+            {
+                now[d.SimDescriptionId] = true;
+                if (sFgsqTown.ContainsKey(d.SimDescriptionId)) continue;
+                Household h = d.Household;
+                came += " [" + (h == null ? "no" : h.IsServiceNpcHousehold ? "service" : h.IsTouristHousehold ? "tourist" : h.IsSpecialHousehold ? "special" : h == Household.ActiveHousehold ? "active" : "town") + " household, " + d.Age + " " + d.Species + ", days in this age " + d.UserDaysInCurrentAge + "]";
+            }
+            int left = 0;
+            foreach (ulong id in sFgsqTown.Keys) if (!now.ContainsKey(id)) left++;
+            return "Sims " + sFgsqTown.Count + " -> " + now.Count + ", came" + (came == "" ? " none" : came) + ", left " + left;
         }
 
-        // do stick: a dead Sim, an NPC and a family Sim are stuck; do count: remember the numbers, before the save;
-        // do after: what the load has made of it.
+        static float FgsqMinutes() { return SimClock.ElapsedTime(TimeUnit.Minutes) - sFgsqClock; }
+
+        static int[] FgsqCounters()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 110032) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            return c;
+        }
+
+        // do stick: a dead Sim, an NPC and a family Sim are stuck; do count: remember the town and the clock, right before the save (paused);
+        // do mark: remember the counters, before each load; do ready: has the check after the load (one game minute) had its time;
+        // do after: what the load has made of the three. do again: the same for a save that was healed before it was made.
+        // Only the three Sims, the alarm and the counters are judged. The town goes on after a load, so its numbers are only printed.
         static object FgsqDo(string what, Dictionary<string, object> r)
         {
             if (what == "stick")
@@ -95,14 +119,29 @@ namespace Ts3Agent
                 SimDescription mine = FgsqFamily();
                 if (sFgsqDead == null || sFgsqNpc == null || mine == null) throw new McpException("needs an urn, a young adult NPC and a family Sim");
                 sFgsqNpc.GraduationType = GraduationType.None; mine.GraduationType = GraduationType.None;
+                // A Sim of the shipped town has no day count (int.MaxValue), and EA makes him a graduate when he starts up after a load
+                // (Sim.SetDefaultGraduatedStateIfNeccessary). A real graduate has one: he is entered on day 1. Day 2 = his day is over.
+                sFgsqNpc.UserDaysInCurrentAge = 2; mine.UserDaysInCurrentAge = 2;
                 sFgsqDeadId = sFgsqDead.SimDescriptionId; sFgsqNpcId = sFgsqNpc.SimDescriptionId; sFgsqFamilyId = mine.SimDescriptionId;
                 FgsqStick(sFgsqDead, sFgsqNpc, mine);
                 sFgsqDead = null; sFgsqNpc = null;  // the world goes away
                 r["stuck"] = 3;
                 return r;
             }
-            if (what == "count") { sFgsqCount = FgsqCount(); r["count"] = sFgsqCount; return r; }
-            if (what != "after") throw new McpException("do stick|count|after");
+            if (what == "count")
+            {
+                sFgsqTown = new Dictionary<ulong, bool>();
+                foreach (SimDescription d in Household.EverySimDescription()) sFgsqTown[d.SimDescriptionId] = true;
+                sFgsqClock = SimClock.ElapsedTime(TimeUnit.Minutes);
+                r["sims"] = sFgsqTown.Count;
+                return r;
+            }
+            if (what == "mark") { sFgsqMark = (int[])FgsqCounters().Clone(); r["marked"] = true; return r; }
+            if (what == "ready") { r["minutes"] = FgsqMinutes(); r["ready"] = FgsqMinutes() >= 3f; return r; }
+            if (what != "after" && what != "again") throw new McpException("do stick|count|mark|ready|after|again");
+            if (sFgsqMark == null || sFgsqTown == null) throw new McpException("run do count and do mark before the load");
+            int[] c = FgsqCounters();
+            int would = c[110030] - sFgsqMark[110030], fixd = c[110031] - sFgsqMark[110031], err = c[110032] - sFgsqMark[110032];
             System.Collections.IDictionary t = sFgsqTable.GetValue(null) as System.Collections.IDictionary;
             bool dead = false, npc = false, family = false;
             if (t != null) foreach (object k in t.Keys)
@@ -112,10 +151,16 @@ namespace Ts3Agent
             }
             SimDescription n = SimDescription.Find(sFgsqNpcId);
             bool graduated = n != null && n.GraduationType != GraduationType.None;
+            int npcs = 0, families = 0, urns = 0;  // each of the three is still there, once
+            foreach (SimDescription d in Household.EverySimDescription()) { if (d.SimDescriptionId == sFgsqNpcId) npcs++; if (d.SimDescriptionId == sFgsqFamilyId) families++; }
+            foreach (Sims3.Gameplay.Objects.Urnstone u in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Urnstone>()) if (u.DeadSimsDescription != null && u.DeadSimsDescription.SimDescriptionId == sFgsqDeadId) urns++;
+            bool there = npcs == 1 && families == 1 && urns == 1;
             int alarms = FgsqPending();
-            string now = FgsqCount();
+            bool broken = there && dead && npc && !graduated && family && alarms == 0 && would > 0 && fixd == 0 && err == 0;
+            bool good = there && !dead && !npc && graduated && family && alarms == 1 && would == 0 && err == 0 && (what == "again" || fixd > 0);
             r["line"] = "gradstuckbatch load (switch " + (ModOn("gradstuckbatch") == true ? "on" : "off") + "): dead in the table " + dead + ", NPC in the table " + npc + " graduated " + graduated + ", family Sim waits " + family + ", alarms " + alarms
-                + "; before " + sFgsqCount + "; now " + now + "; verdict: " + (now != sFgsqCount ? "CHANGED" : dead && npc && family && alarms == 0 ? "BROKEN" : !dead && !npc && graduated && family && alarms == 1 ? "FIXED" : "NOBUG");
+                + ", the three there once each " + there + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (broken ? "BROKEN" : good ? "FIXED" : "NOBUG")
+                + "; " + FgsqMinutes().ToString("0") + " game minutes since the save; town, not judged: " + FgsqTown();
             return r;
         }
 
