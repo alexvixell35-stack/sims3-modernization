@@ -273863,5 +273863,1105 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "recyclerummagereset-force",
+    "bug": "EA resets the rummaged mark of the trash can every day at 0:00, the outdoor recycling bin has no such reset, so Rummage is offered once and never again (docs/12286)",
+    "fix": "ts3fixes RummageAgain.cs: recyclerummagereset (default on, EA bug fix), docs/12286",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player rummages in a neighbour's recycling bin; the order is gone from the menu for good. A bin is placed and marked as EA's order does it, then the step that our alarm runs at 0:00 is called. The alarm itself is not waited for. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116193 up). on: 'verdict: FIXED' (fixed 116194 up). errors 116195 = 0.",
+    "switches": [
+      "recyclerummagereset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recyclerummagereset": false
+        },
+        "mustMatch": "\"recyclerummagereset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a recycling bin placed for the test is marked as rummaged"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "off arm: the daily step runs"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecyclerummageresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recyclerummagereset": true
+        },
+        "mustMatch": "\"recyclerummagereset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a recycling bin placed for the test is marked as rummaged"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "on arm: the daily step runs"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecyclerummageresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recyclerummagereset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "recyclerummagereset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "recyclerummagereset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"recyclerummagereset force (switch off): the next day the recycling bin still counts as rummaged True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recyclerummagereset force (switch on): the next day the recycling bin still counts as rummaged False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"recyclerummagereset force (switch off): the next day the recycling bin still counts as rummaged True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"recyclerummagereset force (switch on): the next day the recycling bin still counts as rummaged False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recyclerummagereset force (switch off): the next day the recycling bin still counts as rummaged True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"recyclerummagereset force (switch on): the next day the recycling bin still counts as rummaged False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"recyclerummagereset\":false": {
+        "match": [
+          "{\"recyclerummagereset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"recyclerummagereset\":true}"
+        ]
+      },
+      "\"recyclerummagereset\":true": {
+        "match": [
+          "{\"recyclerummagereset\":true}"
+        ],
+        "noMatch": [
+          "{\"recyclerummagereset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "recyclerummagereset result (switch off): would 116193=1, fixed 116194=0, errors 116195=0"
+        ],
+        "noMatch": [
+          "recyclerummagereset result (switch on): would 116193=1, fixed 116194=1, errors 116195=0",
+          "recyclerummagereset result (switch off): would 116193=0, fixed 116194=0, errors 116195=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "recyclerummagereset result (switch on): would 116193=1, fixed 116194=1, errors 116195=0"
+        ],
+        "noMatch": [
+          "recyclerummagereset result (switch off): would 116193=1, fixed 116194=0, errors 116195=0",
+          "recyclerummagereset result (switch on): would 116193=1, fixed 116194=1, errors 116195=2",
+          "recyclerummagereset result (switch on): would 116193=1, fixed 116194=0, errors 116195=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "futurerummagecancel-force",
+    "bug": "FutureTrashPile.Rummage rolls for a find without asking whether the rummage was finished (docs/12286)",
+    "fix": "ts3fixes RummageAgain.cs: futurerummagecancel (default on, EA bug fix), docs/12286",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player orders a rummage in a future trash pile and cancels it at once; every second time something is found. The active Sim runs EA's own order at a pile placed for the test, with EA's chance set to 100 for the test (shipped: 50), and it is cancelled. Needs Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116196 up). on: 'verdict: FIXED' (fixed 116197 up). errors 116198 = 0.",
+    "switches": [
+      "futurerummagecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurerummagecancel": false
+        },
+        "mustMatch": "\"futurerummagecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: the active Sim rummages in a future trash pile placed for the test"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 10,
+        "note": "off arm: the rummage is cancelled"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturerummagecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurerummagecancel": true
+        },
+        "mustMatch": "\"futurerummagecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: the active Sim rummages in a future trash pile placed for the test"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 10,
+        "note": "on arm: the rummage is cancelled"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuturerummagecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurerummagecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futurerummagecancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "futurerummagecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"futurerummagecancel\":false": {
+        "match": [
+          "{\"futurerummagecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"futurerummagecancel\":true}"
+        ]
+      },
+      "\"futurerummagecancel\":true": {
+        "match": [
+          "{\"futurerummagecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"futurerummagecancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0"
+        ],
+        "noMatch": [
+          "futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0",
+          "futurerummagecancel result (switch off): would 116196=0, fixed 116197=0, errors 116198=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0"
+        ],
+        "noMatch": [
+          "futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0",
+          "futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=2",
+          "futurerummagecancel result (switch on): would 116196=1, fixed 116197=0, errors 116198=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homeworkhelpwait-force",
+    "bug": "the clean-up of a homework order that never started puts the homework away and destroys the meeting place of the running one (docs/12286)",
+    "fix": "ts3fixes RummageAgain.cs: homeworkhelp (default on, EA bug fix), docs/12286",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Get Help with Homework is ordered twice, the second is clicked away while the first runs: the homework jumps into the pocket and the helper on the way stops. EA's own orders run in the queue of a pupil NPC at home. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116199 up). on: 'verdict: FIXED' (fixed 116200 up). errors 116201 = 0.",
+    "switches": [
+      "homeworkhelp"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkhelp": false
+        },
+        "mustMatch": "\"homeworkhelp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pupil NPC at home with a grown NPC"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: the pupil gets the order for homework help twice"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "off arm: the waiting order is taken away"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkhelpwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkhelp": true
+        },
+        "mustMatch": "\"homeworkhelp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pupil NPC at home with a grown NPC"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: the pupil gets the order for homework help twice"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "on arm: the waiting order is taken away"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkhelpwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkhelp": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkhelp": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homeworkhelpwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homeworkhelp force (switch off): waiting order taken away: running help disturbed True (meeting place there False, homework in use by him False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkhelp force (switch on): waiting order taken away: running help disturbed False (meeting place there True, homework in use by him True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"homeworkhelp force (switch off): waiting order taken away: running help disturbed True (meeting place there False, homework in use by him False); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homeworkhelp force (switch on): waiting order taken away: running help disturbed False (meeting place there True, homework in use by him True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkhelp force (switch off): waiting order taken away: running help disturbed True (meeting place there False, homework in use by him False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"homeworkhelp force (switch on): waiting order taken away: running help disturbed False (meeting place there True, homework in use by him True); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"homeworkhelp\":false": {
+        "match": [
+          "{\"homeworkhelp\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkhelp\":true}"
+        ]
+      },
+      "\"homeworkhelp\":true": {
+        "match": [
+          "{\"homeworkhelp\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkhelp\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homeworkhelp result (switch off): would 116199=1, fixed 116200=0, errors 116201=0"
+        ],
+        "noMatch": [
+          "homeworkhelp result (switch on): would 116199=1, fixed 116200=1, errors 116201=0",
+          "homeworkhelp result (switch off): would 116199=0, fixed 116200=0, errors 116201=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homeworkhelp result (switch on): would 116199=1, fixed 116200=1, errors 116201=0"
+        ],
+        "noMatch": [
+          "homeworkhelp result (switch off): would 116199=1, fixed 116200=0, errors 116201=0",
+          "homeworkhelp result (switch on): would 116199=1, fixed 116200=1, errors 116201=2",
+          "homeworkhelp result (switch on): would 116199=1, fixed 116200=0, errors 116201=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "playlistkeep-force",
+    "bug": "MusicalInstrument.PlayInstrument.DoPlayInstrument clears the whole list of users when one Sim's walk fails (docs/12286)",
+    "fix": "ts3fixes RummageAgain.cs: playlistkeep (default on, EA bug fix), docs/12286",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims set out for a piano at the same moment; the walk of one fails and the other one is taken off the list too, so the piano counts as free while he plays. An NPC runs EA's own order; the second user is put on the list while he walks, so his walk fails. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116202 up). on: 'verdict: FIXED' (fixed 116203 up). errors 116204 = 0.",
+    "switches": [
+      "playlistkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistkeep": false
+        },
+        "mustMatch": "\"playlistkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: one of them is sent to play a piano some metres away"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 40,
+        "note": "off arm: the second one is on the list, so the walk fails"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistkeep": true
+        },
+        "mustMatch": "\"playlistkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: one of them is sent to play a piano some metres away"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 40,
+        "note": "on arm: the second one is on the list, so the walk fails"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaylistkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playlistkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "playlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"playlistkeep force (switch off): walk of one Sim failed: the other one lost his place on the list True (he himself on it False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistkeep force (switch on): walk of one Sim failed: the other one lost his place on the list False (he himself on it False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"playlistkeep force (switch off): walk of one Sim failed: the other one lost his place on the list True (he himself on it False); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"playlistkeep force (switch on): walk of one Sim failed: the other one lost his place on the list False (he himself on it False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"playlistkeep force (switch off): walk of one Sim failed: the other one lost his place on the list True (he himself on it False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"playlistkeep force (switch on): walk of one Sim failed: the other one lost his place on the list False (he himself on it False); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"playlistkeep\":false": {
+        "match": [
+          "{\"playlistkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistkeep\":true}"
+        ]
+      },
+      "\"playlistkeep\":true": {
+        "match": [
+          "{\"playlistkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"playlistkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "playlistkeep result (switch off): would 116202=1, fixed 116203=0, errors 116204=0"
+        ],
+        "noMatch": [
+          "playlistkeep result (switch on): would 116202=1, fixed 116203=1, errors 116204=0",
+          "playlistkeep result (switch off): would 116202=0, fixed 116203=0, errors 116204=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "playlistkeep result (switch on): would 116202=1, fixed 116203=1, errors 116204=0"
+        ],
+        "noMatch": [
+          "playlistkeep result (switch off): would 116202=1, fixed 116203=0, errors 116204=0",
+          "playlistkeep result (switch on): would 116202=1, fixed 116203=1, errors 116204=2",
+          "playlistkeep result (switch on): would 116202=1, fixed 116203=0, errors 116204=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nanitejarleak-force",
+    "bug": "FutureTrashPile.CleanWithNanites takes the terrarium out of the pocket and never destroys it (docs/12286)",
+    "fix": "ts3fixes RummageAgain.cs: nanitejarleak (default on, EA bug fix), docs/12286",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim cleans a future trash pile with nanites; the empty terrarium stays in the game, in no place at all. EA's own order runs in an NPC's own task at a pile placed for the test. Needs Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116205 up). on: 'verdict: FIXED' (fixed 116206 up). errors 116207 = 0.",
+    "switches": [
+      "nanitejarleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitejarleak": false
+        },
+        "mustMatch": "\"nanitejarleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: the NPC cleans a future trash pile placed for the test with nanites"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "off arm: the pile is gone by itself"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitejarleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitejarleak": true
+        },
+        "mustMatch": "\"nanitejarleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: the NPC cleans a future trash pile placed for the test with nanites"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "on arm: the pile is gone by itself"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitejarleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitejarleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitejarleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nanitejarleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nanitejarleak force (switch off): nanites used: empty terrarium left in the game True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitejarleak force (switch on): nanites used: empty terrarium left in the game False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nanitejarleak force (switch off): nanites used: empty terrarium left in the game True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nanitejarleak force (switch on): nanites used: empty terrarium left in the game False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitejarleak force (switch off): nanites used: empty terrarium left in the game True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nanitejarleak force (switch on): nanites used: empty terrarium left in the game False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nanitejarleak\":false": {
+        "match": [
+          "{\"nanitejarleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitejarleak\":true}"
+        ]
+      },
+      "\"nanitejarleak\":true": {
+        "match": [
+          "{\"nanitejarleak\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitejarleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0"
+        ],
+        "noMatch": [
+          "nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0",
+          "nanitejarleak result (switch off): would 116205=0, fixed 116206=0, errors 116207=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0"
+        ],
+        "noMatch": [
+          "nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0",
+          "nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=2",
+          "nanitejarleak result (switch on): would 116205=1, fixed 116206=0, errors 116207=0"
+        ]
+      }
+    }
   }
 ]
