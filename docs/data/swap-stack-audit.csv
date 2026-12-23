@@ -1786,15 +1786,9 @@ RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 SbqvWallHook.Hook,RockClimbingWall,StopFitness,Siblings2.cs,Orig,no,no path to a yield (read in code),Siblings2 (docs/12344),keep
-SbqvFeedHook.Hook,feed,Run,Siblings2.cs,Orig,yes,Plant+DoFertilize::Run > Plant::RouteSimToMeAndCheckInUse (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
+hook.Hook,t,Run,Siblings2.cs,Orig,yes,"the Run of DoFertilize, BeekeepingBox.Clean, both SonicShower orders, EatLitterPile, EatFromLitterBox, EatOffFloor > RouteToSlot / DoTimedLoop (read in code)",Siblings2 (docs/12344): one row for the helper SbqvRun,"keep, stub remap (SavedStacks.cs)"
 SbqvOwlHook.Hook,InteractionInstance,BeginCommodityUpdates,Siblings2.cs,Orig,no,no path to a yield (read in code),Siblings2 (docs/12344),keep
 SbqvCostHook.Hook,InteractionInstance,AlterMotiveMultiplier,Siblings2.cs,Orig,no,no path to a yield (read in code),Siblings2 (docs/12344),keep
 SbqvReadHook.Hook,Tablet.ReadBookOnTablet,ReadLoop,Siblings2.cs,Orig,yes,Tablet+ReadBookOnTablet::ReadLoop > InteractionInstance::DoLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
 SbqvStallHook.Hook,stall,DoClean,Siblings2.cs,Orig,yes,BoxStall+Clean::DoClean > BoxStall::TryRouteToSlot (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvBeeHook.Hook,BeekeepingBox,Run,Siblings2.cs,Orig,yes,BeekeepingBox+Clean::Run > InteractionInstance::DoLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvQuickHook.Hook,SonicShower,Run,Siblings2.cs,Orig,yes,SonicShower+QuickieCleanse::Run > InteractionInstance::DoTimedLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvPowerHook.Hook,SonicShower,Run,Siblings2.cs,Orig,yes,SonicShower+PowerCleanse::Run > InteractionInstance::DoTimedLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvPileHook.Hook,LitterPile,Run,Siblings2.cs,Orig,yes,LitterPile+EatLitterPile::Run > InteractionInstance::DoTimedLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvBoxHook.Hook,LitterBox,Run,Siblings2.cs,Orig,yes,LitterBox+EatFromLitterBox::Run > InteractionInstance::DoTimedLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
-SbqvScrapHook.Hook,FoodScrap,Run,Siblings2.cs,Orig,yes,FoodScrap+EatOffFloor::Run > InteractionInstance::DoTimedLoop (read in code),Siblings2 (docs/12344),"keep, stub remap (SavedStacks.cs)"
 SbqvTreatHook.Hook,SocialCallback,FeedTreatAfterCallback,Siblings2.cs,Orig,no,no path to a yield (read in code),Siblings2 (docs/12344),keep
