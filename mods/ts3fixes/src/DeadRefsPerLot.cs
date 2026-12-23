@@ -74,7 +74,7 @@ namespace Ts3Fixes
                 sPl.Note(o.ObjectId.Value, k, DrPlLot(o));
                 int[] c = PatchCounters(); c[1721]++; DrPlGauges(c);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         // A snapshot was taken: re-seed from it and hand back its typed lists (one pass over it instead of five filters).
@@ -89,7 +89,7 @@ namespace Ts3Fixes
                 if (k == 0) continue;
                 DrPlAdd(r, o, k);
                 GameObject g = (GameObject)o;
-                try { sPl.Note(g.ObjectId.Value, k, DrPlLot(g)); } catch (Exception) { c[410]++; }
+                try { sPl.Note(g.ObjectId.Value, k, DrPlLot(g)); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             }
             sPl.Seeded = true;
             c[1720]++; DrPlGauges(c);

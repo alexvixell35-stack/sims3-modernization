@@ -104,7 +104,7 @@ namespace Ts3Fixes
                 return RouteAction.ActionResult.ContinueAndPopPath;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[1465]++; return res; }
+            catch (Exception err) { c[1465]++; ErrText("unseenlanesnap", err); return res; }
         }
 
         // the replan only fixes the start point: no world change (forced), the route is the one DoRoute follows, a remainder to

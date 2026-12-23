@@ -41,7 +41,7 @@ namespace Ts3Fixes
                 d.Remove(car.ObjectId);
                 return true;
             }
-            catch (Exception) { PatchCounters()[4119]++; return false; }
+            catch (Exception err) { PatchCounters()[4119]++; ErrText("streetparkinglisten", err); return false; }
         }
 
         // After EA's grant (or its throw): drop or restore the old listener.
@@ -53,7 +53,7 @@ namespace Ts3Fixes
                 if (a == OwnBugsCore.kSplRestore) d[car.ObjectId] = old;
                 else { EventTracker.RemoveListener(old); PatchCounters()[4117]++; }
             }
-            catch (Exception) { PatchCounters()[4119]++; }
+            catch (Exception err) { PatchCounters()[4119]++; ErrText("streetparkinglisten", err); }
         }
 
         public class SplDelHook

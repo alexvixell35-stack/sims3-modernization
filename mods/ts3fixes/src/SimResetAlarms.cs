@@ -103,7 +103,7 @@ namespace Ts3Fixes
                 AlarmManager g = AlarmManager.Global;
                 return g != null && sSraTimers != null && ((IDictionary)sSraTimers.GetValue(g)).Contains(h);
             }
-            catch (Exception) { PatchCounters()[1833]++; return false; }
+            catch (Exception err) { PatchCounters()[1833]++; ErrText("simresetalarms", err); return false; }
         }
 
         // reset-scoped timers / repeating NeverPersisted timers / vampire day alarms of the Sim, read from the manager

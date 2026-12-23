@@ -129,7 +129,7 @@ namespace Ts3Fixes
                 else if (d == StairFlowCore.kGo) { u.NoStop = true; sSflNoStopActions.Add(action); c[kSflNoStop]++; }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSflErrors]++; }
+            catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
         }
 
         // The stair start's hook (StairsPortalComponent.OnPortalStart), before the game's body: the first step.
@@ -162,7 +162,7 @@ namespace Ts3Fixes
                 else if (d == StairFlowCore.kGo) u.NoStart = true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSflErrors]++; }
+            catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
         }
 
         // DoPortal's hook, after the game's body.
@@ -207,7 +207,7 @@ namespace Ts3Fixes
                 if (ShortcutOn("stairtimelog") && sSflCap.Take(System.Environment.TickCount)) DiagLine(sSflLast);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSflErrors]++; }
+            catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
         }
 
         // The line hook (ShareLanes.cs LdsQueueHook), for a ladder climb or a spiral stair use run by a portal action: the walk
@@ -222,7 +222,7 @@ namespace Ts3Fixes
                 sSflLineOpen++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSflErrors]++; }
+            catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
         }
 
         internal static void SflLineGot(Sim s)
@@ -236,7 +236,7 @@ namespace Ts3Fixes
                 sSflLineOpen--;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSflErrors]++; }
+            catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
         }
 
         // stairflow: the approach to straight stairs walked without the stop animation (the flag only, for the action SflBefore marked)

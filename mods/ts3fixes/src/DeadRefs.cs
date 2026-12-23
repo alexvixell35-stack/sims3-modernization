@@ -214,7 +214,7 @@ namespace Ts3Fixes
                 sDrTravelSteps[k] = true;
                 if (!DiagLine("deadref travel step: " + k)) ShortcutLog("deadref travel step: " + k);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
         static bool DrIndexSwitches() { return ShortcutOn("deadrefdelta") || ShortcutOn("deadrefperlot") || ShortcutOn("deadrefdescrev"); } // steps only with an index switch on
         static void DrTravelImported() { DrTravelStep("PostTravelingFixUp", "reached (import done)"); } // GameStates.TravelComplete
@@ -527,12 +527,12 @@ namespace Ts3Fixes
         {
             GameObject o = x as GameObject;
             int[] c = PatchCounters();
-            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception) { c[410]++; return; }
-            try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception) { c[410]++; } // copies only when a gone Sim is listed
-            try { OwnerBody(o); } catch (Exception) { c[410]++; }
-            try { HandlerBody(o); } catch (Exception) { c[410]++; }
-            try { if (ShortcutOn("deadrefcooking")) CookingBody(o); } catch (Exception) { c[410]++; }
-            try { if (sDrIdx.Seeding) DrIdxSeedNote(o); } catch (Exception) { c[410]++; } // docs/336 seed walk
+            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); return; }
+            try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); } // copies only when a gone Sim is listed
+            try { OwnerBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+            try { HandlerBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+            try { if (ShortcutOn("deadrefcooking")) CookingBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+            try { if (sDrIdx.Seeding) DrIdxSeedNote(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); } // docs/336 seed walk
         }
 
         // DrObjectStep with the deadrefexact cuts (b) and (c): the same holders in the same order and the same tries.
@@ -540,9 +540,9 @@ namespace Ts3Fixes
         {
             GameObject o = x as GameObject;
             int[] c = sDrC;
-            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception) { c[410]++; return; }
-            try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception) { c[410]++; }
-            try { OwnerBody(o); } catch (Exception) { c[410]++; }
+            try { if (o == null || o.HasBeenDestroyed) return; } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); return; }
+            try { if (UseListGone(o) > 0) UseListBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
+            try { OwnerBody(o); } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             if (sObjDisposed == null) return; // HandlerBody and CookingBody both stood down
             LoopCostCore.SharedDrop(o, sDrEvGet, sDrEvSet, sRelDesc != null ? sDrRelGone : null, sDrCookOn ? sDrCpStale : null, sDrCpDropped, c, 2048, 994, 410, 1660, 1661);
         }
@@ -621,7 +621,7 @@ namespace Ts3Fixes
                     case 14: ConversationHolders(o as Sim); break;
                 }
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         static void RelRemoveKey(SimDescription d)

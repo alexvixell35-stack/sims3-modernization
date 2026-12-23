@@ -75,7 +75,7 @@ namespace Ts3Fixes
                 if ((sDrPins.Opens & 255) == 0) DrPinDropDead(c); // no delta pass may run for long (switch off): prune here too
                 DrPinGauges(c);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
             return task;
         }
 
@@ -90,7 +90,7 @@ namespace Ts3Fixes
                 if (ids != null) foreach (ulong id in ids) DrPinNote(id);
                 DrPinGauges(PatchCounters());
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         // into the use set (the next delta pass steps it) when the slim index is kept; otherwise the next pass walks anyway

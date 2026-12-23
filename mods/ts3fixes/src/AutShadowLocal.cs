@@ -273,7 +273,7 @@ namespace Ts3Fixes
 
         public static void ScoreLocal(Request q, Result r, LocalPairSet set)
         {
-            r.Id = q.Id; r.Exceptions = 0; r.DesireDriver = 0; r.RainUsed = 0; r.Done = false; r.Partial = false;
+            r.Id = q.Id; r.Exceptions = 0; r.ErrWhat = r.ErrMessage = null; r.DesireDriver = 0; r.RainUsed = 0; r.Done = false; r.Partial = false;
             r.LN = r.LDup = r.LCap = r.LNoop = r.LCacheAb = 0;
             Array.Clear(r.RainWhy, 0, r.RainWhy.Length);
             Array.Clear(r.T2Ab, 0, r.T2Ab.Length);
@@ -299,7 +299,7 @@ namespace Ts3Fixes
                 if ((m & 1 << AutShadowLocalCore.kSrcSolo) != 0 && !LocalList(q, r, set, actor.SoloInteractions, true)) return;
                 r.Done = true;
             }
-            catch (Exception) { r.Exceptions++; r.Done = false; }  // the walk itself (not a pair) failed: no result
+            catch (Exception e) { r.NoteErr(e); r.Done = false; }  // the walk itself (not a pair) failed: no result
             finally { sInLocal = false; }
         }
 
@@ -335,7 +335,7 @@ namespace Ts3Fixes
                     AutShadowNative.RngUnit(kLocalUnit | i);  // docs/125: one stream per pair
                     r.Code[i] = ScorePair(q, -1, iop, out r.Score[i]);
                 }
-                catch (Exception) { r.Exceptions++; r.Code[i] = AutShadowCore.kAbort; r.Reason[i] = kReasonExc; }  // never the B12 map removal
+                catch (Exception e) { r.NoteErr(e); r.Code[i] = AutShadowCore.kAbort; r.Reason[i] = kReasonExc; }  // never the B12 map removal
                 int ab = AutShadowNative.Aborted();
                 if (ab >= 0) { r.Code[i] = AutShadowCore.kAbort; r.Reason[i] = ab; AutShadowNative.ResetAbort(); }
                 // KeepPartial per pair prefix: the pair counts only if the stop was still clear after its last read

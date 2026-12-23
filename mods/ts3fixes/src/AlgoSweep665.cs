@@ -41,7 +41,7 @@ namespace Ts3Fixes
                 c[r != null ? 1943 : 1944]++;
                 return r;
             }
-            catch (Exception) { c[1945]++; return null; }
+            catch (Exception err) { c[1945]++; ErrText("minirelset", err); return null; }
         }
 
         // The exact path, switch ignored (the check calls it directly).

@@ -143,6 +143,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/situwatch/run.ts': CSC,
   'tools/selftest/contribfix1210/run.ts': CSC,
   'tools/selftest/ownbugs/run.ts': CSC,
+  'tools/selftest/errtext/run.ts': CSC,
   'tools/selftest/occultfix/run.ts': CSC,
   'tools/selftest/perfjobmissedlistener/run.ts': CSC,
   'tools/selftest/paparazzicooldown/run.ts': CSC,

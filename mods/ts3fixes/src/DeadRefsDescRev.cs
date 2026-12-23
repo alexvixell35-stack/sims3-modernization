@@ -261,7 +261,7 @@ namespace Ts3Fixes
         {
             PropertyInfo pi = sDdLostFatherSim;
             if (pi == null) return;
-            try { DdNote(pi.GetValue(scenario, null) as SimDescription); } catch (Exception) { PatchCounters()[410]++; }
+            try { DdNote(pi.GetValue(scenario, null) as SimDescription); } catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
         }
 
         // MaleHaveBabyHomeEx.Cleanup(): Actor.SimDescription.Pregnancy set to null and back
@@ -450,7 +450,7 @@ namespace Ts3Fixes
                         if (g > 0 && c[1751]++ < 5) ShortcutLog("deadrefdescrev verify: " + d.FullName + " " + id.ToString("X") + " holds " + g + " gone references outside the taken holders (unhooked writer)");
                     }
                 }
-                catch (Exception) { c[410]++; } // the step below still runs, as on a full walk
+                catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); } // the step below still runs, as on a full walk
             }
             if (sDdOpen && sDdDelta && !sDdVerify && sDdKinds != 0 && d != null && sDdTaken != null && !sDdTaken.ContainsKey(d.SimDescriptionId))
             {
@@ -494,7 +494,7 @@ namespace Ts3Fixes
             if (d == null || !sDd.Live) return;
             int[] c = PatchCounters();
             if (!ShortcutOn("deadrefdescrev") || !DrCadence()) { sDd.Reset(); c[1753]++; DdGauges(c); return; } // the index misses this write
-            try { if (!DescGone(d)) { DdNoteRefs(d); c[1748]++; } } catch (Exception) { c[410]++; }
+            try { if (!DescGone(d)) { DdNoteRefs(d); c[1748]++; } } catch (Exception err) { c[410]++; ErrText("deadrefsweep", err); }
             DdGauges(c);
         }
 
@@ -520,7 +520,7 @@ namespace Ts3Fixes
                 Sim m2 = pe != null && pe.Pregnancy != null ? pe.Pregnancy.Mom : null;
                 if (m2 != null && m2 != mom) DdNote(m2.SimDescription);
             }
-            catch (Exception) { PatchCounters()[410]++; }
+            catch (Exception err) { PatchCounters()[410]++; ErrText("deadrefsweep", err); }
             return ListenerAction.Keep;
         }
 

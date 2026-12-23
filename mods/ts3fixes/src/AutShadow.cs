@@ -186,6 +186,13 @@ namespace Ts3Fixes
 
         public sealed class Result
         {
+            public string ErrWhat, ErrMessage;  // docs/12111: the first exception of this run, written to the log by AutFinish (the worker writes nothing)
+            public void NoteErr(Exception e)
+            {
+                Exceptions++;
+                if (ErrWhat != null || e is ResetException) return;
+                ErrWhat = OwnBugsCore.Brief(e.GetType().Name, e.StackTrace); ErrMessage = e.Message;
+            }
             public int Id = -1, Exceptions, DesireDriver, RainUsed;  // RainUsed: pairs answered from the cut's shelter bit (feature mask)  // DesireDriver: objects whose first abort was desirefn in the driver's meta score (docs/216 §5)
             public bool Done, Partial;  // Partial: stopped at a window close; Done then means "the finished objects are valid" (KeepPartial)
             public readonly float[] Score = new float[kMaxPairs];
@@ -1259,10 +1266,12 @@ namespace Ts3Fixes
             int lr = AutShadowNative.LastRun(), n = sReqN;
             sReqN = 0;
             int[] c = PatchCounters();
-            if (lr == 5) c[121]++;
+            if (lr == 5) { c[121]++; ErrTextLine("autshadow", "worker run ended by an exception (LastRun 5)", null); }
             for (int k = 0; k < n; k++)  // each request against its own rows and its own reference (docs/122 §14.18)
             {
                 sReq = sReqs[k]; sRef = sRefs[k]; sWork = sWorks[k];
+                if (sRef.Id == sReq.Id && sRef.ErrWhat != null) ErrTextLine("autshadow", "game thread: " + sRef.ErrWhat, sRef.ErrMessage);
+                if (sWork.Id == sReq.Id && sWork.ErrWhat != null) ErrTextLine("autshadow", "worker: " + sWork.ErrWhat, sWork.ErrMessage);
                 if (!sReq.Local) c[121] += (sRef.Id == sReq.Id ? sRef.Exceptions : 0) + (sWork.Id == sReq.Id ? sWork.Exceptions : 0);  // local: 1177 / 1180
                 if (sWork.Id == sReq.Id) for (int w = 0; w < 4; w++) c[kCRainWhy + w] += sWork.RainWhy[w];  // fixes-607
                 if (sWork.Id == sReq.Id) for (int w = 0; w < AutShadowCore.kT2N; w++) c[kCT2Ab + w] += sWork.T2Ab[w];  // fixes-884
@@ -1492,7 +1501,7 @@ namespace Ts3Fixes
         // no events. Abort reasons are read after each meta object; a stop from the sim abandons the rest (A5).
         public static void ScoreMeta(Request q, Result r)
         {
-            r.Id = q.Id; r.Exceptions = 0; r.DesireDriver = 0; r.RainUsed = 0; r.Done = false; r.Partial = false;
+            r.Id = q.Id; r.Exceptions = 0; r.ErrWhat = r.ErrMessage = null; r.DesireDriver = 0; r.RainUsed = 0; r.Done = false; r.Partial = false;
             Array.Clear(r.RainWhy, 0, r.RainWhy.Length);
             Array.Clear(r.T2Ab, 0, r.T2Ab.Length);
             Array.Clear(r.T2H, 0, r.T2H.Length);
@@ -1525,9 +1534,9 @@ namespace Ts3Fixes
                     for (int i = s; i < e; i++)
                         if (q.Def[i] >= 0) { AutShadowNative.RngUnit((o << 16) | (i - s + 1)); r.Code[i] = ScorePair(q, o, q.Pair[i], out r.Score[i]); }
                 }
-                catch (Exception)
+                catch (Exception e2)
                 {
-                    r.Exceptions++;
+                    r.NoteErr(e2);
                     for (int i = s; i < e; i++) if (q.Def[i] >= 0) { r.Code[i] = AutShadowCore.kAbort; r.Reason[i] = kReasonExc; }
                 }
                 int ab = AutShadowNative.Aborted();

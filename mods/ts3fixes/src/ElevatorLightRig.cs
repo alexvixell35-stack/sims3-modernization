@@ -60,7 +60,7 @@ namespace Ts3Fixes
         static bool ElrRiding(ElevatorInterior.ElevatorPortalComponent pc, Sim s)
         {
             try { return pc != null && s != null && (pc.IsSimInElevator(s) || ElevatorInterior.IsSimInsideElevator(s)); }
-            catch (Exception) { PatchCounters()[4217]++; return false; }
+            catch (Exception err) { PatchCounters()[4217]++; ErrText("elevatorlightrig", err); return false; }
         }
 
         // Repro elevatorlightrig-check (tools/harness/repros.json): 'run' evaluates the rule with controls and counts the
@@ -86,7 +86,7 @@ namespace Ts3Fixes
                     if (m != null) riders += m.Count;
                 }
             }
-            catch (Exception) { PatchCounters()[4217]++; }
+            catch (Exception err) { PatchCounters()[4217]++; ErrText("elevatorlightrig", err); }
             return B582Line("elevatorlightrig", on, "rider reset out of an elevator gets the CAS light rig cleared", fixedNow,
                 "still riding / never rode / no Sim untouched=" + ctl, ctl, "", counters) + " | elevators " + elevators + ", registered riders " + riders;
         }
