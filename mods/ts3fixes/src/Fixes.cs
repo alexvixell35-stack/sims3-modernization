@@ -2777,7 +2777,7 @@ namespace Ts3Fixes
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "splashreact": return Instantiator.kSplashreact;  // TubSplash.cs (docs/12263): the others in the hot tub react to a splash the player ordered, ON by default (EA bug fix)
                 case "splashreactauto": return Instantiator.kSplashreactauto;  // TubSplash.cs (docs/12263): the same for a splash a Sim does on his own, OFF by default (changes liking without an order)
-                case "tubteenlot": return Instantiator.kTubteenlot;  // TubSplash.cs (docs/12263): skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool, ON by default (EA bug fix)
+                case "tubteenlot": return Instantiator.kTubteenlot;  // TubSplash.cs (docs/12263): skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool, OFF by default (would end skinny dipping the player ordered)
                 case "tubaskfull": return Instantiator.kTubaskfull;  // TubSplash.cs (docs/12263): Ask to Join is greyed out while every seat of the hot tub is taken, ON by default (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

@@ -271089,7 +271089,7 @@
   {
     "id": "tubteenlot-force",
     "bug": "HotTubBase.OnChildLotChanged asks for children only; the pool's listener and the hot tub's other checks ask for teens and children (docs/12263)",
-    "fix": "ts3fixes TubSplash.cs: tubteenlot (ON by default (EA bug fix)), docs/12263",
+    "fix": "ts3fixes TubSplash.cs: tubteenlot (OFF by default), docs/12263",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: a teen comes home while two adults skinny dip in the hot tub: they stay until he is near the tub. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115544 up). on: 'verdict: FIXED' (fixed 115545 up). errors 115546 = 0.",

@@ -7,7 +7,7 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
 |---|---|---|---|
 | `splashreact` | on | 115538 / 115539 / 115540 | the others in the tub react to a splash the player ordered |
 | `splashreactauto` | **off** | 115541 / 115542 / 115543 | the same for a splash a Sim does on his own |
-| `tubteenlot` | on | 115544 / 115545 / 115546 | skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool |
+| `tubteenlot` | **off** | 115544 / 115545 / 115546 | skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool |
 | `tubaskfull` | on | 115547 / 115548 / 115549 | "Ask to Join" is greyed out while every seat of the tub is taken |
 
 115550-115552 are spare.
@@ -45,7 +45,7 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
   tub's two other checks (when the skinny dipping begins, and near the tub).
 - When: a teen comes to the lot while adults skinny dip in the hot tub. They stay until he is near the tub.
 - Fix: for a teen the same EA method is called as for a child: the skinny dippers get out. This also ends skinny dipping the player
-  ordered, as EA does it at the pool and for a child.
+  ordered, as EA does it at the pool and for a child, so it is OFF by default: an order by the player comes first.
 
 ## tubaskfull
 

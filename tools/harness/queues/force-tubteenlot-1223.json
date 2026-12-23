@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro tubteenlot-force (2026-12-23): tubteenlot off then on (runtime switch, default on): one of them is undressed and EA's lot listener of the tub is told that a teen has come; off = BROKEN (would 115544), on = FIXED (fixed 115545). Built from code, not yet run in game.",
+  "note": "Forced repro tubteenlot-force (2026-12-23): tubteenlot off then on (needs a package with the switch on at load, default off): one of them is undressed and EA's lot listener of the tub is told that a teen has come; off = BROKEN (would 115544), on = FIXED (fixed 115545). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-tubteenlot",
-      "note": "[est 11 min] tubteenlot off then on (runtime switch, default on): one of them is undressed and EA's lot listener of the tub is told that a teen has come; off = BROKEN (would 115544), on = FIXED (fixed 115545).",
+      "note": "[est 11 min] tubteenlot off then on (needs a package with the switch on at load, default off): one of them is undressed and EA's lot listener of the tub is told that a teen has come; off = BROKEN (would 115544), on = FIXED (fixed 115545).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

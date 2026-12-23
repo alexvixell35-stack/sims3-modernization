@@ -16,7 +16,7 @@ namespace Ts3Fixes
     //
     //   splashreact      [115538-115540] ON   the others in the tub react to a splash the player ordered
     //   splashreactauto  [115541-115543] OFF  the same for a splash a Sim does on his own
-    //   tubteenlot       [115544-115546] ON   skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool
+    //   tubteenlot       [115544-115546] OFF  skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool
     //   tubaskfull       [115547-115549] ON   "Ask to Join" is greyed out while every seat of the tub is taken
     //
     // EA wrote the reaction (HotTubBase.SplashReact) and tuned it, but Splash.PushReactions, the only place that hands it out, has no
