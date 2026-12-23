@@ -270679,6 +270679,240 @@
     ]
   },
   {
+    "id": "outfitofflotstale-force",
+    "bug": "Sim.OutfitCategoryToUseForRoutingOffLot (set by EA for a seated Sim going to work, school or a formal venue) is only cleared by the GoingOffLot read of a later walk off a lot; after a carpool teleport, a drive, a reset or a start on a street it stays, and a walk off a lot days later spins the Sim into that stale outfit (docs/4200)",
+    "fix": "ts3fixes OutfitOffLotStale.cs: outfitofflotstale (default on, logic fix), docs/4200",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: the field's only reader is the GoingOffLot branch of Sim.GetOutfitForClothingChange (from SimScriptAdaptor.CheckForClothingChangesBeforeRouting); it returns the stored category whatever its age, and nothing else clears it (no reset, cleanup or time limit). The force step stores Career in an NPC's field dated 6 sim-hours back (a trip that never walked off a lot) and calls EA's own GetOutfitForClothingChange(GoingOffLot), a pure query (no spin), counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38803 up; on fixed 38800 (NPC) up; errors 38802 = 0.",
+    "switches": [
+      "outfitofflotstale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitofflotstale": false
+        },
+        "mustMatch": "\"outfitofflotstale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "off arm: an NPC holding a Career off-lot outfit value 6 sim-hours old"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim.GetOutfitForClothingChange(GoingOffLot), the walk-off-lot query"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitofflotstale": true
+        },
+        "mustMatch": "\"outfitofflotstale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "on arm: an NPC holding a Career off-lot outfit value 6 sim-hours old"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim.GetOutfitForClothingChange(GoingOffLot), the walk-off-lot query"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "waitS": 1,
+        "note": "pure rule rows and hook state"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitofflotstale": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitofflotstale": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED",
+          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED",
+          "{\"result\": \"outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN",
+          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"outfitofflotstale\":false": {
+        "match": [
+          "{\"outfitofflotstale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"outfitofflotstale\":true}"
+        ]
+      },
+      "\"outfitofflotstale\":true": {
+        "match": [
+          "{\"outfitofflotstale\":true}"
+        ],
+        "noMatch": [
+          "{\"outfitofflotstale\":false}"
+        ]
+      },
+      "force setup": {
+        "match": [
+          "outfitofflotstale force setup: Ann Lee holds a Career off-lot value 360 sim-minutes old"
+        ],
+        "noMatch": [
+          "outfitofflotstale force: run op setup first"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "outfitofflotstale result (switch off): would 38803=1, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0"
+        ],
+        "noMatch": [
+          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=0, visit 38804=0",
+          "outfitofflotstale result (switch off): would 38803=0, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=0, visit 38804=0"
+        ],
+        "noMatch": [
+          "outfitofflotstale result (switch off): would 38803=1, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0",
+          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=2, visit 38804=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "outfitofflotstale check (switch on, hook in, window 120 min): rows=True; tracked 3; verdict: OK"
+        ],
+        "noMatch": [
+          "outfitofflotstale check (switch on, hook in, window 120 min): rows=False; tracked 3; verdict: OK"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,239 +274097,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "outfitofflotstale-force",
-    "bug": "Sim.OutfitCategoryToUseForRoutingOffLot (set by EA for a seated Sim going to work, school or a formal venue) is only cleared by the GoingOffLot read of a later walk off a lot; after a carpool teleport, a drive, a reset or a start on a street it stays, and a walk off a lot days later spins the Sim into that stale outfit (docs/4200)",
-    "fix": "ts3fixes OutfitOffLotStale.cs: outfitofflotstale (default on, logic fix), docs/4200",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: the field's only reader is the GoingOffLot branch of Sim.GetOutfitForClothingChange (from SimScriptAdaptor.CheckForClothingChangesBeforeRouting); it returns the stored category whatever its age, and nothing else clears it (no reset, cleanup or time limit). The force step stores Career in an NPC's field dated 6 sim-hours back (a trip that never walked off a lot) and calls EA's own GetOutfitForClothingChange(GoingOffLot), a pure query (no spin), counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38803 up; on fixed 38800 (NPC) up; errors 38802 = 0.",
-    "switches": [
-      "outfitofflotstale"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitofflotstale": false
-        },
-        "mustMatch": "\"outfitofflotstale\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "off arm: an NPC holding a Career off-lot outfit value 6 sim-hours old"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Sim.GetOutfitForClothingChange(GoingOffLot), the walk-off-lot query"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 1,
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1,
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitofflotstale": true
-        },
-        "mustMatch": "\"outfitofflotstale\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "on arm: an NPC holding a Career off-lot outfit value 6 sim-hours old"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Sim.GetOutfitForClothingChange(GoingOffLot), the walk-off-lot query"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 1,
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1,
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OutfitOffLotStaleCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "waitS": 1,
-        "note": "pure rule rows and hook state"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitofflotstale": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "outfitofflotstale": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN",
-          "{\"result\": \"outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED",
-          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED",
-          "{\"result\": \"outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "outfitofflotstale force (switch off): Ann Lee, stale Career value; GoingOffLot answered Career; stale used 1, cleared 0, errors 0; verdict: BROKEN",
-          "outfitofflotstale force (switch on): Ann Lee, stale Career value; GoingOffLot answered Everyday; stale used 0, cleared 1, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\"outfitofflotstale\":false": {
-        "match": [
-          "{\"outfitofflotstale\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"outfitofflotstale\":true}"
-        ]
-      },
-      "\"outfitofflotstale\":true": {
-        "match": [
-          "{\"outfitofflotstale\":true}"
-        ],
-        "noMatch": [
-          "{\"outfitofflotstale\":false}"
-        ]
-      },
-      "force setup": {
-        "match": [
-          "outfitofflotstale force setup: Ann Lee holds a Career off-lot value 360 sim-minutes old"
-        ],
-        "noMatch": [
-          "outfitofflotstale force: run op setup first"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "outfitofflotstale result (switch off): would 38803=1, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0"
-        ],
-        "noMatch": [
-          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=0, visit 38804=0",
-          "outfitofflotstale result (switch off): would 38803=0, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=0, visit 38804=0"
-        ],
-        "noMatch": [
-          "outfitofflotstale result (switch off): would 38803=1, fixed 38800=0, fixed hh 38801=0, errors 38802=0, visit 38804=0",
-          "outfitofflotstale result (switch on): would 38803=1, fixed 38800=1, fixed hh 38801=0, errors 38802=2, visit 38804=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "outfitofflotstale check (switch on, hook in, window 120 min): rows=True; tracked 3; verdict: OK"
-        ],
-        "noMatch": [
-          "outfitofflotstale check (switch on, hook in, window 120 min): rows=False; tracked 3; verdict: OK"
-        ]
-      }
-    }
   }
 ]
