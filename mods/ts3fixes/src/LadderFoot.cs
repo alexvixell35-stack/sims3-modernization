@@ -199,7 +199,7 @@ namespace Ts3Fixes
             catch (Exception) { c[kLfsErrors]++; return null; }
         }
 
-        // The planner's wait for the Sims it asked, in its own task. One of LadderFootCore.kWait*.
+        // Frozen released v0.3.5 LfsWait (an old frame is matched by checksum); only LfsAfterPlan_v035 calls it. The planner's wait for the Sims it asked, in its own task. One of LadderFootCore.kWait*.
         static int LfsWait(LfsCase cs, float capMinutes, out float waited)
         {
             DateAndTime t0 = SimClock.CurrentTime();
@@ -213,6 +213,38 @@ namespace Ts3Fixes
                 Simulator.Sleep(kLfsPollTicks);
                 waited = SimClock.ElapsedTime(TimeUnit.Minutes, t0);
             }
+        }
+
+        // The planner's wait for the Sims it asked, in its own task. One of LadderFootCore.kWait*.
+        // The frame keeps only the hold token h (SaveHold, docs/1016 §20), never an LfsCase: a save during the sleep must not meet an object of ours.
+        static int LfsWait(long h, float capMinutes, out float waited)
+        {
+            DateAndTime t0 = SimClock.CurrentTime();
+            waited = 0f;
+            for (;;)
+            {
+                int step = LfsWaitStep(h, capMinutes, waited);
+                if (step != LadderFootCore.kWaitOn) return step;
+                Simulator.Sleep(kLfsPollTicks);
+                waited = SimClock.ElapsedTime(TimeUnit.Minutes, t0);
+            }
+        }
+
+        // One look at the Sims asked (no sleep). The record gone (a load between the sleeps): give up as canceled, quietly.
+        static int LfsWaitStep(long h, float capMinutes, float waited)
+        {
+            LfsCase cs = SaveHold.Get<LfsCase>(h);
+            if (cs == null) return LadderFootCore.kWaitCanceled;
+            int pending = 0;
+            for (int i = 0; i < cs.Asked.Count; i++) { Sim o = cs.Asked[i]; if (!o.HasBeenDestroyed && LfsStepAwayPending(o)) pending++; }
+            return LadderFootCore.WaitStep(pending, waited, capMinutes, cs.Planner.HasBeenDestroyed || cs.Planner.HasExitReason(ExitReason.Canceled));
+        }
+
+        // The line of a finished case, looked up by token (no sleep); a record gone writes nothing.
+        static void LfsEnd(long h, int kind, string tail)
+        {
+            LfsCase cs = SaveHold.Get<LfsCase>(h);
+            if (cs != null) LfsLine(cs, kind, -999, tail);
         }
 
         // A plan of a Sim succeeded: was it one whose ladder case ended without a path? (one dictionary test per plan
@@ -269,6 +301,46 @@ namespace Ts3Fixes
                 if (!LfsKind(r.mType)) return r;
                 Sim sim = LfsFollower(this);
                 if (sim == null) return r;
+                float cap, waited = 0f;
+                string asked;
+                long h = LfsBegin(kind, sim, r, out cap, out asked);
+                if (h == 0) return r;
+                int[] c = PatchCounters();
+                c[kLfsWaits]++;
+                try
+                {
+                    int step = LfsWait(h, cap, out waited);  // sleeps; a reset leaves through here
+                    if (step != LadderFootCore.kWaitReplan)
+                    {
+                        c[kLfsGaveUp]++;
+                        LfsEnd(h, kind, asked + ", waited " + waited.ToString("0.0") + " min: gave up (" + LadderFootCore.kWaitNames[step] + ")");
+                        return r;
+                    }
+                    RoutePlanResult r2;
+                    sLfsRetrying = this;
+                    try { r2 = kind == 0 ? PlanHook() : kind == 1 ? ReplanHook() : kind == 2 ? PlanFromPointHook(point) : ReplanFromPointHook(point); }
+                    finally { sLfsRetrying = null; }
+                    bool ok2 = r2.mType == RoutePlanResultType.Succeeded;
+                    c[ok2 ? kLfsRetryOk : kLfsGaveUp]++;
+                    if (ok2) { try { if (sim.SimDescription != null) sLfsOpen.Remove(sim.SimDescription.SimDescriptionId); } catch (Exception) { } }
+                    LfsEnd(h, kind, asked + ", waited " + waited.ToString("0.0") + " min: " + (ok2 ? "retry ok" : "gave up (second plan " + r2.mType + ")"));
+                    return r2;
+                }
+                finally { SaveHold.Drop(h); }
+            }
+
+            // frozen released v0.3.5 body, same text (hookbodies keeps a body by text; SsRemap lands the old frame here by checksum, docs/1021); live code never calls it. It calls the frozen LfsWait(LfsCase, ...) below.
+            RoutePlanResult LfsAfterPlan_v035(int kind, Vector3 point, RoutePlanResult r)
+            {
+                if (object.ReferenceEquals(sLfsRetrying, this)) return r;  // the second plan: counted by the first
+                if (r.mType == RoutePlanResultType.Succeeded)
+                {
+                    if (sLfsOpen.Count > 0) { Sim ok = LfsFollower(this); if (ok != null) LfsSucceeded(ok); }
+                    return r;
+                }
+                if (!LfsKind(r.mType)) return r;
+                Sim sim = LfsFollower(this);
+                if (sim == null) return r;
                 LfsCase cs = LfsFailed(this, sim, kind, r);
                 if (cs == null) return r;
                 int[] c = PatchCounters();
@@ -305,6 +377,33 @@ namespace Ts3Fixes
                 if (ok2) { try { if (sim.SimDescription != null) sLfsOpen.Remove(sim.SimDescription.SimDescriptionId); } catch (Exception) { } }
                 LfsLine(cs, kind, -999, asked + ", waited " + waited.ToString("0.0") + " min: " + (ok2 ? "retry ok" : "gave up (second plan " + r2.mType + ")"));
                 return r2;
+            }
+
+            // The part of LfsAfterPlan before the wait (no sleep): the case goes into SaveHold, the sleeping frame keeps the token.
+            // 0 = nothing to wait for (no case, or no wait allowed: its line is written here).
+            long LfsBegin(int kind, Sim sim, RoutePlanResult r, out float cap, out string asked)
+            {
+                cap = 0f;
+                asked = "";
+                LfsCase cs = LfsFailed(this, sim, kind, r);
+                if (cs == null) return 0;
+                int[] c = PatchCounters();
+                bool mayWait = false;
+                try
+                {
+                    cap = LadderFootCore.WaitCap(Instantiator.kLadderFootWaitMinutes, SimRoutingComponent.TotalSimMinutesToWaitForSimsToBePushed);
+                    IScriptProxy tp = Simulator.GetProxy(Simulator.CurrentTask);
+                    mayWait = LadderFootCore.MayWait(cs.Asked.Count, tp != null && object.ReferenceEquals(tp.Target, sim), MayYield(), JigPending(sim) != 0, cap);
+                }
+                catch (Exception) { c[kLfsErrors]++; }
+                asked = "asked " + cs.NewlyAsked + " (" + cs.Asked.Count + " stepping away, " + cs.Refused + " refused)";
+                if (!mayWait)
+                {
+                    c[kLfsNoWait]++;
+                    LfsLine(cs, kind, -999, asked + ", not waited for (not the Sim's own task, or no wait allowed)");
+                    return 0;
+                }
+                return SaveHold.Put(cs);
             }
         }
 

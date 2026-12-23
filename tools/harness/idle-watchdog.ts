@@ -30,12 +30,14 @@ import { tmpdir, uptime } from 'node:os';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MAIN_ROOT, QUEUE_DIR } from './hold.ts';
+import { GAME_EXE } from './game-exe.ts';
 import { classify, descendants, realProcs, startChain, type Proc } from './track.ts';
 import { killTree } from './reap-watchers.ts';
 import { deadChains, guardNow } from './chain-resume.ts';
 // mutant: ["blocked chain still resumed", "if (c.why) continue;", ""]
 // mutant: ["resume not recorded", "c.s.resumes = [...(c.s.resumes ?? []), at];", ""]
 // mutant: ["restart guard line dropped", "if (rw.length) res += `; ${rw[0]}`;", ""]
+// mutant: ["game process not seen", " || p.name.toLowerCase() === GAME_EXE.toLowerCase()", ""]
 // mutant: ["resume lines dropped from tick", "if (rq.length) res = `${rq.join('; ')}; ${res}`;", ""]
 
 const MIN = 60000, BUILD_WAIT = 30 * MIN, IDLE_ALERT = 20 * MIN, JUST_STARTED = 3 * MIN, LOCK_STALE = 10 * MIN, MAIN_LOCK = 30 * MIN;
@@ -171,7 +173,7 @@ export function waiterOf(ch: { pid: number; script: string; start?: string }, te
 }
 // chains whose tree runs nothing: waiters
 export function waitersOf(all: Proc[], self = process.pid) {
-  const by = new Map(all.map(p => [p.pid, p])), runs = (p: Proc) => (/harness[\\/](queue|chain)\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd)) || /^TS3W\.exe$/i.test(p.name);
+  const by = new Map(all.map(p => [p.pid, p])), runs = (p: Proc) => (/harness[\\/](queue|chain)\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd)) || p.name.toLowerCase() === GAME_EXE.toLowerCase();
   return classify(all, self).chains.filter(ch => !/harness[\\/]chain\.ts/.test(ch.cmd) && ![...descendants(all, ch.pid)].some(d => by.get(d) && runs(by.get(d)!)));
 }
 export function deadlock(c: DeadlockCtx): DeadlockAct[] {
@@ -343,7 +345,7 @@ function deadlockSelfCheck() {
     assert.equal(sweep([A, B]), '', 'anchor on a live chain, not idle: nothing');
     assert.equal(sweep([ch(12, '20260101-c.sh', 10)]), '', 'a young waiter is left');
     assert.equal(sweep([C, { pid: 99, ppid: 12, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q.json', start: iso0(50) }]), '', 'a chain running queue.ts is no waiter');
-    assert.equal(sweep([C, { pid: 98, ppid: 12, name: 'TS3W.exe', cmd: 'TS3W.exe', start: iso0(50) }]), '', 'a chain with the game is no waiter');
+    assert.equal(sweep([C, { pid: 98, ppid: 12, name: GAME_EXE, cmd: GAME_EXE, start: iso0(50) }]), '', 'a chain with the game is no waiter');
     writeFileSync(join(q, 'x.out'), '12:00 chain gone END\n'); utimesSync(join(q, 'x.out'), new Date(T0), new Date(T0));
     assert.equal(sweep([C]), '', 'END line written after the waiter started: anchor met'); rmSync(join(q, 'x.out'));
     // mutual kind: a waits for no other chain, b waits for a's END; idle 25 min: a is killed and requeued last, b stays
@@ -397,7 +399,7 @@ async function selfCheck() {
     drop('20-b.sh'); drop('10-a.sh');
     ps = [{ pid: 10, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/chain-x.sh' }];
     assert.match(tick(e), /^busy: chain chain-x\.sh/); assert.deepEqual(started, []);
-    ps = [{ pid: 11, ppid: 1, name: 'TS3W.exe', cmd: 'TS3W.exe' }]; assert.match(tick(e), /^busy: game/);
+    ps = [{ pid: 11, ppid: 1, name: GAME_EXE, cmd: GAME_EXE }]; assert.match(tick(e), /^busy: game/);
     ps = [{ pid: 12, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q1.json' }]; assert.match(tick(e), /^busy: queue\.ts/);
     ps = [{ pid: 13, ppid: 1, name: 'node.exe', cmd: 'node x' }];
     writeFileSync(join(q, 'job-running'), 'job1 13'); assert.match(tick(e), /^busy: job job1/);

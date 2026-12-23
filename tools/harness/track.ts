@@ -455,7 +455,7 @@ if (import.meta.main) {
       writeFileSync(join(d, 'job-running'), 'j4 12');
       const kept = await stop({ ...e, me: oWt, roots: oRoots }, false);
       assert.deepEqual(killed.filter(p => [10, 12, 15].includes(p)), [], 'unknown owner: nothing killed');
-      assert.ok(kept.some(l => /^not killed .*--all kills them\): chain-mono\.sh\(10\) owner unknown, queue mono-x\(12\) owner unknown, job j4\(12\) owner unknown, TS3W\.exe\(15\) owner unknown$/i.test(l)), kept.join(' | '));
+      assert.ok(kept.some(l => /^not killed .*--all kills them\): chain-mono\.sh\(10\) owner unknown, queue mono-x\(12\) owner unknown, job j4\(12\) owner unknown, \S+\.exe\(15\) owner unknown$/i.test(l)), kept.join(' | '));
       mkdirSync(join(d, 'owners'), { recursive: true }); writeFileSync(join(d, 'owners', '10'), oMain);
       writeFileSync(join(d, 'owners', '777'), oMain);
       const other = await stop({ ...e, me: oWt, roots: oRoots }, false);

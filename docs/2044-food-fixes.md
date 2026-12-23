@@ -8,7 +8,7 @@ Switches (all default on), one pair per fix: `foodenhancekeep`, `menumavenbuff`,
 `foodstandveg`, `culinarydiscount`, `nectarmealstack`, `restaurantcompanionmeal`, `butlerfridge`, each with an `...hh`
 switch; `favfoodrange` alone (section 9). The base switch never acts when a household, selected or unknown-scope Sim is
 involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
-`mods/ts3fixes/src/FoodFix.cs`, rules in `FoodFixCore.cs`, self-check `tools/selftest/foodfix` (66 rows), repro
+`mods/ts3fixes/src/FoodFix.cs`, rules in `FoodFixCore.cs`, self-check `tools/selftest/foodfix` (71 rows), repro
 `foodfix-check`, status op `FoodFixCheck`. No counters, nothing saved, no save format change.
 
 Shipped values used below: buff strength per meal tier Neutral 10, Nice 15, Very Nice 20, Great 25, Excellent 30,
@@ -132,8 +132,16 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 - Service Sims live in the service NPC household (`Service.InitialServiceNpcSetup`); every household gets a shared fridge
   inventory at `Init`. So the butler reads that empty fridge, buys every ingredient, and EA's own `sim.Service is Butler`
   branch bills the lot's household. The employer's stock is never used.
-- Fix: for a butler on a lot whose household is not his own, EA's body runs with that household's fridge (the one EA
-  bills). The copy is EA's body apart from that line.
+- Fix (reworked 2026-12-16; his PR's hook ran a retyped copy of the method): EA's `UseUpIngredientsForOneServing`
+  always runs. For a butler on a lot whose household is not his own, the butler's service household holds that
+  household's fridge object (the one EA bills) for the length of EA's call, then its own again (in a `finally`). The
+  object goes into the `Household` field behind `SharedFridgeInventory`, found as the one instance field of the
+  property's type; when there is not exactly one such field, or the property does not read the employer's object back
+  after the write, nothing is changed and EA's method runs as it is. Rules: `FoodFixCore.OnlyOne` / `SwapHolds`.
+- Same result as his copy: EA's pick, removal, buying and butler billing, with the employer's fridge (his `butlerfridge`
+  forced check k10: off = the employer's item kept and 27 paid, on = the item used and 17 paid).
+- [inferred] EA's call reads the fridge only through `sim.Household.SharedFridgeInventory`, does not yield, and
+  nothing else reads the service household's fridge during it. Fact request R7-BF below.
 - Scope: the employer household (the active household needs `butlerfridgehh`, on).
 - **[inferred]** That the service household's fridge stays empty in play. Not changed: the grill path (`Grill_Have`
   tests `Actor.IsNPC` first, so an NPC cook there uses and pays nothing).
@@ -146,7 +154,7 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 
 ## 12. Checks
 
-- `node tools/selftest/foodfix/run.ts`: 66 rows (household gate, each rule, EA's formulas as mutants).
+- `node tools/selftest/foodfix/run.ts`: 71 rows (household gate, each rule, EA's formulas as mutants).
 - Repro `foodfix-check`: switches off, `FoodFixCheck status`, switches on, `status`. Expected: `hooks=12/12 missed=none
   errors=0 not-found=none`.
 - `FoodFixCheck status`: the 12 swaps in place, each refused one with Patch's reason from the applied log
@@ -162,3 +170,16 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 - The in-game effect of all ten fixes: nothing was run in game.
 - That each hook goes in (`hooks=12/12`): the targets resolve at build time, the swap itself runs in game.
 - Sections 1 and 10 as marked; section 8's single source of Meal during `EatInRestaurantWith`.
+
+## Fact request R7-BF (2026-12-16, for the rework of section 10)
+
+- Method: `Sims3.Gameplay.Objects.FoodObjects.Recipe.UseUpIngredientsForOneServing(Sim, ref List<Ingredient>)` and the
+  `Household.SharedFridgeInventory` getter.
+- Questions: (1) does the getter return one instance field of `Household` unchanged (which field)? (2) does
+  `UseUpIngredientsForOneServing`, or anything it calls (`CalculateCost`, `Inventory.RemoveByForce`, `Ingredient.Create`,
+  the notification), yield or read the cook's household fridge in another way (`Lot.GetSharedFridgeInventory`, a cached
+  inventory)? (3) does the `SharedFridgeInventory` object keep a back reference to its household that the removal uses?
+- Why: the reworked fix lends the employer's fridge object to the butler's service household for EA's call. A getter
+  that is not a plain field read makes the fix do nothing (EA's purchase, the bug stays); a yield would let another task
+  see the lent fridge; a household back reference would matter only if the removal reports to it.
+

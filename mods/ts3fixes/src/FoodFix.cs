@@ -66,9 +66,80 @@ namespace Ts3Fixes
     //    food (Bellagian Waffles), not None. It gets its 1/n share.
     // 10. butlerfridge: Recipe.UseUpIngredientsForOneServing reads the cook's household fridge; a butler's is the service
     //    NPC household, so the employer's fridge is never used and every ingredient is bought (billed to the employer by
-    //    EA's own butler branch). For a butler EA's body runs with the employer's fridge.
+    //    EA's own butler branch). For a butler EA's method runs while the butler's household holds the employer's fridge.
     public static partial class Fixes
     {
+        static int sFodLearn;  // of v0.3.6, used only by the kept released bodies
+        static int sFodNectar;  // of v0.3.6, used only by the kept released bodies
+        static int sFodTopic;  // of v0.3.6, used only by the kept released bodies
+        // FodLearnSwap of v0.3.6, used only by the kept released bodies
+        static bool FodLearnSwap(Sim learner, out float shipped)
+        {
+            shipped = 0f;
+            if (!ShortcutOn("naturalcooklearn") || learner == null || learner.TraitManager == null || !learner.TraitManager.HasElement(TraitNames.NaturalCook)) return false;
+            float now = TraitTuning.NaturalCookTraitChanceToLearnRecipe;
+            float want = FoodFixCore.LearnRate(now);
+            if (want == now || !FoodFixCore.Applies(true, ShortcutOn("naturalcooklearnhh"), IsPlayerSim(learner))) return false;
+            shipped = now;
+            sFodLearnRate.SetValue(null, want);
+            sFodLearn++;
+            return true;
+        }
+
+        // FodNectarAfter of v0.3.6, used only by the kept released bodies
+        static void FodNectarAfter(BuffManager bm, BuffInstance bi, BuffGoodNectar.BuffInstanceGoodNectar n)
+        {
+            if (!FoodFixCore.MoveNectarBonus(false, n.HasStacked) || !(bi is BuffMeal.BuffInstanceMeal) || bm.GetElement(BuffNames.GoodNectar) != n) return;
+            int bonus = BuffGoodNectar.kFoodNectarBonus;
+            bi.mEffectValue -= bonus;  // the new meal is not in the mood yet: BuffManager adds its value after OnAddition
+            bm.ChangeMoodValue(n, n.mEffectValue + bonus);  // the live nectar: EA's setter moves the mood with it
+            sFodNectar++;
+        }
+
+        // FodNectarBefore of v0.3.6, used only by the kept released bodies
+        static BuffGoodNectar.BuffInstanceGoodNectar FodNectarBefore(BuffManager bm)
+        {
+            if (bm == null || !ShortcutOn("nectarmealstack")) return null;
+            BuffGoodNectar.BuffInstanceGoodNectar n = bm.GetElement(BuffNames.GoodNectar) as BuffGoodNectar.BuffInstanceGoodNectar;
+            if (n == null || n.HasStacked) return null;
+            if (!FoodFixCore.Applies(true, ShortcutOn("nectarmealstackhh"), IsPlayerSim(bm.Actor))) return null;
+            return n;
+        }
+
+        // FodTopicAfter of v0.3.6, used only by the kept released bodies
+        static void FodTopicAfter(List<Sim> fresh)
+        {
+            foreach (Sim o in fresh)
+            {
+                if (o == null || o.HasBeenDestroyed || !ActiveTopic.HasTopic(o, kFodTopic)) continue;
+                ActiveTopic.RemoveTopicFromSim(o, kFodTopic);
+                sFodTopic++;
+            }
+        }
+
+        // FodTopicBefore of v0.3.6, used only by the kept released bodies
+        static List<Sim> FodTopicBefore(ServingContainerSingle s, Sim sim)
+        {
+            if (!ShortcutOn("vegretchtest") || sim == null) return null;
+            CookingProcess cp = s.CookingProcess;
+            if (cp == null || cp.Recipe == null || cp.Recipe.IsSnack || !FoodFixCore.VeggieVersion(cp.Recipe.IsVegetarian, cp.Recipe.HasVegetarianAlternative, cp.StartedByVegetarian)) return null;
+            Lot lot = sim.LotCurrent;
+            if (lot == null) return null;
+            bool hh = ShortcutOn("vegretchtesthh");
+            List<Sim> fresh = null;
+            foreach (Sim o in lot.GetSims())
+            {
+                if (o == null || o.RoomId != sim.RoomId || o.TraitManager == null || !o.TraitManager.HasElement(TraitNames.Vegetarian) || ActiveTopic.HasTopic(o, kFodTopic)) continue;
+                if (!FoodFixCore.Applies(true, hh, IsPlayerSim(o))) continue;
+                if (fresh == null) fresh = new List<Sim>();
+                fresh.Add(o);
+            }
+            return fresh;
+        }
+
+        static int sFodErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sFodFridge;  // of v0.3.6, used only by the kept released bodies
+        static int sFodSated;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sFodStarMult = typeof(CookingProcess).GetField("kStarChefBuffStrengthMultiplier", kStaticAll);
         static readonly FieldInfo sFodLearnRate = typeof(TraitTuning).GetField("kNaturalCookTraitChanceToLearnRecipe", kStaticAll);
         static readonly Type sFodCompanion = typeof(Restaurant).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles.EatInRestaurantWith");
@@ -161,6 +232,15 @@ namespace Ts3Fixes
                 finally { sFodCook--; }
                 try { FodMaven(cook, p, applianceUsed); } catch (Exception) { FodCount(kFodErrors); }
             }
+
+            // CookHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void CookHook_v036(Sim cook, CookingProcess p, ICookingAppliance applianceUsed)
+            {
+                sFodCook++;
+                try { CookOrig(cook, p, applianceUsed); }
+                finally { sFodCook--; }
+                try { FodMaven(cook, p, applianceUsed); } catch (Exception) { sFodErrors++; }
+            }
             public static void CookOrig(Sim cook, CookingProcess p, ICookingAppliance applianceUsed) { } // receives CookingProcess.SetQualityAndFoodPoints's original header
         }
 
@@ -171,6 +251,14 @@ namespace Ts3Fixes
                 QualityOrig();
                 if (sFodCook != 0) return;
                 try { FodKeep((CookingProcess)(object)this); } catch (Exception) { FodCount(kFodErrors); }
+            }
+
+            // QualityHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void QualityHook_v036()
+            {
+                QualityOrig();
+                if (sFodCook != 0) return;
+                try { FodKeep((CookingProcess)(object)this); } catch (Exception) { sFodErrors++; }
             }
             public void QualityOrig() { } // receives CookingProcess.UpdateQuality's original header
         }
@@ -199,6 +287,17 @@ namespace Ts3Fixes
                 float shipped = 0f;
                 bool swap = false;
                 try { swap = FodLearnSwap((Recipe)(object)this, learner, out shipped); } catch (Exception) { FodCount(kFodErrors); swap = false; }
+                if (!swap) { LearnOrig(learner); return; }
+                try { LearnOrig(learner); }
+                finally { sFodLearnRate.SetValue(null, shipped); }
+            }
+
+            // LearnHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LearnHook_v036(Sim learner)
+            {
+                float shipped = 0f;
+                bool swap = false;
+                try { swap = FodLearnSwap(learner, out shipped); } catch (Exception) { sFodErrors++; swap = false; }
                 if (!swap) { LearnOrig(learner); return; }
                 try { LearnOrig(learner); }
                 finally { sFodLearnRate.SetValue(null, shipped); }
@@ -261,6 +360,14 @@ namespace Ts3Fixes
                 try { skip = FodRetchSkip((ServingContainerSingle)(object)this, sim); } catch (Exception) { FodCount(kFodErrors); skip = false; }
                 if (!skip) BeforeOrig(sim);  // EA's body is the retch alone
             }
+
+            // BeforeHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void BeforeHook_v036(Sim sim)
+            {
+                bool skip = false;
+                try { skip = FodRetchSkip((ServingContainerSingle)(object)this, sim); } catch (Exception) { sFodErrors++; skip = false; }
+                if (!skip) BeforeOrig(sim);  // EA's body is the retch alone
+            }
             public void BeforeOrig(Sim sim) { } // receives ServingContainerSingle.BeforeEatingCallback's original header
 
             public void FinishedHook(Sim sim)
@@ -271,6 +378,16 @@ namespace Ts3Fixes
                 FinishedOrig(sim);
                 if (fresh == null) return;
                 try { FodTopicAfter(fresh, on); } catch (Exception) { FodCount(kFodErrors); }
+            }
+
+            // FinishedHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void FinishedHook_v036(Sim sim)
+            {
+                List<Sim> fresh = null;
+                try { fresh = FodTopicBefore((ServingContainerSingle)(object)this, sim); } catch (Exception) { sFodErrors++; fresh = null; }
+                FinishedOrig(sim);
+                if (fresh == null) return;
+                try { FodTopicAfter(fresh); } catch (Exception) { sFodErrors++; }
             }
             public void FinishedOrig(Sim sim) { } // receives ServingContainerSingle.FinishedEatingCallback's original header
         }
@@ -305,12 +422,28 @@ namespace Ts3Fixes
                 try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { FodCount(kFodErrors); }
                 return l;
             }
+
+            // ConcessionsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public List<ushort> ConcessionsHook_v036(BaseFoodStand.FoodType foodType, Sim sim)
+            {
+                List<ushort> l = ConcessionsOrig(foodType, sim);
+                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { sFodErrors++; }
+                return l;
+            }
             public List<ushort> ConcessionsOrig(BaseFoodStand.FoodType foodType, Sim sim) { return null; } // receives ConcessionsStand.GetAvailibleFoodGuids's original header
 
             public List<ushort> ResortHook(BaseFoodStand.FoodType foodType, Sim sim)
             {
                 List<ushort> l = ResortOrig(foodType, sim);
                 try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { FodCount(kFodErrors); }
+                return l;
+            }
+
+            // ResortHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public List<ushort> ResortHook_v036(BaseFoodStand.FoodType foodType, Sim sim)
+            {
+                List<ushort> l = ResortOrig(foodType, sim);
+                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { sFodErrors++; }
                 return l;
             }
             public List<ushort> ResortOrig(BaseFoodStand.FoodType foodType, Sim sim) { return null; } // receives ResortFoodStand.GetAvailibleFoodGuids's original header
@@ -373,6 +506,16 @@ namespace Ts3Fixes
                 if (n == null) return;
                 try { FodNectarAfter(bm, bi, n, on); } catch (Exception) { FodCount(kFodErrors); }
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(BuffManager bm, BuffInstance bi, bool travelReaddition)
+            {
+                BuffGoodNectar.BuffInstanceGoodNectar n = null;
+                try { n = FodNectarBefore(bm); } catch (Exception) { sFodErrors++; n = null; }
+                AddOrig(bm, bi, travelReaddition);
+                if (n == null) return;
+                try { FodNectarAfter(bm, bi, n); } catch (Exception) { sFodErrors++; }
+            }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffMeal.OnAddition's original header
 
             public bool ShouldHook(BuffManager bm, MoodAxis axisEffected, int moodValue)
@@ -383,6 +526,18 @@ namespace Ts3Fixes
                 try { bm.AddElement(BuffNames.Sated, Origin.FromReceivingVampireNutrients); }  // EatHere.AddMealBuffAndSolveHunger's vampire branch
                 catch (Exception) { FodCount(kFodErrors); return ShouldOrig(bm, axisEffected, moodValue); }
                 FodCount(kFodSated);
+                return false;
+            }
+
+            // ShouldHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool ShouldHook_v036(BuffManager bm, MoodAxis axisEffected, int moodValue)
+            {
+                bool sated = false;
+                try { sated = FodCompanionSated(bm); } catch (Exception) { sFodErrors++; sated = false; }
+                if (!sated) return ShouldOrig(bm, axisEffected, moodValue);
+                try { bm.AddElement(BuffNames.Sated, Origin.FromReceivingVampireNutrients); }  // EatHere.AddMealBuffAndSolveHunger's vampire branch
+                catch (Exception) { sFodErrors++; return ShouldOrig(bm, axisEffected, moodValue); }
+                sFodSated++;
                 return false;
             }
             public bool ShouldOrig(BuffManager bm, MoodAxis axisEffected, int moodValue) { return false; } // receives BuffMeal.ShouldAdd's original header
@@ -408,13 +563,38 @@ namespace Ts3Fixes
                 PrefOrig();
                 try { FodFavFood((SimDescription)(object)this); } catch (Exception) { FodCount(kFodErrors); }
             }
+
+            // PrefHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void PrefHook_v036()
+            {
+                PrefOrig();
+                try { FodFavFood((SimDescription)(object)this); } catch (Exception) { sFodErrors++; }
+            }
             public void PrefOrig() { } // receives SimDescription.RandomizePreferences's original header
         }
 
         // ---- 10. butlerfridge --------------------------------------------------------------------------------------
-        static Sims3.Gameplay.Inventory FodButlerFridge(Sim sim)
+        // EA's UseUpIngredientsForOneServing always runs; it reads the cook's household fridge. For a butler cooking on
+        // the employer's lot, the butler's service household holds the employer's fridge object for the length of EA's
+        // call (the Household field behind SharedFridgeInventory, found by its type), then its own again. EA's method does
+        // the rest: the pick, the removal from that fridge, the buying and EA's own butler billing of the employer.
+        static readonly PropertyInfo sFodFridgeProp = typeof(Household).GetProperty("SharedFridgeInventory", kInstAll);
+        static readonly FieldInfo sFodFridgeField = FodFridgeField();
+
+        static FieldInfo FodFridgeField()
         {
-            if (sim == null || !(sim.Service is Butler)) return null;
+            if (sFodFridgeProp == null) return null;
+            FieldInfo[] fs = typeof(Household).GetFields(kInstAll);
+            bool[] hit = new bool[fs.Length];
+            for (int i = 0; i < fs.Length; i++) hit[i] = fs[i].FieldType == sFodFridgeProp.PropertyType;
+            int k = FoodFixCore.OnlyOne(hit);
+            return k < 0 ? null : fs[k];
+        }
+
+        // The employer's household whose fridge the butler cooks with, or null (EA's method as it is).
+        static Household FodButlerEmployer(Sim sim)
+        {
+            if (sim == null || !(sim.Service is Butler) || sFodFridgeField == null) return null;
             if (sim.Household == null || sim.Household.SharedFridgeInventory == null) return null;  // EA's own first test stays EA's
             Lot lot = sim.LotCurrent;
             Household h = lot == null ? null : lot.Household;
@@ -422,20 +602,28 @@ namespace Ts3Fixes
             if (h.SharedFridgeInventory == null || h.SharedFridgeInventory.Inventory == null) return null;
             if (!ShortcutOn("butlerfridge")) { FodCount(kFodFridgeWould); return null; }  // EA's body with the service household's fridge
             if (!FoodFixCore.Applies(true, ShortcutOn("butlerfridgehh"), h == Household.ActiveHousehold || IsPlayerSim(sim))) return null;
-            FodCount(kFodFridge);
-            return h.SharedFridgeInventory.Inventory;
+            return h;
         }
 
-        // EA's Recipe.UseUpIngredientsForOneServing, the same apart from the fridge (the employer's, not the butler's
-        // service household's); its first test ran in FodButlerFridge.
-        static bool FodUseUp(Recipe recipe, Sim sim, Sims3.Gameplay.Inventory fridge, ref List<Ingredient> chosenIngredients)
+        // Puts the employer's fridge object in the butler's household; returns the household's own (to put back), or null
+        // when nothing was changed (the property did not read the swapped object back: put back at once).
+        static object FodFridgeIn(Household own, Household employer)
+        {
+            object keep = sFodFridgeField.GetValue(own);
+            sFodFridgeField.SetValue(own, sFodFridgeField.GetValue(employer));
+            if (FoodFixCore.SwapHolds(keep != null, ReferenceEquals(own.SharedFridgeInventory, employer.SharedFridgeInventory))) return keep;
+            sFodFridgeField.SetValue(own, keep);
+            return null;
+        }
+
+        // KEPT COPY (docs/2049 §8, fact request R7-IPF): the rest of EA's Recipe.UseUpIngredientsForOneServing after its
+        // CalculateCost, from his PR. The fixed pick replaces the pick inside EA's CalculateCost / BuildIngredientList;
+        // those run on the autonomy worker (AutShadowChaLists), so they are not swapped, and no input to EA's method makes
+        // its first-match pick give this one. Entered only when FddPick's pick differs from EA's.
+        static bool FodUseUpPicked(Sim sim, Sims3.Gameplay.Inventory fridge, List<Ingredient> toRemoveFromSim, List<Ingredient> toRemoveFromFridge, List<IngredientData> remainingIngredients, int num, ref List<Ingredient> chosenIngredients)
         {
             Sims3.Gameplay.Inventory inventory = fridge;
             Sims3.Gameplay.Inventory inventory2 = sim.Inventory;
-            List<Ingredient> toRemoveFromFridge = new List<Ingredient>();
-            List<Ingredient> toRemoveFromSim = new List<Ingredient>();
-            List<IngredientData> remainingIngredients = null;
-            int num = recipe.CalculateCost(Recipe.GetCookableIngredients(inventory2), Recipe.GetCookableIngredients(inventory), ref toRemoveFromSim, ref toRemoveFromFridge, out remainingIngredients);
             if (num == int.MinValue)
             {
                 return false;
@@ -501,10 +689,53 @@ namespace Ts3Fixes
         {
             public bool UseHook(Sim sim, ref List<Ingredient> chosenIngredients)
             {
+                Household employer = null, own = null;
+                object keep = null;
+                try { employer = FodButlerEmployer(sim); } catch (Exception) { FodCount(kFodErrors); employer = null; }
+                // ingrpickfirst (FoodData.cs): his kept copy of the rest of EA's method, only when the fixed pick differs
                 Sims3.Gameplay.Inventory fridge = null;
-                try { fridge = FodButlerFridge(sim); } catch (Exception) { FodCount(kFodErrors); fridge = null; }
-                if (fridge == null) return UseOrig(sim, ref chosenIngredients);
-                return FodUseUp((Recipe)(object)this, sim, fridge, ref chosenIngredients);
+                List<Ingredient> toSim = null, toFridge = null;
+                List<IngredientData> left = null;
+                int cost = 0;
+                bool picked = false;
+                try { picked = FddPickPlan((Recipe)(object)this, sim, employer, out fridge, out toSim, out toFridge, out left, out cost); } catch (Exception) { sFddErrors++; picked = false; }
+                if (picked)
+                {
+                    if (employer != null) FodCount(kFodFridge);
+                    return FodUseUpPicked(sim, fridge, toSim, toFridge, left, cost, ref chosenIngredients);
+                }
+                try { if (employer != null) { own = sim.Household; keep = FodFridgeIn(own, employer); } }
+                catch (Exception) { FodCount(kFodErrors); keep = null; }
+                if (keep == null) return UseOrig(sim, ref chosenIngredients);
+                FodCount(kFodFridge);
+                try { return UseOrig(sim, ref chosenIngredients); }
+                finally { try { sFodFridgeField.SetValue(own, keep); } catch (Exception) { FodCount(kFodErrors); } }
+            }
+
+            // UseHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool UseHook_v036(Sim sim, ref List<Ingredient> chosenIngredients)
+            {
+                Household employer = null, own = null;
+                object keep = null;
+                try { employer = FodButlerEmployer(sim); } catch (Exception) { sFodErrors++; employer = null; }
+                // ingrpickfirst (FoodData.cs): his kept copy of the rest of EA's method, only when the fixed pick differs
+                Sims3.Gameplay.Inventory fridge = null;
+                List<Ingredient> toSim = null, toFridge = null;
+                List<IngredientData> left = null;
+                int cost = 0;
+                bool picked = false;
+                try { picked = FddPickPlan((Recipe)(object)this, sim, employer, out fridge, out toSim, out toFridge, out left, out cost); } catch (Exception) { sFddErrors++; picked = false; }
+                if (picked)
+                {
+                    if (employer != null) sFodFridge++;
+                    return FodUseUpPicked(sim, fridge, toSim, toFridge, left, cost, ref chosenIngredients);
+                }
+                try { if (employer != null) { own = sim.Household; keep = FodFridgeIn(own, employer); } }
+                catch (Exception) { sFodErrors++; keep = null; }
+                if (keep == null) return UseOrig(sim, ref chosenIngredients);
+                sFodFridge++;
+                try { return UseOrig(sim, ref chosenIngredients); }
+                finally { try { sFodFridgeField.SetValue(own, keep); } catch (Exception) { sFodErrors++; } }
             }
             public bool UseOrig(Sim sim, ref List<Ingredient> chosenIngredients) { return false; } // receives Recipe.UseUpIngredientsForOneServing's original header
         }

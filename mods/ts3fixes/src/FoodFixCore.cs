@@ -79,5 +79,23 @@ namespace Ts3Fixes
         // Recipe.UseUpIngredientsForOneServing reads the cook's own household fridge; a butler's is the service NPC
         // household. The employer's (the lot's household, the one EA bills) is used instead.
         public static bool ButlerFridge(bool butler, bool lotHasHousehold, bool sameHousehold) { return butler && lotHasHousehold && !sameHousehold; }
+
+        // The butler's household holds the employer's fridge object for EA's call only when the household field behind
+        // SharedFridgeInventory is the one field of that type (index; -1: none or more than one, EA's method as it is) and
+        // the property reads the swapped object back.
+        public static int OnlyOne(bool[] hit)
+        {
+            int k = -1;
+            for (int i = 0; i < hit.Length; i++)
+                if (hit[i]) { if (k >= 0) return -1; k = i; }
+            return k;
+        }
+
+        public static bool SwapHolds(bool hadOwn, bool readsEmployer) { return hadOwn && readsEmployer; }
     }
 }
+// mutant: ["two fields of the type: the first is taken", "if (hit[i]) { if (k >= 0) return -1; k = i; }", "if (hit[i] && k < 0) k = i;"]
+// mutant: ["two fields of the type: the last is taken", "if (hit[i]) { if (k >= 0) return -1; k = i; }", "if (hit[i]) k = i;"]
+// mutant: ["swap kept though the property does not read it back", "public static bool SwapHolds(bool hadOwn, bool readsEmployer) { return hadOwn && readsEmployer; }", "public static bool SwapHolds(bool hadOwn, bool readsEmployer) { return hadOwn; }"]
+// mutant: ["swap kept with no fridge of its own to put back", "public static bool SwapHolds(bool hadOwn, bool readsEmployer) { return hadOwn && readsEmployer; }", "public static bool SwapHolds(bool hadOwn, bool readsEmployer) { return readsEmployer; }"]
+// mutant: ["butler on his own household lot", "return butler && lotHasHousehold && !sameHousehold;", "return butler && lotHasHousehold;"]
