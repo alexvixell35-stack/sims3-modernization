@@ -76,10 +76,15 @@ namespace Ts3Agent
                 sFlbBase = (int[])c.Clone();
                 if (part == 3) FlbPotion();
                 else if (part == 4) FlbYard();
+                else if (part == 0)
+                {
+                    sFlbSim.InteractionQueue.CancelAllInteractions();
+                    if (!sFlbSim.InteractionQueue.Add(new FlbCoatOrder.Definition().CreateInstance(sFlbSim, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw FlbStop("the Sim does not take the test's order");
+                }
                 else
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        try { if (part == 0) FlbCoat(); else FlbLook(part == 2); }
+                        try { FlbLook(part == 2); }
                         catch (Exception e) { sFlbError = e.GetType().Name + ": " + e.Message; }
                     }));
                 return r;
@@ -115,6 +120,33 @@ namespace Ts3Agent
             return g;
         }
 
+        // The base game telescope by its resource key: the search by name finds none.
+        static Telescope FlbScope()
+        {
+            Telescope g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x63A, 0x319E4F1D, 0)) as Telescope;
+            if (g == null) throw FlbStop("the game made no telescope");
+            return g;
+        }
+
+        // EA's change of clothes moves the Sim, and the game allows that only in the Sim's own thread: an order of his runs the test.
+        public class FlbCoatOrder : Interaction<Sim, Sim>
+        {
+            [Sims3.Gameplay.Autonomy.DoesntRequireTuning]
+            public class Definition : InteractionDefinition<Sim, Sim, FlbCoatOrder>
+            {
+                protected override string GetInteractionName(Sim actor, Sim target, Sims3.Gameplay.Autonomy.InteractionObjectPair iop) { return "Lab coat test"; }
+                protected override bool Test(Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+            }
+
+            protected override bool Run()
+            {
+                try { FlbCoat(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFlbError = e.GetType().Name + ": " + e.Message; }
+                return true;
+            }
+        }
+
         static void FlbPlace(GameObject g, Sim near)
         {
             Vector3 pos, fwd;
@@ -146,7 +178,7 @@ namespace Ts3Agent
                 return;
             }
             sFlbSim = FlbPick(null);
-            sFlbScope = FlbNew<Telescope>("Telescope", ProductVersion.BaseGame);
+            sFlbScope = FlbScope();
             FlbPlace(sFlbScope, sFlbSim);
             sFlbList = Telescope.DiscoveredObjects;
             if (part == 2)
@@ -196,7 +228,7 @@ namespace Ts3Agent
                 }
             }
             sFlbSim = FlbPick(null);
-            sFlbScope = FlbNew<Telescope>("Telescope", ProductVersion.BaseGame);
+            sFlbScope = FlbScope();
             FlbPlace(sFlbScope, sFlbSim);
             return "starlist afterload: the find is saved with the Sim " + (sFlbStar != null);
         }
@@ -214,7 +246,6 @@ namespace Ts3Agent
         static void FlbCoat()
         {
             Type brew = typeof(ChemistryLab).GetNestedType("MakePotionBase", kFlbAll), find = typeof(ChemistryLab).GetNestedType("DiscoverPotion", kFlbAll);
-            sFlbSim.InteractionQueue.CancelAllInteractions();
             int all = sFlbSim.SimDescription.GetOutfitCount(OutfitCategories.Career);
             sFlbId = sFlbSim.SimDescription.SimDescriptionId; sFlbHad = all;
             sFlbOrder = ((InteractionDefinition)FlbGet(null, find, "Singleton")).CreateInstance(sFlbLab, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -311,9 +342,19 @@ namespace Ts3Agent
 
         static void FlbYard()
         {
+            // The Sims go on living between the setup and this step: whoever is outside in this very tick is marked as a sleeper.
+            int outside = 0;
+            foreach (Sim s in sFlbLot.Household.Sims)
+            {
+                if (!s.IsAtHome || !s.IsOutside) continue;
+                outside++;
+                if (!s.IsSleeping) { FlbPut(s, typeof(Sim), "mIsSleeping", true); if (!sFlbAsleep.Contains(s)) sFlbAsleep.Add(s); }
+            }
+            if (outside == 0) throw FlbStop("nobody of the household is outside any more");
+            if (!VisitSituation_None(sFlbSim)) throw FlbStop("the Sim is a guest somewhere: the fix leaves a visit alone");
             Sim host = sFlbLot.CheckForHostWhenVisiting(sFlbSim, sFlbLot, null, null);
             sFlbBug = host != null && host.IsSleeping;
-            sFlbWhat = "the guest takes a sleeping Sim outside for his host " + sFlbBug;
+            sFlbWhat = "the guest takes a sleeping Sim outside for his host " + sFlbBug + " (" + outside + " outside, all asleep)";
         }
 
         static void FlbUndo()
