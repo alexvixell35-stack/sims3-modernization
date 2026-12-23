@@ -62,6 +62,7 @@ namespace Ts3Fixes
                 Patch(sDvfExplore, "AttemptToWarpDestinations", Type.EmptyTypes, typeof(DvfCaveHook), "WarpHook", "WarpOrig");
             if (ShortcutOn("krakencooldownlate") && DvfHave("krakencooldownlate", sDvfCool, "Boat+RewardReleaseTheKraken.PlaceInteractionOnCooldown") && DvfHave("krakencooldownlate", sDvfParams, "KrakenManager+KrakenHelper.mParameters") && DvfHave("krakencooldownlate", sDvfKrakenObj, "KrakenManager+KrakenHelper.mKraken"))
             {
+                Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sDvfReleased.Clear(); };  // releases of the game played before
                 Patch(sDvfRelease, "Run", Type.EmptyTypes, typeof(DvfReleaseHook), "RunHook", "RunOrig");
                 Patch(sDvfHelper, "DoKrakenAttack", new Type[] { typeof(Sim), typeof(float) }, typeof(DvfHelperHook), "DoHook", "DoOrig");
                 Patch(sDvfHelper, "AttackFailed", new Type[] { typeof(Sim), typeof(float) }, typeof(DvfHelperHook), "FailHook", "FailOrig");

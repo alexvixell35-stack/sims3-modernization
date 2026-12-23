@@ -29,7 +29,7 @@ otherwise.
 
 - Cause: the release reads the result right after the call; when the boat has to be moved, the attack comes later.
 - When: Near other boats or in tight water the interaction ends as failed, the attack still comes, and no 12-hour wait begins: boat after boat can be sunk. When the move fails, the hidden Kraken object is never removed.
-- Fix: the release is remembered until the boat has been moved; when the attack then succeeds, EA's own cooldown is set for the Sim who called it. When the move fails, nothing is set and the unused Kraken object is destroyed.
+- Fix: the release is remembered until the boat has been moved; when the attack then succeeds, EA's own cooldown is set for the Sim who called it. When the move fails, nothing is set and the unused Kraken object is destroyed. A release that still waits is forgotten when the world is left, so it cannot reach another save (read in the code, not tried in the game).
 
 ## sharkcallbackleak
 
