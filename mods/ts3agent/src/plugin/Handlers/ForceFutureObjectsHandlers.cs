@@ -63,7 +63,7 @@ namespace Ts3Agent
         {
             foreach (string n in names)
             {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, ProductVersion.EP11) as GameObject;
                 T t = g as T;
                 if (t != null) { sFfoMade.Add(t); return t; }
                 if (g != null) g.Destroy();
@@ -138,7 +138,7 @@ namespace Ts3Agent
                         if (two.Count >= 2) { sFfoSims[0] = two[0]; sFfoSims[1] = two[1]; break; }
                     }
                     if (sFfoSims[1] == null) throw new McpException("hologroupprice_force: no other household with two adults in town");
-                    sFfoSims[1].TraitManager.AddHiddenElement(TraitNames.ComplimentaryEntertainment);  // the second one gets in free
+                    if (!sFfoSims[1].TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");  // the second one gets in free
                     List<Sim> with = new List<Sim>(); with.Add(sFfoSims[1]);
                     GroupingSituation.StartGroupingSitatuationWithFollowers(sFfoSims[0], with);
                     break;
@@ -307,7 +307,7 @@ namespace Ts3Agent
         {
             if (sFfoSims[1] != null && !sFfoSims[1].HasBeenDestroyed)
             {
-                sFfoSims[1].TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
+                if (sFfoSims[1].HasTrait(TraitNames.ComplimentaryEntertainment)) sFfoSims[1].TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
                 GroupingSituation g = sFfoSims[1].GetSituationOfType<GroupingSituation>();
                 if (g != null) g.Exit();
             }
