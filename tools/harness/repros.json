@@ -270742,7 +270742,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.SerenadeinuseCheck",
           "args": [
             "result"
           ]
@@ -270802,7 +270802,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.SerenadeinuseCheck",
           "args": [
             "result"
           ]
@@ -270962,7 +270962,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.SerenadeputbackCheck",
           "args": [
             "result"
           ]
@@ -271022,7 +271022,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.SerenadeputbackCheck",
           "args": [
             "result"
           ]
@@ -271182,7 +271182,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.TipjarqueuedCheck",
           "args": [
             "result"
           ]
@@ -271242,7 +271242,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.TipjarqueuedCheck",
           "args": [
             "result"
           ]
