@@ -1,10 +1,10 @@
 {
-  "note": "Forced repro cleanupbase-force (2026-12-22): cleanupbase off then on (runtime switch, default on): breaks off a \"Power Cleanse\" upgrade after its start; off = BROKEN (would 71148), on = FIXED (fixed 71149). Built from code, not yet run in game.",
+  "note": "Forced repro ffocleanupbase-force (2026-12-22): cleanupbase off then on (runtime switch, default on): breaks off a \"Power Cleanse\" upgrade after its start; off = BROKEN (would 71148), on = FIXED (fixed 71149). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
-      "id": "force-cleanupbase",
+      "id": "force-ffocleanupbase",
       "note": "[est 8 min] cleanupbase off then on (runtime switch, default on): breaks off a \"Power Cleanse\" upgrade after its start; off = BROKEN (would 71148), on = FIXED (fixed 71149).",
       "asi": "tested",
       "noiseCheck": false,
@@ -14,7 +14,7 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "cleanupbase-force"
+        "repro": "ffocleanupbase-force"
       },
       "timeoutMin": 18,
       "logRequire": {

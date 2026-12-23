@@ -271699,7 +271699,7 @@
     }
   },
   {
-    "id": "cleanupbase-force",
+    "id": "ffocleanupbase-force",
     "bug": "the Cleanup of the two does not call the one of EA's base class, which gives the object free and removes the progress meter and running motive changes (docs/8405)",
     "fix": "ts3fixes FutureObjects.cs: cleanupbase (default on, EA bug fix), docs/8405",
     "save": "Baseline-BP-Spring",
@@ -271728,7 +271728,7 @@
         "note": "arm off"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "setup"
         },
@@ -271736,7 +271736,7 @@
         "note": "off arm: an adult NPC and a sonic shower"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "trigger"
         },
@@ -271744,7 +271744,7 @@
         "note": "off arm: breaks off a \"Power Cleanse\" upgrade after its start"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "read"
         },
@@ -271763,7 +271763,7 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "undo"
         },
@@ -271780,7 +271780,7 @@
         "note": "arm on"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "setup"
         },
@@ -271788,7 +271788,7 @@
         "note": "on arm: an adult NPC and a sonic shower"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "trigger"
         },
@@ -271796,7 +271796,7 @@
         "note": "on arm: breaks off a \"Power Cleanse\" upgrade after its start"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "read"
         },
@@ -271815,7 +271815,7 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "undo"
         },
@@ -271839,7 +271839,7 @@
         "note": "switch back to the default"
       },
       {
-        "cmd": "cleanupbase_force",
+        "cmd": "ffocleanupbase_force",
         "args": {
           "op": "undo"
         },

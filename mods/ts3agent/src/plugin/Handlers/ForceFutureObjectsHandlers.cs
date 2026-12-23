@@ -35,7 +35,7 @@ namespace Ts3Agent
             Dispatcher.Register("synthprogramdone_force", delegate (Args a) { return FfoRun(a, 2); });
             Dispatcher.Register("futureupgradecarry_force", delegate (Args a) { return FfoRun(a, 3); });
             Dispatcher.Register("sonicjetreset_force", delegate (Args a) { return FfoRun(a, 4); });
-            Dispatcher.Register("cleanupbase_force", delegate (Args a) { return FfoRun(a, 5); });
+            Dispatcher.Register("ffocleanupbase_force", delegate (Args a) { return FfoRun(a, 5); });
             Dispatcher.Register("almanacqueststeps_force", delegate (Args a) { return FfoRun(a, 6); });
         }
 
