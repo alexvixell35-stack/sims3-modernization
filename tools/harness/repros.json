@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "vehplayerflag-force",
+    "bug": "Car.ReleaseSim / Boat ReleaseSim clear the native player-object flag only when PlayerSimCount() drops from non-zero to zero, counted against the household active now: a rider released while no rider counts as active (no Sim selected, or after a household switch) leaves the flag set for good (docs/3800)",
+    "fix": "ts3fixes VehPlayerFlag.cs: vehplayerflag (default on), docs/3800",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: Car.OnSimAddedToCar sets the flag when the first IsInActiveHousehold rider boards; Car.ReleaseSim reads PlayerSimCount() before ReleaseSimRef and clears only if that was non-zero and is zero after. With PlumbBob.SelectedActor null every IsInActiveHousehold is false, so both counts are 0 and EA has no other path that clears the flag (Release is not reached: an NPC passenger stays, CarOwnable.ShouldRelease is false). The force step uses EA's own AddToVehiclePassenger / ReleaseSim on a parked owned car (rider lists only, nobody moves) and PlumbBob.SelectActor(null) then the same Sim again. Household-switch half (CheckForChangeInActiveHousehold resync, 36403/36404) is not forced here: a household switch in the harness save is out of scope; its counters show it in normal play. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 36400 up; on fixed 36401 up; errors 36402 = 0.",
+    "switches": [
+      "vehplayerflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehplayerflag": false
+        },
+        "mustMatch": "\"vehplayerflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a parked owned car, the selected Sim and an NPC Sim"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA AddToVehiclePassenger NPC then selected Sim, SelectActor(null), EA ReleaseSim of the selected Sim, Sim selected again"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPlayerFlagResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehplayerflag": true
+        },
+        "mustMatch": "\"vehplayerflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a parked owned car, the selected Sim and an NPC Sim"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA AddToVehiclePassenger NPC then selected Sim, SelectActor(null), EA ReleaseSim of the selected Sim, Sim selected again"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPlayerFlagResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehplayerflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehplayerflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vehplayerflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_36400\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_36400\":0}",
+          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: NOBUG\",\"would_36400\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_36400\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_36400\":1}",
+          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: NOBUG\",\"would_36400\":0}"
+        ]
+      },
+      "\"vehplayerflag\":false": {
+        "match": [
+          "{\"vehplayerflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vehplayerflag\":true}"
+        ]
+      },
+      "\"vehplayerflag\":true": {
+        "match": [
+          "{\"vehplayerflag\":true}"
+        ],
+        "noMatch": [
+          "{\"vehplayerflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehplayerflag result (switch off): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
+        ],
+        "noMatch": [
+          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0",
+          "vehplayerflag result (switch off): would 36400=0, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
+        ],
+        "noMatch": [
+          "vehplayerflag result (switch off): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0",
+          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=2, fixed at switch 36403=0, bikes synced 36404=0",
+          "vehplayerflag result (switch on): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "vehplayerflag-force",
-    "bug": "Car.ReleaseSim / Boat ReleaseSim clear the native player-object flag only when PlayerSimCount() drops from non-zero to zero, counted against the household active now: a rider released while no rider counts as active (no Sim selected, or after a household switch) leaves the flag set for good (docs/3800)",
-    "fix": "ts3fixes VehPlayerFlag.cs: vehplayerflag (default on), docs/3800",
-    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
-    "note": "Case trace: Car.OnSimAddedToCar sets the flag when the first IsInActiveHousehold rider boards; Car.ReleaseSim reads PlayerSimCount() before ReleaseSimRef and clears only if that was non-zero and is zero after. With PlumbBob.SelectedActor null every IsInActiveHousehold is false, so both counts are 0 and EA has no other path that clears the flag (Release is not reached: an NPC passenger stays, CarOwnable.ShouldRelease is false). The force step uses EA's own AddToVehiclePassenger / ReleaseSim on a parked owned car (rider lists only, nobody moves) and PlumbBob.SelectActor(null) then the same Sim again. Household-switch half (CheckForChangeInActiveHousehold resync, 36403/36404) is not forced here: a household switch in the harness save is out of scope; its counters show it in normal play. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 36400 up; on fixed 36401 up; errors 36402 = 0.",
-    "switches": [
-      "vehplayerflag"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehplayerflag": false
-        },
-        "mustMatch": "\"vehplayerflag\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a parked owned car, the selected Sim and an NPC Sim"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA AddToVehiclePassenger NPC then selected Sim, SelectActor(null), EA ReleaseSim of the selected Sim, Sim selected again"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPlayerFlagResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the off arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehplayerflag": true
-        },
-        "mustMatch": "\"vehplayerflag\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a parked owned car, the selected Sim and an NPC Sim"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA AddToVehiclePassenger NPC then selected Sim, SelectActor(null), EA ReleaseSim of the selected Sim, Sim selected again"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPlayerFlagResult",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "undo the on arm setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehplayerflag": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "vehplayerflag": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "vehplayerflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo any setup left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_36400\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_36400\":0}",
-          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: NOBUG\",\"would_36400\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\",\"would_36400\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"vehplayerflag force (switch off): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\",\"would_36400\":1}",
-          "{\"line\":\"vehplayerflag force (switch on): CarSedan, Ann Lee (selected) released with no Sim selected, NPC Bo Ray still riding; stale flag kept 0, cleared 1, errors 0; verdict: NOBUG\",\"would_36400\":0}"
-        ]
-      },
-      "\"vehplayerflag\":false": {
-        "match": [
-          "{\"vehplayerflag\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"vehplayerflag\":true}"
-        ]
-      },
-      "\"vehplayerflag\":true": {
-        "match": [
-          "{\"vehplayerflag\":true}"
-        ],
-        "noMatch": [
-          "{\"vehplayerflag\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "vehplayerflag result (switch off): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
-        ],
-        "noMatch": [
-          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0",
-          "vehplayerflag result (switch off): would 36400=0, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
-        ],
-        "noMatch": [
-          "vehplayerflag result (switch off): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0",
-          "vehplayerflag result (switch on): would 36400=1, fixed 36401=1, errors 36402=2, fixed at switch 36403=0, bikes synced 36404=0",
-          "vehplayerflag result (switch on): would 36400=1, fixed 36401=0, errors 36402=0, fixed at switch 36403=0, bikes synced 36404=0"
-        ]
-      }
-    }
   }
 ]
