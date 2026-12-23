@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro duetskill-force (2026-12-23): duetskill off then on (runtime switch, default on): one NPC sings a duet with the other at a machine placed for the test; off = BROKEN (would 117029), on = FIXED (fixed 117030). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-duetskill",
+      "note": "[est 16 min] duetskill off then on (runtime switch, default on): one NPC sings a duet with the other at a machine placed for the test; off = BROKEN (would 117029), on = FIXED (fixed 117030).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "duetskill-force"
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDuetskill(, |$)": 1,
+        "^ts3fixes: duetskill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: duetskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: duetskill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDuetskill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDuetskill, kZzz",
+            "ts3fixes: settings on: kDuetskill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDuetskillX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: duetskill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: duetskill result (switch off): would 117029=1, fixed 117030=0, errors 117031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: duetskill result (switch off): would 117029=0, fixed 117030=0, errors 117031=0",
+            "ts3fixes: duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=0",
+            "duetskill result (switch off): would 117029=1, fixed 117030=0, errors 117031=0"
+          ]
+        },
+        "^ts3fixes: duetskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: duetskill result (switch on): would 117029=1, fixed 117030=0, errors 117031=0",
+            "ts3fixes: duetskill result (switch off): would 117029=1, fixed 117030=0, errors 117031=0",
+            "duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=0"
+          ]
+        },
+        "^ts3fixes: duetskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=2"
+          ],
+          "noMatch": [
+            "ts3fixes: duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=0",
+            "ts3fixes: duetskill result (switch off): would 117029=1, fixed 117030=0, errors 117031=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
