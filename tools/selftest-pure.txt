@@ -147,6 +147,7 @@ tools/selftest/lanea/run.ts
 tools/selftest/lanesnap/run.ts
 tools/selftest/lanewaitspot/run.ts
 tools/selftest/lineswitch/run.ts
+tools/selftest/listenerowners/run.ts PURE
 tools/selftest/lotgameplay/run.ts
 tools/selftest/makebedboth/run.ts
 tools/selftest/maptag/run.ts
