@@ -270760,6 +270760,187 @@
     ]
   },
   {
+    "id": "holidaydaycount-forced",
+    "bug": "HolidayManager.HowManyDaysUntilAHoliday finds today's midnight with float hours truncated to ticks; in about a third of a day's ticks that lands a tick after midnight and it answers a day short (-1 on the holiday), so Trick or Treat and Get Into Costume come and go by the minute on Spooky Day (docs/2158)",
+    "fix": "ts3fixes HolidayDays.cs: holidaydaycount, docs/2158",
+    "save": "Baseline-BP (Bridgeport; Seasons installed and enabled)",
+    "note": "Case trace (ilspycmd): HolidayManager.HowManyDaysUntilAHoliday = (int)ConvertFromTicks(mStartDateTimeOfHoliday.Ticks - Subtract(now, Hours, now.Hour).Ticks, Days), -1 when negative. Hour is (float)ticks * 0.00044444445f % 24 and ConvertToTicks truncates hour * 2250, so the computed midnight is often one tick after the real one; offline float32 replay: with the start at the next real midnight the answer is 0 instead of 1 at ~35-40% of a day's ticks (days 10 / 100 / 400), never wrong when the computed midnight is at or before the real one. repro_holidaydaycount arm sets the start to tomorrow's midnight (the eve, when Trick or Treat opens) and calls EA's method once per frame for 300 frames with the clock running, so some calls land on a bad tick; HdDaysHook sees EA's answer differ from the day-index rule: off would 11001 +1 (EA's answer returned), on fixed 11000 +1. Applies to all Sims (no hh switch). Restored in cleanup. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: holidaydaycount_would >= 1, EA's behaviour kept; ON arm: holidaydaycount_fixed >= 1; holidaydaycount_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "holidaydaycount_would>=1,holidaydaycount_fixed>=1,holidaydaycount_errors<1",
+    "regexCases": {
+      "\"holidaydaycount\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"holidaydaycount\":false,\"holidaydaycount_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"holidaydaycount\":true,\"holidaydaycount_errors\":0}"
+        ]
+      },
+      "\"armed\":true": {
+        "match": [
+          "{\"days\":1,\"start_ticks\":5454000,\"now_ticks\":5420000,\"armed\":true}"
+        ],
+        "noMatch": [
+          "{\"days\":1,\"start_ticks\":5454000,\"now_ticks\":5420000,\"armed\":false}"
+        ]
+      },
+      "\"done\":true": {
+        "match": [
+          "{\"samples\":300,\"done\":true,\"not_days\":104}"
+        ],
+        "noMatch": [
+          "{\"samples\":120,\"done\":false,\"not_days\":40}"
+        ]
+      },
+      "\"holidaydaycount_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"holidaydaycount_would\":1,\"holidaydaycount_errors\":0}",
+          "{\"holidaydaycount_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"holidaydaycount_would\":0,\"holidaydaycount_errors\":0}"
+        ]
+      },
+      "\"holidaydaycount\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"holidaydaycount\":true,\"holidaydaycount_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"holidaydaycount\":false,\"holidaydaycount_errors\":0}"
+        ]
+      },
+      "\"holidaydaycount_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":0}",
+          "{\"holidaydaycount_fixed\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"holidaydaycount_fixed\":0,\"holidaydaycount_errors\":0}"
+        ]
+      },
+      "\"holidaydaycount_errors\":0[,}]": {
+        "match": [
+          "{\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":0,\"x\":1}",
+          "{\"holidaydaycount_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":3}",
+          "{\"holidaydaycount_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"holidaydaycount\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_holidaydaycount",
+        "args": {
+          "op": "arm",
+          "days": 1,
+          "samples": 300
+        },
+        "waitS": 15,
+        "note": "OFF arm: holiday start set to tomorrow's midnight, EA's HowManyDaysUntilAHoliday called once per frame for 300 frames",
+        "mustMatch": "\"armed\":true",
+        "max": 300
+      },
+      {
+        "cmd": "repro_holidaydaycount",
+        "args": {
+          "op": "check"
+        },
+        "note": "OFF arm: sampler finished",
+        "mustMatch": "\"done\":true",
+        "hollow": "the sampler did not finish its calls",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"holidaydaycount_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"holidaydaycount\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_holidaydaycount",
+        "args": {
+          "op": "arm",
+          "days": 1,
+          "samples": 300
+        },
+        "waitS": 15,
+        "note": "ON arm: holiday start set to tomorrow's midnight, EA's HowManyDaysUntilAHoliday called once per frame for 300 frames (fresh state)",
+        "mustMatch": "\"armed\":true",
+        "max": 300
+      },
+      {
+        "cmd": "repro_holidaydaycount",
+        "args": {
+          "op": "check"
+        },
+        "note": "ON arm: sampler finished (fresh state)",
+        "mustMatch": "\"done\":true",
+        "hollow": "the sampler did not finish its calls",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"holidaydaycount_fixed\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"holidaydaycount_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_holidaydaycount",
+        "args": {
+          "op": "restore"
+        },
+        "note": "saved holiday start back"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273944,186 +274125,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "holidaydaycount-forced",
-    "bug": "HolidayManager.HowManyDaysUntilAHoliday finds today's midnight with float hours truncated to ticks; in about a third of a day's ticks that lands a tick after midnight and it answers a day short (-1 on the holiday), so Trick or Treat and Get Into Costume come and go by the minute on Spooky Day (docs/2158)",
-    "fix": "ts3fixes HolidayDays.cs: holidaydaycount, docs/2158",
-    "save": "Baseline-BP (Bridgeport; Seasons installed and enabled)",
-    "note": "Case trace (ilspycmd): HolidayManager.HowManyDaysUntilAHoliday = (int)ConvertFromTicks(mStartDateTimeOfHoliday.Ticks - Subtract(now, Hours, now.Hour).Ticks, Days), -1 when negative. Hour is (float)ticks * 0.00044444445f % 24 and ConvertToTicks truncates hour * 2250, so the computed midnight is often one tick after the real one; offline float32 replay: with the start at the next real midnight the answer is 0 instead of 1 at ~35-40% of a day's ticks (days 10 / 100 / 400), never wrong when the computed midnight is at or before the real one. repro_holidaydaycount arm sets the start to tomorrow's midnight (the eve, when Trick or Treat opens) and calls EA's method once per frame for 300 frames with the clock running, so some calls land on a bad tick; HdDaysHook sees EA's answer differ from the day-index rule: off would 11001 +1 (EA's answer returned), on fixed 11000 +1. Applies to all Sims (no hh switch). Restored in cleanup. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: holidaydaycount_would >= 1, EA's behaviour kept; ON arm: holidaydaycount_fixed >= 1; holidaydaycount_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "holidaydaycount_would>=1,holidaydaycount_fixed>=1,holidaydaycount_errors<1",
-    "regexCases": {
-      "\"holidaydaycount\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"holidaydaycount\":false,\"holidaydaycount_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"holidaydaycount\":true,\"holidaydaycount_errors\":0}"
-        ]
-      },
-      "\"armed\":true": {
-        "match": [
-          "{\"days\":1,\"start_ticks\":5454000,\"now_ticks\":5420000,\"armed\":true}"
-        ],
-        "noMatch": [
-          "{\"days\":1,\"start_ticks\":5454000,\"now_ticks\":5420000,\"armed\":false}"
-        ]
-      },
-      "\"done\":true": {
-        "match": [
-          "{\"samples\":300,\"done\":true,\"not_days\":104}"
-        ],
-        "noMatch": [
-          "{\"samples\":120,\"done\":false,\"not_days\":40}"
-        ]
-      },
-      "\"holidaydaycount_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"holidaydaycount_would\":1,\"holidaydaycount_errors\":0}",
-          "{\"holidaydaycount_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"holidaydaycount_would\":0,\"holidaydaycount_errors\":0}"
-        ]
-      },
-      "\"holidaydaycount\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"holidaydaycount\":true,\"holidaydaycount_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"holidaydaycount\":false,\"holidaydaycount_errors\":0}"
-        ]
-      },
-      "\"holidaydaycount_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":0}",
-          "{\"holidaydaycount_fixed\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"holidaydaycount_fixed\":0,\"holidaydaycount_errors\":0}"
-        ]
-      },
-      "\"holidaydaycount_errors\":0[,}]": {
-        "match": [
-          "{\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":0,\"x\":1}",
-          "{\"holidaydaycount_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"holidaydaycount_fixed\":1,\"holidaydaycount_errors\":3}",
-          "{\"holidaydaycount_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"holidaydaycount\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_holidaydaycount",
-        "args": {
-          "op": "arm",
-          "days": 1,
-          "samples": 300
-        },
-        "waitS": 15,
-        "note": "OFF arm: holiday start set to tomorrow's midnight, EA's HowManyDaysUntilAHoliday called once per frame for 300 frames",
-        "mustMatch": "\"armed\":true",
-        "max": 300
-      },
-      {
-        "cmd": "repro_holidaydaycount",
-        "args": {
-          "op": "check"
-        },
-        "note": "OFF arm: sampler finished",
-        "mustMatch": "\"done\":true",
-        "hollow": "the sampler did not finish its calls",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"holidaydaycount_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"holidaydaycount\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_holidaydaycount",
-        "args": {
-          "op": "arm",
-          "days": 1,
-          "samples": 300
-        },
-        "waitS": 15,
-        "note": "ON arm: holiday start set to tomorrow's midnight, EA's HowManyDaysUntilAHoliday called once per frame for 300 frames (fresh state)",
-        "mustMatch": "\"armed\":true",
-        "max": 300
-      },
-      {
-        "cmd": "repro_holidaydaycount",
-        "args": {
-          "op": "check"
-        },
-        "note": "ON arm: sampler finished (fresh state)",
-        "mustMatch": "\"done\":true",
-        "hollow": "the sampler did not finish its calls",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"holidaydaycount_fixed\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"holidaydaycount_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_holidaydaycount",
-        "args": {
-          "op": "restore"
-        },
-        "note": "saved holiday start back"
-      }
-    ]
   }
 ]
