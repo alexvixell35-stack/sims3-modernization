@@ -270679,6 +270679,251 @@
     ]
   },
   {
+    "id": "transformbakeonce-force",
+    "bug": "A transformed Sim's Sim.SwitchToOutfitWithSpin(reason) bakes its transform outfit (SimBuilder build + CacheOutfit) in both GetCategoryAndIndexToUse calls and again in the spin helper; only the helper's bake is shown, and the first one also runs when the change is then refused (docs/4203)",
+    "fix": "ts3fixes TransformBakeOnce.cs: transformbakeonce (default on, performance and logic improvement), docs/4203",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: GetCategoryAndIndexToUse calls BuffManager.TransformBuffInst.GenerateTransformOutfit whenever the category has an outfit; SwitchToOutfitWithSpin(reason) calls it and drops the index, the 5-argument overload calls it again, and SwitchOutfitHelper.Init(sim, category, index) bakes once more. The force step gives an NPC EA's Greenified buff, marks it as inside a spin by reason (the mark the overload hooks set) and calls EA's own GetCategoryAndIndexToUse(Force, Everyday) synchronously, counting the bake hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38823 up; on fixed 38820 (NPC) up; errors 38822 = 0.",
+    "switches": [
+      "transformbakeonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformbakeonce": false
+        },
+        "mustMatch": "\"transformbakeonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "off arm: an NPC with EA's Greenified transformation buff"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim.GetCategoryAndIndexToUse inside a spin by reason"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformbakeonce": true
+        },
+        "mustMatch": "\"transformbakeonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "on arm: an NPC with EA's Greenified transformation buff"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim.GetCategoryAndIndexToUse inside a spin by reason"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "waitS": 1,
+        "note": "pure rule rows and hook state"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformbakeonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "transformbakeonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED",
+          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED",
+          "{\"result\": \"transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"transformbakeonce\":false": {
+        "match": [
+          "{\"transformbakeonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"transformbakeonce\":true}"
+        ]
+      },
+      "\"transformbakeonce\":true": {
+        "match": [
+          "{\"transformbakeonce\":true}"
+        ],
+        "noMatch": [
+          "{\"transformbakeonce\":false}"
+        ]
+      },
+      "force setup": {
+        "match": [
+          "transformbakeonce force setup: Ann Lee transformed yes (Greenified added)"
+        ],
+        "noMatch": [
+          "transformbakeonce force: run op setup first"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "transformbakeonce result (switch off): would 38823=1, fixed 38820=0, fixed hh 38821=0, errors 38822=0"
+        ],
+        "noMatch": [
+          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=0",
+          "transformbakeonce result (switch off): would 38823=0, fixed 38820=0, fixed hh 38821=0, errors 38822=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=0"
+        ],
+        "noMatch": [
+          "transformbakeonce result (switch off): would 38823=1, fixed 38820=0, fixed hh 38821=0, errors 38822=0",
+          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=1"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "transformbakeonce check (switch on, hooks in, marked 0): rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "transformbakeonce check (switch on, hooks in, marked 0): rows=False; verdict: OK"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,250 +274108,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "transformbakeonce-force",
-    "bug": "A transformed Sim's Sim.SwitchToOutfitWithSpin(reason) bakes its transform outfit (SimBuilder build + CacheOutfit) in both GetCategoryAndIndexToUse calls and again in the spin helper; only the helper's bake is shown, and the first one also runs when the change is then refused (docs/4203)",
-    "fix": "ts3fixes TransformBakeOnce.cs: transformbakeonce (default on, performance and logic improvement), docs/4203",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: GetCategoryAndIndexToUse calls BuffManager.TransformBuffInst.GenerateTransformOutfit whenever the category has an outfit; SwitchToOutfitWithSpin(reason) calls it and drops the index, the 5-argument overload calls it again, and SwitchOutfitHelper.Init(sim, category, index) bakes once more. The force step gives an NPC EA's Greenified buff, marks it as inside a spin by reason (the mark the overload hooks set) and calls EA's own GetCategoryAndIndexToUse(Force, Everyday) synchronously, counting the bake hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38823 up; on fixed 38820 (NPC) up; errors 38822 = 0.",
-    "switches": [
-      "transformbakeonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "transformbakeonce": false
-        },
-        "mustMatch": "\"transformbakeonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "off arm: an NPC with EA's Greenified transformation buff"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Sim.GetCategoryAndIndexToUse inside a spin by reason"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 1,
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1,
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "transformbakeonce": true
-        },
-        "mustMatch": "\"transformbakeonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "on arm: an NPC with EA's Greenified transformation buff"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Sim.GetCategoryAndIndexToUse inside a spin by reason"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 1,
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1,
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "waitS": 1,
-        "note": "pure rule rows and hook state"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "transformbakeonce": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "transformbakeonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TransformBakeOnceForce",
-          "args": [
-            "undo"
-          ]
-        },
-        "waitS": 1,
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "{\"result\": \"transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED",
-          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED",
-          "{\"result\": \"transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "transformbakeonce force (switch off): Ann Lee, category pick inside a spin by reason; extra bakes ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "transformbakeonce force (switch on): Ann Lee, category pick inside a spin by reason; extra bakes ran 0, skipped 1, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\"transformbakeonce\":false": {
-        "match": [
-          "{\"transformbakeonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"transformbakeonce\":true}"
-        ]
-      },
-      "\"transformbakeonce\":true": {
-        "match": [
-          "{\"transformbakeonce\":true}"
-        ],
-        "noMatch": [
-          "{\"transformbakeonce\":false}"
-        ]
-      },
-      "force setup": {
-        "match": [
-          "transformbakeonce force setup: Ann Lee transformed yes (Greenified added)"
-        ],
-        "noMatch": [
-          "transformbakeonce force: run op setup first"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "transformbakeonce result (switch off): would 38823=1, fixed 38820=0, fixed hh 38821=0, errors 38822=0"
-        ],
-        "noMatch": [
-          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=0",
-          "transformbakeonce result (switch off): would 38823=0, fixed 38820=0, fixed hh 38821=0, errors 38822=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=0"
-        ],
-        "noMatch": [
-          "transformbakeonce result (switch off): would 38823=1, fixed 38820=0, fixed hh 38821=0, errors 38822=0",
-          "transformbakeonce result (switch on): would 38823=1, fixed 38820=1, fixed hh 38821=0, errors 38822=1"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "transformbakeonce check (switch on, hooks in, marked 0): rows=True; verdict: OK"
-        ],
-        "noMatch": [
-          "transformbakeonce check (switch on, hooks in, marked 0): rows=False; verdict: OK"
-        ]
-      }
-    }
   }
 ]
