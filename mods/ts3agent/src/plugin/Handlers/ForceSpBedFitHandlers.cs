@@ -27,7 +27,7 @@ namespace Ts3Agent
         static int sBfLittleAns = -1, sBfCribs, sBfMembers, sBfBeds;
         const int kBfWould = 37630, kBfLittle = 37631, kBfErr = 37633;
 
-        static int[] BfCounters()
+        static int[] BfCounters1515()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kBfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -78,7 +78,7 @@ namespace Ts3Agent
                 sBfMembers = pick.SimDescriptions.Count;
                 sBfCribs = (int)pick.LotHome.CountObjects<ICrib>();
                 sBfBeds = Math.Max(0, sBfMembers - sBfCribs);
-                sBfBase = (int[])BfCounters().Clone(); sBfAfter = null; sBfLittleAns = -1;
+                sBfBase = (int[])BfCounters1515().Clone(); sBfAfter = null; sBfLittleAns = -1;
                 Dictionary<string, object> r = Util.Obj();
                 r["household"] = pick.Name; r["members"] = sBfMembers; r["cribs"] = sBfCribs;
                 return r;
@@ -89,14 +89,14 @@ namespace Ts3Agent
             {
                 Type larger = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.MoveToLargerHouse");
                 Lot lot = sBfHh.LotHome;
-                sBfBase = (int[])BfCounters().Clone();
+                sBfBase = (int[])BfCounters1515().Clone();
                 try
                 {
                     BfSetBeds(lot, sBfBeds, false);
                     sBfLittleAns = BfCall(larger, "IsInLittleHouse", sBfHh) ? 1 : 0;
                 }
                 finally { BfSetBeds(lot, 0, true); }
-                sBfAfter = (int[])BfCounters().Clone();
+                sBfAfter = (int[])BfCounters1515().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["little"] = sBfLittleAns;
                 return t;
