@@ -52,7 +52,7 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        static readonly BuffNames[] kFdtMood = { BuffNames.Winner, BuffNames.Delighted, BuffNames.GreatAdventure, BuffNames.Inspired };
+        static readonly CommodityKind[] kFdtMotives = { CommodityKind.Fun, CommodityKind.Social, CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Hygiene, CommodityKind.Bladder };
         delegate GroupingSituation.HappinessLevel FdtLevel(Sim s, bool date);
         delegate void FdtState(Situation s);
         delegate void FdtVoid();
@@ -227,18 +227,32 @@ namespace Ts3Agent
                 case "dateownleave":
                 {
                     bool asleep = (bool)FdtGet(sFdtSim, typeof(Sim), "mIsSleeping");
-                    // a bad date first: it has to end without any result in both arms
-                    sFdtOther.Motives.SetValue(CommodityKind.Fun, -100f);
-                    FdtFallAsleep(asleep);
-                    if (sFdtSim.BuffManager.HasElement(BuffNames.BadDate) || sFdtSim.BuffManager.HasElement(BuffNames.GreatDate) || FdtLiking() != sFdtLiking) throw new McpException("the bad date gave a result");
-                    FdtDate();
-                    foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Fun, CommodityKind.Social, CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Hygiene, CommodityKind.Bladder }) sFdtOther.Motives.SetMax(k);
-                    foreach (BuffNames b in kFdtMood) sFdtOther.BuffManager.AddElement(b, Origin.FromDate);
-                    GroupingSituation g = sFdtSim.GetSituationOfType<GroupingSituation>();
-                    FdtSet(g, typeof(GroupingSituation), "mTimeSinceRomanticGroup", SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Hours, GroupingSituation.kMinimumTimeForSuccessfulDate + 1f));
-                    FdtLevel level = (FdtLevel)FdtFn(typeof(FdtLevel), g, typeof(GroupingSituation), "GetLeavingHappiness");
-                    if (level(sFdtOther, true) != GroupingSituation.HappinessLevel.Happy) throw new McpException("the partner is not happy enough for a good date (mood " + sFdtOther.MoodManager.MoodValue + ")");
-                    FdtFallAsleep(asleep);
+                    // The partner's motives and mood are set only for this step. The mood value follows moodlets over game minutes, so a
+                    // moodlet added here would not count yet: the value itself is set, a little above EA's own limit for a good date.
+                    float[] had = new float[kFdtMotives.Length];
+                    for (int k = 0; k < had.Length; k++) had[k] = sFdtOther.Motives.GetValue(kFdtMotives[k]);
+                    MoodManager mm = sFdtOther.MoodManager;
+                    object mood = FdtGet(mm, typeof(MoodManager), "mMoodValue");
+                    try
+                    {
+                        // a bad date first: it has to end without any result in both arms
+                        sFdtOther.Motives.SetValue(CommodityKind.Fun, -100f);
+                        FdtFallAsleep(asleep);
+                        if (sFdtSim.BuffManager.HasElement(BuffNames.BadDate) || sFdtSim.BuffManager.HasElement(BuffNames.GreatDate) || FdtLiking() != sFdtLiking) throw new McpException("the bad date gave a result");
+                        FdtDate();
+                        foreach (CommodityKind k in kFdtMotives) sFdtOther.Motives.SetMax(k);
+                        FdtSet(mm, typeof(MoodManager), "mMoodValue", (int)(float)FdtGet(null, typeof(GroupingSituation), "kMinDateMoodLevelForHappyExit") + 5);
+                        GroupingSituation g = sFdtSim.GetSituationOfType<GroupingSituation>();
+                        FdtSet(g, typeof(GroupingSituation), "mTimeSinceRomanticGroup", SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Hours, GroupingSituation.kMinimumTimeForSuccessfulDate + 1f));
+                        FdtLevel level = (FdtLevel)FdtFn(typeof(FdtLevel), g, typeof(GroupingSituation), "GetLeavingHappiness");
+                        if (level(sFdtOther, true) != GroupingSituation.HappinessLevel.Happy) throw new McpException("setup: the partner is not happy enough for a good date (mood " + sFdtOther.MoodManager.MoodValue + ")");
+                        FdtFallAsleep(asleep);
+                    }
+                    finally
+                    {
+                        FdtSet(mm, typeof(MoodManager), "mMoodValue", mood);
+                        for (int k = 0; k < had.Length; k++) sFdtOther.Motives.SetValue(kFdtMotives[k], had[k]);
+                    }
                     bool great = sFdtSim.BuffManager.HasElement(BuffNames.GreatDate);
                     float gain = FdtLiking() - sFdtLiking;
                     sFdtBug = !great && gain == 0f;
@@ -309,7 +323,7 @@ namespace Ts3Agent
             }
             foreach (Sim s in new Sim[] { sFdtSim, sFdtOther, sFdtThird })
                 if (s != null && !s.HasBeenDestroyed)
-                    foreach (BuffNames b in new BuffNames[] { BuffNames.AwesomeParty, BuffNames.GreatDate, BuffNames.BadDate, BuffNames.Winner, BuffNames.Delighted, BuffNames.GreatAdventure, BuffNames.Inspired, BuffNames.ThrewLameParty, BuffNames.ThrewAGreatParty }) s.BuffManager.RemoveElement(b);
+                    foreach (BuffNames b in new BuffNames[] { BuffNames.AwesomeParty, BuffNames.GreatDate, BuffNames.BadDate, BuffNames.ThrewLameParty, BuffNames.ThrewAGreatParty }) s.BuffManager.RemoveElement(b);
             sFdtSim = null; sFdtOther = null; sFdtThird = null; sFdtParty = null; sFdtRel = false; sFdtWhat = null; sFdtBug = false;
             sFdtSet = false; sFdtBase = null;
         }
