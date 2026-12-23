@@ -34,7 +34,8 @@ namespace Ts3Fixes
                 sLeaveOnExit.SetValue(c, Career.LeaveJobReason.kNone);
                 try
                 {
-                    sLeaveJobNow.Invoke(c, new object[] { noted });
+                    // a delegate, not MethodInfo.Invoke: LeaveJobNow is swapped by the household lend hook (docs/370 sec. 74.9)
+                    ((Action<Career.LeaveJobReason>)Bind(typeof(Action<Career.LeaveJobReason>), c, sLeaveJobNow))(noted);
                     PatchCounters()[2054]++;
                 }
                 catch (Exception e) { ShortcutLog("leavejobdispose: LeaveJobNow threw " + (e.InnerException ?? e).GetType().Name); }

@@ -13,6 +13,8 @@
 //   node tools/harness/save-matrix.ts --list            cases and what each checks
 //   node tools/harness/save-matrix.ts --reload-check    second half of case `reload`, after loading its ON save (printed commands)
 //   node tools/harness/save-matrix.ts --reload-check --off   same for its OFF save in a second load; the later check compares both
+//   --script-on savestackmap[,name]   turns ts3fixes switches on before the first case and reads them back there and at the end: a
+//     default-off save fix gets its matrix before it ships on. Exit 1 when one does not answer true.
 //   node tools/harness/save-matrix.ts --self-check      log parsing and diff filtering, no game
 //   --fixes shipped: release mode (queue job key "saveMatrix": {"fixes": "shipped"}). The save fixes stay as the shipped ini and
 //     ts3fixes defaults set them (never switched); "fixes" in every case = the shipped routing features [RouteAsync]
@@ -41,7 +43,7 @@ import { vanilla } from './vanilla.ts';
 const { values } = parseArgs({ options: {
   cases: { type: 'string' }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, travel: { type: 'boolean' },
   to: { type: 'string', default: 'france' }, direct: { type: 'boolean' }, stay: { type: 'boolean' }, 'reload-check': { type: 'boolean' }, off: { type: 'boolean' }, 'case-timeout': { type: 'string', default: '900' },
-  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, 'clear-recovery': { type: 'boolean' }, fixes: { type: 'string', default: 'all' },
+  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, 'clear-recovery': { type: 'boolean' }, fixes: { type: 'string', default: 'all' }, 'script-on': { type: 'string', default: '' },
 } });
 if (!['all', 'shipped'].includes(values.fixes!)) { console.error(`--fixes must be all or shipped, not ${values.fixes}`); process.exit(2); }
 const SHIPPED = values.fixes === 'shipped';
@@ -65,6 +67,9 @@ const log = (m: string) => console.log(`${stamp()} ${m}`);
 const SAVE_FIXES = ['fastreftable', 'cachedreflection', 'footprint', 'compress', 'flush'] as const;
 const ROUTE_FIXES = ['routeasync', 'discourage'] as const; // --fixes shipped
 type Fix = typeof SAVE_FIXES[number] | typeof ROUTE_FIXES[number];
+// the --script-on switches that the agent's `patches` answer does not show as on
+export const scriptNotOn = (names: string[], p: any) => names.filter(n => p?.[n] !== true);
+// mutant: ["a switch that stayed off passes","names.filter(n => p?.[n] !== true)","names.filter(n => false)"]
 export function fixSet(shipped: boolean): readonly Fix[] { return shipped ? ROUTE_FIXES : SAVE_FIXES; }
 
 // Why a save fix is not in this game, from ts3native.log (rewritten per game start) and ts3fixes.applied. `broken` = it
@@ -222,6 +227,37 @@ export function compareReload(on: ReloadSide, off: ReloadSide): Check[] {
   ];
 }
 
+// reload census (v0.3.6 rc4 matrix): what the world held before the save against what it holds after the load.
+// Lots and objects are the ids on the lot the save was made on; objects that come and go (cars, food, carried items) are left out.
+// Resets (Sims that start over, ObjectStackLoadFailed) are a known limit: counted, never a FAIL; an unarmed counter is a FAIL (a false 0).
+// mutant: ["lost lot not judged","lost.length ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot","false ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot"]
+// mutant: ["unarmed reset count accepted","if (!c?.resets_armed)","if (false)"]
+export type Census = { lots: string[]; objects: string[]; simsHh: string[]; simsOther: string[] };
+export const MOVING_OBJECT = /Sim$|Vehicle|Car|Food|Meal|Plate|Dish|Snack|Drink|Cup|Mug|Bottle|Book|Newspaper|Letter|Bill|Trash|Garbage|Fish|Bug|Insect|Gem|Metal|Fruit|Vegetable|Seed|Pet|Cat|Dog|Horse|Baby|Toddler|Fetus|Coin|Flower|Bouquet|Cake|Pizza|Serving/i;
+export const stableObjects = (rows: { id: string; type: string }[]): string[] => rows.filter(r => !MOVING_OBJECT.test(r.type)).map(r => String(r.id)).sort();
+export function censusChecks(before: Census, after: Census, c: { resets_armed?: boolean; reset_household?: number; reset_other?: number } | null | undefined): Check[] {
+  const miss = (a: string[], b: string[]) => a.filter(x => !b.includes(x)), out: Check[] = [];
+  if (!c?.resets_armed) out.push({ name: 'Sims reset at load', status: 'fail', why: 'save_census gave no armed counter (agentArm sim_gone_load missing or no answer): a 0 would be false' });
+  else out.push({ name: 'Sims reset at load', status: 'info', why: `household ${c.reset_household ?? 0}, others ${c.reset_other ?? 0} (known limit, not a FAIL)` });
+  const hh = miss(before.simsHh, after.simsHh), oth = miss(before.simsOther, after.simsOther);
+  out.push({ name: 'lost household Sims', status: hh.length ? 'fail' : 'pass', why: hh.length ? `gone after load: ${hh.join(', ')}` : `${before.simsHh.length} household Sims all present` });
+  out.push({ name: 'lost other Sims', status: 'info', why: `${oth.length} of ${before.simsOther.length} not in the world after load (NPCs come and go)${oth.length ? ': ' + oth.slice(0, 8).join(', ') : ''}` });
+  const lost = miss(before.lots, after.lots);
+  out.push({ name: 'lost lots', status: lost.length ? 'fail' : 'pass', why: lost.length ? `${lost.length} lot ids gone: ${lost.slice(0, 8).join(', ')}` : `${before.lots.length} lots all present` });
+  const objs = miss(before.objects, after.objects);
+  out.push({ name: 'missing objects', status: objs.length ? 'fail' : 'pass', why: objs.length ? `${objs.length} of ${before.objects.length} stable objects gone: ${objs.slice(0, 8).join(', ')}` : `${before.objects.length} stable objects all present` });
+  return out;
+}
+// reads the census through the agent: list_lots, list_objects on the lot given (or the selected Sim's), sims_activity
+async function takeCensus(agent: (cmd: string, args?: object) => Promise<any>, lot?: string): Promise<Census & { lot: string }> {
+  const lots: any[] = (await agent('list_lots')).result ?? [];
+  const where = lot ?? ''; // '' = the selected Sim's lot, the same Sim at save and after load
+  const objs: any[] = (await agent('list_objects', { ...(where ? { lot: where } : {}), limit: 100000, include_sims: false })).result ?? [];
+  const sims: any[] = (await agent('sims_activity')).result ?? [];
+  return { lot: where, lots: lots.map(l => String(l.id)).sort(), objects: stableObjects(objs.map(o => ({ id: String(o.id), type: String(o.type) }))),
+    simsHh: sims.filter(s => s.active_household).map(s => String(s.name)).sort(), simsOther: sims.filter(s => !s.active_household).map(s => String(s.name)).sort() };
+}
+
 const CORE_NEEDS = ['Hunger', 'Bladder', 'Energy', 'Social', 'Hygiene', 'Fun'];
 if (values['self-check']) {
   const lw = lowNeeds({ Tiara: { Hygiene: 60.4, Hunger: 95, Mood: 10 } });
@@ -263,6 +299,18 @@ if (values['self-check']) {
   }
   const xe = (t: string) => `<NRaas.ErrorTrap>\n<Content>\n\n${t}\n\nLoaded Assemblies:\n Ts3Fixes\n</Content>`;
   assert.equal(errSig(xe('Destroyed Object Found: Glass 0x1A2B id 42')), errSig(xe('Destroyed Object Found: Glass 0xFFFF id 7')));
+  { const b: Census = { lots: ['1','2','3'], objects: ['10','11'], simsHh: ['A B'], simsOther: ['C D'] }, armed = { resets_armed: true, reset_household: 0, reset_other: 2 };
+    const st = (cs: Check[], n: string) => cs.find(x => x.name === n)?.status;
+    const good = censusChecks(b, { ...b, simsOther: [] }, armed);
+    assert.ok(!good.some(x => x.status === 'fail'), 'good load: no FAIL, resets and NPCs only info');
+    assert.match(good[0].why, /others 2/);
+    assert.equal(st(censusChecks(b, { ...b, lots: ['1','3'] }, armed), 'lost lots'), 'fail', 'lost lot');
+    assert.equal(st(censusChecks(b, { ...b, objects: ['10'] }, armed), 'missing objects'), 'fail', 'missing object');
+    assert.equal(st(censusChecks(b, { ...b, simsHh: [] }, armed), 'lost household Sims'), 'fail', 'lost household Sim');
+    assert.equal(st(censusChecks(b, b, armed), 'Sims reset at load'), 'info', 'a reset is no FAIL');
+    assert.equal(st(censusChecks(b, b, { resets_armed: false }), 'Sims reset at load'), 'fail', 'unarmed counter');
+    assert.equal(st(censusChecks(b, b, null), 'Sims reset at load'), 'fail', 'no answer');
+    assert.deepEqual(stableObjects([{ id: '1', type: 'Sofa' }, { id: '2', type: 'CarHatchback' }, { id: '3', type: 'FoodPlate' }]), ['1'], 'moving types left out'); }
   const side = (sigs: string[], hh = ['A:2']) => ({ save: 's', households: hh, files: sigs.map((_, i) => `f${i}`), sigs });
   const book = errSig(xe('ReadBook: no carry state machine')), ours = errSig(xe('NullReferenceException at Ts3Fixes.X'));
   const v = (c: Check[], n: string) => c.find(x => x.name === n)!.status;
@@ -325,6 +373,7 @@ if (values['self-check']) {
     assert.deepEqual(frozenNeeds(a, b), ['Tiara Hygiene 68.4', 'Bob Hunger 70']);
     assert.deepEqual(frozenNeeds({ Bob: { Hunger: 60 } }, { Bob: { Hunger: 70 } }), []);
     assert.ok(!frozenNeeds(a, { ...b, Tiara: { Hygiene: 70, Hunger: 85 } }).includes('Tiara Hygiene 70')); } // changed value is not frozen
+  assert.deepEqual(scriptNotOn(['a', 'b', 'c'], { a: true, b: false }), ['b', 'c']); assert.deepEqual(scriptNotOn(['a'], undefined), ['a']); assert.deepEqual(scriptNotOn(['a'], { a: true }), []);
   console.log('self-check ok');
   process.exit(0);
 }
@@ -918,7 +967,7 @@ const CASES: Case[] = [
     const fixes = await setFixes(allOn);
     const s = await save('reload-on');
     const exp = await householdsNow();
-    writeFileSync(PENDING, JSON.stringify({ world, save: s.name, t: Date.now(), expected: exp, on: { save: s.name }, off: { save: a.name } }, null, 1));
+    writeFileSync(PENDING, JSON.stringify({ world, save: s.name, t: Date.now(), expected: exp, census: await takeCensus(ag), on: { save: s.name }, off: { save: a.name } }, null, 1));
     printReload(s.name, '');
     return { fixes, saves: [a, s], checks: [...availableCheck(fixes), ...ROUTEGATE_NA, ...saveChecks(a), ...saveChecks(s)], pending: true };
   } },
@@ -1048,6 +1097,8 @@ if (values['reload-check']) {
   const miss = p.expected.households.filter((h: string) => !now.households.includes(h)), extra = now.households.filter((h: string) => !p.expected.households.includes(h));
   checks.push({ name: 'households and members', status: miss.length || extra.length ? 'fail' : 'pass', why: miss.length || extra.length ? `missing ${miss.join(', ') || '-'}; new ${extra.join(', ') || '-'}` : `${now.households.length} households match` });
   checks.push({ name: 'sims in world', status: 'info', why: `${p.expected.sims_in_world} before save, ${now.sims_in_world} after load (NPCs come and go)` });
+  { const c = (await ag('save_census')).result; // right after the load, before the 60 s play
+    if (p.census) checks.push(...censusChecks(p.census, await takeCensus(ag, p.census.lot), c)); else checks.push({ name: 'reload census', status: 'fail', why: 'pending file has no census (saved by an older tool): run case reload again' }); }
   const before = await counters();
   log('running 60 s at speed 3');
   await ag('autopilot', { enabled: true, speed: 'ultra', dialogs: true });
@@ -1077,6 +1128,14 @@ if (want.some(id => id === 'identical' || id === 'per-fix') && !want.includes('c
 want = CASES.map(c => c.id).filter(id => want.includes(id)); // fixed order: control first, travel last
 
 await probeReady();
+const SCRIPT_ON = values['script-on']!.split(',').filter(Boolean);
+const scriptOn = async (when: string, set: boolean) => {
+  if (!SCRIPT_ON.length) return;
+  const off = scriptNotOn(SCRIPT_ON, (await ag('patches', set ? Object.fromEntries(SCRIPT_ON.map(n => [n, true])) : undefined)).result);
+  log(`script switches ${when}: ${off.length ? `NOT ON: ${off.join(', ')}` : `${SCRIPT_ON.join(', ')} on`}`);
+  if (off.length) process.exit(1);
+};
+await scriptOn('at start', true);
 const ap0 = (await ag('autopilot')).result, speed0 = (await ag('time')).result?.speed, fix0 = await counters();
 if (SHIPPED) log(`release mode (--fixes shipped): save fixes as shipped, not switched: fastreftable ${fix0.fastreftable}, cachedreflection ${fix0.cachedreflection}, footprint mode ${fix0.footprintMode}, compress mode ${fix0.native?.compressMode ?? '-'}, flush mode ${fix0.native?.flushMode ?? '-'}; switched: ${FIXES.join(', ')}; routegate: no runtime switch (on in both sides)`);
 log(`${world}, save ${st.result.save_name}, build ${build}; fixes ${values.fixes}; available: ${FIXES.map(f => `${f} ${ready[f] ? 'yes' : 'NO'}`).join(', ')}; speed ${speed0}`);
@@ -1102,6 +1161,7 @@ for (const id of want) {
   if (err && /case timeout/.test(err)) { log('case timed out: stopping, game state unknown'); break; }
 }
 
+await scriptOn('at the end', false);
 // leave the game as found: fixes, build mode, speed, autopilot
 try {
   if (/Build|Buy/.test((await ag('game_state')).result?.sub_state ?? '')) await ag('build_mode', { on: false });

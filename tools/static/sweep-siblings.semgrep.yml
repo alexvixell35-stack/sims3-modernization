@@ -1,0 +1,31 @@
+# Sibling rules of the 2026-12-04 lead sweep (docs/955): one rule per confirmed bug shape, run over the decompiled gameplay
+# code and our mods. Rules name EA types and members only; no EA code here.
+#   semgrep --config tools/static/sweep-siblings.semgrep.yml game-copy/decompiled mods --metrics=off
+rules:
+  # docs/955 §2 (standwaitnodest): a wait cycle replans a route and, when the replan fails, answers "keep waiting" without
+  # looking at why it failed. A failure no waiting can clear (no destination, a lock, a static object) then waits to the
+  # timeout. Seed: ObstacleEncounteredRouteInterruptAction.StandAndWaitCycleHandler.
+  - id: sweep-wait-blind-replan
+    languages: [csharp]
+    severity: WARNING
+    message: wait cycle keeps waiting on a failed replan without reading its failure type (a permanent failure waits to the timeout)
+    metadata:
+      shape: wait-on-permanent-failure
+      seeds:
+        - standwaitnodest ObstacleEncounteredRouteInterruptAction.StandAndWaitCycleHandler
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $P.Replan();
+              if (!$P.PlanResult.Succeeded()) { return true; }
+          - pattern: |
+              $P.Replan();
+              if (!$P.PlanResult.Succeeded()) { continue; }
+          - pattern: |
+              $R = $P.Replan();
+              if (!$R.Succeeded()) { return true; }
+          - pattern: |
+              $R = $P.Replan();
+              if (!$R.Succeeded()) { continue; }
+      - pattern-not-inside: |
+          if (<... $X.mType ...>) { ... }
