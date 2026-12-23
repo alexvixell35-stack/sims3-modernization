@@ -83,7 +83,7 @@ namespace Ts3Agent
                 sSofHadFight = sSofSim.BuffManager.HasElement(BuffNames.FightThePower);
                 MethodInfo apply = typeof(Punishment).GetMethod("ApplySnuckOutMoodlets", kSofAll, null, Type.EmptyTypes, null);
                 if (apply == null) throw new McpException("sneakoutload_force: Punishment.ApplySnuckOutMoodlets not found");
-                apply.Invoke(p, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), p, apply))();  // bind-ok: concrete; hooked, so Invoke would throw
                 EventListener l = onHome.GetValue(p) as EventListener;
                 if (l == null || !EventTracker.ContainsListener(l)) throw new McpException("sneakoutload_force: EA's ApplySnuckOutMoodlets registered no come-home listener");
                 EventTracker.RemoveListener(l); // the field keeps the object, the tracker does not: as after a load
