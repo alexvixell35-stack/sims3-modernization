@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+oppphotocount_force,ForceOppItemsHandlers,Live,"none: puts a camera and a smartphone with one photo each into the played Sim's bag and asks a photo opportunity twice; undo takes them out (docs/12297 repro)",stress,,handler,none
+oppstaylateagain_force,ForceOppItemsHandlers,Live,"none: a Sim of the household with a shift in a rabbit hole (or a job he joins and quits again at undo) and a stay-late opportunity; the clock is set to 2 hours before the end of the shift; undo puts it back (docs/12297 repro)",stress,,handler,none
+oppdoubleall_force,ForceOppItemsHandlers,Live,"none: a Sim without the Opportunistic reward gets a reward list with gig pay and a motive, without and with the trait; undo takes the trait away (docs/12297 repro)",stress,,handler,none
+oppcheapest_force,ForceOppItemsHandlers,Live,"none: a dear and a cheap fish in the played Sim's bag, one wanted, then the cheap one in use; undo takes them out (docs/12297 repro)",stress,,handler,none

@@ -270679,6 +270679,910 @@
     ]
   },
   {
+    "id": "oppphotocount-force",
+    "bug": "a photo opportunity does not notice that a photo was sold or taken away: the count of photos in the camera and the phone is kept after the first check, so the hand-in stays open (or closed) on a stale count (docs/12297)",
+    "fix": "ts3fixes OppItems.cs: oppphotocount (default on, EA bug fix), docs/12297",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a camera and a smartphone in the Sim bag with one photo each, a photo opportunity that wants two. The check is asked twice, then the phone photo is taken away, then asked a third time. Real: EA IsValid on a real opportunity. Simulated: items put into the bag by hand, the opportunity is not accepted by the Sim. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116423 up). on: 'verdict: FIXED' (fixed 116424 up). errors 116425 = 0.",
+    "switches": [
+      "oppphotocount"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppphotocount": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppphotocount\":false"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "Sim, opportunity and items made ready once, both arms use them"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppphotocountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppphotocount": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppphotocount\":true"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppphotocountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppphotocount": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppphotocount": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppphotocount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppphotocount force (switch on): two photos wanted, one in the camera, one in the phone: first check True, second check True; one photo taken away: True; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppphotocount\":false": {
+        "match": [
+          "{\"oppphotocount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppphotocount\":true}"
+        ]
+      },
+      "\"oppphotocount\":true": {
+        "match": [
+          "{\"oppphotocount\":true}"
+        ],
+        "noMatch": [
+          "{\"oppphotocount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppphotocount result (switch off): would 116423=1, fixed 116424=0, errors 116425=0"
+        ],
+        "noMatch": [
+          "oppphotocount result (switch on): would 116423=0, fixed 116424=1, errors 116425=0",
+          "oppphotocount result (switch off): would 116423=0, fixed 116424=0, errors 116425=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppphotocount result (switch on): would 116423=0, fixed 116424=1, errors 116425=0"
+        ],
+        "noMatch": [
+          "oppphotocount result (switch off): would 116423=1, fixed 116424=0, errors 116425=0",
+          "oppphotocount result (switch on): would 116423=0, fixed 116424=1, errors 116425=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppphotocount force (switch off): two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo taken away: True; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppphotocount_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppstaylateagain-force",
+    "bug": "a Sim who takes an overtime opportunity (stay late) gets the long shift only once: the next shift is a normal one again, because EA sets the longer stage only when the opportunity is accepted (docs/12297)",
+    "fix": "ts3fixes OppItems.cs: oppstaylateagain (default on, EA bug fix), docs/12297",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim with a job and an open stay-late opportunity; the clock is set to 2 hours before the end of the shift; a new shift is made as EA makes it (not queued), once with the opportunity open, once without it. Staged: the full real shift and EA stayed-late event are not tested. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116426 up). on: 'verdict: FIXED' (fixed 116427 up). errors 116428 = 0.",
+    "switches": [
+      "oppstaylateagain"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppstaylateagain": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppstaylateagain\":false"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 180,
+        "note": "Sim, opportunity and items made ready once, both arms use them"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppstaylateagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppstaylateagain": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppstaylateagain\":true"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppstaylateagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppstaylateagain": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppstaylateagain": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppstaylateagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppstaylateagain force (switch off): a new shift with the stay-late opportunity still open ends at 13 (normal end); without it at 13; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppstaylateagain force (switch on): a new shift with the stay-late opportunity still open ends at 15 (overtime); without it at 13; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppstaylateagain force (switch off): a new shift with the stay-late opportunity still open ends at 13 (normal end); without it at 13; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppstaylateagain force (switch on): a new shift with the stay-late opportunity still open ends at 15 (overtime); without it at 13; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppstaylateagain force (switch off): a new shift with the stay-late opportunity still open ends at 13 (normal end); without it at 13; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppstaylateagain force (switch on): a new shift with the stay-late opportunity still open ends at 15 (overtime); without it at 13; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppstaylateagain\":false": {
+        "match": [
+          "{\"oppstaylateagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppstaylateagain\":true}"
+        ]
+      },
+      "\"oppstaylateagain\":true": {
+        "match": [
+          "{\"oppstaylateagain\":true}"
+        ],
+        "noMatch": [
+          "{\"oppstaylateagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppstaylateagain result (switch off): would 116426=1, fixed 116427=0, errors 116428=0"
+        ],
+        "noMatch": [
+          "oppstaylateagain result (switch on): would 116426=0, fixed 116427=1, errors 116428=0",
+          "oppstaylateagain result (switch off): would 116426=0, fixed 116427=0, errors 116428=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppstaylateagain result (switch on): would 116426=0, fixed 116427=1, errors 116428=0"
+        ],
+        "noMatch": [
+          "oppstaylateagain result (switch off): would 116426=1, fixed 116427=0, errors 116428=0",
+          "oppstaylateagain result (switch on): would 116426=0, fixed 116427=1, errors 116428=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppstaylateagain force (switch off): a new shift with the stay-late opportunity still open ends at 13 (normal end); without it at 13; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppstaylateagain_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppdoubleall-force",
+    "bug": "the Opportunistic reward trait doubles only some of the pay of an opportunity: gig pay and motive rewards stay single (docs/12297)",
+    "fix": "ts3fixes OppItems.cs: oppdoubleall (default on, EA bug fix), docs/12297",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the reward list of one opportunity (gig pay 100 and a motive +20, Fun) given to a Sim without and with the Opportunistic trait. Real: EA GiveRewards. Simulated: the list is built by hand, the motive is Fun and not campus performance (same branch in EA). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116429 up). on: 'verdict: FIXED' (fixed 116430 up). errors 116431 = 0.",
+    "switches": [
+      "oppdoubleall"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdoubleall": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppdoubleall\":false"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "Sim, opportunity and items made ready once, both arms use them"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdoubleallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdoubleall": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppdoubleall\":true"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdoubleallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdoubleall": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdoubleall": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppdoubleall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppdoubleall force (switch off): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 100 and 20; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppdoubleall force (switch on): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 200 and 40; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppdoubleall force (switch off): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 100 and 20; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppdoubleall force (switch on): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 200 and 40; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppdoubleall force (switch off): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 100 and 20; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppdoubleall force (switch on): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 200 and 40; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppdoubleall\":false": {
+        "match": [
+          "{\"oppdoubleall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppdoubleall\":true}"
+        ]
+      },
+      "\"oppdoubleall\":true": {
+        "match": [
+          "{\"oppdoubleall\":true}"
+        ],
+        "noMatch": [
+          "{\"oppdoubleall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppdoubleall result (switch off): would 116429=1, fixed 116430=0, errors 116431=0"
+        ],
+        "noMatch": [
+          "oppdoubleall result (switch on): would 116429=0, fixed 116430=1, errors 116431=0",
+          "oppdoubleall result (switch off): would 116429=0, fixed 116430=0, errors 116431=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppdoubleall result (switch on): would 116429=0, fixed 116430=1, errors 116431=0"
+        ],
+        "noMatch": [
+          "oppdoubleall result (switch off): would 116429=1, fixed 116430=0, errors 116431=0",
+          "oppdoubleall result (switch on): would 116429=0, fixed 116430=1, errors 116431=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppdoubleall force (switch off): gig pay 100 and motive 20; with the Opportunistic reward (times 2) 100 and 20; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppdoubleall_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppcheapest-force",
+    "bug": "an opportunity that wants an item from the bag takes the first one it finds, often the dearest, not the cheapest (docs/12297)",
+    "fix": "ts3fixes OppItems.cs: oppcheapest (default on, EA bug fix), docs/12297",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: one dear and one cheap fish, one wanted; then the cheap one in use. Real: EA RemoveUpToNumberOfType through the opportunity own hand-in. Needs University Life or Into the Future. The contest entry is not staged, only in the pure check. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116432 up). on: 'verdict: FIXED' (fixed 116433 up). errors 116434 = 0.",
+    "switches": [
+      "oppcheapest"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcheapest": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oppcheapest\":false"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "Sim, opportunity and items made ready once, both arms use them"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the case is played"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppcheapestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcheapest": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oppcheapest\":true"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the case is played"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppcheapestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcheapest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppcheapest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppcheapest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppcheapest force (switch off): a fish of value 90 and one of 10: the game takes the one of 90; cheap one in use: 90; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppcheapest force (switch on): a fish of value 90 and one of 10: the game takes the one of 10; cheap one in use: 90; would 0, fixed 1, errors 0; verdict: FIXED",
+          "oppcheapest force (switch off): a fish of value 90 and one of 10: the game takes the one of 90; cheap one in use: 90; would 1, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppcheapest force (switch on): a fish of value 90 and one of 10: the game takes the one of 10; cheap one in use: 90; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppcheapest force (switch off): a fish of value 90 and one of 10: the game takes the one of 90; cheap one in use: 90; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "oppcheapest force (switch on): a fish of value 90 and one of 10: the game takes the one of 10; cheap one in use: 90; would 0, fixed 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"oppcheapest\":false": {
+        "match": [
+          "{\"oppcheapest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppcheapest\":true}"
+        ]
+      },
+      "\"oppcheapest\":true": {
+        "match": [
+          "{\"oppcheapest\":true}"
+        ],
+        "noMatch": [
+          "{\"oppcheapest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppcheapest result (switch off): would 116432=1, fixed 116433=0, errors 116434=0"
+        ],
+        "noMatch": [
+          "oppcheapest result (switch on): would 116432=0, fixed 116433=1, errors 116434=0",
+          "oppcheapest result (switch off): would 116432=0, fixed 116433=0, errors 116434=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppcheapest result (switch on): would 116432=0, fixed 116433=1, errors 116434=0"
+        ],
+        "noMatch": [
+          "oppcheapest result (switch off): would 116432=1, fixed 116433=0, errors 116434=0",
+          "oppcheapest result (switch on): would 116432=0, fixed 116433=1, errors 116434=2"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "oppcheapest force (switch off): a fish of value 90 and one of 10: the game takes the one of 90; cheap one in use: 90; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppcheapest_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
