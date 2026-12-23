@@ -47,9 +47,9 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         // would (switch off, the same read-only tests as the on path; needs jobyield and ts3native JOBBUSY / DISCDUE as the on path):
-        // [21930] jobyieldfpend, [21931] jobyieldpark, [21932] jobyieldstart, [21933] obstacleasync, [21934] interruptasync;
-        // [21935] errors caught in this feature's code (only the obstacle / interrupt route test has a catch). StepAsideBCheck("result").
-        const int kSbFpEndWould = 21930, kSbParkWould = 21931, kSbStartWould = 21932, kSbOerWould = 21933, kSbIraWould = 21934, kSbErr = 21935;
+        // [97950] jobyieldfpend, [97951] jobyieldpark, [97952] jobyieldstart, [97953] obstacleasync, [97954] interruptasync;
+        // [97955] errors caught in this feature's code (only the obstacle / interrupt route test has a catch). StepAsideBCheck("result").
+        const int kSbFpEndWould = 97950, kSbParkWould = 97951, kSbStartWould = 97952, kSbOerWould = 97953, kSbIraWould = 97954, kSbErr = 97955;
 
         // StepAsideBCheck("result"): one "<sw> result (switch on|off): would, fixed, errors" log line per switch (docs/803)
         public static object StepAsideBCheck(string what)

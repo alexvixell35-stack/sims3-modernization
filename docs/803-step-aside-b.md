@@ -26,8 +26,8 @@ Every managed switch asks `StepTownie` (an NPC Sim of a known other household); 
 
 Proof status (2026-12-21): no forced repro. Each case is a timing race with a running ts3native route job, and
 `jobyieldstart`, `obstacleasync` and `interruptasync` need this PR's CI-built native (DISCDUE, ObstacleKind1). The five
-switches are EXEMPT in fix-repro-check with that reason. Counters: `<sw>_would` 21930-21934 count the case with the switch off
-(same read-only tests as the on path), `<sw>_fixed` (22041, 22044, 22051, 22054, 22057) count it handled, `stepasideb_errors` 21935.
+switches are EXEMPT in fix-repro-check with that reason. Counters: `<sw>_would` 97950-97954 count the case with the switch off
+(same read-only tests as the on path), `<sw>_fixed` (22041, 22044, 22051, 22054, 22057) count it handled, `stepasideb_errors` 97955.
 `Fixes.StepAsideBCheck("result")` writes one `<sw> result (switch on|off): would .., fixed .., errors ..` log line per switch.
 Built from code, not yet run in game.
 

@@ -678,7 +678,7 @@ namespace Ts3Fixes
             // inside one of the three other route interrupt actions, is tagged (probe channel bits 10 + 11, a label only); ts3native
             // [RouteAsync] ObstacleKind1 starts it without Kinds bit 1 when the route's scope answer (UfPlanBody, sent before this)
             // is non-household. Counters [22053-22055] obstacle, [22056-22058] interrupt: sent / started / refused.
-            // Switch off: the same read-only route test counts would [21933] / [21934] (StepAsideBCheck); errors [21935].
+            // Switch off: the same read-only route test counts would [97953] / [97954] (StepAsideBCheck); errors [97955].
             // Own methods and a static: AsyncKindStart sleeps, so its locals stay those of the released body (saved stacks). Nothing
             // sleeps between the two calls. sSbTag: 0 no tag, 1 obstacle, 2 interrupt.
             static int sSbTag;
