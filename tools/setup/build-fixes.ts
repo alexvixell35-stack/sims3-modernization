@@ -1672,6 +1672,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kRobotClapEnd value="True" />
+    <kDeviceDoorStep value="True" />
+    <kScienceFairPrize value="False" />
   </Current_Tuning>
 </base>
 `;
