@@ -77,6 +77,8 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `jukesilent-force` covers the reset and the stereo upgrade; the "Change Song" cancel and
 the missing next song have no repro. Neither have the Enter key and going on from the kept place. Lines that start with `setup:` are failures of the test, `control:` is a real one.
+`jukesilent-force` takes an ordinary stereo, never a cheap one: the beach towel radio has no broadcast by design. `jukecouples-force` keeps fun low;
+a dance that ends by itself is a failure of the test. The value -40 is ours.
 
 ## Another save in the same session
 
