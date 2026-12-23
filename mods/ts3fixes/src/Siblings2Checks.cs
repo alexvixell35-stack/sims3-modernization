@@ -13,10 +13,11 @@ namespace Ts3Fixes
                     + SbqvLine("nightowlfun", 117797) + "\n"
                     + SbqvLine("cleanwish", 117800) + "\n"
                     + SbqvLine("sonicbathwish", 117803) + "\n"
-                    + SbqvLine("piggyeats", 117806);
+                    + SbqvLine("piggyeats", 117806) + "\n"
+                    + SbqvLine("nightowlcost", 117809);
             if (what != "run") return "siblings2 <run|result>";
             string gone = "";
-            foreach (System.Type h in new System.Type[] { typeof(SbqvWallHook), typeof(SbqvFeedHook), typeof(SbqvOwlHook), typeof(SbqvReadHook), typeof(SbqvStallHook), typeof(SbqvBeeHook), typeof(SbqvQuickHook), typeof(SbqvPowerHook), typeof(SbqvPileHook), typeof(SbqvBoxHook), typeof(SbqvScrapHook), typeof(SbqvTreatHook) })
+            foreach (System.Type h in new System.Type[] { typeof(SbqvWallHook), typeof(SbqvFeedHook), typeof(SbqvOwlHook), typeof(SbqvCostHook), typeof(SbqvReadHook), typeof(SbqvStallHook), typeof(SbqvBeeHook), typeof(SbqvQuickHook), typeof(SbqvPowerHook), typeof(SbqvPileHook), typeof(SbqvBoxHook), typeof(SbqvScrapHook), typeof(SbqvTreatHook) })
                 if (EpSwapCount(h) == 0) gone += " " + h.Name;
             return "siblings2 check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; Night Owl bonus " + Sims3.Gameplay.TuningValues.TraitTuning.NightOwlFunModifier + "; verdict: " + (gone.Length == 0 ? "OK" : "UNEXPECTED");
         }

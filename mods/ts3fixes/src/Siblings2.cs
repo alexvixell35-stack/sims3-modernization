@@ -28,13 +28,14 @@ namespace Ts3Fixes
     //
     //   wallworkout    [117791-117793] the Store climbing wall sends EA's events "worked out" and "cardio time", as the treadmill does
     //   fertilizehelped [117794-117796] who fertilises by hand gets a share in the plant, as for watering and weeding
+    //   nightowlcost   [117809-117811] EA's late fun bonus for Night Owls is left out where the order costs fun (novel, homework)
     //   nightowlfun    [117797-117799] EA's late fun bonus for Night Owls: console on the TV, Store tablet; nerd influence for its comics
     //   cleanwish      [117800-117802] a mucked out stall and a cleaned bee box count for "Clean something"
     //   sonicbathwish  [117803-117805] a whole sonic shower counts for "Bathe"
     //   piggyeats      [117806-117808] food off the floor, out of the litter box and a treat count for the Piggy pet's wish to eat something
     public static partial class Fixes
     {
-        const int kSbqvWall = 117791, kSbqvFeed = 117794, kSbqvOwl = 117797, kSbqvClean = 117800, kSbqvBath = 117803, kSbqvPiggy = 117806;
+        const int kSbqvWall = 117791, kSbqvFeed = 117794, kSbqvOwl = 117797, kSbqvClean = 117800, kSbqvBath = 117803, kSbqvPiggy = 117806, kSbqvCost = 117809;
         const BindingFlags kSbqvAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         static readonly FieldInfo sSbqvHelped = typeof(Plant).GetField("mSimsWhoHelpedGrow", kSbqvAll);
@@ -67,6 +68,7 @@ namespace Ts3Fixes
             if (sSbqvUsed == null || sSbqvHelped == null) AppliedLog().Add("fertilizehelped: a field of Plant not found, not patched");
             else SbqvRun(typeof(Plant), "DoFertilize", typeof(SbqvFeedHook), "fertilizehelped");
             Patch(typeof(InteractionInstance), "BeginCommodityUpdates", Type.EmptyTypes, typeof(SbqvOwlHook), "Hook", "Orig");
+            Patch(typeof(InteractionInstance), "AlterMotiveMultiplier", new Type[] { typeof(CommodityKind), typeof(float) }, typeof(SbqvCostHook), "Hook", "Orig");
             Patch(typeof(Tablet.ReadBookOnTablet), "ReadLoop", Type.EmptyTypes, typeof(SbqvReadHook), "Hook", "Orig");
             Type stall = typeof(BoxStall).GetNestedType("Clean", kSbqvAll);
             if (stall == null) AppliedLog().Add("cleanwish: BoxStall.Clean not found, not patched");
@@ -139,16 +141,51 @@ namespace Ts3Fixes
             protected bool Orig() { return false; }
         }
 
+        // ---- nightowlcost
+
+        // The change of fun this order makes now, where that is a loss; null otherwise. An order has one change per motive at most.
+        static MotiveDelta SbqvFunLoss(InteractionInstance i)
+        {
+            foreach (MotiveDelta d in i.MotiveDeltas) if (d.Motive == CommodityKind.Fun && d.ChangePerHour < 0f) return d;
+            return null;
+        }
+
+        // EA adds its bonus to the factor on the change of fun. Where the order costs fun (novel -10, homework -11 an hour in the shipped
+        // tuning) the Night Owl pays 15 % more than anybody else. The factor then stays as it was.
+        public class SbqvCostHook  // `this` is any order. EA's only other caller, the chess table, adds and takes away 1.
+        {
+            protected void Hook(CommodityKind motive, float multiplier)
+            {
+                MotiveDelta loss = null;
+                float was = 0f;
+                try
+                {
+                    if (motive == CommodityKind.Fun && multiplier > 0f && multiplier == TraitTuning.NightOwlFunModifier)
+                    {
+                        InteractionInstance i = (InteractionInstance)(object)this;
+                        Sim s = i.InstanceActor;
+                        MotiveDelta d = s != null && s.TraitManager.HasElement(TraitNames.NightOwlTrait) && s.BuffManager.HasElement(BuffNames.PastBedTime) ? SbqvFunLoss(i) : null;
+                        if (d != null && SbqvCase("nightowlcost", kSbqvCost)) { was = d.Multiplier; loss = d; }
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SbqvError("nightowlcost", kSbqvCost, e); }
+                Orig(motive, multiplier);
+                if (loss != null) loss.Multiplier = was;
+            }
+            protected void Orig(CommodityKind motive, float multiplier) { }
+        }
+
         // ---- nightowlfun
 
-        // The lines EA has right behind BeginCommodityUpdates in the sibling orders. Screenplays are left out on purpose: writing costs fun
-        // (-10 an hour in the shipped tuning), so EA's line would make a Night Owl lose it faster, as it does at EA's own novel.
+        // The lines EA has right behind BeginCommodityUpdates in the sibling orders, never where the order costs fun (a mod's tuning of the
+        // tablet's homework; EA's gives 125 an hour). Screenplays are left out on purpose: writing them costs fun (-10 an hour).
         static void SbqvOwl(InteractionInstance i)
         {
             try
             {
                 Sim s = i.InstanceActor;
-                if (s != null && s.TraitManager.HasElement(TraitNames.NightOwlTrait) && s.BuffManager.HasElement(BuffNames.PastBedTime) && SbqvCase("nightowlfun", kSbqvOwl))
+                if (s != null && s.TraitManager.HasElement(TraitNames.NightOwlTrait) && s.BuffManager.HasElement(BuffNames.PastBedTime) && SbqvFunLoss(i) == null && SbqvCase("nightowlfun", kSbqvOwl))
                     i.AlterMotiveMultiplier(CommodityKind.Fun, TraitTuning.NightOwlFunModifier);
             }
             catch (ResetException) { throw; }

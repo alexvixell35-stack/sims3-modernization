@@ -1678,6 +1678,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCleanWish value="True" />
     <kSonicBathWish value="True" />
     <kPiggyEats value="True" />
+    <kNightOwlCost value="True" />
   </Current_Tuning>
 </base>
 `;
