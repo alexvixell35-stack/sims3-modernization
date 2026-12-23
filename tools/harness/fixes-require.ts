@@ -190,6 +190,7 @@ export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown 
 export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
   if (!expect || !r?.ok) return null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
+  if (!/\bcheck\b|verdict/.test(text)) return null;  // a counter line ("..., spans left to drain (switch off) 1872=0") is no verdict line
   const st = /\(switch (off|on)\)/.exec(text)?.[1];
   const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
   const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];
@@ -316,6 +317,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): verdict: NO CASE' }), 'switch off verdict is NO CASE, expect says BROKEN');
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x: spans left to drain (switch off) 1872=0, errors 1873=0; members found=True' }), null);  // counters of plantdormanttime-check
   assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
   assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
   const mm = (re: string, result: unknown) => mustMatchFail({ cmd: 'reflect_call', mustMatch: re }, { ok: true, result });
