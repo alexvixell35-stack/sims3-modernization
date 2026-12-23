@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro examcheatfreeze-force (2026-12-23): examcheatfreeze off then on (runtime switch, default on): A Sim caught cheating in his last exam of the term still loses grade afterwards; after any other last exam the grade stands still (docs/12307); off = BROKEN (would 116603), on = FIXED (fixed 116604). Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The hour of the exam, the day of the exams and the days of the course are set for the one call and put back at once. Then the course is ended the way EA ends it when a cheat is caught. Two controls must stay as EA has them: another exam still to come today, and a day without exams. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-examcheatfreeze",
+      "note": "[est 9 min] examcheatfreeze off then on (runtime switch, default on): A Sim caught cheating in his last exam of the term still loses grade afterwards; after any other last exam the grade stands still (docs/12307); off = BROKEN (would 116603), on = FIXED (fixed 116604). Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The hour of the exam, the day of the exams and the days of the course are set for the one call and put back at once. Then the course is ended the way EA ends it when a cheat is caught. Two controls must stay as EA has them: another exam still to come today, and a day without exams. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "repro": "examcheatfreeze-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kExamcheatfreeze(, |$)": 1,
+        "^ts3fixes: examcheatfreeze result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: examcheatfreeze result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: examcheatfreeze result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kExamcheatfreeze(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kExamcheatfreeze, kZzz",
+            "ts3fixes: settings on: kExamcheatfreeze"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kExamcheatfreezeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: examcheatfreeze result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: examcheatfreeze result (switch off): would 116603=1, fixed 116604=0, errors 116605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: examcheatfreeze result (switch off): would 116603=0, fixed 116604=0, errors 116605=0",
+            "ts3fixes: examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0",
+            "examcheatfreeze result (switch off): would 116603=1, fixed 116604=0, errors 116605=0"
+          ]
+        },
+        "^ts3fixes: examcheatfreeze result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: examcheatfreeze result (switch on): would 116603=1, fixed 116604=0, errors 116605=0",
+            "ts3fixes: examcheatfreeze result (switch off): would 116603=1, fixed 116604=0, errors 116605=0",
+            "examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0"
+          ]
+        },
+        "^ts3fixes: examcheatfreeze result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=2"
+          ],
+          "noMatch": [
+            "ts3fixes: examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0",
+            "ts3fixes: examcheatfreeze result (switch off): would 116603=1, fixed 116604=0, errors 116605=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ]
+    }
+  ]
+}

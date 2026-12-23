@@ -270679,6 +270679,550 @@
     ]
   },
   {
+    "id": "examcheatfreeze-force",
+    "bug": "A Sim caught cheating in his last exam of the term still loses grade afterwards; after any other last exam the grade stands still (docs/12307)",
+    "fix": "ts3fixes UniEnd.cs: examcheatfreeze (default on, EA bug fix), docs/12307",
+    "save": "menu",
+    "note": "Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The hour of the exam, the day of the exams and the days of the course are set for the one call and put back at once. Then the course is ended the way EA ends it when a cheat is caught. Two controls must stay as EA has them: another exam still to come today, and a day without exams. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116603 up). on: 'verdict: FIXED' (fixed 116604 up). errors 116605 = 0.",
+    "switches": [
+      "examcheatfreeze"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheatfreeze": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sim leaves"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"examcheatfreeze force (switch off): last exam ended early, the grade still falls True; with another exam today True; on a day without exams True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"examcheatfreeze force (switch on): last exam ended early, the grade still falls False; with another exam today True; on a day without exams True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"examcheatfreeze force (switch off): last exam ended early, the grade still falls True; with another exam today True; on a day without exams True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"examcheatfreeze force (switch off): last exam ended early, the grade still falls False; with another exam today False; on a day without exams True; not as expected: a control case froze the grade; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "examcheatfreeze result (switch off): would 116603=1, fixed 116604=0, errors 116605=0"
+        ],
+        "noMatch": [
+          "examcheatfreeze result (switch off): would 116603=0, fixed 116604=0, errors 116605=0",
+          "examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0"
+        ]
+      },
+      "\"examcheatfreeze\":false": {
+        "match": [
+          "{\"examcheatfreeze\":false}"
+        ],
+        "noMatch": [
+          "{\"examcheatfreeze\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"examcheatfreeze force (switch on): last exam ended early, the grade still falls False; with another exam today True; on a day without exams True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"examcheatfreeze force (switch off): last exam ended early, the grade still falls True; with another exam today True; on a day without exams True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"examcheatfreeze force (switch on): last exam ended early, the grade still falls False; with another exam today True; on a day without exams True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"examcheatfreeze force (switch on): last exam ended early, the grade still falls False; with another exam today False; on a day without exams True; not as expected: a control case froze the grade; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=0"
+        ],
+        "noMatch": [
+          "examcheatfreeze result (switch on): would 116603=1, fixed 116604=0, errors 116605=0",
+          "examcheatfreeze result (switch on): would 116603=1, fixed 116604=1, errors 116605=1"
+        ]
+      },
+      "\"examcheatfreeze\":true": {
+        "match": [
+          "{\"examcheatfreeze\":true}"
+        ],
+        "noMatch": [
+          "{\"examcheatfreeze\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Sunset Valley game"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheatfreeze": false
+        },
+        "mustMatch": "\"examcheatfreeze\":false",
+        "waitS": 1,
+        "note": "arm off",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the test Sim joins the household"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: he is enrolled and his last exam ends early, then the two controls"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExamcheatfreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: his term is over, he stays for the second arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheatfreeze": true
+        },
+        "mustMatch": "\"examcheatfreeze\":true",
+        "waitS": 1,
+        "note": "arm on",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the test Sim joins the household"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: he is enrolled and his last exam ends early, then the two controls"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExamcheatfreezeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "examcheatfreeze_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sim leaves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheatfreeze": true
+        },
+        "note": "switch back to the default",
+        "timeoutS": 60
+      }
+    ]
+  },
+  {
+    "id": "termdonefee-force",
+    "bug": "A Sim who leaves university after his term was already counted has to pay his scholarship back (docs/12307)",
+    "fix": "ts3fixes UniEnd.cs: termdonefee (default on, EA bug fix), docs/12307",
+    "save": "menu",
+    "note": "Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The full scholarship is set for the one call and put back at once, and so is the household's money. The Sim is sent away by EA's own drop-out call, first in a running term (control: EA takes the money back, that must stay) and then without a term. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116606 up). on: 'verdict: FIXED' (fixed 116607 up). errors 116608 = 0.",
+    "switches": [
+      "termdonefee"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "termdonefee": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "note": "the test Sim leaves"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"termdonefee force (switch off): scholarship taken back after the term 1000, in a running term 1000, marked as leaving True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"termdonefee force (switch on): scholarship taken back after the term 0, in a running term 1000, marked as leaving True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"termdonefee force (switch off): scholarship taken back after the term 1000, in a running term 1000, marked as leaving True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"termdonefee force (switch off): scholarship taken back after the term 0, in a running term 0, marked as leaving True; not as expected: nothing was taken in a running term; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "termdonefee result (switch off): would 116606=1, fixed 116607=0, errors 116608=0"
+        ],
+        "noMatch": [
+          "termdonefee result (switch off): would 116606=0, fixed 116607=0, errors 116608=0",
+          "termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0"
+        ]
+      },
+      "\"termdonefee\":false": {
+        "match": [
+          "{\"termdonefee\":false}"
+        ],
+        "noMatch": [
+          "{\"termdonefee\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"termdonefee force (switch on): scholarship taken back after the term 0, in a running term 1000, marked as leaving True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"termdonefee force (switch off): scholarship taken back after the term 1000, in a running term 1000, marked as leaving True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"termdonefee force (switch on): scholarship taken back after the term 0, in a running term 1000, marked as leaving True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"termdonefee force (switch on): scholarship taken back after the term 0, in a running term 0, marked as leaving True; not as expected: nothing was taken in a running term; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0"
+        ],
+        "noMatch": [
+          "termdonefee result (switch on): would 116606=1, fixed 116607=0, errors 116608=0",
+          "termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=1"
+        ]
+      },
+      "\"termdonefee\":true": {
+        "match": [
+          "{\"termdonefee\":true}"
+        ],
+        "noMatch": [
+          "{\"termdonefee\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Sunset Valley game"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "termdonefee": false
+        },
+        "mustMatch": "\"termdonefee\":false",
+        "waitS": 1,
+        "note": "arm off",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the test Sim joins the household"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: he drops out in a running term (control), then without one"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TermdonefeeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: everything as before, he stays for the second arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "termdonefee": true
+        },
+        "mustMatch": "\"termdonefee\":true",
+        "waitS": 1,
+        "note": "arm on",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the test Sim joins the household"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: he drops out in a running term (control), then without one"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TermdonefeeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "termdonefee_force",
+        "args": {
+          "op": "undo",
+          "all": true
+        },
+        "waitS": 3,
+        "note": "on arm: the test Sim leaves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "termdonefee": true
+        },
+        "note": "switch back to the default",
+        "timeoutS": 60
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
