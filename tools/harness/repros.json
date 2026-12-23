@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "dancegainstop-force",
+    "bug": "Dance Together starts the skill gain of both Sims and stops it only at the end of Run; its Cleanup stops neither (docs/8206)",
+    "fix": "ts3fixes HobbyRest.cs: dancegainstop (default on, EA bug fix), docs/8206",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset of the Sim who asked stops his own gain. The partner goes on learning Dancing or Club Dancing wherever he is, until he dances again or is reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69160 up). on: 'verdict: FIXED' (fixed 69161 up). errors 69162 = 0.",
+    "switches": [
+      "dancegainstop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancegainstop": false
+        },
+        "mustMatch": "\"dancegainstop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up a dance of two while the partner's skill gain runs, as a reset of the first dancer does"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DancegainstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancegainstop": true
+        },
+        "mustMatch": "\"dancegainstop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up a dance of two while the partner's skill gain runs, as a reset of the first dancer does"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DancegainstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancegainstop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dancegainstop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dancegainstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dancegainstop\":false": {
+        "match": [
+          "{\"dancegainstop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dancegainstop\":true}"
+        ]
+      },
+      "\"dancegainstop\":true": {
+        "match": [
+          "{\"dancegainstop\":true}"
+        ],
+        "noMatch": [
+          "{\"dancegainstop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dancegainstop result (switch off): would 69160=1, fixed 69161=0, errors 69162=0"
+        ],
+        "noMatch": [
+          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=0",
+          "dancegainstop result (switch off): would 69160=0, fixed 69161=0, errors 69162=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=0"
+        ],
+        "noMatch": [
+          "dancegainstop result (switch off): would 69160=1, fixed 69161=0, errors 69162=0",
+          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=2",
+          "dancegainstop result (switch on): would 69160=1, fixed 69161=0, errors 69162=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drillgnome-force",
+    "bug": "the gnome list of the drill hole, in code and in the shipped tuning, says \"MagicGnomeEypt\"; the object is named MagicGnomeEgypt, as everywhere else in EA's code (docs/8206)",
+    "fix": "ts3fixes HobbyRest.cs: drillgnome (default on, EA typing error in an object name, no value changes), docs/8206",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One in seven gnome finds (one in eight with Late Night) gives nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69163 up). on: 'verdict: FIXED' (fixed 69164 up). errors 69165 = 0.",
+    "switches": [
+      "drillgnome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drillgnome": false
+        },
+        "mustMatch": "\"drillgnome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC (needs World Adventures)"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one outcome of Investigate and then makes every travel gnome of EA's list"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrillgnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drillgnome": true
+        },
+        "mustMatch": "\"drillgnome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC (needs World Adventures)"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one outcome of Investigate and then makes every travel gnome of EA's list"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrillgnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drillgnome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drillgnome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drillgnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drillgnome\":false": {
+        "match": [
+          "{\"drillgnome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drillgnome\":true}"
+        ]
+      },
+      "\"drillgnome\":true": {
+        "match": [
+          "{\"drillgnome\":true}"
+        ],
+        "noMatch": [
+          "{\"drillgnome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drillgnome result (switch off): would 69163=1, fixed 69164=0, errors 69165=0"
+        ],
+        "noMatch": [
+          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=0",
+          "drillgnome result (switch off): would 69163=0, fixed 69164=0, errors 69165=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=0"
+        ],
+        "noMatch": [
+          "drillgnome result (switch off): would 69163=1, fixed 69164=0, errors 69165=0",
+          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=2",
+          "drillgnome result (switch on): would 69163=1, fixed 69164=0, errors 69165=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "dancegainstop-force",
-    "bug": "Dance Together starts the skill gain of both Sims and stops it only at the end of Run; its Cleanup stops neither (docs/8206)",
-    "fix": "ts3fixes HobbyRest.cs: dancegainstop (default on, EA bug fix), docs/8206",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A reset of the Sim who asked stops his own gain. The partner goes on learning Dancing or Club Dancing wherever he is, until he dances again or is reset. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69160 up). on: 'verdict: FIXED' (fixed 69161 up). errors 69162 = 0.",
-    "switches": [
-      "dancegainstop"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dancegainstop": false
-        },
-        "mustMatch": "\"dancegainstop\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cleans up a dance of two while the partner's skill gain runs, as a reset of the first dancer does"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DancegainstopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dancegainstop": true
-        },
-        "mustMatch": "\"dancegainstop\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cleans up a dance of two while the partner's skill gain runs, as a reset of the first dancer does"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DancegainstopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dancegainstop": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "dancegainstop": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "dancegainstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dancegainstop force (switch off): partner still learns to dance after the dance was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dancegainstop force (switch on): partner still learns to dance after the dance was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"dancegainstop\":false": {
-        "match": [
-          "{\"dancegainstop\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"dancegainstop\":true}"
-        ]
-      },
-      "\"dancegainstop\":true": {
-        "match": [
-          "{\"dancegainstop\":true}"
-        ],
-        "noMatch": [
-          "{\"dancegainstop\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "dancegainstop result (switch off): would 69160=1, fixed 69161=0, errors 69162=0"
-        ],
-        "noMatch": [
-          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=0",
-          "dancegainstop result (switch off): would 69160=0, fixed 69161=0, errors 69162=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=0"
-        ],
-        "noMatch": [
-          "dancegainstop result (switch off): would 69160=1, fixed 69161=0, errors 69162=0",
-          "dancegainstop result (switch on): would 69160=1, fixed 69161=1, errors 69162=2",
-          "dancegainstop result (switch on): would 69160=1, fixed 69161=0, errors 69162=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "drillgnome-force",
-    "bug": "the gnome list of the drill hole, in code and in the shipped tuning, says \"MagicGnomeEypt\"; the object is named MagicGnomeEgypt, as everywhere else in EA's code (docs/8206)",
-    "fix": "ts3fixes HobbyRest.cs: drillgnome (default on, EA typing error in an object name, no value changes), docs/8206",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: One in seven gnome finds (one in eight with Late Night) gives nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69163 up). on: 'verdict: FIXED' (fixed 69164 up). errors 69165 = 0.",
-    "switches": [
-      "drillgnome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drillgnome": false
-        },
-        "mustMatch": "\"drillgnome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC (needs World Adventures)"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs one outcome of Investigate and then makes every travel gnome of EA's list"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DrillgnomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drillgnome": true
-        },
-        "mustMatch": "\"drillgnome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC (needs World Adventures)"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs one outcome of Investigate and then makes every travel gnome of EA's list"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DrillgnomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "drillgnome": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "drillgnome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "drillgnome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"drillgnome force (switch off): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"drillgnome force (switch on): travel gnomes a drill hole can make 2 of 3, no object named MagicGnomeEypt; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"drillgnome\":false": {
-        "match": [
-          "{\"drillgnome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"drillgnome\":true}"
-        ]
-      },
-      "\"drillgnome\":true": {
-        "match": [
-          "{\"drillgnome\":true}"
-        ],
-        "noMatch": [
-          "{\"drillgnome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "drillgnome result (switch off): would 69163=1, fixed 69164=0, errors 69165=0"
-        ],
-        "noMatch": [
-          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=0",
-          "drillgnome result (switch off): would 69163=0, fixed 69164=0, errors 69165=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=0"
-        ],
-        "noMatch": [
-          "drillgnome result (switch off): would 69163=1, fixed 69164=0, errors 69165=0",
-          "drillgnome result (switch on): would 69163=1, fixed 69164=1, errors 69165=2",
-          "drillgnome result (switch on): would 69163=1, fixed 69164=0, errors 69165=0"
-        ]
-      }
-    }
   }
 ]
