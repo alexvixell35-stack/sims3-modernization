@@ -24,38 +24,38 @@ namespace Ts3Agent
     {
         static void RegisterForceTownScore()
         {
-            Dispatcher.Register("laundryleave_force", delegate (Args a) { return FtsRun(a, 0); });
-            Dispatcher.Register("venuelastplace_force", delegate (Args a) { return FtsRun(a, 1); });
-            Dispatcher.Register("nightday_force", delegate (Args a) { return FtsRun(a, 2); });
-            Dispatcher.Register("venuenowant_force", delegate (Args a) { return FtsRun(a, 3); });
-            Dispatcher.Register("familyfits_force", delegate (Args a) { return FtsRun(a, 4); });
-            Dispatcher.Register("staffguests_force", delegate (Args a) { return FtsRun(a, 5); });
+            Dispatcher.Register("laundryleave_force", delegate (Args a) { return FtsqRun(a, 0); });
+            Dispatcher.Register("venuelastplace_force", delegate (Args a) { return FtsqRun(a, 1); });
+            Dispatcher.Register("nightday_force", delegate (Args a) { return FtsqRun(a, 2); });
+            Dispatcher.Register("venuenowant_force", delegate (Args a) { return FtsqRun(a, 3); });
+            Dispatcher.Register("familyfits_force", delegate (Args a) { return FtsqRun(a, 4); });
+            Dispatcher.Register("staffguests_force", delegate (Args a) { return FtsqRun(a, 5); });
         }
 
-        static readonly string[] kFtsSwitch = { "laundryleave", "venuelastplace", "nightday", "venuenowant", "familyfits", "staffguests" };
-        static readonly int[] kFtsWould = { 102040, 102043, 102046, 102049, 102052, 102055 };
-        const BindingFlags kFtsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFtsBase;
-        static bool sFtsSet;
-        static Sim sFtsA;
-        static Vector3 sFtsAt;
-        static WashingMachine sFtsWasher;
-        static string sFtsText;
-        static bool sFtsBug;
-        delegate void FtsMetaFn(IMetaObject o, CommodityKind c);
-        delegate List<Sim> FtsWithFn(Sim s);
-        delegate int FtsIntFn();
+        static readonly string[] kFtsqSwitch = { "laundryleave", "venuelastplace", "nightday", "venuenowant", "familyfits", "staffguests" };
+        static readonly int[] kFtsqWould = { 102040, 102043, 102046, 102049, 102052, 102055 };
+        const BindingFlags kFtsqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFtsqBase;
+        static bool sFtsqSet;
+        static Sim sFtsqA;
+        static Vector3 sFtsqAt;
+        static WashingMachine sFtsqWasher;
+        static string sFtsqText;
+        static bool sFtsqBug;
+        delegate void FtsqMetaFn(IMetaObject o, CommodityKind c);
+        delegate List<Sim> FtsqWithFn(Sim s);
+        delegate int FtsqIntFn();
 
-        static void FtsPut(Sim s, Lot l)
+        static void FtsqPut(Sim s, Lot l)
         {
-            sFtsAt = s.Position;
+            sFtsqAt = s.Position;
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(l.GetCenterPosition());
             if (s.LotCurrent != l) throw new McpException("the Sim did not get to " + l.Name);
         }
 
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FtsPick(params Sim[] not)
+        static Sim FtsqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -69,47 +69,47 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FtsObj<T>(params string[] names) where T : GameObject
+        static T FtsqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFtsMade.Add(t); return t; }
+                if (t != null) { sFtsqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFtsMade = new List<GameObject>();
-        delegate void FtsVoidFn();
-        static object FtsGet(object o, Type t, string f) { return t.GetField(f, kFtsAll).GetValue(o); }
-        static void FtsSet(object o, Type t, string f, object v) { t.GetField(f, kFtsAll).SetValue(o, v); }
-        static Delegate FtsFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFtsAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FtsMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFtsqMade = new List<GameObject>();
+        delegate void FtsqVoidFn();
+        static object FtsqGet(object o, Type t, string f) { return t.GetField(f, kFtsqAll).GetValue(o); }
+        static void FtsqSet(object o, Type t, string f, object v) { t.GetField(f, kFtsqAll).SetValue(o, v); }
+        static Delegate FtsqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFtsqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FtsqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFtsAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFtsqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
-        static object FtsRun(Args a, int part)
+        static object FtsqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFtsSwitch[part], op = a.Str("op", "read");
+            string sw = kFtsqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FtsUndo(); sFtsSet = true; FtsSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFtsSet; FtsUndo(); return r; }
-            if (!sFtsSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FtsqUndo(); sFtsqSet = true; FtsqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFtsqSet; FtsqUndo(); return r; }
+            if (!sFtsqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 102057) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtsBase = (int[])c.Clone(); FtsTrigger(part, r); return r; }
+            if (op == "trigger") { sFtsqBase = (int[])c.Clone(); FtsqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtsBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFtsWould[part];
-            int would = c[ws] - sFtsBase[ws], fixd = c[ws + 1] - sFtsBase[ws + 1], err = c[ws + 2] - sFtsBase[ws + 2];
+            if (sFtsqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFtsqWould[part];
+            int would = c[ws] - sFtsqBase[ws], fixd = c[ws + 1] - sFtsqBase[ws + 1], err = c[ws + 2] - sFtsqBase[ws + 2];
             bool bug;
-            string detail = FtsRead(part, out bug);
+            string detail = FtsqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -117,59 +117,59 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FtsSetup(int part, Dictionary<string, object> r)
+        static void FtsqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFtsSwitch[part];
+            string sw = kFtsqSwitch[part];
             switch (sw)
             {
                 case "laundryleave":
                 {
-                    sFtsA = FtsPick();
+                    sFtsqA = FtsqPick();
                     Lot at = null;
                     foreach (Lot l in LotManager.AllLots) if (at == null && l != null && l.IsCommunityLot && !l.IsWorldLot && !Household.ActiveHousehold.AllActors.Exists(delegate (Sim m) { return m.LotCurrent == l; }) && l.IsOpenVenue()) at = l;
                     if (at == null) throw new McpException("no open community lot without the household");
-                    WashingMachine w = FtsObj<WashingMachine>("WashingMachineCheap", "WashingMachineExpensive");
-                    sFtsWasher = w;
+                    WashingMachine w = FtsqObj<WashingMachine>("WashingMachineCheap", "WashingMachineExpensive");
+                    sFtsqWasher = w;
                     w.SetPosition(at.GetCenterPosition());
                     w.AddToWorld();
-                    FtsSet(w, typeof(WashingMachine), "mWashCycleOwnerId", sFtsA.SimDescription.SimDescriptionId);
-                    FieldInfo f = typeof(WashingMachine).GetField("mWashState", kFtsAll);
+                    FtsqSet(w, typeof(WashingMachine), "mWashCycleOwnerId", sFtsqA.SimDescription.SimDescriptionId);
+                    FieldInfo f = typeof(WashingMachine).GetField("mWashState", kFtsqAll);
                     f.SetValue(w, Enum.Parse(f.FieldType, "HasCleanLaundry"));
-                    FtsPut(sFtsA, at);
+                    FtsqPut(sFtsqA, at);
                     if (w.LotCurrent != at) throw new McpException("the washer is not on the lot");
                     break;
                 }
                 case "nightday":
                 {
-                    sFtsA = FtsPick();
+                    sFtsqA = FtsqPick();
                     break;
                 }
                 case "venuenowant":
                 {
-                    sFtsA = FtsPick();
+                    sFtsqA = FtsqPick();
                     break;
                 }
             }
         }
 
-        static void FtsTrigger(int part, Dictionary<string, object> r)
+        static void FtsqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFtsSwitch[part];
+            string sw = kFtsqSwitch[part];
             switch (sw)
             {
                 case "laundryleave":
                 {
-                    if (sFtsA.Autonomy.ShouldRunLocalAutonomy) throw new McpException("the lot is watched");
-                    bool kept = sFtsA.IsSimInSituationWhichRulesOutMetaAutonomy;
-                    sFtsBug = kept && sFtsWasher.LaundryOwnerId == sFtsA.SimDescription.SimDescriptionId;
-                    sFtsText = "an unwatched townie whose washer is done: may not leave " + kept + ", washer still his " + (sFtsWasher.LaundryOwnerId == sFtsA.SimDescription.SimDescriptionId);
+                    if (sFtsqA.Autonomy.ShouldRunLocalAutonomy) throw new McpException("the lot is watched");
+                    bool kept = sFtsqA.IsSimInSituationWhichRulesOutMetaAutonomy;
+                    sFtsqBug = kept && sFtsqWasher.LaundryOwnerId == sFtsqA.SimDescription.SimDescriptionId;
+                    sFtsqText = "an unwatched townie whose washer is done: may not leave " + kept + ", washer still his " + (sFtsqWasher.LaundryOwnerId == sFtsqA.SimDescription.SimDescriptionId);
                     break;
                 }
                 case "venuelastplace":
                 {
                     float empty = Autonomy.ScoreMetaObject(0f, 0f, 5.6f, 30f), four = Autonomy.ScoreMetaObject(0f, 4f, 5.6f, 30f), five = Autonomy.ScoreMetaObject(0f, 5f, 5.6f, 30f), quiet = Autonomy.ScoreMetaObject(0f, 0f, 0.5f, 30f);
-                    sFtsBug = five > four;
-                    sFtsText = "a park that wants 5.6 pulls " + empty + " empty, " + four + " with four, " + five + " with five visitors; a quiet place that wants half a Sim " + quiet;
+                    sFtsqBug = five > four;
+                    sFtsqText = "a park that wants 5.6 pulls " + empty + " empty, " + four + " with four, " + five + " with five visitors; a quiet place that wants half a Sim " + quiet;
                     break;
                 }
                 case "nightday":
@@ -179,30 +179,30 @@ namespace Ts3Agent
                     t.HourOpen = 17f; t.HourClose = 4f;
                     t.EncouragedDays = new PairedListDictionary<DaysOfTheWeek, float>();
                     t.EncouragedDays.Add(SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, 1f).DayOfWeek, 5f);
-                    float pull = t.GetIntensity(null, sFtsA);
-                    sFtsBug = pull < 299f;
-                    sFtsText = "a club that is open from 17 to 4, five times the pull on the day it opened: at " + SimClock.HoursPassedOfDay.ToString("0.0") + " it pulls " + pull;
+                    float pull = t.GetIntensity(null, sFtsqA);
+                    sFtsqBug = pull < 299f;
+                    sFtsqText = "a club that is open from 17 to 4, five times the pull on the day it opened: at " + SimClock.HoursPassedOfDay.ToString("0.0") + " it pulls " + pull;
                     break;
                 }
                 case "venuenowant":
                 {
                     Lot none = null;
                     foreach (Lot l in LotManager.AllLots)
-                        if (none == null && l != null && l.IsCommunityLot && !l.IsWorldLot && l != sFtsA.LotCurrent && l.GetMetaAutonomyType != Lot.MetaAutonomyType.FestivalLot && l.MetaAds.Count > 0 && l.GetScheduledGigForToday() == null
+                        if (none == null && l != null && l.IsCommunityLot && !l.IsWorldLot && l != sFtsqA.LotCurrent && l.GetMetaAutonomyType != Lot.MetaAutonomyType.FestivalLot && l.MetaAds.Count > 0 && l.GetScheduledGigForToday() == null
                             && !(Autonomy.GetDesiredNumSimsForMetaObject(l, MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType()), SimClock.HoursPassedOfDay, true) > 0f)) none = l;
                     if (none == null) throw new McpException("every lot wants somebody now");
-                    Autonomy a = sFtsA.Autonomy;
+                    Autonomy a = sFtsqA.Autonomy;
                     if (a.ShouldRunLocalAutonomy) throw new McpException("the townie is watched");
-                    FieldInfo f = typeof(Autonomy).GetField("mHasBeenScored", kFtsAll);
+                    FieldInfo f = typeof(Autonomy).GetField("mHasBeenScored", kFtsqAll);
                     f.SetValue(a, null);
-                    ((FtsMetaFn)FtsFn(typeof(FtsMetaFn), a, typeof(Autonomy), "ScoreInteractionsForMetaObject"))(none, CommodityKind.None);
-                    sFtsBug = f.GetValue(a) != null;  // EA notes there what it has scored
+                    ((FtsqMetaFn)FtsqFn(typeof(FtsqMetaFn), a, typeof(Autonomy), "ScoreInteractionsForMetaObject"))(none, CommodityKind.None);
+                    sFtsqBug = f.GetValue(a) != null;  // EA notes there what it has scored
                     f.SetValue(a, null);
                     float most = 0f;
                     foreach (object o in none.MetaAds) most = Math.Max(most, a.CalculateScore((InteractionObjectPair)o));
                     f.SetValue(a, null);
-                    sFtsText = none.GetMetaAutonomyVenueType() + " wants nobody now: its visits were tested and scored " + sFtsBug + ", their scores are " + most;
-                    if (most > 0f) throw new McpException("a visit there has a score: " + sFtsText);
+                    sFtsqText = none.GetMetaAutonomyVenueType() + " wants nobody now: its visits were tested and scored " + sFtsqBug + ", their scores are " + most;
+                    if (most > 0f) throw new McpException("a visit there has a score: " + sFtsqText);
                     break;
                 }
                 case "familyfits":
@@ -211,10 +211,10 @@ namespace Ts3Agent
                     foreach (Lot l in LotManager.AllLots)
                         if (none == null && l != null && l.IsCommunityLot && !l.IsWorldLot && !(Autonomy.GetDesiredNumSimsForMetaObject(l, MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType()), SimClock.HoursPassedOfDay, true) > 0f)) none = l;
                     if (none == null) throw new McpException("every lot wants somebody now");
-                    sFtsText = null;
+                    sFtsqText = null;
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
-                        if (sFtsText != null) break;
+                        if (sFtsqText != null) break;
                         if (s == null || s.HasBeenDestroyed || s.IsSelectable || !s.IsHuman || s.LotHome == null || s.LotCurrent != s.LotHome || s.Household == null) continue;
                         int could = 0;
                         foreach (Sim o in s.Household.Sims) if (o.SimDescription.YoungAdultOrAbove && o.IsAvailableAsFollowerForMetaAutonomy(s)) could++;
@@ -223,47 +223,47 @@ namespace Ts3Agent
                         List<Sim> with = null;
                         int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                         int was = c[102052] + c[102053];
-                        for (int i = 0; i < 40 && (with == null || with.Count == 0 && c[102052] + c[102053] == was); i++) with = ((FtsWithFn)FtsFn(typeof(FtsWithFn), v, typeof(VisitCommunityLot), "GetFollowers"))(s);
-                        sFtsBug = with.Count > 0;
-                        sFtsText = s.FullName + " goes to a " + none.GetMetaAutonomyVenueType() + " that wants nobody more and takes " + with.Count + " of " + could + " along";
+                        for (int i = 0; i < 40 && (with == null || with.Count == 0 && c[102052] + c[102053] == was); i++) with = ((FtsqWithFn)FtsqFn(typeof(FtsqWithFn), v, typeof(VisitCommunityLot), "GetFollowers"))(s);
+                        sFtsqBug = with.Count > 0;
+                        sFtsqText = s.FullName + " goes to a " + none.GetMetaAutonomyVenueType() + " that wants nobody more and takes " + with.Count + " of " + could + " along";
                     }
-                    if (sFtsText == null) throw new McpException("no townie at home with a free adult of the family");
+                    if (sFtsqText == null) throw new McpException("no townie at home with a free adult of the family");
                     break;
                 }
                 case "staffguests":
                 {
-                    sFtsText = null;
+                    sFtsqText = null;
                     foreach (Lot l in LotManager.AllLots)
                     {
-                        if (sFtsText != null || l == null || !l.IsCommunityLot || l.IsWorldLot) continue;
+                        if (sFtsqText != null || l == null || !l.IsCommunityLot || l.IsWorldLot) continue;
                         int staff = 0, all = 0;
                         foreach (Sim s in l.GetAllActors()) { all++; if (s.SimDescription.HasActiveRole) staff++; }
                         if (staff == 0) continue;
-                        int n = ((FtsIntFn)FtsFn(typeof(FtsIntFn), l, typeof(Lot), "get_NumSimsGoingToOrAtThisLot"))();
-                        sFtsBug = n >= all;
-                        sFtsText = l.GetMetaAutonomyVenueType() + " with " + all + " Sims, " + staff + " of them staff: EA's count " + n;
+                        int n = ((FtsqIntFn)FtsqFn(typeof(FtsqIntFn), l, typeof(Lot), "get_NumSimsGoingToOrAtThisLot"))();
+                        sFtsqBug = n >= all;
+                        sFtsqText = l.GetMetaAutonomyVenueType() + " with " + all + " Sims, " + staff + " of them staff: EA's count " + n;
                     }
-                    if (sFtsText == null) throw new McpException("no staff at work now");
+                    if (sFtsqText == null) throw new McpException("no staff at work now");
                     break;
                 }
             }
         }
 
-        static string FtsRead(int part, out bool bug)
+        static string FtsqRead(int part, out bool bug)
         {
-            bug = sFtsBug;
-            return sFtsText;
+            bug = sFtsqBug;
+            return sFtsqText;
         }
 
-        static void FtsUndo()
+        static void FtsqUndo()
         {
-            if (sFtsWasher != null && !sFtsMade.Contains(sFtsWasher)) FtsSet(sFtsWasher, typeof(WashingMachine), "mWashCycleOwnerId", 0UL);
-            sFtsWasher = null;
-            if (sFtsA != null && sFtsAt != Vector3.Zero) sFtsA.SetPosition(sFtsAt);
-            sFtsA = null; sFtsAt = Vector3.Zero;
-            foreach (GameObject g in sFtsMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFtsMade.Clear();
-            sFtsSet = false; sFtsBase = null;
+            if (sFtsqWasher != null && !sFtsqMade.Contains(sFtsqWasher)) FtsqSet(sFtsqWasher, typeof(WashingMachine), "mWashCycleOwnerId", 0UL);
+            sFtsqWasher = null;
+            if (sFtsqA != null && sFtsqAt != Vector3.Zero) sFtsqA.SetPosition(sFtsqAt);
+            sFtsqA = null; sFtsqAt = Vector3.Zero;
+            foreach (GameObject g in sFtsqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFtsqMade.Clear();
+            sFtsqSet = false; sFtsqBase = null;
         }
     }
 }
