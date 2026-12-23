@@ -37,7 +37,8 @@ otherwise.
 
 - Cause: Violin+Play stops its looping piece only in an animation event; neither its Cleanup nor the violin's DoReset does.
 - When: A reset while playing leaves the loop on the violin.
-- Fix: Cleanup stops a sound that is still there. After a finished piece there is none.
+- Fix: Cleanup stops a sound that is still there. After a finished piece there is none. A second order that is cancelled while it waits in the queue gets EA's Cleanup too; it never began to play (`StandardEntryCalled`), so the
+  violin plays on. The forced repro cleans up such an order first and fails when the sound is gone.
 
 ## readsleepgain
 

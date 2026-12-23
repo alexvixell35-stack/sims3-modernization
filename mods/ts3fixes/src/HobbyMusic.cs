@@ -194,13 +194,19 @@ namespace Ts3Fixes
 
         // ---- violinsoundstop --------------------------------------------------------------------------------------------
 
+        // Pure: may this order's Cleanup stop the sound? EA starts it only after the order's StandardEntry. (Not mPlayingSim: EA's
+        // Cleanup of a waiting order clears that field too.)
+        internal static bool HmuViolinHeld(bool entered) { return entered; }
+
         public class HmuViolinHook
         {
             public void CleanupHook()
             {
                 try
                 {
-                    GameObject v = ((InteractionInstance)(object)this).Target as GameObject;
+                    InteractionInstance i = (InteractionInstance)(object)this;
+                    // an order that waits in the queue and is cancelled holds nothing: the sound is the running player's
+                    GameObject v = HmuViolinHeld(i.StandardEntryCalled) ? i.Target as GameObject : null;
                     ObjectSound s = v != null ? sHmuViolinSound.GetValue(v) as ObjectSound : null;  // null after a finished piece
                     if (s != null && HmuTry("violinsoundstop", kHmuViolin))
                     {

@@ -234,6 +234,10 @@ namespace Ts3Agent
                     InteractionInstance play = FhmMake(pt, v, sFhmSim);
                     ObjectSound s = new ObjectSound(v.ObjectId, "guitar_loop_lvl1");
                     FhmSet(v, vt, "mSoundHandle", s);  // as while a piece is playing
+                    FhmMake(pt, v, sFhmSim).Cleanup();  // a second order that waited and is cancelled
+                    if (FhmGet(v, vt, "mSoundHandle") == null) throw new McpException("violinsoundstop_force: a waiting order that was cancelled silenced the violin");
+                    FieldInfo st = typeof(InteractionInstance).GetField("mInteractionState", kFhmAll);
+                    st.SetValue(play, Enum.Parse(st.FieldType, "StandardEntry"));  // the one who plays
                     play.Cleanup();
                     sFhmBug = FhmGet(v, vt, "mSoundHandle") != null;
                     sFhmWhat = "violin sound left on after the player was cut off " + sFhmBug;

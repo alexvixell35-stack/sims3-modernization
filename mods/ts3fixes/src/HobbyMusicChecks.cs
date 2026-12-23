@@ -25,7 +25,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = HmuOwes(1, true, true) && !HmuOwes(0, true, true) && !HmuOwes(2, true, true) && !HmuOwes(1, false, true) && !HmuOwes(1, true, false)
+            bool rows = HmuViolinHeld(true) && !HmuViolinHeld(false) && HmuOwes(1, true, true) && !HmuOwes(0, true, true) && !HmuOwes(2, true, true) && !HmuOwes(1, false, true) && !HmuOwes(1, true, false)
                 && HmuForgotten(1, false, false) && !HmuForgotten(0, false, false) && !HmuForgotten(1, true, false) && !HmuForgotten(2, false, true)
                 && HmuUntaught(true, false, false) && !HmuUntaught(true, true, false) && !HmuUntaught(true, false, true) && !HmuUntaught(false, false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

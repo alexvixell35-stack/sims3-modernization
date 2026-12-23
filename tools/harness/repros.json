@@ -270679,6 +270679,1245 @@
     ]
   },
   {
+    "id": "lasttip-force",
+    "bug": "SongFinished has a branch for the end of the watching that only plays the reactions; ExitAndTip(false), written for that moment, is never called (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: lasttip (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The performer even waits up to two sim-hours for watchers with the tip jar still out. A Sim who decided to tip in the last song, or whom the player told to tip, walks off. Guitar, bass, drums, piano, laser harp and snake charming share it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69100 up). on: 'verdict: FIXED' (fixed 69101 up). errors 69102 = 0.",
+    "switches": [
+      "lasttip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasttip": false
+        },
+        "mustMatch": "\"lasttip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs on a community lot and a guitar"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "off arm: has one play for tips and the other watch, decides the tip and ends the music"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LasttipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasttip": true
+        },
+        "mustMatch": "\"lasttip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs on a community lot and a guitar"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: has one play for tips and the other watch, decides the tip and ends the music"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LasttipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasttip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lasttip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lasttip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lasttip\":false": {
+        "match": [
+          "{\"lasttip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lasttip\":true}"
+        ]
+      },
+      "\"lasttip\":true": {
+        "match": [
+          "{\"lasttip\":true}"
+        ],
+        "noMatch": [
+          "{\"lasttip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0"
+        ],
+        "noMatch": [
+          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0",
+          "lasttip result (switch off): would 69100=0, fixed 69101=0, errors 69102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0"
+        ],
+        "noMatch": [
+          "lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0",
+          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=2",
+          "lasttip result (switch on): would 69100=1, fixed 69101=0, errors 69102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harpcolorkeep-force",
+    "bug": "LaserHarp.OnStartup sets orange and green every time (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: harpcolorkeep (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnStartup runs at every load, so \"Change Laser Color\" holds until the next load only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69103 up). on: 'verdict: FIXED' (fixed 69104 up). errors 69105 = 0.",
+    "switches": [
+      "harpcolorkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LaserHarp",
+          "name": "laser harp",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a laser harp on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolorkeep": false
+        },
+        "mustMatch": "\"harpcolorkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a laser harp"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: picks two colours and starts the object again as a load does"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarpcolorkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolorkeep": true
+        },
+        "mustMatch": "\"harpcolorkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a laser harp"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: picks two colours and starts the object again as a load does"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarpcolorkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolorkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolorkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harpcolorkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"harpcolorkeep\":false": {
+        "match": [
+          "{\"harpcolorkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harpcolorkeep\":true}"
+        ]
+      },
+      "\"harpcolorkeep\":true": {
+        "match": [
+          "{\"harpcolorkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"harpcolorkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "harpcolorkeep result (switch off): would 69103=1, fixed 69104=0, errors 69105=0"
+        ],
+        "noMatch": [
+          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=0",
+          "harpcolorkeep result (switch off): would 69103=0, fixed 69104=0, errors 69105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=0"
+        ],
+        "noMatch": [
+          "harpcolorkeep result (switch off): would 69103=1, fixed 69104=0, errors 69105=0",
+          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=2",
+          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=0, errors 69105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jamstereofree-force",
+    "bug": "playing an instrument raises mNumJammersInRoom of every community stereo of the lot and lowers it only after the loop (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: jamstereofree (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A player who is reset (or deleted) while playing leaves the count at 1. It is saved, so those stereos never start by themselves again. At a piano NPCs do this too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69106 up). on: 'verdict: FIXED' (fixed 69107 up). errors 69108 = 0.",
+    "switches": [
+      "jamstereofree"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereofree": false
+        },
+        "mustMatch": "\"jamstereofree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a community stereo on a lot where nobody plays"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamstereofreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereofree": true
+        },
+        "mustMatch": "\"jamstereofree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a community stereo on a lot where nobody plays"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamstereofreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereofree": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereofree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jamstereofree_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jamstereofree\":false": {
+        "match": [
+          "{\"jamstereofree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jamstereofree\":true}"
+        ]
+      },
+      "\"jamstereofree\":true": {
+        "match": [
+          "{\"jamstereofree\":true}"
+        ],
+        "noMatch": [
+          "{\"jamstereofree\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0"
+        ],
+        "noMatch": [
+          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0",
+          "jamstereofree result (switch off): would 69106=0, fixed 69107=0, errors 69108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0"
+        ],
+        "noMatch": [
+          "jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0",
+          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=2",
+          "jamstereofree result (switch on): would 69106=1, fixed 69107=0, errors 69108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "violinsoundstop-force",
+    "bug": "Violin+Play stops its looping piece only in an animation event; neither its Cleanup nor the violin's DoReset does (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: violinsoundstop (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset while playing leaves the loop on the violin. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69109 up). on: 'verdict: FIXED' (fixed 69110 up). errors 69111 = 0.",
+    "switches": [
+      "violinsoundstop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "violinsoundstop": false
+        },
+        "mustMatch": "\"violinsoundstop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a violin made for the test and an adult NPC"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up a playing violin interaction as a reset does"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViolinsoundstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "violinsoundstop": true
+        },
+        "mustMatch": "\"violinsoundstop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a violin made for the test and an adult NPC"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up a playing violin interaction as a reset does"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViolinsoundstopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "violinsoundstop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "violinsoundstop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "violinsoundstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"violinsoundstop\":false": {
+        "match": [
+          "{\"violinsoundstop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"violinsoundstop\":true}"
+        ]
+      },
+      "\"violinsoundstop\":true": {
+        "match": [
+          "{\"violinsoundstop\":true}"
+        ],
+        "noMatch": [
+          "{\"violinsoundstop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "violinsoundstop result (switch off): would 69109=1, fixed 69110=0, errors 69111=0"
+        ],
+        "noMatch": [
+          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=0",
+          "violinsoundstop result (switch off): would 69109=0, fixed 69110=0, errors 69111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=0"
+        ],
+        "noMatch": [
+          "violinsoundstop result (switch off): would 69109=1, fixed 69110=0, errors 69111=0",
+          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=2",
+          "violinsoundstop result (switch on): would 69109=1, fixed 69110=0, errors 69111=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "readsleepgain-force",
+    "bug": "BookSkill.ReadPreLoop starts a skill gain for the listener; only ReadPostLoop stops it, and ReadBook.Cleanup stops the reader's gain alone (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: readsleepgain (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a reset of the reader the child goes on learning from a book nobody reads, until the child itself is reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69112 up). on: 'verdict: FIXED' (fixed 69113 up). errors 69114 = 0.",
+    "switches": [
+      "readsleepgain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readsleepgain": false
+        },
+        "mustMatch": "\"readsleepgain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as reader and listener"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up a begun Read to Sleep as a reset of the reader does"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadsleepgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readsleepgain": true
+        },
+        "mustMatch": "\"readsleepgain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as reader and listener"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up a begun Read to Sleep as a reset of the reader does"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadsleepgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readsleepgain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readsleepgain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "readsleepgain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"readsleepgain\":false": {
+        "match": [
+          "{\"readsleepgain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"readsleepgain\":true}"
+        ]
+      },
+      "\"readsleepgain\":true": {
+        "match": [
+          "{\"readsleepgain\":true}"
+        ],
+        "noMatch": [
+          "{\"readsleepgain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "readsleepgain result (switch off): would 69112=1, fixed 69113=0, errors 69114=0"
+        ],
+        "noMatch": [
+          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=0",
+          "readsleepgain result (switch off): would 69112=0, fixed 69113=0, errors 69114=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=0"
+        ],
+        "noMatch": [
+          "readsleepgain result (switch off): would 69112=1, fixed 69113=0, errors 69114=0",
+          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=2",
+          "readsleepgain result (switch on): would 69112=1, fixed 69113=0, errors 69114=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sheetrelearn-force",
+    "bug": "the last step of practice marks the sheet as finished before DestroyBook teaches the song (docs/8204)",
+    "fix": "ts3fixes HobbyMusic.cs: sheetrelearn (default on, EA bug fix), docs/8204",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset in between, during the last animations, leaves a sheet that can never be used again and a song that is not known. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69115 up). on: 'verdict: FIXED' (fixed 69116 up). errors 69117 = 0.",
+    "switches": [
+      "sheetrelearn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sheetrelearn": false
+        },
+        "mustMatch": "\"sheetrelearn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who does not play the guitar yet"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SheetrelearnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sheetrelearn": true
+        },
+        "mustMatch": "\"sheetrelearn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who does not play the guitar yet"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SheetrelearnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sheetrelearn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sheetrelearn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sheetrelearn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sheetrelearn\":false": {
+        "match": [
+          "{\"sheetrelearn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sheetrelearn\":true}"
+        ]
+      },
+      "\"sheetrelearn\":true": {
+        "match": [
+          "{\"sheetrelearn\":true}"
+        ],
+        "noMatch": [
+          "{\"sheetrelearn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0"
+        ],
+        "noMatch": [
+          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0",
+          "sheetrelearn result (switch off): would 69115=0, fixed 69116=0, errors 69117=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0"
+        ],
+        "noMatch": [
+          "sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0",
+          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=2",
+          "sheetrelearn result (switch on): would 69115=1, fixed 69116=0, errors 69117=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1244 +275102,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lasttip-force",
-    "bug": "SongFinished has a branch for the end of the watching that only plays the reactions; ExitAndTip(false), written for that moment, is never called (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: lasttip (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The performer even waits up to two sim-hours for watchers with the tip jar still out. A Sim who decided to tip in the last song, or whom the player told to tip, walks off. Guitar, bass, drums, piano, laser harp and snake charming share it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69100 up). on: 'verdict: FIXED' (fixed 69101 up). errors 69102 = 0.",
-    "switches": [
-      "lasttip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lasttip": false
-        },
-        "mustMatch": "\"lasttip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs on a community lot and a guitar"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 180,
-        "note": "off arm: has one play for tips and the other watch, decides the tip and ends the music"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LasttipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lasttip": true
-        },
-        "mustMatch": "\"lasttip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs on a community lot and a guitar"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 180,
-        "note": "on arm: has one play for tips and the other watch, decides the tip and ends the music"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LasttipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lasttip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lasttip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lasttip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lasttip force (switch off): watcher who had decided to tip left without tipping True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lasttip force (switch on): watcher who had decided to tip left without tipping True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lasttip\":false": {
-        "match": [
-          "{\"lasttip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lasttip\":true}"
-        ]
-      },
-      "\"lasttip\":true": {
-        "match": [
-          "{\"lasttip\":true}"
-        ],
-        "noMatch": [
-          "{\"lasttip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0"
-        ],
-        "noMatch": [
-          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0",
-          "lasttip result (switch off): would 69100=0, fixed 69101=0, errors 69102=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=0"
-        ],
-        "noMatch": [
-          "lasttip result (switch off): would 69100=1, fixed 69101=0, errors 69102=0",
-          "lasttip result (switch on): would 69100=1, fixed 69101=1, errors 69102=2",
-          "lasttip result (switch on): would 69100=1, fixed 69101=0, errors 69102=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "harpcolorkeep-force",
-    "bug": "LaserHarp.OnStartup sets orange and green every time (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: harpcolorkeep (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnStartup runs at every load, so \"Change Laser Color\" holds until the next load only. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69103 up). on: 'verdict: FIXED' (fixed 69104 up). errors 69105 = 0.",
-    "switches": [
-      "harpcolorkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "LaserHarp",
-          "name": "laser harp",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a laser harp on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harpcolorkeep": false
-        },
-        "mustMatch": "\"harpcolorkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a laser harp"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: picks two colours and starts the object again as a load does"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarpcolorkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harpcolorkeep": true
-        },
-        "mustMatch": "\"harpcolorkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a laser harp"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: picks two colours and starts the object again as a load does"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarpcolorkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harpcolorkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "harpcolorkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "harpcolorkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harpcolorkeep force (switch off): picked laser colours lost at the start of the object True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"harpcolorkeep force (switch on): picked laser colours lost at the start of the object True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"harpcolorkeep\":false": {
-        "match": [
-          "{\"harpcolorkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"harpcolorkeep\":true}"
-        ]
-      },
-      "\"harpcolorkeep\":true": {
-        "match": [
-          "{\"harpcolorkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"harpcolorkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "harpcolorkeep result (switch off): would 69103=1, fixed 69104=0, errors 69105=0"
-        ],
-        "noMatch": [
-          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=0",
-          "harpcolorkeep result (switch off): would 69103=0, fixed 69104=0, errors 69105=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=0"
-        ],
-        "noMatch": [
-          "harpcolorkeep result (switch off): would 69103=1, fixed 69104=0, errors 69105=0",
-          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=1, errors 69105=2",
-          "harpcolorkeep result (switch on): would 69103=1, fixed 69104=0, errors 69105=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jamstereofree-force",
-    "bug": "playing an instrument raises mNumJammersInRoom of every community stereo of the lot and lowers it only after the loop (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: jamstereofree (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A player who is reset (or deleted) while playing leaves the count at 1. It is saved, so those stereos never start by themselves again. At a piano NPCs do this too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69106 up). on: 'verdict: FIXED' (fixed 69107 up). errors 69108 = 0.",
-    "switches": [
-      "jamstereofree"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jamstereofree": false
-        },
-        "mustMatch": "\"jamstereofree\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a community stereo on a lot where nobody plays"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JamstereofreeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jamstereofree": true
-        },
-        "mustMatch": "\"jamstereofree\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a community stereo on a lot where nobody plays"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: leaves the count of a player who was reset and asks EA's AutoTurnOnOffEnabled"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JamstereofreeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jamstereofree": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jamstereofree": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jamstereofree_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jamstereofree force (switch off): community stereo kept silent although nobody plays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jamstereofree force (switch on): community stereo kept silent although nobody plays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jamstereofree\":false": {
-        "match": [
-          "{\"jamstereofree\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jamstereofree\":true}"
-        ]
-      },
-      "\"jamstereofree\":true": {
-        "match": [
-          "{\"jamstereofree\":true}"
-        ],
-        "noMatch": [
-          "{\"jamstereofree\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0"
-        ],
-        "noMatch": [
-          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0",
-          "jamstereofree result (switch off): would 69106=0, fixed 69107=0, errors 69108=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=0"
-        ],
-        "noMatch": [
-          "jamstereofree result (switch off): would 69106=1, fixed 69107=0, errors 69108=0",
-          "jamstereofree result (switch on): would 69106=1, fixed 69107=1, errors 69108=2",
-          "jamstereofree result (switch on): would 69106=1, fixed 69107=0, errors 69108=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "violinsoundstop-force",
-    "bug": "Violin+Play stops its looping piece only in an animation event; neither its Cleanup nor the violin's DoReset does (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: violinsoundstop (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A reset while playing leaves the loop on the violin. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69109 up). on: 'verdict: FIXED' (fixed 69110 up). errors 69111 = 0.",
-    "switches": [
-      "violinsoundstop"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "violinsoundstop": false
-        },
-        "mustMatch": "\"violinsoundstop\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a violin made for the test and an adult NPC"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cleans up a playing violin interaction as a reset does"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ViolinsoundstopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "violinsoundstop": true
-        },
-        "mustMatch": "\"violinsoundstop\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a violin made for the test and an adult NPC"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cleans up a playing violin interaction as a reset does"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ViolinsoundstopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "violinsoundstop": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "violinsoundstop": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "violinsoundstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"violinsoundstop force (switch off): violin sound left on after the player was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"violinsoundstop force (switch on): violin sound left on after the player was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"violinsoundstop\":false": {
-        "match": [
-          "{\"violinsoundstop\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"violinsoundstop\":true}"
-        ]
-      },
-      "\"violinsoundstop\":true": {
-        "match": [
-          "{\"violinsoundstop\":true}"
-        ],
-        "noMatch": [
-          "{\"violinsoundstop\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "violinsoundstop result (switch off): would 69109=1, fixed 69110=0, errors 69111=0"
-        ],
-        "noMatch": [
-          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=0",
-          "violinsoundstop result (switch off): would 69109=0, fixed 69110=0, errors 69111=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=0"
-        ],
-        "noMatch": [
-          "violinsoundstop result (switch off): would 69109=1, fixed 69110=0, errors 69111=0",
-          "violinsoundstop result (switch on): would 69109=1, fixed 69110=1, errors 69111=2",
-          "violinsoundstop result (switch on): would 69109=1, fixed 69110=0, errors 69111=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "readsleepgain-force",
-    "bug": "BookSkill.ReadPreLoop starts a skill gain for the listener; only ReadPostLoop stops it, and ReadBook.Cleanup stops the reader's gain alone (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: readsleepgain (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After a reset of the reader the child goes on learning from a book nobody reads, until the child itself is reset. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69112 up). on: 'verdict: FIXED' (fixed 69113 up). errors 69114 = 0.",
-    "switches": [
-      "readsleepgain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "readsleepgain": false
-        },
-        "mustMatch": "\"readsleepgain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as reader and listener"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cleans up a begun Read to Sleep as a reset of the reader does"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReadsleepgainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "readsleepgain": true
-        },
-        "mustMatch": "\"readsleepgain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as reader and listener"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cleans up a begun Read to Sleep as a reset of the reader does"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReadsleepgainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "readsleepgain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "readsleepgain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "readsleepgain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"readsleepgain force (switch off): listener still learns after the reader was cut off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"readsleepgain force (switch on): listener still learns after the reader was cut off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"readsleepgain\":false": {
-        "match": [
-          "{\"readsleepgain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"readsleepgain\":true}"
-        ]
-      },
-      "\"readsleepgain\":true": {
-        "match": [
-          "{\"readsleepgain\":true}"
-        ],
-        "noMatch": [
-          "{\"readsleepgain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "readsleepgain result (switch off): would 69112=1, fixed 69113=0, errors 69114=0"
-        ],
-        "noMatch": [
-          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=0",
-          "readsleepgain result (switch off): would 69112=0, fixed 69113=0, errors 69114=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=0"
-        ],
-        "noMatch": [
-          "readsleepgain result (switch off): would 69112=1, fixed 69113=0, errors 69114=0",
-          "readsleepgain result (switch on): would 69112=1, fixed 69113=1, errors 69114=2",
-          "readsleepgain result (switch on): would 69112=1, fixed 69113=0, errors 69114=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sheetrelearn-force",
-    "bug": "the last step of practice marks the sheet as finished before DestroyBook teaches the song (docs/8204)",
-    "fix": "ts3fixes HobbyMusic.cs: sheetrelearn (default on, EA bug fix), docs/8204",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A reset in between, during the last animations, leaves a sheet that can never be used again and a song that is not known. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69115 up). on: 'verdict: FIXED' (fixed 69116 up). errors 69117 = 0.",
-    "switches": [
-      "sheetrelearn"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sheetrelearn": false
-        },
-        "mustMatch": "\"sheetrelearn\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC who does not play the guitar yet"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SheetrelearnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sheetrelearn": true
-        },
-        "mustMatch": "\"sheetrelearn\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC who does not play the guitar yet"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: marks the sheet of an unknown song as finished and asks EA's HasSimFinishedBook"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SheetrelearnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sheetrelearn": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sheetrelearn": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sheetrelearn_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sheetrelearn force (switch off): sheet of a song that was never learned counts as done True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sheetrelearn force (switch on): sheet of a song that was never learned counts as done True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sheetrelearn\":false": {
-        "match": [
-          "{\"sheetrelearn\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sheetrelearn\":true}"
-        ]
-      },
-      "\"sheetrelearn\":true": {
-        "match": [
-          "{\"sheetrelearn\":true}"
-        ],
-        "noMatch": [
-          "{\"sheetrelearn\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0"
-        ],
-        "noMatch": [
-          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0",
-          "sheetrelearn result (switch off): would 69115=0, fixed 69116=0, errors 69117=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=0"
-        ],
-        "noMatch": [
-          "sheetrelearn result (switch off): would 69115=1, fixed 69116=0, errors 69117=0",
-          "sheetrelearn result (switch on): would 69115=1, fixed 69116=1, errors 69117=2",
-          "sheetrelearn result (switch on): would 69115=1, fixed 69116=0, errors 69117=0"
-        ]
-      }
-    }
   }
 ]
