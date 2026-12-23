@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "towniepoolid": return Instantiator.kTowniepoolid;  // Reported2.cs (docs/12212): a roommate who leaves gets a household of his own instead of joining a family found by an old id, ON (EA bug fix)
-                case "ambrosiabowl": return Instantiator.kAmbrosiabowl;  // Reported2.cs (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate, off
+                case "ambrosiabowl": return Instantiator.kAmbrosiabowl;  // Reported2.cs (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate, on
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

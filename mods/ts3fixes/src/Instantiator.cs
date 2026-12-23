@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kTowniepoolid = true;  // ON by default (EA bug fix); towniepoolid (docs/12212): a roommate who leaves gets a household of his own instead of joining a family found by an old id
-        [Tunable] public static bool kAmbrosiabowl = false;  // off by default; ambrosiabowl (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate
+        [Tunable] public static bool kAmbrosiabowl = true;  // ambrosiabowl (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

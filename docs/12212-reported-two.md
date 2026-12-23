@@ -1,13 +1,13 @@
 # 12212. Roommates who join a strange family, Ambrosia in the replicator (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported2.cs`, checks in `Reported2Checks.cs`. A swap is installed, with an
+Status: `ambrosiabowl` proven in game 2026-12-23 (off BROKEN, on FIXED, errors 0). The results of the other switches are in the PR. Source `mods/ts3fixes/src/Reported2.cs`, checks in `Reported2Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `towniepoolid` | on | 112300 / 112301 / 112302 | a roommate who leaves gets a household of his own instead of joining a family found by an old id |
-| `ambrosiabowl` | off | 112303 / 112304 / 112305 | the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate |
+| `ambrosiabowl` | on | 112303 / 112304 / 112305 | the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate |
 
 112306-112329 are spare.
 
@@ -21,7 +21,7 @@ otherwise.
 
 - Cause: EA refuses Ambrosia in the food replicator, but only the finished plate asks for the recipe. The mixing bowl in which it is made is a dish too and says yes to everything, and the replicator then hands out finished Ambrosia.
 - When: Cancel the cooking of Ambrosia when the bowl is out and store the bowl.
-- Fix: a dish other than the finished plate gives EA's answer, except that it says no when the recipe is Ambrosia. The menu entry is then greyed out with EA's own text. Ambrosia that is already stored in a replicator stays and can still be made from it. **This is a known trick that players use on purpose, so it is off by default**: turn it on to close it.
+- Fix: a dish other than the finished plate gives EA's answer, except that it says no when the recipe is Ambrosia. The menu entry is then greyed out with EA's own text. Ambrosia that is already stored in a replicator stays and can still be made from it. **On by default since 2026-12-23**: EA refuses the finished plate, so the bowl is a gap and not a feature. What gets smaller for the player: the known trick of copying Ambrosia through the mixing bowl no longer works. Turn the switch off to keep it.
 
 ## Overlap
 

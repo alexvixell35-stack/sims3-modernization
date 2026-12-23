@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro ambrosiabowl-force (2026-12-22): ambrosiabowl off then on (runtime switch, default off, turned on at load for the job): the bowl is asked whether it may be stored in the replicator; off = BROKEN (would 112303), on = FIXED (fixed 112304). Built from code, not yet run in game.",
+  "note": "Forced repro ambrosiabowl-force (2026-12-22): ambrosiabowl off then on (runtime switch, default on): the bowl is asked whether it may be stored in the replicator; off = BROKEN (would 112303), on = FIXED (fixed 112304). Run in the game 2026-12-23: off BROKEN, on FIXED, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-ambrosiabowl",
-      "note": "[est 8 min] ambrosiabowl off then on (runtime switch, default off, turned on at load for the job): the bowl is asked whether it may be stored in the replicator; off = BROKEN (would 112303), on = FIXED (fixed 112304).",
+      "note": "[est 8 min] ambrosiabowl off then on (runtime switch, default on): the bowl is asked whether it may be stored in the replicator; off = BROKEN (would 112303), on = FIXED (fixed 112304).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.ambrosiabowl",
-      "pinReason": "ambrosiabowl is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kAmbrosiabowl"
+      }
     }
   ]
 }

@@ -270885,9 +270885,9 @@
   {
     "id": "ambrosiabowl-force",
     "bug": "EA refuses Ambrosia in the food replicator, but only the finished plate asks for the recipe. The mixing bowl in which it is made is a dish too and says yes to everything, and the replicator then hands out finished Ambrosia (docs/12212)",
-    "fix": "ts3fixes Reported2.cs: ambrosiabowl (default off), docs/12212",
+    "fix": "ts3fixes Reported2.cs: ambrosiabowl (default on), docs/12212",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel the cooking of Ambrosia when the bowl is out and store the bowl. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Cancel the cooking of Ambrosia when the bowl is out and store the bowl. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 112303 up). on: 'verdict: FIXED' (fixed 112304 up). errors 112305 = 0.",
     "switches": [
       "ambrosiabowl"

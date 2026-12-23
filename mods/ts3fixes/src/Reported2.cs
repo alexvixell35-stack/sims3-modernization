@@ -11,7 +11,7 @@ namespace Ts3Fixes
     // Counters are would / fixed / errors.
     //
     //   towniepoolid  [112300-112302] ON: a roommate who leaves never joins a family found by an old household id
-    //   ambrosiabowl  [112303-112305] off: the food replicator refuses Ambrosia in the mixing bowl too
+    //   ambrosiabowl  [112303-112305] the food replicator refuses Ambrosia in the mixing bowl too
     public static partial class Fixes
     {
         const int kRp2Pool = 112300, kRp2Bowl = 112303;
