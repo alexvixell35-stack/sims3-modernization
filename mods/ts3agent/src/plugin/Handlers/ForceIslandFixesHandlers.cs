@@ -97,7 +97,7 @@ namespace Ts3Agent
             if (!sFilSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 70071) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFilBase = (int[])c.Clone(); FilTrigger(part, r); return r; }
+            if (op == "trigger") { sFilBase = (int[])c.Clone(); FilTrigger(part, r, a); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFilBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFilWould[part];
@@ -140,7 +140,7 @@ namespace Ts3Agent
             }
         }
 
-        static void FilTrigger(int part, Dictionary<string, object> r)
+        static void FilTrigger(int part, Dictionary<string, object> r, Args a)
         {
             string sw = kFilSwitch[part];
             switch (sw)
@@ -194,6 +194,7 @@ namespace Ts3Agent
                     sFilMade.Add(g);
                     g.SetPosition(PlumbBob.SelectedActor.Position); g.AddToWorld();
                     FilSet(g, typeof(TreasureChestEP10), "bHasBeenOpened", true);
+                    Util.SelectGuard(PlumbBob.SelectedActor, a);
                     PlumbBob.ForceSelectActor(PlumbBob.SelectedActor);  // what a birthday of the selected Sim does
                     sFilBug = !(bool)FilGet(g, typeof(TreasureChestEP10), "bHasBeenOpened");
                     sFilWhat = "the opened chest is full again after the same Sim was selected again " + sFilBug;
