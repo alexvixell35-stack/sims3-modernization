@@ -89,7 +89,9 @@ save, in no place at all, one for each use.
 in older saves are not searched for. If the game resets the Sim in the middle of the order, that one is still lost.
 
 **With #1143** (`nanitetrashrare`, docs/2071): both hook the same order. This fix reads the terrarium before the order and
-destroys it afterwards; #1143 looks at it only during the order. They chain in either order. See "Merge test".
+destroys it afterwards; #1143 looks at it only during the order. They chain in either order: the later hook
+calls the earlier one. The two branches were merged for a test on 2026-12-23: only lists conflict (keep both sides), and the
+merged tree builds. The two together have not been run.
 
 ## Numbers of our own
 
