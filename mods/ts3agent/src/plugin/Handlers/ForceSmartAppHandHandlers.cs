@@ -26,26 +26,26 @@ namespace Ts3Agent
     //   {op: "undo"}   takes back a smartphone setup gave.
     public static partial class Handlers
     {
-        delegate bool SafRouteFn(Sim actor);
+        delegate bool SafwRouteFn(Sim actor);
         static void RegisterForceSmartAppHand() { Dispatcher.Register("smartapphand_force", ForceSmartAppHand); }
 
-        static Sim sSafSim;
-        static PhoneSmart sSafPhone;
-        static bool sSafGiven;
-        static int[] sSafBase;
-        const int kSafWould = 35200, kSafFixed = 35201, kSafLoad = 35202, kSafErr = 35203;
-        const BindingFlags kSafAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static Sim sSafwSim;
+        static PhoneSmart sSafwPhone;
+        static bool sSafwGiven;
+        static int[] sSafwBase;
+        const int kSafwWould = 35200, kSafwFixed = 35201, kSafwLoad = 35202, kSafwErr = 35203;
+        const BindingFlags kSafwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static int[] SafCounters()
+        static int[] SafwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSafErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kSafwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool SafBusy(PhoneSmart p)
+        static bool SafwBusy(PhoneSmart p)
         {
-            FieldInfo f = typeof(Phone).GetField("HandsetPickedUp", kSafAll);
+            FieldInfo f = typeof(Phone).GetField("HandsetPickedUp", kSafwAll);
             return f != null && (bool)f.GetValue(p);
         }
 
@@ -55,127 +55,127 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                try { if (sSafPhone != null && !sSafPhone.HasBeenDestroyed && sSafPhone.HandSet != null) sSafPhone.RemoveHandObject(); } catch (Exception) { }  // the earlier arm's left-over
-                SafUndo();
-                sSafTried.Clear();
-                SafPick();
-                sSafBase = null;
+                try { if (sSafwPhone != null && !sSafwPhone.HasBeenDestroyed && sSafwPhone.HandSet != null) sSafwPhone.RemoveHandObject(); } catch (Exception) { }  // the earlier arm's left-over
+                SafwUndo();
+                sSafwTried.Clear();
+                SafwPick();
+                sSafwBase = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = sSafSim.FullName; r["phone_given"] = sSafGiven;
+                r["sim"] = sSafwSim.FullName; r["phone_given"] = sSafwGiven;
                 return r;
             }
-            if (op == "undo") { bool had = sSafGiven; SafUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sSafSim == null || sSafPhone == null) throw new McpException("smartapphand_force: run op setup first");
-            if (op == "push") { Dictionary<string, object> p = Util.Obj(); p["queued"] = SafPush(); return p; }
+            if (op == "undo") { bool had = sSafwGiven; SafwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sSafwSim == null || sSafwPhone == null) throw new McpException("smartapphand_force: run op setup first");
+            if (op == "push") { Dictionary<string, object> p = Util.Obj(); p["queued"] = SafwPush(); return p; }
             if (op == "ready")
             {
-                bool hand = sSafPhone.HandSet != null, requeued = false;
-                InteractionInstance head = sSafSim.InteractionQueue.GetHeadInteraction();
+                bool hand = sSafwPhone.HandSet != null, requeued = false;
+                InteractionInstance head = sSafwSim.InteractionQueue.GetHeadInteraction();
                 // Something else holds the queue (12-22 load: a trip to another lot, which a cancel did not end, for all 150 s): cancelled
                 // again after 10 polls, another Sim after 20.
-                if (hand || head == null || SafIsApp(head)) sSafHeld = 0;
-                else if (++sSafHeld == 10) sSafSim.InteractionQueue.CancelAllInteractions();
-                else if (sSafHeld >= 20)
+                if (hand || head == null || SafwIsApp(head)) sSafwHeld = 0;
+                else if (++sSafwHeld == 10) sSafwSim.InteractionQueue.CancelAllInteractions();
+                else if (sSafwHeld >= 20)
                 {
-                    sSafTried.Add(sSafSim);
-                    SafUndo();
-                    SafPick();
+                    sSafwTried.Add(sSafwSim);
+                    SafwUndo();
+                    SafwPick();
                     head = null;
                 }
-                if (!hand && !SafAppQueued()) requeued = SafPush();
+                if (!hand && !SafwAppQueued()) requeued = SafwPush();
                 Dictionary<string, object> q = Util.Obj();
-                q["ready"] = hand; q["sim"] = sSafSim.FullName; q["doing"] = head == null ? "none" : head.GetType().Name; q["requeued"] = requeued;
+                q["ready"] = hand; q["sim"] = sSafwSim.FullName; q["doing"] = head == null ? "none" : head.GetType().Name; q["requeued"] = requeued;
                 return q;
             }
             if (op == "reset")
             {
-                if (sSafPhone.HandSet == null) throw new McpException("smartapphand_force: the hand object is not out (poll op ready after push, then reset at once)");
-                sSafBase = (int[])SafCounters().Clone();
-                sSafSim.SetObjectToReset();
+                if (sSafwPhone.HandSet == null) throw new McpException("smartapphand_force: the hand object is not out (poll op ready after push, then reset at once)");
+                sSafwBase = (int[])SafwCounters().Clone();
+                sSafwSim.SetObjectToReset();
                 Dictionary<string, object> r = Util.Obj(); r["reset"] = true; return r;
             }
             if (op != "read") throw new McpException("smartapphand_force: op setup|push|ready|reset|read|undo");
-            if (sSafBase == null) throw new McpException("smartapphand_force: run op reset before read");
-            bool heldBefore = sSafPhone.HandSet != null, busyBefore = SafBusy(sSafPhone);
-            MethodInfo route = typeof(PhoneCell).GetMethod("RouteToPhone", kSafAll);
-            if (route != null) ((SafRouteFn)Delegate.CreateDelegate(typeof(SafRouteFn), sSafPhone, route))(sSafSim);  // bind-ok: EA's concrete PhoneCell.RouteToPhone (hooked by a fix: MethodInfo.Invoke throws TargetException);  // what PlaceCall asks first (the fix's call check)
-            bool held = sSafPhone.HandSet != null, busy = SafBusy(sSafPhone);
-            int[] c = SafCounters();
-            int would = c[kSafWould] - sSafBase[kSafWould], fix = c[kSafFixed] - sSafBase[kSafFixed], err = c[kSafErr] - sSafBase[kSafErr];
+            if (sSafwBase == null) throw new McpException("smartapphand_force: run op reset before read");
+            bool heldBefore = sSafwPhone.HandSet != null, busyBefore = SafwBusy(sSafwPhone);
+            MethodInfo route = typeof(PhoneCell).GetMethod("RouteToPhone", kSafwAll);
+            if (route != null) ((SafwRouteFn)Delegate.CreateDelegate(typeof(SafwRouteFn), sSafwPhone, route))(sSafwSim);  // bind-ok: EA's concrete PhoneCell.RouteToPhone (hooked by a fix: MethodInfo.Invoke throws TargetException);  // what PlaceCall asks first (the fix's call check)
+            bool held = sSafwPhone.HandSet != null, busy = SafwBusy(sSafwPhone);
+            int[] c = SafwCounters();
+            int would = c[kSafwWould] - sSafwBase[kSafwWould], fix = c[kSafwFixed] - sSafwBase[kSafwFixed], err = c[kSafwErr] - sSafwBase[kSafwErr];
             bool? on = ModOn("smartapphand");
             string verdict = err > 0 ? "NOBUG" : held && busy && would > 0 && fix == 0 ? "BROKEN" : !held && !busy && fix > 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "smartapphand force (switch " + (on == true ? "on" : "off") + "): " + sSafSim.FullName + (sSafGiven ? " (smartphone given)" : "")
+            res["line"] = "smartapphand force (switch " + (on == true ? "on" : "off") + "): " + sSafwSim.FullName + (sSafwGiven ? " (smartphone given)" : "")
                 + ", after the reset: hand object " + (heldBefore ? "held" : "gone") + ", busy " + busyBefore + "; after the call check: hand object "
                 + (held ? "held" : "gone") + ", busy " + busy + "; would " + would + ", put away " + fix + ", errors " + err + "; verdict: " + verdict;
-            res["would_35200"] = would; res["fixed_35201"] = fix; res["errors_35203"] = err; res["fixed_load_35202"] = c[kSafLoad];
+            res["would_35200"] = would; res["fixed_35201"] = fix; res["errors_35203"] = err; res["fixed_load_35202"] = c[kSafwLoad];
             return res;
         }
 
-        static readonly List<Sim> sSafTried = new List<Sim>();
-        static int sSafHeld;
+        static readonly List<Sim> sSafwTried = new List<Sim>();
+        static int sSafwHeld;
 
         // A standing, idle NPC or household Sim on a lot, not one that was given up on. His own ideas are switched off until undo.
-        static void SafPick()
+        static void SafwPick()
         {
             Sim pick = null, spare = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || s == Sim.ActiveActor || s.SimDescription == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.Inventory == null
-                    || s.InteractionQueue == null || !s.IsStandingIdle || s.IsRouting || !s.InteractionQueue.IsInteractionQueueEmpty() || s.LotCurrent == null || s.LotCurrent.IsWorldLot || sSafTried.Contains(s)) continue;
+                    || s.InteractionQueue == null || !s.IsStandingIdle || s.IsRouting || !s.InteractionQueue.IsInteractionQueueEmpty() || s.LotCurrent == null || s.LotCurrent.IsWorldLot || sSafwTried.Contains(s)) continue;
                 PhoneSmart p = s.Inventory.Find<PhoneSmart>();
-                if (p != null && p.HandSet == null) { pick = s; sSafPhone = p; break; }
+                if (p != null && p.HandSet == null) { pick = s; sSafwPhone = p; break; }
                 if (spare == null && p == null) spare = s;
             }
             if (pick == null && spare != null)
             {
                 PhoneSmart p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
-                if (p != null && spare.Inventory.TryToAdd(p)) { pick = spare; sSafPhone = p; sSafGiven = true; }
+                if (p != null && spare.Inventory.TryToAdd(p)) { pick = spare; sSafwPhone = p; sSafwGiven = true; }
                 else if (p != null) p.Destroy();
             }
             if (pick == null) throw new McpException("smartapphand_force: no idle teen or older human Sim on a lot has (or could take) a smartphone");
-            sSafSim = pick;
-            sSafHeld = 0;
+            sSafwSim = pick;
+            sSafwHeld = 0;
             pick.InteractionQueue.CancelAllInteractions();
             pick.Autonomy.IncrementAutonomyDisabled();
-            sSafQuiet = pick;
+            sSafwQuiet = pick;
         }
 
-        static Sim sSafQuiet;
+        static Sim sSafwQuiet;
 
-        static bool SafIsApp(InteractionInstance i) { return i.InteractionDefinition.GetType() == SafApp().GetType(); }
+        static bool SafwIsApp(InteractionInstance i) { return i.InteractionDefinition.GetType() == SafwApp().GetType(); }
 
-        static InteractionDefinition SafApp()
+        static InteractionDefinition SafwApp()
         {
-            Type t = typeof(Phone).GetNestedType("BrowseTheWeb", kSafAll);
-            FieldInfo sf = t == null ? null : t.GetField("Singleton", kSafAll);
+            Type t = typeof(Phone).GetNestedType("BrowseTheWeb", kSafwAll);
+            FieldInfo sf = t == null ? null : t.GetField("Singleton", kSafwAll);
             InteractionDefinition def = sf == null ? null : sf.GetValue(null) as InteractionDefinition;
             if (def == null) throw new McpException("smartapphand_force: Phone.BrowseTheWeb.Singleton not found");
             return def;
         }
 
-        static bool SafPush()
+        static bool SafwPush()
         {
-            return sSafSim.InteractionQueue.Add(SafApp().CreateInstance(sSafPhone, sSafSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+            return sSafwSim.InteractionQueue.Add(SafwApp().CreateInstance(sSafwPhone, sSafwSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
         }
 
-        static bool SafAppQueued() { return sSafSim.InteractionQueue.HasInteractionOfType(SafApp()); }
+        static bool SafwAppQueued() { return sSafwSim.InteractionQueue.HasInteractionOfType(SafwApp()); }
 
-        static void SafUndo()
+        static void SafwUndo()
         {
-            if (sSafQuiet != null && !sSafQuiet.HasBeenDestroyed && sSafQuiet.Autonomy != null) sSafQuiet.Autonomy.DecrementAutonomyDisabled();
-            sSafQuiet = null;
+            if (sSafwQuiet != null && !sSafwQuiet.HasBeenDestroyed && sSafwQuiet.Autonomy != null) sSafwQuiet.Autonomy.DecrementAutonomyDisabled();
+            sSafwQuiet = null;
             try
             {
-                if (sSafGiven && sSafPhone != null && !sSafPhone.HasBeenDestroyed)
+                if (sSafwGiven && sSafwPhone != null && !sSafwPhone.HasBeenDestroyed)
                 {
-                    if (sSafPhone.HandSet != null) sSafPhone.RemoveHandObject();
-                    if (sSafSim != null && sSafSim.Inventory != null) sSafSim.Inventory.TryToRemove(sSafPhone);
-                    sSafPhone.Destroy();
+                    if (sSafwPhone.HandSet != null) sSafwPhone.RemoveHandObject();
+                    if (sSafwSim != null && sSafwSim.Inventory != null) sSafwSim.Inventory.TryToRemove(sSafwPhone);
+                    sSafwPhone.Destroy();
                 }
             }
             catch (Exception) { }
-            sSafGiven = false; sSafPhone = null;
+            sSafwGiven = false; sSafwPhone = null;
         }
     }
 }
