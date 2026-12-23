@@ -1787,7 +1787,8 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 MtzMeteorHook.WarnHook,Meteor,MeteorUpdateReactionsCallback,MeteorZap.cs,WarnOrig,no,not recomputed (no call graph here),meteorindoors/meteorwalkaway (docs/12322),keep
 MtzShowerHook.WarnHook,MeteorShower,MeteorShowerUpdateReactionsCallback,MeteorZap.cs,WarnOrig,no,not recomputed (no call graph here),meteorindoors/meteorwalkaway (docs/12322),keep
-MtzZapHook.ZapHook,zap,RunZapToNaked,MeteorZap.cs,ZapOrig,no,not recomputed (no call graph here),zapwalkfirst (docs/12322),keep
+MtzZapStartHook.StartHook,MoodModifier.CureZap,RunFromInventory,MeteorZap.cs,StartOrig,no,not recomputed (no call graph here),zapwalkfirst (docs/12322),keep
+MtzZapHook.ZapHook,MoodModifier.CureZap,RunZapToNaked,MeteorZap.cs,ZapOrig,no,not recomputed (no call graph here),zapwalkfirst/zapself (docs/12322),keep
 MtzCloudHook.CleanupHook,CloudRay.ShootCloud,Cleanup,MeteorZap.cs,CleanupOrig,no,not recomputed (no call graph here),cloudraystay (docs/12322),keep
-MtzSurgeryHook.SurgeryHook,op,ApplySurgery,MeteorZap.cs,SurgeryOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
-MtzCorrectHook.ShowHook,op,OnDisplayCAS,MeteorZap.cs,ShowOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
+MtzSurgeryHook.SurgeryHook,Hospital+PlasticSurgery,ApplySurgery,MeteorZap.cs,SurgeryOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
+MtzCorrectHook.ShowHook,Hospital+PlasticSurgery,OnDisplayCAS,MeteorZap.cs,ShowOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep

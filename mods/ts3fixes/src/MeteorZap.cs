@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -11,41 +12,47 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Objects.Rewards;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.UI;
 using Queries = Sims3.Gameplay.Queries;
 
 namespace Ts3Fixes
 {
-    // docs/12322. Five switches, each read per call; all hooks go in from Apply(). [verified, decompiled]
+    // docs/12322. Six switches, each read per call; all hooks go in from Apply(). [verified, decompiled]
     //
-    // meteorindoors (on): shortly before the fall Meteor and MeteorShower throw out all orders of every Sim in the crater and make it stare
-    //   up. The impact itself skips Sims that are not outside, so indoors that is for nothing. Fix: the same test (IsOutside) here.
+    // meteorindoors (on): shortly before the fall Meteor and MeteorShower throw out all orders of every Sim in the crater and make it
+    //   react; a Sim in a room runs out for that, to between 3.5 and 15 m from the impact. The impact skips Sims that are not outside, and so do
+    //   its fires. Fix: the same test (IsOutside) here, so such a Sim stays in.
     // meteorwalkaway (OFF, a change of play): in the same loop a Sim whose running order came from the player keeps it. EA's tuning text
     //   calls the standing still wanted, and the player can cancel it, so this is no clear bug.
     // zapwalkfirst (on): the Moodlet Manager's zap into the nude stops the target before the zapper walks, and the target waits 15 Sim minutes
-    //   for all of the walk and the zap. Fix: walk first, then EA's own order of steps (its walk is then only a correction).
+    //   for all of the walk and the zap. Fix: at a standing target walk first, then EA's own order with its one choice (failure, nude or mood).
+    // zapself (on): zapping oneself into the nude puts both halves into one queue, where the first waits for the second. It can never work.
+    //   Fix: the same steps one after the other.
     // cloudraystay (on): the Cloud Ray's cloud is stopped by the target's panic order, or by the shooter only for the snow the target likes.
     //   Without a panic order that has the cloud, the shooter's Cleanup now stops it.
     // surgeryexact (on): plastic surgery is offered from exactly the price on but carried out only above it, and refused without a word.
     //   Fix: exactly the price is enough; a refusal for want of money shows EA's own text.
     // Counters (would / fixed / errors): 116936-938 meteorindoors, 116939-941 meteorwalkaway, 116942-944 zapwalkfirst,
-    // 116945-947 cloudraystay, 116948-950 surgeryexact. Checks: MeteorZapChecks.cs.
+    // 116945-947 cloudraystay, 116948-950 surgeryexact, 116951-953 zapself. Checks: MeteorZapChecks.cs.
     public static partial class Fixes
     {
-        const int kMtzIndoors = 116936, kMtzAway = 116939, kMtzZap = 116942, kMtzCloud = 116945, kMtzSurgery = 116948;
+        const int kMtzIndoors = 116936, kMtzAway = 116939, kMtzZap = 116942, kMtzCloud = 116945, kMtzSurgery = 116948, kMtzSelf = 116951;
         const BindingFlags kMtzInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const BindingFlags kMtzStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         delegate bool MtzStep();
+        delegate void MtzDo();
 
         static FieldInfo sMtzMetAlarm, sMtzMetCringe, sMtzMetReact, sMtzShoAlarm, sMtzShoCringe, sMtzShoReact;
         static FieldInfo sMtzCloudFx, sMtzCloudStop, sMtzFxGone, sMtzReaction, sMtzBodyCost, sMtzFaceCost;
-        static MethodInfo sMtzZapRoute, sMtzZapStart, sMtzZapFits, sMtzSurgeryType;
+        static FieldInfo sMtzZapNaked;
+        static MethodInfo sMtzZapRoute, sMtzZapPlay, sMtzSurgeryType;
 
         static void ApplyMeteorZap()
         {
             try { MtzApplyMeteor(); } catch (Exception e) { MtzFailed("meteorindoors, meteorwalkaway", e); }
-            try { MtzApplyZap(); } catch (Exception e) { MtzFailed("zapwalkfirst", e); }
+            try { MtzApplyZap(); } catch (Exception e) { MtzFailed("zapwalkfirst, zapself", e); }
             try { MtzApplyCloud(); } catch (Exception e) { MtzFailed("cloudraystay", e); }
             try { MtzApplySurgery(); } catch (Exception e) { MtzFailed("surgeryexact", e); }
         }
@@ -152,48 +159,92 @@ namespace Ts3Fixes
 
         static void MtzApplyZap()
         {
-            Type zap = typeof(MoodModifier.CureZap);
-            sMtzZapRoute = zap.GetMethod("DoRoute", kMtzInst, null, Type.EmptyTypes, null);
-            sMtzZapStart = zap.GetMethod("RunFromInventory", kMtzInst, null, Type.EmptyTypes, null);
-            sMtzZapFits = zap.GetMethod("TargetIsEligibleForZapToNaked", kMtzInst, null, Type.EmptyTypes, null);
-            if (sMtzZapRoute == null || sMtzZapStart == null || sMtzZapFits == null) { MtzMissing("zapwalkfirst"); return; }
-            Patch(zap, "RunZapToNaked", Type.EmptyTypes, typeof(MtzZapHook), "ZapHook", "ZapOrig");
+            sMtzZapRoute = typeof(MoodModifier.CureZap).GetMethod("DoRoute", kMtzInst, null, Type.EmptyTypes, null);
+            sMtzZapPlay = typeof(MoodModifier.CureZap).GetMethod("AnimateMoodModifier", kMtzInst, null, Type.EmptyTypes, null);
+            sMtzZapNaked = typeof(MoodModifier.CureZap).GetField("mZapToNaked", kMtzInst);
+            if (sMtzZapRoute == null || sMtzZapPlay == null || sMtzZapNaked == null) { MtzMissing("zapwalkfirst, zapself"); return; }
+            Patch(typeof(MoodModifier.CureZap), "RunFromInventory", Type.EmptyTypes, typeof(MtzZapStartHook), "StartHook", "StartOrig");
+            Patch(typeof(MoodModifier.CureZap), "RunZapToNaked", Type.EmptyTypes, typeof(MtzZapHook), "ZapHook", "ZapOrig");
         }
 
-        // Pure rule after the walk: -1 end quietly, 0 EA's zap into the nude, 1 choose the zap again (the target sat down meanwhile).
-        internal static int MtzAfterWalk(bool arrived, bool targetThere, bool stands) { return !arrived || !targetThere ? -1 : stands ? 0 : 1; }
+        // Pure rule: only a zap at another Sim that stands can become the zap into the nude.
+        internal static bool MtzWalkFirst(bool zap, bool target, bool self, bool stands) { return zap && target && !self && stands; }
+
+        static bool MtzZapStands(Sim s) { return s != null && !s.HasBeenDestroyed && s.InWorld && s.Posture != null && s.Posture.Satisfies(CommodityKind.Standing, null); }
+
+        public class MtzZapStartHook
+        {
+            // EA chooses at the start of this method and then walks. Walking first leaves all its chances rolled once, at the target.
+            public bool StartHook()
+            {
+                MoodModifier.CureZap z = (MoodModifier.CureZap)(object)this;
+                if (!ShortcutOn("zapwalkfirst")) return StartOrig();
+                MtzStep walk = null;
+                try
+                {
+                    Sim target = z.mTargetSim;
+                    if (target == null && z.SelectedObjects != null && z.SelectedObjects.Count > 0) target = z.SelectedObjects[0] as Sim;
+                    if (MtzWalkFirst(z.InteractionDefinition is MoodModifier.CureZap.ZapDefinition, target != null, target == z.Actor, MtzZapStands(target)))
+                    {
+                        walk = (MtzStep)Bind(typeof(MtzStep), z, sMtzZapRoute);
+                        z.mTargetSim = target;  // as EA's body does
+                    }
+                }
+                catch (Exception) { walk = null; PatchCounters()[kMtzZap + 2]++; }
+                if (walk != null && (!walk() || z.mTargetSim.HasBeenDestroyed || z.mTargetSim.Posture == null)) return false;
+                return StartOrig();
+            }
+            public bool StartOrig() { return false; }
+        }
+
+        // Both halves of EA's zap into the nude for one Sim, without the waits for each other.
+        static bool MtzZapSelf(MoodModifier.CureZap z, MtzDo play)
+        {
+            Sim a = z.Actor;
+            if (!a.Inventory.Contains(z.Target)) return false;
+            sMtzZapNaked.SetValue(z, true);
+            play();
+            z.AnimateSim("Exit");
+            z.EndCommodityUpdates(false);
+            z.StandardExit();
+            using (Sim.SwitchOutfitHelper nude = new Sim.SwitchOutfitHelper(a, Sim.ClothesChangeReason.Force, OutfitCategories.Naked))
+            {
+                nude.Start();
+                nude.Wait(true);
+                nude.ChangeOutfit();
+            }
+            a.PlayReaction(ReactionTypes.Surprise, ReactionSpeed.ImmediateWithoutOverlay);
+            a.LoopIdle();
+            a.BuffManager.AddElement(BuffNames.Embarrassed, Origin.FromMoodModifier);
+            a.SwitchToPreviousOutfitWithSpin();
+            return true;
+        }
 
         public class MtzZapHook
         {
             public bool ZapHook()
             {
                 MoodModifier.CureZap z = (MoodModifier.CureZap)(object)this;
-                Sim target = z.mTargetSim;
-                if (target == null || target == z.Actor) return ZapOrig();
                 int[] c = PatchCounters();
-                if (!ShortcutOn("zapwalkfirst"))
+                if (z.mTargetSim == z.Actor)
                 {
-                    DateAndTime start = SimClock.CurrentTime();
-                    bool r = ZapOrig();
-                    if (!r && SimClock.ElapsedTime(TimeUnit.Minutes, start) >= kMtzZapWait) c[kMtzZap]++;
-                    return r;
+                    MtzDo play = null;
+                    if (ShortcutOn("zapself"))
+                    {
+                        try { play = (MtzDo)Bind(typeof(MtzDo), z, sMtzZapPlay); } catch (Exception) { }
+                        if (play == null) c[kMtzSelf + 2]++;
+                    }
+                    bool done = play != null ? MtzZapSelf(z, play) : ZapOrig();
+                    if (play != null && done) c[kMtzSelf + 1]++;
+                    else if (play == null && !done) c[kMtzSelf]++;
+                    return done;
                 }
-                MtzStep walk, again, fits;
-                try
-                {
-                    walk = (MtzStep)Bind(typeof(MtzStep), z, sMtzZapRoute);
-                    again = (MtzStep)Bind(typeof(MtzStep), z, sMtzZapStart);
-                    fits = (MtzStep)Bind(typeof(MtzStep), z, sMtzZapFits);
-                }
-                catch (Exception) { walk = again = fits = null; }
-                if (walk == null || again == null || fits == null) { c[kMtzZap + 2]++; return ZapOrig(); }
-                bool arrived = walk();
-                bool there = !target.HasBeenDestroyed && target.InWorld && target.Posture != null;
-                int next = MtzAfterWalk(arrived, there, arrived && there && fits());
-                if (next < 0) return false;
-                c[kMtzZap + 1]++;
-                // Not standing any more: EA never zaps such a Sim into the nude, so its own choice is made again. No Sleep in between: no circle.
-                return next == 0 ? ZapOrig() : again();
+                bool on = ShortcutOn("zapwalkfirst");
+                DateAndTime start = SimClock.CurrentTime();
+                bool r = ZapOrig();
+                if (on && r) c[kMtzZap + 1]++;
+                else if (!on && !r && SimClock.ElapsedTime(TimeUnit.Minutes, start) >= kMtzZapWait) c[kMtzZap]++;
+                return r;
             }
             public bool ZapOrig() { return false; }
         }
@@ -269,8 +320,8 @@ namespace Ts3Fixes
             sMtzBodyCost = typeof(Hospital).GetField("kCorrectiveBodySurgeryCost", kMtzStatic);
             sMtzFaceCost = typeof(Hospital).GetField("kCorrectiveFaceSurgeryCost", kMtzStatic);
             if (sMtzReaction == null || sMtzSurgeryType == null || sMtzBodyCost == null || sMtzFaceCost == null) { MtzMissing("surgeryexact"); return; }
-            Patch(op, "ApplySurgery", new Type[] { typeof(Hospital.SurgeryTypes), typeof(int), typeof(float), typeof(string), typeof(string) }, typeof(MtzSurgeryHook), "SurgeryHook", "SurgeryOrig");
-            Patch(op, "OnDisplayCAS", Type.EmptyTypes, typeof(MtzCorrectHook), "ShowHook", "ShowOrig");
+            Patch(typeof(Hospital).GetNestedType("PlasticSurgery", BindingFlags.Public | BindingFlags.NonPublic), "ApplySurgery", new Type[] { typeof(Hospital.SurgeryTypes), typeof(int), typeof(float), typeof(string), typeof(string) }, typeof(MtzSurgeryHook), "SurgeryHook", "SurgeryOrig");
+            Patch(typeof(Hospital).GetNestedType("PlasticSurgery", BindingFlags.Public | BindingFlags.NonPublic), "OnDisplayCAS", Type.EmptyTypes, typeof(MtzCorrectHook), "ShowHook", "ShowOrig");
         }
 
         // Pure rule: 0 = as EA does, 1 = exactly the price: carry it out, -1 = too little: say so.

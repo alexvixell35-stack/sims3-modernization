@@ -16,9 +16,10 @@ namespace Ts3Fixes
         }
         public static object ZapwalkfirstCheck(string what)
         {
-            return MtzCheck("zapwalkfirst", what, kMtzZap, MtzAfterWalk(true, true, true) == 0 && MtzAfterWalk(true, true, false) == 1 && MtzAfterWalk(false, true, true) == -1
-                && MtzAfterWalk(true, false, false) == -1, EpSwapCount(typeof(MtzZapHook)) > 0);
+            return MtzCheck("zapwalkfirst", what, kMtzZap, MtzWalkFirst(true, true, false, true) && !MtzWalkFirst(false, true, false, true) && !MtzWalkFirst(true, false, false, false)
+                && !MtzWalkFirst(true, true, true, true) && !MtzWalkFirst(true, true, false, false), EpSwapCount(typeof(MtzZapStartHook)) > 0 && EpSwapCount(typeof(MtzZapHook)) > 0);
         }
+        public static object ZapselfCheck(string what) { return MtzCheck("zapself", what, kMtzSelf, !MtzWalkFirst(true, true, true, true), EpSwapCount(typeof(MtzZapHook)) > 0); }
         public static object CloudraystayCheck(string what)
         {
             return MtzCheck("cloudraystay", what, kMtzCloud, MtzOrphan(true, false, false, false) && !MtzOrphan(true, true, false, false) && !MtzOrphan(true, false, true, false)

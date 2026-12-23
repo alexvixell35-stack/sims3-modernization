@@ -63,7 +63,7 @@ namespace Ts3Fixes
             PatchCounters();
             ApplyTaskCountHook();  // first: the setter must not have run yet
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
-            ApplyMeteorZap();  // MeteorZap.cs (docs/12322): meteorindoors, zapwalkfirst, cloudraystay, surgeryexact (on), meteorwalkaway (off); switches read per call
+            ApplyMeteorZap();  // MeteorZap.cs (docs/12322): meteorindoors, zapwalkfirst, cloudraystay, surgeryexact, zapself (on), meteorwalkaway (off); switches read per call
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in
@@ -2053,7 +2053,7 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        // [116936-116950] meteorindoors / meteorwalkaway / zapwalkfirst / cloudraystay / surgeryexact (MeteorZap.cs, docs/12322; block 116936-116965): would / fixed / errors each, in that order.
+        // [116936-116953] meteorindoors / meteorwalkaway / zapwalkfirst / cloudraystay / surgeryexact / zapself (MeteorZap.cs, docs/12322; block 116936-116965): would / fixed / errors each, in that order.
         const int kCounterSlots = 116966;  // 116936-116965 MeteorZap.cs (fixes-116936); 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2780,6 +2780,7 @@ namespace Ts3Fixes
                 case "zapwalkfirst": return Instantiator.kZapwalkfirst;  // MeteorZap.cs (docs/12322): the Moodlet Manager zap into the nude stops its target only once the zapper is there, ON (EA bug fix)
                 case "cloudraystay": return Instantiator.kCloudraystay;  // MeteorZap.cs (docs/12322): a Cloud Ray cloud goes when the shot ends without a panic order that has it, ON (EA bug fix)
                 case "surgeryexact": return Instantiator.kSurgeryexact;  // MeteorZap.cs (docs/12322): plastic surgery with exactly the price is carried out, and a refusal for want of money says so, ON (EA bug fix)
+                case "zapself": return Instantiator.kZapself;  // MeteorZap.cs (docs/12322): zapping oneself into the nude with the Moodlet Manager is carried out instead of waiting for oneself, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

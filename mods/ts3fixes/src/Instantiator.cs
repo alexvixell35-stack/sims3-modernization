@@ -15,6 +15,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kZapwalkfirst = true;  // ON (EA bug fix); zapwalkfirst (docs/12322): the Moodlet Manager zap into the nude stops its target only once the zapper is there
         [Tunable] public static bool kCloudraystay = true;  // ON (EA bug fix); cloudraystay (docs/12322): a Cloud Ray cloud goes when the shot ends without a panic order that has it
         [Tunable] public static bool kSurgeryexact = true;  // ON (EA bug fix); surgeryexact (docs/12322): plastic surgery with exactly the price is carried out, and a refusal for want of money says so
+        [Tunable] public static bool kZapself = true;  // ON (EA bug fix); zapself (docs/12322): zapping oneself into the nude with the Moodlet Manager is carried out instead of waiting for oneself
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
