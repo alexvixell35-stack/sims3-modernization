@@ -171,7 +171,10 @@ namespace Ts3Fixes
                 {
                     IDictionary m = fi == null ? null : fi.GetValue(cm) as IDictionary;
                     if (m == null) continue;
-                    foreach (object k in new ArrayList(m.Keys))
+                    // copied by hand: the game's mscorlib casts the target array in KeyCollection's CopyTo, so new ArrayList(Keys) throws
+                    List<object> keys = new List<object>(m.Count);
+                    foreach (object k in m.Keys) keys.Add(k);
+                    foreach (object k in keys)
                     {
                         Career c = k as Career;
                         if (c == null || !RhHhParkedOcc(c)) continue;
