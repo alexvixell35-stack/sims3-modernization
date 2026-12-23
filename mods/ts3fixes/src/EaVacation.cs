@@ -556,6 +556,7 @@ namespace Ts3Fixes
                         DateAndTime ends = exportInfo.ExpirationTime;
                         try
                         {
+                            VacNotHere(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
                             VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
                             if (QssNotExpired(ends)) exportInfo.ExpirationTime = new DateAndTime(long.MaxValue);
                             ok = AddOrig(exportInfo, guid, source, null, opportunityChain, allowReject);  // no target: EA's SetupTargets picks one

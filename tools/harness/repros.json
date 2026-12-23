@@ -270690,6 +270690,15 @@
     ],
     "steps": [
       {
+        "cmd": "patches",
+        "args": {
+          "questsimspawn": false
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "questsimspawn would hold or bring in the Sim this repro leaves out: off for the run"
+      },
+      {
         "cmd": "clock_hour",
         "args": {
           "hour": 10
@@ -270797,6 +270806,15 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "questsimspawn": true
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -270943,6 +270961,15 @@
     ],
     "steps": [
       {
+        "cmd": "patches",
+        "args": {
+          "questsimspawn": false
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "questsimspawn would hold or bring in the Sim this repro leaves out: off for the run"
+      },
+      {
         "cmd": "setup_sims",
         "args": {
           "sims": [
@@ -271087,6 +271114,15 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "questsimspawn": true
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
       {
         "cmd": "vacimportfix_force",
         "args": {

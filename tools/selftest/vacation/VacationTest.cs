@@ -45,6 +45,12 @@ static class VacationTest
         Check(EaVacationCore.DeferVerdict(false, true, false, true, false, false, false) == Now, "no id: EA");
         Check(EaVacationCore.Combine(Now, Defer) == Defer && EaVacationCore.Combine(Defer, NotHere) == Defer, "either side waits: defer");
         Check(EaVacationCore.Combine(NotHere, Now) == NotHere && EaVacationCore.Combine(Now, Now) == Now, "combine not-here / now");
+
+        // a held import must not expire by the wait: HeldNotExpired(exportedTicks, heldAt)
+        Check(!EaVacationCore.HeldNotExpired(0, 0) && !EaVacationCore.HeldNotExpired(0, 500), "held: no time limit is ExpiryApplies' case");
+        Check(!EaVacationCore.HeldNotExpired(499, 500), "held: expired before it was held stays expired");
+        Check(EaVacationCore.HeldNotExpired(500, 500), "held: the time it was read at does not expire by the wait");
+        Check(EaVacationCore.HeldNotExpired(501, 500), "held: a later time limit does not expire by the wait");
         Check(!EaVacationCore.RefreshId(true, false, true, false, false, false), "other world: EA's own path");
 
         Check(!EaVacationCore.ExpiryApplies(0), "tick 0 = no time-based timeout");
