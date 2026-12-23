@@ -270679,6 +270679,155 @@
     ]
   },
   {
+    "id": "physedsports-force",
+    "bug": "The Phys Ed extra-credit task EP9_Academics_PhysEd_11 counts kPlayCollegiateSports, which nothing sends; PlayCollegiateSport sends only kPlaySportsAtStadium, so the task always times out (docs/3401)",
+    "fix": "ts3fixes PhysEdSports.cs: physedsports (default on), docs/3401",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: OpportunitiesSetup EP9_Academics_PhysEd_11 has EventListenerInfo1 kPlayCollegiateSports,1; the only id PlayCollegiateSport.InRabbitHole sends after a completed loop is kPlaySportsAtStadium; no other code sends kPlayCollegiateSports. The step runs the after-game code of the swap (Fixes.PesAfter) for the active Sim and a stadium with its own listener on kPlayCollegiateSports; the full rabbit-hole visit is not played.",
+    "expect": "off: 'verdict: BROKEN' (would 34010 +1). on: 'verdict: FIXED' (fixed 34011 +1). errors 34012 = 0.",
+    "switches": [
+      "physedsports"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "physedsports": false
+        },
+        "mustMatch": "\"physedsports\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "physed_force",
+        "args": {
+          "op": "after"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: after-game step for the active Sim and a stadium, own listener on kPlayCollegiateSports"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhysEdSportsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "physedsports result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "physedsports": true
+        },
+        "mustMatch": "\"physedsports\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "physed_force",
+        "args": {
+          "op": "after"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: after-game step for the active Sim and a stadium, own listener on kPlayCollegiateSports"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhysEdSportsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "physedsports result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "physedsports": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "physedsports": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"physedsports\":false": {
+        "match": [
+          "{\"physedsports\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"physedsports\":true,\"counters\":{}}",
+          "{\"physedsportshh\":false}"
+        ]
+      },
+      "\"physedsports\":true": {
+        "match": [
+          "{\"physedsports\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"physedsports\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "physedsports result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "physedsports result (switch off): would 34010=1, fixed 34011=0, errors 34012=0"
+        ],
+        "noMatch": [
+          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=0",
+          "physedsports result (switch off): would 34010=0, fixed 34011=0, errors 34012=0"
+        ]
+      },
+      "physedsports result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=0"
+        ],
+        "noMatch": [
+          "physedsports result (switch off): would 34010=1, fixed 34011=0, errors 34012=0",
+          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,154 +274012,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "physedsports-force",
-    "bug": "The Phys Ed extra-credit task EP9_Academics_PhysEd_11 counts kPlayCollegiateSports, which nothing sends; PlayCollegiateSport sends only kPlaySportsAtStadium, so the task always times out (docs/3401)",
-    "fix": "ts3fixes PhysEdSports.cs: physedsports (default on), docs/3401",
-    "save": "Baseline-BP-Spring (any save)",
-    "note": "Case trace: OpportunitiesSetup EP9_Academics_PhysEd_11 has EventListenerInfo1 kPlayCollegiateSports,1; the only id PlayCollegiateSport.InRabbitHole sends after a completed loop is kPlaySportsAtStadium; no other code sends kPlayCollegiateSports. The step runs the after-game code of the swap (Fixes.PesAfter) for the active Sim and a stadium with its own listener on kPlayCollegiateSports; the full rabbit-hole visit is not played.",
-    "expect": "off: 'verdict: BROKEN' (would 34010 +1). on: 'verdict: FIXED' (fixed 34011 +1). errors 34012 = 0.",
-    "switches": [
-      "physedsports"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world live"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "physedsports": false
-        },
-        "mustMatch": "\"physedsports\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "physed_force",
-        "args": {
-          "op": "after"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: after-game step for the active Sim and a stadium, own listener on kPlayCollegiateSports"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhysEdSportsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "physedsports result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "physedsports": true
-        },
-        "mustMatch": "\"physedsports\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "physed_force",
-        "args": {
-          "op": "after"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: after-game step for the active Sim and a stadium, own listener on kPlayCollegiateSports"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhysEdSportsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "physedsports result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "physedsports": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "physedsports": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"physedsports\":false": {
-        "match": [
-          "{\"physedsports\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"physedsports\":true,\"counters\":{}}",
-          "{\"physedsportshh\":false}"
-        ]
-      },
-      "\"physedsports\":true": {
-        "match": [
-          "{\"physedsports\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"physedsports\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"physedsports force (switch off): kPlayCollegiateSports seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "physedsports result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "physedsports result (switch off): would 34010=1, fixed 34011=0, errors 34012=0"
-        ],
-        "noMatch": [
-          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=0",
-          "physedsports result (switch off): would 34010=0, fixed 34011=0, errors 34012=0"
-        ]
-      },
-      "physedsports result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=0"
-        ],
-        "noMatch": [
-          "physedsports result (switch off): would 34010=1, fixed 34011=0, errors 34012=0",
-          "physedsports result (switch on): would 34010=1, fixed 34011=1, errors 34012=1"
-        ]
-      }
-    }
   }
 ]
