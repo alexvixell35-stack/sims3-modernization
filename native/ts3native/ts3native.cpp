@@ -2402,7 +2402,15 @@ struct Ts3nCounters {
     LONG hgStaleAfter;                // +0x4EC8, of those, a recorded routing write landed inside the window (refused by P5cStale)
     LONG hgTrip;                      // +0x4ECC, retakes that found an admitted gate frame still open (switch off for the session)
     LONG hgLongHold;                  // +0x4ED0, retakes that waited RetakeEscalateMs on an admitted gate frame (HoldKeyed off for the session, lending kept; 0.36.63)
-    LONG hgSpare[26];                 // +0x4ED4, reserved with native-v124 (48 int32)
+    LONG hgSpare[1];                  // +0x4ED4, reserved with native-v124 (48 int32); the slots around the three switches below stay reserved
+    volatile LONG scqLate;            // +0x4ED8, 2026-12-23 runtime switch (native_set / --ab texlate; start [SimCompQueue] PackLate, LockLate): 1 = finished
+                                      // textures are packed by a worker, tiles are locked a frame after the copy (texlate.cpp)
+    LONG hgSpare2[4];                 // +0x4EDC, reserved (48 int32 of native-v124)
+    volatile LONG scqMode;            // +0x4EEC, 2026-12-22 runtime switch (native_set / --ab simcompqueue; start [SimCompQueue] Enabled): 1 =
+                                      // the main-thread services get a fixed budget per frame, read-back textures are locked read-only (simcompq.cpp)
+    volatile LONG lrgMode;            // +0x4EF0, 2026-12-22 runtime switch (native_set / --ab rigbudget; start [RigBudget] Enabled): 1 = the
+                                      // light of changed objects is worked out within BudgetUs a frame, the rest next frame (rigbudget.cpp)
+    LONG hgSpare3[18];                // +0x4EF4, reserved (48 int32 of native-v124)
     // v125 (0.36.59, docs/189 phase 2, stalelot.cpp): [RouteSnap] StaleLot, per-lot staleness in place of "any recorded write
     // since the cut". Arms: [0] shadow (both verdicts, the global one acts), [1] acting (a job stale only by lot-keyed writes
     // to lots its clone run did not read is taken)
@@ -3701,6 +3709,7 @@ static void PtLogCounters();   // placero.cpp (docs/670)
 static void FglLogCounters();   // fglprof.cpp (docs/671)
 static void SwgLogCounters();   // swarmguard.cpp (docs/678)
 static void DwgLogCounters();   // dirwatch.cpp (docs/890)
+static void CsoLogCounters();   // casortmemo.cpp
 static void EpLogCounters();   // epro.cpp (docs/670 §8)
 static void SrLogCounters();   // steerro.cpp (docs/670 §7)
 static void CnLogCounters();   // connro.cpp (docs/670 §15)
@@ -3803,6 +3812,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     PtLogCounters();   // docs/670 (nothing until [PlaceTestRO] is installed)
     FglLogCounters();   // docs/671 (nothing until [FglProf] is installed)
     SwgLogCounters();   // docs/678 (nothing until [SwarmGuard] is installed)
+    CsoLogCounters();   // nothing until [CasSortMemo] is installed
     DwgLogCounters();   // docs/890 (nothing until [DirWatchGuard] is installed)
     EpLogCounters();   // docs/670 §8 (nothing until [EditPathRO] is installed)
     SrLogCounters();   // docs/670 §7 (nothing until [SteerRO] is installed)
@@ -6721,6 +6731,13 @@ static void SlimWait();
 #include "retired.cpp"  // docs/1025: [Cleanup] RetiredModules (needs apex.cpp UserSims3Dir)
 #include "s3mm.cpp"  // docs/291 §6: [Compat] S3mmStandDown (before mintcall, monojit, autshadow)
 #include "savewrite.cpp"
+#include "casortmemo.cpp"  // [CasSortMemo] triangle order of Sim parts (PatchCalls)
+#include "rigbudget.cpp"  // [RigBudget] time budget for the light on objects (PatchCalls)
+#include "texlate.cpp"   // [SimCompQueue] PackLate, LockLate, TileSize (PatchCalls)
+#include "simcompq.cpp"  // [SimCompQueue] fixed budgets for the main-thread services (PatchCalls)
+#include "terrainkeep.cpp"  // [TerrainKeep] a chunk keeps its light map when its detail level changes (PatchCalls)
+#include "probelight.cpp"  // [ProbeLight] a light probe's hour does not switch the lot lamps (PatchCalls)
+#include "roomsolve.cpp"  // [RoomSolve] room lighting keeps to one time limit a frame (PatchCalls)
 #include "decompress.cpp"
 #include "saveslim.cpp"  // docs/15 phase 11: [SaveSlim] (after savewrite.cpp and decompress.cpp)
 #include "alloc.cpp"
@@ -7210,6 +7227,12 @@ static void Run(HMODULE self) {
         InstallPlaceTestRO(ini);   // docs/670: S2's writer set, like [PlacementRO]
         InstallFglProf(ini);       // docs/671: measurement only; its sites differ from [PlaceTestRO]'s 0xB462B7
         InstallSwarmGuard(ini);    // docs/678: one call site in the main thread's Swarm update, default off
+        InstallCasSortMemo(ini);   // one call in the Sim model builder
+        InstallRigBudget(ini);     // one call in LightManager_FrameUpdate
+        InstallTerrainKeep(ini);  // calls 0xC8307E, 0xC7E973
+        InstallProbeLight(ini);  // call 0xC11B4E
+        InstallRoomSolve(ini);  // calls 0xECAA50, 0x6A3F96
+        InstallSimCompQueue(ini);  // calls in LoadState_Update, TextureCompositorQueue_Update and the texture job
         InstallDirWatchGuard(ini); // docs/890: one 6-byte site in EA's directory-watch thread, default on (in-game off/on proof, docs/890)
         InstallEditPathRO(ini);    // docs/670 §8: S2's writer set, like [PlaceTestRO]
         InstallConnRoomsRO(ini);   // docs/670 §15: gate 11 + the call at 0x792A55

@@ -456,6 +456,7 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - `docs/578-wait-failure-leads.md` (2026-11-15, wait census + s58, in game s60): §3b `mopunreachable` (off, 2766-2771, `MopUnreachableCheck`): one unreachable or blocked puddle ends a mop run and autonomy re-picks it; copy of Mopping.Run with a skip list + per-Sim memo; `petpuddletile` (off, 2772-2774, `PetPuddleTileCheck`): pet drink / play removes the clicked puddle, not the one used
 - `docs/516-dartboard-gone-players.md` (issue #166, core build 42): `deadrefsweep` phase 9, a dartboard keeps players that were reset or destroyed mid-game.
 - `docs/517-use-list-gone-sims.md` (issue #166, core build 40): `deadrefsweep` phase 10, object use, reference and routing-reference `List<Sim>`s keep gone Sims.
+- `docs/520-drawing-thread-work.md` (2026-12-23, measured in game on Icopolis, on by default): seven modules that cap or skip work of the drawing thread: texture packing, light rigs, room light, ground light maps, light probes, triangle order.
 - `docs/519-object-owner-gone-sim.md` (issue #166, core build 43): `deadrefsweep` phase 11, `ObjectOwnerComponent.mOwner` keeps a gone Sim.
 - `docs/522-disposed-handlers-gone-rel.md` (issue #166, core build 41): `deadrefsweep` phase 12, ObjectDisposed handlers keep relationships nobody holds.
 - `docs/523-celebrity-waiting-gone.md` (issue #166): `deadrefsweep` phase 13, `Celebrity.mWaitingToReact` keeps gone Sims.

@@ -13462,6 +13462,13 @@ static void TestP5() {
 #include "userdiag-test.h"  // TestUserDiag ([UserDiag], docs/188)
 #include "swarmguard-test.h"   // TestSwarmGuardCore, TestSwarmGuardStub ([SwarmGuard], docs/678)
 #include "dirwatch-test.h"   // TestDirWatchGuard ([DirWatchGuard], docs/890)
+#include "casortmemo-test.h"  // TestCasSortMemo ([CasSortMemo])
+#include "rigbudget-test.h"  // TestRigBudget ([RigBudget])
+#include "terrainkeep-test.h"  // TestTerrainKeep ([TerrainKeep])
+#include "probelight-test.h"  // TestProbeLight ([ProbeLight])
+#include "roomsolve-test.h"  // TestRoomSolve ([RoomSolve])
+#include "texlate-test.h"  // TestTexLate ([SimCompQueue] PackLate, LockLate, TileSize)
+#include "simcompq-test.h"  // TestSimCompQueue ([SimCompQueue])
 #include "played-test.h"    // TestPlayed (played.cpp, docs/14 section 8.6)
 #include "memdiag-test.h"   // TestMemDiag ([MemDiag], docs/190 phase 1, docs/191)
 #include "memaccess-test.h"  // TestMemAccess ([MemDiag] Access, docs/190 phase 2)
@@ -15068,6 +15075,13 @@ int main(int argc, char** argv) {
     TestSwarmGuardCore();   // docs/678
     TestSwarmGuardStub();
     TestDirWatchGuard();    // docs/890
+    TestCasSortMemo();
+    TestRigBudget();
+    TestTerrainKeep();
+    TestProbeLight();
+    TestRoomSolve();
+    TestTexLate();
+    TestSimCompQueue();
     TestPlayed();
     TestMemDiag();
     TestMemAccess();

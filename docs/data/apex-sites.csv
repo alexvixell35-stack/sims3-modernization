@@ -20,7 +20,7 @@ address,apex_name,apex_source,class,verdict
 0x4EB3B0,RefPackDecompress,framework/game_addresses.cpp,C0,RefPackDecompress: Apex only calls/compares it; ours [Decompress] retargets a caller (0x4EC065); [SaveCompress] hashes it; no write overlap
 0x4EC010,,features/frame_profiler.cpp,,
 0x4EC200,RefPackCompress,features/frame_profiler.cpp+framework/game_addresses.cpp+patches/performance_patches.cpp,C2,RefPackCompress behind vtable slot 0xFB901C: ours [SaveCompress] (off) and Apex FastCacheCompression both swap the slot; second one refuses
-0x4F33C0,StopwatchElapsed,framework/game_addresses.cpp,,
+0x4F33C0,StopwatchElapsed,framework/game_addresses.cpp,C0,ours [RoomSolve] only calls it (elapsed time); no effect
 0x4F35B0,StopwatchCtor,framework/game_addresses.cpp,,
 0x4FA4C0,RecordCrc,framework/game_addresses.cpp+patches/performance_patches.cpp,,
 0x50AB70,UiServiceGetter,framework/game_addresses.cpp,,
@@ -33,17 +33,17 @@ address,apex_name,apex_source,class,verdict
 0x59A220,,features/frame_profiler.cpp,,
 0x59ED20,,features/frame_profiler.cpp,,
 0x59ED70,,features/frame_profiler.cpp,,
-0x5D1960,CasTriSort,framework/game_addresses.cpp+patches/performance_patches.cpp,,
+0x5D1960,CasTriSort,framework/game_addresses.cpp+patches/performance_patches.cpp,C1,ours [CasSortMemo] calls it from its own call site 0x5D38F3 (on) and Apex FastCasSort replaces the entry (on): our call reaches their sort; run with Apex 3.1.1 in game
 0x5F0E50,,features/frame_profiler.cpp,,
-0x5FBCE0,CompReadback,framework/game_addresses.cpp,,
+0x5FBCE0,CompReadback,framework/game_addresses.cpp,C0,ours [SimCompQueue] texlate only calls it as the original of the call at 0x5FDC8A; see there
 0x5FD420,CompTileRead,framework/game_addresses.cpp,,
-0x5FDBF0,CompTileFetch,framework/game_addresses.cpp,,
-0x5FDC8A,CompReadbackCall,framework/game_addresses.cpp,,
+0x5FDBF0,CompTileFetch,framework/game_addresses.cpp,C0,ours [SimCompQueue] texlate only calls it (tile lock); no effect
+0x5FDC8A,CompReadbackCall,framework/game_addresses.cpp,C1,both sides patch this call: ours [SimCompQueue] LockLate (on) and Apex FastCasSort readback (on); ours is first, and Apex's CallChain refuses a redirected call, so its readback split stays off; run with Apex 3.1.1 in game
 0x5FDDE0,CompTileRender,framework/game_addresses.cpp,,
-0x5FDEF0,CompDispatch,framework/game_addresses.cpp,,
+0x5FDEF0,CompDispatch,framework/game_addresses.cpp,C0,ours [SimCompQueue] only retargets calls to it (0x6082F8 0x5FE0FB); the entry is untouched
 0x5FDFEC,CompState2Call,framework/game_addresses.cpp,,
 0x5FDFFF,CompState3Call,framework/game_addresses.cpp,,
-0x6082F8,CompQueueCall,framework/game_addresses.cpp,,
+0x6082F8,CompQueueCall,framework/game_addresses.cpp,C1,both sides patch this call: ours [SimCompQueue] fixed budget for the compositor queue (on) and Apex FastCasSort CompQueueCall (on); ours is first, and Apex's CallChain refuses a redirected call, so its readback split stays off; run with Apex 3.1.1 in game
 0x608630,,features/frame_profiler.cpp,,
 0x60CD10,TexelPack,framework/game_addresses.cpp,,
 0x60CEA0,TexCreate,features/frame_profiler.cpp+framework/game_addresses.cpp,,
@@ -138,7 +138,7 @@ address,apex_name,apex_source,class,verdict
 0x6AB340,IndoorBaseSite,framework/game_addresses.cpp,,
 0x6AC070,WallSamples,framework/game_addresses.cpp,,
 0x6AC7A0,LightJumpTable,framework/game_addresses.cpp,,
-0x6ACF70,EnumLights,framework/game_addresses.cpp,,
+0x6ACF70,EnumLights,framework/game_addresses.cpp,C0,ours [TerrainKeep] calls it (lamps that reach a chunk) and retargets one caller 0xC293F0; Apex only reads the address
 0x6B0A8D,EntryFlagCall0,framework/game_addresses.cpp,,
 0x6B0B33,EntryFlagCall1,framework/game_addresses.cpp,,
 0x6B0BDE,ScriptSetColourCall,framework/game_addresses.cpp,,
@@ -164,7 +164,7 @@ address,apex_name,apex_source,class,verdict
 0x6BB2F0,RoomGather,framework/game_addresses.cpp,,
 0x6BB8F0,RigCtor,framework/game_addresses.cpp,,
 0x6BBE70,RoomGatherCall,framework/game_addresses.cpp,,
-0x6BBF90,RigUpdate,framework/game_addresses.cpp,,
+0x6BBF90,RigUpdate,framework/game_addresses.cpp,C0,ours [RigBudget] calls it (one rig); Apex only reads the address
 0x6BC020,off,apex_gui.cpp+framework/game_addresses.cpp+patches/split_level_ground_light_patch.cpp,,
 0x6BC3E0,ScriptSetColour,framework/game_addresses.cpp,,
 0x6BC520,LightBright,framework/game_addresses.cpp,,
@@ -331,7 +331,7 @@ address,apex_name,apex_source,class,verdict
 0xC6D68F,,features/frame_profiler.cpp,,
 0xC7E300,,features/frame_profiler.cpp,,
 0xC7E3C0,WorldManager,features/frame_profiler.cpp,,
-0xC7E7A0,ChunkRenderFn,framework/game_addresses.cpp,,
+0xC7E7A0,ChunkRenderFn,framework/game_addresses.cpp,C1,ours [TerrainKeep] retargets the call 0xC8307E that reaches it (on); Apex Night Lights changes its bytes (on): our call reaches their code; run with Apex 3.1.1 in game
 0xC7F87D,LotPassSite,framework/game_addresses.cpp+patches/night_terrain_relight_patch.cpp,,
 0xC7F8B7,LotPassNullBind,framework/game_addresses.cpp,,
 0xC845C0,,features/frame_profiler.cpp,,

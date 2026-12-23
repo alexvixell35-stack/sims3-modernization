@@ -135,5 +135,11 @@
  "PcCheck": ["pccheck.cpp"],
  "AdaptDiag": ["adaptdiag.cpp"],
  "ImageGuard": ["imgguard.cpp"],
- "DirWatchGuard": ["dirwatch.cpp"]
+ "DirWatchGuard": ["dirwatch.cpp"],
+ "SimCompQueue": ["simcompq.cpp", "texlate.cpp"],
+ "TerrainKeep": ["terrainkeep.cpp"],
+ "ProbeLight": ["probelight.cpp"],
+ "RigBudget": ["rigbudget.cpp"],
+ "CasSortMemo": ["casortmemo.cpp"],
+ "RoomSolve": ["roomsolve.cpp"]
 }

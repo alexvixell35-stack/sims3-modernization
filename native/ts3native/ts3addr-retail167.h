@@ -19,9 +19,16 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00452630, 0x004526C0},
     {0x00452D30, 0x00452EB0},
     {0x0049C5F0, 0x0049C4E0},
+    {0x004A6910, 0x00000000},  // texlate.cpp: unresolved
+    {0x004A6950, 0x00000000},  // texlate.cpp: unresolved
+    {0x004A6EE0, 0x00000000},  // texlate.cpp: unresolved
     {0x004A7910, 0x004A7CE0},
+    {0x004A7E70, 0x00000000},  // texlate.cpp: unresolved
+    {0x004A82C0, 0x00000000},  // texlate.cpp: unresolved
     {0x004A8380, 0x004A86A0},
     {0x004A850F, 0x004A882F},
+    {0x004A8910, 0x00000000},  // texlate.cpp: unresolved
+    {0x004A8EAE, 0x00000000},  // texlate.cpp: unresolved
     {0x004AA1B0, 0x004AA490},
     {0x004AFFC0, 0x004B0110},
     {0x004B009E, 0x004B01EE},
@@ -61,6 +68,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004EC0A0, 0x004EC5F0},
     {0x004EC200, 0x004EC750},
     {0x004EC282, 0x004EC7D2},
+    {0x004F33C0, 0x00000000},  // roomsolve.cpp: unresolved
     {0x004FA840, 0x004FAA30},
     {0x004FA990, 0x004FAB80},
     {0x004FAA70, 0x004FAC60},
@@ -93,6 +101,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00580420, 0x0056C070},
     {0x005833C0, 0x005837D0},
     {0x00583D00, 0x00584160},
+    {0x00588E00, 0x00000000},  // roomsolve.cpp: unresolved
+    {0x0058ABA0, 0x00000000},  // texlate.cpp: unresolved
     {0x0058D996, 0x00000000},
     {0x00593590, 0x00594090},
     {0x00593600, 0x00594100},
@@ -119,6 +129,18 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005AF66D, 0x0056D61D},
     {0x005AF67E, 0x0056D62E},
     {0x005B07A0, 0x006D8C90},
+    {0x005BB770, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BB8B0, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BB970, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005BBA29, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BBA6D, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BBA8F, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BBFF0, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005BC1A5, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005BC3D9, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005BCB50, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BD43C, 0x00000000},  // texlate.cpp: unresolved
+    {0x005BDA41, 0x00000000},  // texlate.cpp: unresolved
     {0x005BF1FB, 0x00000000},
     {0x005BF5E0, 0x005BFE40},
     {0x005BFAB0, 0x005C0310},
@@ -128,6 +150,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005C6E00, 0x005C75E0},
     {0x005C7901, 0x005C8211},
     {0x005CFB7C, 0x005D050C},
+    {0x005D1960, 0x00000000},  // casortmemo.cpp: unresolved
+    {0x005D38F3, 0x00000000},  // casortmemo.cpp: unresolved
     {0x005D82A0, 0x005D8C20},
     {0x005D82CF, 0x005D8C4F},
     {0x005D831A, 0x005D8C9A},
@@ -141,7 +165,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005DE0E2, 0x005DEA12},
     {0x005E077D, 0x005E105D},
     {0x005E0783, 0x005E1063},
+    {0x005E083C, 0x00000000},  // simcompq.cpp: unresolved
     {0x005E0872, 0x005E1152},
+    {0x005E094E, 0x00000000},  // simcompq.cpp: unresolved
     {0x005E2050, 0x005E2870},
     {0x005E299E, 0x005E314E},
     {0x005E4EB0, 0x00000000},
@@ -160,9 +186,17 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005EA84A, 0x005EAB4A},
     {0x005EA8EE, 0x005EABEE},
     {0x005EA943, 0x005EAC43},
+    {0x005EBC8A, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005EBC9F, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005EBD32, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005EBD6B, 0x00000000},  // simcompq.cpp: unresolved
     {0x005EBE2D, 0x005EC08D},
     {0x005EBE38, 0x005EC098},
+    {0x005EBEAF, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005EBECF, 0x00000000},  // simcompq.cpp: unresolved
     {0x005EBED4, 0x005EC134},
+    {0x005EBF7E, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005EBF9E, 0x00000000},  // simcompq.cpp: unresolved
     {0x005ED3E0, 0x005ED720},
     {0x005ED820, 0x005EDAA0},
     {0x005EDB30, 0x005EDEE0},
@@ -173,17 +207,36 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005EFD60, 0x005F0110},
     {0x005EFE11, 0x005F01C1},
     {0x005F12A3, 0x005F1673},
+    {0x005F7D70, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005F7DE0, 0x00000000},  // simcompq.cpp: unresolved
     {0x005FA6D4, 0x005FACA4},
+    {0x005FB890, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005FBB83, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FBB9B, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FBCE0, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FC680, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FD3E0, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005FDBF0, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FDC8A, 0x00000000},  // texlate.cpp: unresolved
+    {0x005FDCB2, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005FDEF0, 0x00000000},  // simcompq.cpp: unresolved
+    {0x005FE0FB, 0x00000000},  // texlate.cpp: unresolved
     {0x00600280, 0x006007F0},
     {0x00600850, 0x00600E40},
     {0x00602380, 0x00602920},
     {0x0060733E, 0x006078DE},
+    {0x00608270, 0x00000000},  // simcompq.cpp: unresolved
+    {0x006082F8, 0x00000000},  // simcompq.cpp: unresolved
+    {0x0060864E, 0x00000000},  // simcompq.cpp: unresolved
+    {0x00608661, 0x00000000},  // simcompq.cpp: unresolved
     {0x0060AA00, 0x00000000},
     {0x0060D290, 0x0060D8E0},
     {0x006112A4, 0x006119C4},
     {0x006112B9, 0x006119D9},
     {0x006119F0, 0x006120E0},
     {0x00612640, 0x00612E10},
+    {0x00618DF0, 0x00000000},  // simcompq.cpp: unresolved
+    {0x00619160, 0x00000000},  // terrainkeep.cpp: unresolved
     {0x00619540, 0x00619C80},
     {0x00619770, 0x00619EB0},
     {0x00619C80, 0x0061A360},
@@ -432,8 +485,17 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0068FDA4, 0x00690284},
     {0x006916F0, 0x00691BD0},
     {0x00693780, 0x00693B90},
+    {0x006A3C90, 0x00000000},  // roomsolve.cpp: unresolved
+    {0x006A3F96, 0x00000000},  // roomsolve.cpp: unresolved
+    {0x006ACF70, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x006ADE40, 0x00000000},  // probelight.cpp: unresolved
+    {0x006B0566, 0x00000000},  // rigbudget.cpp: unresolved
+    {0x006B5DA0, 0x00000000},  // rigbudget.cpp: unresolved
+    {0x006B7070, 0x00000000},  // rigbudget.cpp: unresolved
+    {0x006BBF90, 0x00000000},  // rigbudget.cpp: unresolved
     {0x006C93D0, 0x0060FC70},
     {0x006CBF90, 0x006CC220},
+    {0x006CD2D8, 0x00000000},  // simcompq.cpp: unresolved
     {0x006CE300, 0x00000000},
     {0x006DBB50, 0x006DB880},
     {0x006DBCE0, 0x006DBA10},
@@ -444,6 +506,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x006DCD90, 0x006DCAC0},
     {0x006DD160, 0x00000000},
     {0x006DD353, 0x006DD083},
+    {0x006E1FAF, 0x00000000},  // texlate.cpp: unresolved
+    {0x006E1FD7, 0x00000000},  // texlate.cpp: unresolved
     {0x006E4720, 0x006E4390},
     {0x006E4770, 0x006E43E0},
     {0x006EA260, 0x006EA0F0},
@@ -644,6 +708,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x007EAEA0, 0x00513D50},
     {0x007F2F0F, 0x007F32FF},
     {0x007F3790, 0x00AE0410},
+    {0x007FABA0, 0x00000000},  // rigbudget.cpp: unresolved
     {0x00800C99, 0x00800819},
     {0x00801E51, 0x008019A1},
     {0x008066C0, 0x00806210},
@@ -943,6 +1008,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C094E0, 0x00C07E70},
     {0x00C0FD60, 0x004B40C0},
     {0x00C0FFEE, 0x00C0FFEE},
+    {0x00C11B4E, 0x00000000},  // probelight.cpp: unresolved
+    {0x00C25A90, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C293F0, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C29620, 0x00000000},  // terrainkeep.cpp: unresolved
     {0x00C29EE0, 0x00000000},
     {0x00C2A570, 0x00C29080},
     {0x00C2A840, 0x00C29350},
@@ -984,6 +1053,14 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C6D970, 0x00C6D7B0},
     {0x00C6D9E8, 0x00C6D828},
     {0x00C7BF70, 0x00C7BE40},
+    {0x00C7E7A0, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C7E973, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C7EC24, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C7EC8A, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C7EC96, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C8307E, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C85093, 0x00000000},  // terrainkeep.cpp: unresolved
+    {0x00C853B0, 0x00000000},  // terrainkeep.cpp: unresolved
     {0x00C88D80, 0x00C88CD0},
     {0x00C88FD0, 0x00C88F20},
     {0x00C8AD90, 0x00000000},  // levelpin.cpp (docs/699): unresolved, [LevelPin] SKIPs on other builds
@@ -1393,10 +1470,13 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00EBAB30, 0x00EBAE50},
     {0x00EC1180, 0x00EC1300},
     {0x00EC11B0, 0x00EC1330},
+    {0x00EC6CA0, 0x00000000},  // simcompq.cpp: unresolved
+    {0x00EC6D7F, 0x00000000},  // simcompq.cpp: unresolved
     {0x00EC9FD1, 0x00ECA661},
     {0x00ECA350, 0x00ECAB50},
     {0x00ECA9E2, 0x00ECB1E2},
     {0x00ECA9ED, 0x00ECB1ED},
+    {0x00ECAA50, 0x00000000},  // roomsolve.cpp: unresolved
     {0x00ECAA65, 0x00ECB265},
     {0x00F1C800, 0x00F1DC10},
     {0x00F20360, 0x00739AA0},
@@ -1416,6 +1496,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F98A58, 0x0103FD88},
     {0x00F9A5AC, 0x00F9B5B4},
     {0x00FB24F8, 0x00FB3508},
+    {0x00FB2600, 0x00000000},  // texlate.cpp: unresolved
     {0x00FB2DA0, 0x00FB3DB0},
     {0x00FB901C, 0x00FBA05C},
     {0x00FBA5CC, 0x00FBB624},
@@ -1593,6 +1674,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x011CDBC5, 0x011CEBC5},
     {0x011CDD00, 0x011CED00},
     {0x011CDD10, 0x011CED10},
+    {0x011CDDB4, 0x00000000},  // simcompq.cpp: unresolved
     {0x011CE2D0, 0x011CF2D0},
     {0x011CE6A0, 0x011CF6A0},
     {0x011CEB88, 0x011CFB88},
@@ -1753,7 +1835,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
+constexpr int ts3addr_count = 1807;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
