@@ -26,6 +26,7 @@ namespace Ts3Fixes
     // All switches ON by default, read at every call. No tuning value changes. [decompiled]. Counters: would / fixed / errors.
     //
     //   linekeep       [116966-116968] cancelling a waiting order for an object no longer throws the Sim out of the line he is standing in for it
+    //                  (only while another order of his for the same line is at work; that one gives the place back when it ends)
     //   sleepkeep      [116969-116971] cancelling a waiting sleep or nap order no longer marks a sleeping Sim as awake
     //   wfhkeep        [116972-116974] cancelling a second work-from-home order no longer ends the working-from-home mark of the Sim at work
     //   rockkeep       [116975-116977] cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
@@ -77,7 +78,7 @@ namespace Ts3Fixes
             Patch(typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnFlirtyHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnOilPuddleHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(SnowAngel.DestroySnowAngel), "Cleanup", Type.EmptyTypes, typeof(WcnSnowAngelHook), "CleanupHook", "CleanupOrig");
-            Patch(typeof(JungleGym).Assembly.GetType("Sims3.Gameplay.Objects.Environment.Scarecrow+Watch"), "Cleanup", Type.EmptyTypes, typeof(WcnScarecrowHook), "CleanupHook", "CleanupOrig");
+            Patch(sWcnScarecrow, "Cleanup", Type.EmptyTypes, typeof(WcnScarecrowHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(CatJungleGym).GetNestedType("PlayIn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnCatGymHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(JungleGym).GetNestedType("PlayOn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnGymHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(PoolTable).GetNestedType("PracticeTrickShot", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnPoolPracticeHook), "CleanupHook", "CleanupOrig");
@@ -110,27 +111,34 @@ namespace Ts3Fixes
 
         internal static bool WcnNeverStarted(long startedAtTicks) { return startedAtTicks == 0; }
 
-        // Keep the place? The order never started, the Sim stands in this line, and another order of his is at work, so that one took the place.
-        internal static bool WcnKeepPlace(bool neverStarted, bool inLine, bool otherAtWork) { return neverStarted && inLine && otherAtWork; }
+        // Keep the place? The order never started, the Sim stands in this line, and another order of his with the same line is at work.
+        // That one gives the place back in its own Cleanup, so a kept place always ends. Any other place goes back at once, as in EA's game.
+        internal static bool WcnKeepPlace(bool neverStarted, bool inLine, bool otherOnLine) { return neverStarted && inLine && otherOnLine; }
 
         // ---- shared --------------------------------------------------------------------------------------------------------
 
         delegate void WcnVoidFn();
 
-        // Is another order of this Sim running, in its transition, or being prepared (a computer gives the place in line before the order starts)?
-        static bool WcnAtWork(InteractionInstance me, Sim a)
+        // Is another order of this Sim running, in its transition, or being prepared (a computer gives the place in line before the order
+        // starts)? line: only orders for an object with this line count; null: any order.
+        static bool WcnAtWork(InteractionInstance me, Sim a, SimQueue line)
         {
             InteractionQueue q = a != null ? a.InteractionQueue : null;
             if (q == null) return false;
-            InteractionInstance i = q.GetCurrentInteraction();
-            if (i != null && i != me) return true;
-            i = q.TransitionInteraction;
-            if (i != null && i != me) return true;
-            i = q.GetHeadInteraction();
-            return i != null && i != me && sWcnLocked != null && (bool)sWcnLocked.GetValue(q);
+            if (WcnOther(q.GetCurrentInteraction(), me, line) || WcnOther(q.TransitionInteraction, me, line)) return true;
+            return WcnOther(q.GetHeadInteraction(), me, line) && sWcnLocked != null && (bool)sWcnLocked.GetValue(q);  // read last: hardly ever reached
         }
 
-        // Would EA's body have done visible harm? Only for the counters; the skip does not depend on it.
+        static bool WcnOther(InteractionInstance i, InteractionInstance me, SimQueue line)
+        {
+            if (i == null || i == me) return false;
+            if (line == null) return true;
+            IGameObject t = i.Target;
+            return t != null && t.SimLine == line;
+        }
+
+        // Is there something of a running order that EA's body would undo? If not, EA's body runs: it may have work of its own. A dream pod keeps
+        // the dream a Sim picked before he fell asleep until the Cleanup of the sleep order ends it, also when that order never began.
         static bool WcnHarm(string sw, InteractionInstance i)
         {
             Sim a = i.InstanceActor;
@@ -139,13 +147,13 @@ namespace Ts3Fixes
                 case "sleepkeep": return a != null && a.IsSleeping;
                 case "wfhkeep": return a != null && a.OccupationAsCareer != null && a.OccupationAsCareer.WorkingFromHome;
                 case "rockkeep": return a != null && a.BuffManager != null && a.BuffManager.HasElement(BuffNames.RockingOut);
-                case "doorpetkeep": return WcnAtWork(i, a);
+                case "doorpetkeep": return WcnAtWork(i, a, null);
                 case "flirtykeep": return i.Target is KissingBooth && ((KissingBooth)i.Target).IsFlirty;
                 default: return true;
             }
         }
 
-        // True: the order never started and only the class above the hooked one has cleaned up. hooked is the class whose Cleanup is replaced.
+        // True: the order never started, there was something to lose, and only the class above the hooked one has cleaned up. hooked is the class whose Cleanup is replaced.
         static bool WcnSkip(object me, Type hooked, string sw, int would)
         {
             WcnVoidFn up;
@@ -153,10 +161,10 @@ namespace Ts3Fixes
             {
                 InteractionInstance i = (InteractionInstance)me;
                 if (!WcnNeverStarted(i.InteractionStartedAt.Ticks)) return false;
-                bool harm = WcnHarm(sw, i);
-                if (!ShortcutOn(sw)) { if (harm) PatchCounters()[would]++; return false; }
+                if (!WcnHarm(sw, i)) return false;
+                if (!ShortcutOn(sw)) { PatchCounters()[would]++; return false; }
                 up = (WcnVoidFn)Bind(typeof(WcnVoidFn), me, hooked.BaseType.GetMethod("Cleanup", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null));
-                if (harm) PatchCounters()[would + 1]++;
+                PatchCounters()[would + 1]++;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[would + 2]++; return false; }
@@ -174,9 +182,12 @@ namespace Ts3Fixes
                 if (!WcnNeverStarted(i.InteractionStartedAt.Ticks)) return false;
                 Sim a = i.InstanceActor;
                 IGameObject t = i.Target;
-                if (a == null || t == null || t.SimLine == null || t.IsActorUsingMe(a)) return false;
-                List<Sim> line = t.SimLine.SimsInQueue;
-                if (!WcnKeepPlace(true, line != null && line.Contains(a), WcnAtWork(i, a))) return false;
+                if (a == null || t == null) return false;
+                SimQueue line = t.SimLine;
+                if (line == null || !line.HasMembers() || t.IsActorUsingMe(a) || !WcnAtWork(i, a, line)) return false;
+                bool inLine = line.FirstSim == a;
+                if (!inLine) { List<Sim> sims = line.SimsInQueue; inLine = sims != null && sims.Contains(a); }  // EA makes a new list: only here
+                if (!WcnKeepPlace(true, inLine, true)) return false;
                 bool on = ShortcutOn("linekeep");
                 PatchCounters()[on ? kWcnLinekeep + 1 : kWcnLinekeep]++;
                 return on;
