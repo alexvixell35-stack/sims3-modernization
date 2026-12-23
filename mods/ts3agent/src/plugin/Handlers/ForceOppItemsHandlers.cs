@@ -120,8 +120,8 @@ namespace Ts3Agent
                 GameObject camera = FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("CameraMedium", ProductVersion.EP1, null, null), "a camera");
                 GameObject phone = FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9, "Sims3.Gameplay.Objects.Electronics.PhoneSmart", null), "a smartphone");
                 FoiPut(me.Inventory, camera); FoiPut(me.Inventory, phone);
-                FoiPut(camera.Inventory, FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("PhotographFrameB", ProductVersion.EP1, null, null), "a photo"));
-                FoiPut(phone.Inventory, FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("PhotographFrameB", ProductVersion.EP1, null, null), "a photo"));
+                FoiPut(camera.Inventory, FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("PhotographFrameB", ProductVersion.BaseGame, null, null), "a photo"));
+                FoiPut(phone.Inventory, FoiKeep(GlobalFunctions.CreateObjectOutOfWorld("PhotographFrameB", ProductVersion.BaseGame, null, null), "a photo"));
             }
             else if (part == 1)
             {
