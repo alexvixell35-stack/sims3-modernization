@@ -43,7 +43,7 @@ namespace Ts3Fixes
                     if (reg != null && sim != null)
                     {
                         list = sFvList.GetValue(reg) as List<FruitVeggieStand.FruitVeggieStandObjectData>;
-                        if (on && list == null && !(bool)sFvOwner.Invoke(reg, new object[] { sim }))
+                        if (on && list == null && !reg.SimIsInOwnerHousehold(sim))
                         {
                             reg.ItemDictionary(sim);  // EA builds the list here too; built now so the pad goes in before the draws
                             list = sFvList.GetValue(reg) as List<FruitVeggieStand.FruitVeggieStandObjectData>;
