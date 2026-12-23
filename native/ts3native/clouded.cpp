@@ -365,8 +365,8 @@ static bool ClRoot() {
         if (doc[0] && _snwprintf_s(pub, MAX_PATH, _TRUNCATE, L"%s\\Electronic Arts\\The Sims 3", doc) < 0) pub[0] = 0;
         if (!pub[0] || GetFileAttributesW(pub) == INVALID_FILE_ATTRIBUTES) {  // never create the game's own folder
             if (!InterlockedExchange(&s_logged, 1))
-                Log("clouded: no user folder: neither '%S' nor '%S' exists; clouding stays off", p[0] ? p : L"(Personal unset)",
-                    pub[0] ? pub : L"(Common Documents unset)");
+                Log("clouded: no user folder: not under Personal (%s) nor under Common Documents (%s); clouding stays off", p[0] ? "missing" : "unset",
+                    pub[0] ? "missing" : "unset");
             return false;
         }
         wcscpy_s(p, pub), from = "Common Documents";
@@ -375,11 +375,11 @@ static bool ClRoot() {
     for (const wchar_t* part : kParts) wcscat_s(p, part), CreateDirectoryW(p, NULL);
     wcscat_s(p, L"\\");
     if (GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {
-        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create '%S' (%s folder); clouding stays off", p, from);
+        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create ts3native\\lw\\clouded in the user folder (from %s); clouding stays off", from);
         return false;
     }
     wcscpy_s(g_clRoot, p);
-    Log("clouded: user folder from %s: '%S'", from, p);
+    Log("clouded: user folder from %s", from);
     return true;
 }
 static u8* ClReadAll(const wchar_t* path, DWORD* len) {
