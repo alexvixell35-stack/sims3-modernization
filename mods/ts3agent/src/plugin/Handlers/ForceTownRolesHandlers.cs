@@ -151,7 +151,7 @@ namespace Ts3Agent
                 all++;
                 if (d.Partner == null) free++;
             }
-            if (all < 50 || free * 10 < all || (all - free) * 10 < all) throw new McpException("setup: the town needs 50 grown-ups, a tenth of them single and a tenth taken (" + all + ", single " + free + ")");
+            if (all <= OnlineDatingManager.kMinMaxPossibleMatches[1] || free * 10 < all || (all - free) * 10 < all) throw new McpException("setup: the town needs more grown-ups than EA's longest list has places (" + OnlineDatingManager.kMinMaxPossibleMatches[1] + "), a tenth of them single and a tenth taken (" + all + ", single " + free + ")");
             int[] k = OnlineDatingManager.kMinMaxPossibleMatches;
             int low = k[0], high = k[1], known = Relationship.GetRelationships(me).Length, shown = 0, single = 0, lists = 0, odd = 0, order = 0;
             for (int i = 0; i < 10; i++)
