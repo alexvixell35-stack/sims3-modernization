@@ -228,7 +228,8 @@ namespace Ts3Agent
         static void FlvWorkTrigger()
         {
             Type t = typeof(ImprovedProtestSituation);
-            foreach (Situation s in Situation.sAllSituations) if (s is ImprovedProtestSituation) throw new McpException("setup: a protest exists already");
+            // One left by the town or an earlier test would be taken for EA's new one, and it has to go for good: EA holds one at a time.
+            foreach (Situation s in new List<Situation>(Situation.sAllSituations)) if (s is ImprovedProtestSituation) s.Exit();
             FieldInfo chanceF = t.GetField("kChanceOfProtestForDaysOfWeek", kFlvAll), timesF = t.GetField("kprotestTimes", kFlvAll), lastF = t.GetField("mLastDayHadProtest", kFlvAll);
             object last = lastF.GetValue(null);
             int day = SimClock.DayToInt(SimClock.CurrentDayOfWeek);
@@ -284,8 +285,8 @@ namespace Ts3Agent
                     if (!FlvNpc(s) || !s.SimDescription.Child || s.SimInRabbitHolePosture || s.LotCurrent == l) continue;
                     Vector3 pos, fwd;
                     if (!World.FindGoodLocation(s.ObjectId, new World.FindGoodLocationParams(l.EntryPoint()), out pos, out fwd)) break;
-                    s.InteractionQueue.CancelAllInteractions();
                     sFlvPos = s.Position;
+                    TstgHold(s, true);  // or he goes home before the look
                     s.SetPosition(pos);
                     s.SetForward(fwd);
                     sFlvLot = l; sFlvCast.Add(s);
@@ -300,6 +301,7 @@ namespace Ts3Agent
         static void FlvIceTrigger()
         {
             if (IceCreamTruckManager.Singleton == null) throw new McpException("setup: no ice cream truck in this world");
+            if (sFlvCast.Count > 0 && !sFlvCast[0].HasBeenDestroyed && sFlvCast[0].LotCurrent != sFlvLot) TstgPlace(sFlvCast[0], sFlvLot);
             int kids = FlvKids(sFlvLot);
             if (kids == 0) throw new McpException("setup: the child has left the park");
             List<IceCreamTruckManager.LotData> data = new List<IceCreamTruckManager.LotData>();
@@ -319,6 +321,7 @@ namespace Ts3Agent
 
         static void FlvUndo()
         {
+            TstgBack();
             if (sFlvLot != null) foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InWorld) { s.InteractionQueue.CancelAllInteractions(); s.SetPosition(sFlvPos); }
             foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null) { FlvClear(s); s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit); }
             sFlvCast.Clear(); sFlvSim = null; sFlvLot = null; sFlvBase = null; sFlvWhat = null; sFlvBug = sFlvGood = sFlvCtl = false;
