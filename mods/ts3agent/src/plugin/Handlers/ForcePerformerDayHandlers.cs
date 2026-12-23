@@ -124,15 +124,15 @@ namespace Ts3Agent
             }
             throw new McpException("the career has no prop of class " + typeof(T).Name);
         }
-        // The bought show stage, moved to a community lot without one for the test; undo puts it back.
+        // A show stage (made here if the home lot has none), moved to a community lot without one for the test; undo puts it back or destroys it.
         static Sims3.Gameplay.Objects.PerformanceObjects.ShowStage sFgdStage;
         static Vector3 sFgdStageWas;
         static Sim sFgdHostWas;
         static Lot sFgdVenue;
-        static void FgdStageUp()
+        static void FgdStageUp(Dictionary<string, object> r)
         {
             foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFgdStage = t; break; }
-            if (sFgdStage == null) throw new McpException("no show stage on the home lot (the repro's buy_object step buys one)");
+            if (sFgdStage == null) sFgdStage = ForceShowStageMake(sFgdMade, false, r);
             sFgdStageWas = sFgdStage.Position;
             foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFgdVenue = l; break; }
             if (sFgdVenue == null) throw new McpException("no community lot without a stage");
@@ -257,7 +257,7 @@ namespace Ts3Agent
                 {
                     Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
                     sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp();
+                    FgdStageUp(r);
                     FgdGig();
                     break;
                 }
@@ -265,7 +265,7 @@ namespace Ts3Agent
                 {
                     Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
                     sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp();
+                    FgdStageUp(r);
                     FgdGig();
                     break;
                 }
@@ -273,7 +273,7 @@ namespace Ts3Agent
                 {
                     Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
                     sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp();
+                    FgdStageUp(r);
                     s.TraitManager.AddElement(TraitNames.Engaging);
                     FgdOnStage(true);
                     PerformanceMeter.ShowPerformanceMeter(s, sFgdStage, 0f, JobId.Invalid);
@@ -283,7 +283,7 @@ namespace Ts3Agent
                 {
                     Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
                     sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp();
+                    FgdStageUp(r);
                     FgdOnStage(true);
                     FgdTest(s);
                     break;
@@ -292,7 +292,7 @@ namespace Ts3Agent
                 {
                     Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
                     sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp();
+                    FgdStageUp(r);
                     FgdTo(s, sFgdStage.Position);
                     break;
                 }

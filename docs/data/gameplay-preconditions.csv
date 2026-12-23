@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+gigendclean_force,ForcePerformerDayHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, a stage at a venue and a gig; lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does (docs/10600)",stress,,handler,none
+giglatestart_force,ForcePerformerDayHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, a stage at a venue and a gig that began ten minutes ago; brings the singer to the venue ten minutes late and lets the start of the show be asked for (docs/10600)",stress,,handler,none
+engagingmeter_force,ForcePerformerDayHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer with the Engaging reward and a half full meter; lets a small slip count (docs/10600)",stress,,handler,none
+crowdwishown_force,ForcePerformerDayHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer on a stage and counts as a Sim of the player; lets the crowd ask for a song and the singer choose an act on his own (docs/10600)",stress,,handler,none
+singercarryon_force,ForcePerformerDayHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, and a stage; starts a show and lets the singer end one act of his own (docs/10600)",stress,,handler,none

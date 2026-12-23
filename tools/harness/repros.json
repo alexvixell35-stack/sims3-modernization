@@ -270679,6 +270679,1054 @@
     ]
   },
   {
+    "id": "gigendclean-force",
+    "bug": "when the end time of a gig comes during the show, EA asks the performer to finish and drops the timer of the gig; from then on only the bow at the end of the show closes it (docs/10600)",
+    "fix": "ts3fixes PerformerDay.cs: gigendclean (default on, EA bug fix), docs/10600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The singer is stuck on stage, the player waits until the end time has passed and resets the Sim. The gig stays for ever: map tag and schedule entry remain, that weekday and that venue count as booked, and a singer gets no sing-a-grams. Players report gigs that do not go away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93000 up). on: 'verdict: FIXED' (fixed 93001 up). errors 93002 = 0.",
+    "switches": [
+      "gigendclean"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigendclean": false
+        },
+        "mustMatch": "\"gigendclean\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, a stage at a venue and a gig"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigendcleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigendclean": true
+        },
+        "mustMatch": "\"gigendclean\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, a stage at a venue and a gig"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigendcleanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigendclean": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gigendclean": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gigendclean_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gigendclean\":false": {
+        "match": [
+          "{\"gigendclean\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gigendclean\":true}"
+        ]
+      },
+      "\"gigendclean\":true": {
+        "match": [
+          "{\"gigendclean\":true}"
+        ],
+        "noMatch": [
+          "{\"gigendclean\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0"
+        ],
+        "noMatch": [
+          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0",
+          "gigendclean result (switch off): would 93000=0, fixed 93001=0, errors 93002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0"
+        ],
+        "noMatch": [
+          "gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0",
+          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=2",
+          "gigendclean result (switch on): would 93000=1, fixed 93001=0, errors 93002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giglatestart-force",
+    "bug": "EA starts the show by one alarm, one minute after the start time (kForceStartGigMinutes), and only when the Sim is on the lot in that minute; nothing tries again (docs/10600)",
+    "fix": "ts3fixes PerformerDay.cs: giglatestart (default on, EA bug fix), docs/10600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim is sent one hour before the gig, behind whatever is in the queue, and arrives two minutes late. He stands in front of the crowd until the gig counts as missed, unless the player finds \"Set up stage\". Two misses end a steady gig. NPC shows are lost in the same way. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93003 up). on: 'verdict: FIXED' (fixed 93004 up). errors 93005 = 0.",
+    "switches": [
+      "giglatestart"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giglatestart": false
+        },
+        "mustMatch": "\"giglatestart\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, a stage at a venue and a gig that began ten minutes ago"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: brings the singer to the venue ten minutes late and lets the start of the show be asked for"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiglatestartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giglatestart": true
+        },
+        "mustMatch": "\"giglatestart\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, a stage at a venue and a gig that began ten minutes ago"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: brings the singer to the venue ten minutes late and lets the start of the show be asked for"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiglatestartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giglatestart": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giglatestart": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giglatestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giglatestart\":false": {
+        "match": [
+          "{\"giglatestart\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giglatestart\":true}"
+        ]
+      },
+      "\"giglatestart\":true": {
+        "match": [
+          "{\"giglatestart\":true}"
+        ],
+        "noMatch": [
+          "{\"giglatestart\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giglatestart result (switch off): would 93003=1, fixed 93004=0, errors 93005=0"
+        ],
+        "noMatch": [
+          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=0",
+          "giglatestart result (switch off): would 93003=0, fixed 93004=0, errors 93005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=0"
+        ],
+        "noMatch": [
+          "giglatestart result (switch off): would 93003=1, fixed 93004=0, errors 93005=0",
+          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=2",
+          "giglatestart result (switch on): would 93003=1, fixed 93004=0, errors 93005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "engagingmeter-force",
+    "bug": "the part of kNaturalPerformancePercentModifier (.15) is taken of the whole meter instead of the change; EA's text for it: \"When the meter goes down it goes down a x% less. When the meter goes up it goes up a x% more than normal\" (docs/10600)",
+    "fix": "ts3fixes PerformerDay.cs: engagingmeter (default on, EA bug fix), docs/10600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the reward and a half full meter every act adds 7.5 points on top, and a small mistake makes the meter go UP. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93009 up). on: 'verdict: FIXED' (fixed 93010 up). errors 93011 = 0.",
+    "switches": [
+      "engagingmeter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "engagingmeter": false
+        },
+        "mustMatch": "\"engagingmeter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer with the Engaging reward and a half full meter"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a small slip count"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EngagingmeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "engagingmeter": true
+        },
+        "mustMatch": "\"engagingmeter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer with the Engaging reward and a half full meter"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a small slip count"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EngagingmeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "engagingmeter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "engagingmeter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "engagingmeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"engagingmeter\":false": {
+        "match": [
+          "{\"engagingmeter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"engagingmeter\":true}"
+        ]
+      },
+      "\"engagingmeter\":true": {
+        "match": [
+          "{\"engagingmeter\":true}"
+        ],
+        "noMatch": [
+          "{\"engagingmeter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "engagingmeter result (switch off): would 93009=1, fixed 93010=0, errors 93011=0"
+        ],
+        "noMatch": [
+          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=0",
+          "engagingmeter result (switch off): would 93009=0, fixed 93010=0, errors 93011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=0"
+        ],
+        "noMatch": [
+          "engagingmeter result (switch off): would 93009=1, fixed 93010=0, errors 93011=0",
+          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=2",
+          "engagingmeter result (switch on): would 93009=1, fixed 93010=0, errors 93011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "crowdwishown-force",
+    "bug": "when the crowd has asked, EA lets an NPC do exactly that, but a Sim of the household picks at random (docs/10600)",
+    "fix": "ts3fixes PerformerDay.cs: crowdwishown (default on, less clicking), docs/10600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: During a show the crowd asks for something about every half an hour. The performer who acts on his own ignores it, so the player clicks each wish by hand or loses it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93012 up). on: 'verdict: FIXED' (fixed 93013 up). errors 93014 = 0.",
+    "switches": [
+      "crowdwishown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdwishown": false
+        },
+        "mustMatch": "\"crowdwishown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer on a stage and counts as a Sim of the player"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the crowd ask for a song and the singer choose an act on his own"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdwishownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdwishown": true
+        },
+        "mustMatch": "\"crowdwishown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer on a stage and counts as a Sim of the player"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the crowd ask for a song and the singer choose an act on his own"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdwishownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdwishown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdwishown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "crowdwishown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"crowdwishown\":false": {
+        "match": [
+          "{\"crowdwishown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdwishown\":true}"
+        ]
+      },
+      "\"crowdwishown\":true": {
+        "match": [
+          "{\"crowdwishown\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdwishown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0"
+        ],
+        "noMatch": [
+          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0",
+          "crowdwishown result (switch off): would 93012=0, fixed 93013=0, errors 93014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0"
+        ],
+        "noMatch": [
+          "crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0",
+          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=2",
+          "crowdwishown result (switch on): would 93012=1, fixed 93013=0, errors 93014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singercarryon-force",
+    "bug": "after an act the performer chose himself the show loop picks the next one at once, but not for singers: they go through the wait before the first act again (15 minutes) (docs/10600)",
+    "fix": "ts3fixes PerformerDay.cs: singercarryon (default on, less waiting), docs/10600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A singer left alone on stage stands idle for a quarter of an hour after every song. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 93015 up). on: 'verdict: FIXED' (fixed 93016 up). errors 93017 = 0.",
+    "switches": [
+      "singercarryon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singercarryon": false
+        },
+        "mustMatch": "\"singercarryon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a show and lets the singer end one act of his own",
+        "until": {
+          "cmd": "singercarryon_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingercarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singercarryon": true
+        },
+        "mustMatch": "\"singercarryon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a show and lets the singer end one act of his own",
+        "until": {
+          "cmd": "singercarryon_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingercarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singercarryon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singercarryon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "singercarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"singercarryon\":false": {
+        "match": [
+          "{\"singercarryon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singercarryon\":true}"
+        ]
+      },
+      "\"singercarryon\":true": {
+        "match": [
+          "{\"singercarryon\":true}"
+        ],
+        "noMatch": [
+          "{\"singercarryon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singercarryon result (switch off): would 93015=1, fixed 93016=0, errors 93017=0"
+        ],
+        "noMatch": [
+          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=0",
+          "singercarryon result (switch off): would 93015=0, fixed 93016=0, errors 93017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=0"
+        ],
+        "noMatch": [
+          "singercarryon result (switch off): would 93015=1, fixed 93016=0, errors 93017=0",
+          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=2",
+          "singercarryon result (switch on): would 93015=1, fixed 93016=0, errors 93017=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1128 +274911,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "gigendclean-force",
-    "bug": "when the end time of a gig comes during the show, EA asks the performer to finish and drops the timer of the gig; from then on only the bow at the end of the show closes it (docs/10600)",
-    "fix": "ts3fixes PerformerDay.cs: gigendclean (default on, EA bug fix), docs/10600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The singer is stuck on stage, the player waits until the end time has passed and resets the Sim. The gig stays for ever: map tag and schedule entry remain, that weekday and that venue count as booked, and a singer gets no sing-a-grams. Players report gigs that do not go away. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 93000 up). on: 'verdict: FIXED' (fixed 93001 up). errors 93002 = 0.",
-    "switches": [
-      "gigendclean"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigendclean": false
-        },
-        "mustMatch": "\"gigendclean\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, a stage at a venue and a gig"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GigendcleanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigendclean": true
-        },
-        "mustMatch": "\"gigendclean\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, a stage at a venue and a gig"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GigendcleanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigendclean": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gigendclean": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gigendclean_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gigendclean force (switch off): a gig that is over is still in the schedule True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gigendclean force (switch on): a gig that is over is still in the schedule True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gigendclean\":false": {
-        "match": [
-          "{\"gigendclean\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gigendclean\":true}"
-        ]
-      },
-      "\"gigendclean\":true": {
-        "match": [
-          "{\"gigendclean\":true}"
-        ],
-        "noMatch": [
-          "{\"gigendclean\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0"
-        ],
-        "noMatch": [
-          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0",
-          "gigendclean result (switch off): would 93000=0, fixed 93001=0, errors 93002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0"
-        ],
-        "noMatch": [
-          "gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0",
-          "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=2",
-          "gigendclean result (switch on): would 93000=1, fixed 93001=0, errors 93002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "giglatestart-force",
-    "bug": "EA starts the show by one alarm, one minute after the start time (kForceStartGigMinutes), and only when the Sim is on the lot in that minute; nothing tries again (docs/10600)",
-    "fix": "ts3fixes PerformerDay.cs: giglatestart (default on, EA bug fix), docs/10600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim is sent one hour before the gig, behind whatever is in the queue, and arrives two minutes late. He stands in front of the crowd until the gig counts as missed, unless the player finds \"Set up stage\". Two misses end a steady gig. NPC shows are lost in the same way. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 93003 up). on: 'verdict: FIXED' (fixed 93004 up). errors 93005 = 0.",
-    "switches": [
-      "giglatestart"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giglatestart": false
-        },
-        "mustMatch": "\"giglatestart\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, a stage at a venue and a gig that began ten minutes ago"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: brings the singer to the venue ten minutes late and lets the start of the show be asked for"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiglatestartCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giglatestart": true
-        },
-        "mustMatch": "\"giglatestart\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, a stage at a venue and a gig that began ten minutes ago"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: brings the singer to the venue ten minutes late and lets the start of the show be asked for"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiglatestartCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giglatestart": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "giglatestart": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "giglatestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giglatestart force (switch off): the performer stands at the venue and no show starts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"giglatestart force (switch on): the performer stands at the venue and no show starts True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"giglatestart\":false": {
-        "match": [
-          "{\"giglatestart\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"giglatestart\":true}"
-        ]
-      },
-      "\"giglatestart\":true": {
-        "match": [
-          "{\"giglatestart\":true}"
-        ],
-        "noMatch": [
-          "{\"giglatestart\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "giglatestart result (switch off): would 93003=1, fixed 93004=0, errors 93005=0"
-        ],
-        "noMatch": [
-          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=0",
-          "giglatestart result (switch off): would 93003=0, fixed 93004=0, errors 93005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=0"
-        ],
-        "noMatch": [
-          "giglatestart result (switch off): would 93003=1, fixed 93004=0, errors 93005=0",
-          "giglatestart result (switch on): would 93003=1, fixed 93004=1, errors 93005=2",
-          "giglatestart result (switch on): would 93003=1, fixed 93004=0, errors 93005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "engagingmeter-force",
-    "bug": "the part of kNaturalPerformancePercentModifier (.15) is taken of the whole meter instead of the change; EA's text for it: \"When the meter goes down it goes down a x% less. When the meter goes up it goes up a x% more than normal\" (docs/10600)",
-    "fix": "ts3fixes PerformerDay.cs: engagingmeter (default on, EA bug fix), docs/10600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the reward and a half full meter every act adds 7.5 points on top, and a small mistake makes the meter go UP. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 93009 up). on: 'verdict: FIXED' (fixed 93010 up). errors 93011 = 0.",
-    "switches": [
-      "engagingmeter"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "engagingmeter": false
-        },
-        "mustMatch": "\"engagingmeter\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer with the Engaging reward and a half full meter"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a small slip count"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EngagingmeterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "engagingmeter": true
-        },
-        "mustMatch": "\"engagingmeter\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer with the Engaging reward and a half full meter"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a small slip count"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EngagingmeterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "engagingmeter": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "engagingmeter": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "engagingmeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"engagingmeter force (switch off): after a slip the meter went up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"engagingmeter force (switch on): after a slip the meter went up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"engagingmeter\":false": {
-        "match": [
-          "{\"engagingmeter\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"engagingmeter\":true}"
-        ]
-      },
-      "\"engagingmeter\":true": {
-        "match": [
-          "{\"engagingmeter\":true}"
-        ],
-        "noMatch": [
-          "{\"engagingmeter\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "engagingmeter result (switch off): would 93009=1, fixed 93010=0, errors 93011=0"
-        ],
-        "noMatch": [
-          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=0",
-          "engagingmeter result (switch off): would 93009=0, fixed 93010=0, errors 93011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=0"
-        ],
-        "noMatch": [
-          "engagingmeter result (switch off): would 93009=1, fixed 93010=0, errors 93011=0",
-          "engagingmeter result (switch on): would 93009=1, fixed 93010=1, errors 93011=2",
-          "engagingmeter result (switch on): would 93009=1, fixed 93010=0, errors 93011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "crowdwishown-force",
-    "bug": "when the crowd has asked, EA lets an NPC do exactly that, but a Sim of the household picks at random (docs/10600)",
-    "fix": "ts3fixes PerformerDay.cs: crowdwishown (default on, less clicking), docs/10600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: During a show the crowd asks for something about every half an hour. The performer who acts on his own ignores it, so the player clicks each wish by hand or loses it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 93012 up). on: 'verdict: FIXED' (fixed 93013 up). errors 93014 = 0.",
-    "switches": [
-      "crowdwishown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdwishown": false
-        },
-        "mustMatch": "\"crowdwishown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer on a stage and counts as a Sim of the player"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the crowd ask for a song and the singer choose an act on his own"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdwishownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdwishown": true
-        },
-        "mustMatch": "\"crowdwishown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer on a stage and counts as a Sim of the player"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the crowd ask for a song and the singer choose an act on his own"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdwishownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdwishown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdwishown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "crowdwishown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdwishown force (switch off): the singer chose something else than the crowd asked for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"crowdwishown force (switch on): the singer chose something else than the crowd asked for True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"crowdwishown\":false": {
-        "match": [
-          "{\"crowdwishown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdwishown\":true}"
-        ]
-      },
-      "\"crowdwishown\":true": {
-        "match": [
-          "{\"crowdwishown\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdwishown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0"
-        ],
-        "noMatch": [
-          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0",
-          "crowdwishown result (switch off): would 93012=0, fixed 93013=0, errors 93014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0"
-        ],
-        "noMatch": [
-          "crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0",
-          "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=2",
-          "crowdwishown result (switch on): would 93012=1, fixed 93013=0, errors 93014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "singercarryon-force",
-    "bug": "after an act the performer chose himself the show loop picks the next one at once, but not for singers: they go through the wait before the first act again (15 minutes) (docs/10600)",
-    "fix": "ts3fixes PerformerDay.cs: singercarryon (default on, less waiting), docs/10600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A singer left alone on stage stands idle for a quarter of an hour after every song. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 93015 up). on: 'verdict: FIXED' (fixed 93016 up). errors 93017 = 0.",
-    "switches": [
-      "singercarryon"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singercarryon": false
-        },
-        "mustMatch": "\"singercarryon\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts a show and lets the singer end one act of his own",
-        "until": {
-          "cmd": "singercarryon_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingercarryonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 4,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singercarryon": true
-        },
-        "mustMatch": "\"singercarryon\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts a show and lets the singer end one act of his own",
-        "until": {
-          "cmd": "singercarryon_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingercarryonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 4,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singercarryon": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "singercarryon": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "singercarryon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singercarryon force (switch off): after an act of his own the singer stands idle True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singercarryon force (switch on): after an act of his own the singer stands idle True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"singercarryon\":false": {
-        "match": [
-          "{\"singercarryon\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"singercarryon\":true}"
-        ]
-      },
-      "\"singercarryon\":true": {
-        "match": [
-          "{\"singercarryon\":true}"
-        ],
-        "noMatch": [
-          "{\"singercarryon\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "singercarryon result (switch off): would 93015=1, fixed 93016=0, errors 93017=0"
-        ],
-        "noMatch": [
-          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=0",
-          "singercarryon result (switch off): would 93015=0, fixed 93016=0, errors 93017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=0"
-        ],
-        "noMatch": [
-          "singercarryon result (switch off): would 93015=1, fixed 93016=0, errors 93017=0",
-          "singercarryon result (switch on): would 93015=1, fixed 93016=1, errors 93017=2",
-          "singercarryon result (switch on): would 93015=1, fixed 93016=0, errors 93017=0"
-        ]
-      }
-    }
   }
 ]
