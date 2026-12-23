@@ -645,3 +645,4 @@ tools/waiting-hook-locals.ts PURE
 .claude/hooks/no-switch-off.ts TIMING
 tools/harness/detach.ts PURE
 tools/release/evidence.ts SLOW
+tools/selftest/elevgone/run.ts PURE
