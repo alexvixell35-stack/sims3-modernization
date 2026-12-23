@@ -24,6 +24,7 @@ namespace Ts3Agent
         //   op "trigger": EA's XpBasedCareer.UpdateXp(1) on that career (it calls ApplyXpBasedCareerModifiers). The switch
         //                 is set by the repro's patches steps. Answer: "xpskillcap trigger career=<type> xp_gain_for_1=<x>"
         //                 (x0.3 times EA's other multipliers with the bug, x1.3 fixed).
+        delegate void RxsLeaveFn(Career.LeaveJobReason reason);
         static object ReproXpSkillCap(Args a)
         {
             RequireLive();
@@ -45,9 +46,13 @@ namespace Ts3Agent
                 {
                     if (d.Occupation != null)
                     {
-                        MethodInfo leave = typeof(Occupation).GetMethod("LeaveJobNow", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                        // the job class's own override: a delegate runs exactly the method it is given (no virtual dispatch), and Invoke
+                        // throws on Career's and School's, which ts3fixes hooks
+                        MethodInfo leave = null;
+                        for (Type t = d.Occupation.GetType(); t != null && leave == null; t = t.BaseType)
+                            leave = t.GetMethod("LeaveJobNow", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, null, new Type[] { typeof(Career.LeaveJobReason) }, null);
                         if (leave == null) throw new McpException("repro_xpskillcap: Occupation.LeaveJobNow not found");
-                        leave.Invoke(d.Occupation, new object[] { Career.LeaveJobReason.kJobBecameInvalid });
+                        ((RxsLeaveFn)Delegate.CreateDelegate(typeof(RxsLeaveFn), d.Occupation, leave))(Career.LeaveJobReason.kJobBecameInvalid);  // bind-ok: the concrete override found above
                     }
                     AcquireOccupationParameters p = new AcquireOccupationParameters(OccupationNames.Firefighter, false, true);
                     p.CharacterImportRequest = false;
