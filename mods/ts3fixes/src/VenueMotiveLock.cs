@@ -41,6 +41,7 @@ namespace Ts3Fixes
 
         static void ApplyVenueMotiveLock()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sVmlOwn.Clear(); };  // locks of the game played before
             if (!ShortcutOn("venuemotivelock")) return;
             Patch(typeof(Sim), "FreezeVenueSpecificMotivesForNpcs", typeof(VmlFreezeHook), "FreezeHook", "FreezeOrig");
             Patch(typeof(Sim), "OnBecameSelectable", typeof(VmlSelectHook), "SelectHook", "SelectOrig");

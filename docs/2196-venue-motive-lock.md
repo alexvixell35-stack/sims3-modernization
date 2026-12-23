@@ -94,3 +94,7 @@ Not covered by the repro: a real NPC moved in on a bar lot, and `venuemotivelock
 
 Work is per lot change and per Sim made selectable: two motives each. The venuemotivelockown memory holds one small list
 per NPC that is on a lock venue.
+
+## Another save in the same session
+
+The motives remembered per Sim are forgotten when the world is left. Before, a memory from another save could leave a motive frozen that this save's venue had locked. Without a memory all locked kinds are released, as after a restart. Read in the code, not tried in the game.
