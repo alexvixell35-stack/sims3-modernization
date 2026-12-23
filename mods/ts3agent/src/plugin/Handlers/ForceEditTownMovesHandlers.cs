@@ -392,7 +392,16 @@ namespace Ts3Agent
         {
             GameEntryMovingModel.SplitMergeHouseholds -= FetBreak;
             SimDescription played = PlumbBob.SelectedActor == null && sFetPlayed != 0 ? SimDescription.Find(sFetPlayed) : null;
-            if (played != null && played.CreatedSim != null) PlumbBob.ForceSelectActor(played.CreatedSim);  // the off arm leaves nobody selected
+            if (played != null && played.CreatedSim != null)  // the off arm leaves nobody selected
+            {
+                // with nobody selected there is no active household, and Util.SelectGuard refuses every Sim: first the agent's own
+                // household switch (switch_household), then the Sim himself, who is in the active household by then
+                Dictionary<string, object> v = Util.Obj();
+                v["household"] = Util.Id(played.Household.HouseholdId);
+                SwitchHousehold(new Args(v));
+                Util.SelectGuard(played.CreatedSim, new Args(Util.Obj()));
+                if (Sim.ActiveActor != played.CreatedSim) PlumbBob.SelectActor(played.CreatedSim);
+            }
             if (sFetTowns != null) foreach (Household h in new List<Household>(Household.sHouseholdList)) if (h != null && !sFetTowns.Contains(h) && !h.IsSpecialHousehold && h.LotHome == null && h.AllSimDescriptions.Count == 0) h.Destroy();
             sFetTowns = null;
             SimDescription reader = sFetReader != 0 ? SimDescription.Find(sFetReader) : null;

@@ -85,4 +85,6 @@ and are unchanged. Whether the split loses pockets is still NOT shown in game; t
 
 `mergeguard` in the same run (r22-rerun1c): off BROKEN (would 1), on FIXED (fixed 1, errors 0), and the played Sim was selected again after each arm. In r22-rerun1a: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
 and every later repro failed. The undo now selects the Sim that was played before, removes the empty household the broken move leaves behind, and the step fails if nobody is played after it.
-It still runs last or alone. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.
+It still runs last or alone. Since then the undo goes through the agent's own household switch
+(`switch_household`) and selects that Sim after it, because the agent refuses to select a Sim while no household is active (`tools/harness/select-guard.ts`). This form of the undo has not run in game yet;
+the verdicts above are from the form before it, and the measured part of the step is the same. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.
