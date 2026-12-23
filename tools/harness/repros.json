@@ -270679,6 +270679,152 @@
     ]
   },
   {
+    "id": "daycareproblemtrait-force",
+    "bug": "The trait XML has no row for TraitNames.DaycareProblemChildHiddenTrait, so GetTraitFromDictionary returns null and EA's AddHiddenElement in DaycareChildManagerProblemChild fails: the daycare problem child never carries the trait that Argue's AutonomousTraitsEncourage and the social rules test (docs/2912)",
+    "fix": "ts3fixes DaycareProblemTrait.cs: daycareproblemtrait (default on, restores EA intent), docs/2912",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC; a child is preferred)",
+    "note": "Case trace: DaycareChildManagerProblemChild ctor calls childSimDesc.TraitManager.AddHiddenElement(DaycareProblemChildHiddenTrait); AddElement returns false when GetTraitFromDictionary is null. The force step syncs the dictionary entry to the runtime switch, calls EA's AddHiddenElement on an NPC (child first) and EA's RemoveElement right after the read, so nothing stays. Off: AddHiddenElement false, no entry. On: the trait is held.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30691 up; on fixed 30690 up; errors 30692 = 0.",
+    "switches": [
+      "daycareproblemtrait"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareproblemtrait": false
+        },
+        "mustMatch": "\"daycareproblemtrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: entry taken out, EA's AddHiddenElement refused"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareproblemtrait": true
+        },
+        "mustMatch": "\"daycareproblemtrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: entry registered, EA's AddHiddenElement holds the trait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareproblemtrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daycareproblemtrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: FIXED",
+          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: BROKEN",
+          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"daycareproblemtrait\":false": {
+        "match": [
+          "{\"daycareproblemtrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daycareproblemtrait\":true}"
+        ]
+      },
+      "\"daycareproblemtrait\":true": {
+        "match": [
+          "{\"daycareproblemtrait\":true}"
+        ],
+        "noMatch": [
+          "{\"daycareproblemtrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daycareproblemtrait result (switch off): would 30691=3, fixed 30690=0, errors 30692=0"
+        ],
+        "noMatch": [
+          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=0",
+          "daycareproblemtrait result (switch off): would 30691=0, fixed 30690=0, errors 30692=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=0"
+        ],
+        "noMatch": [
+          "daycareproblemtrait result (switch off): would 30691=3, fixed 30690=0, errors 30692=0",
+          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=2",
+          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=0, errors 30692=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,151 +274009,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "daycareproblemtrait-force",
-    "bug": "The trait XML has no row for TraitNames.DaycareProblemChildHiddenTrait, so GetTraitFromDictionary returns null and EA's AddHiddenElement in DaycareChildManagerProblemChild fails: the daycare problem child never carries the trait that Argue's AutonomousTraitsEncourage and the social rules test (docs/2912)",
-    "fix": "ts3fixes DaycareProblemTrait.cs: daycareproblemtrait (default on, restores EA intent), docs/2912",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC; a child is preferred)",
-    "note": "Case trace: DaycareChildManagerProblemChild ctor calls childSimDesc.TraitManager.AddHiddenElement(DaycareProblemChildHiddenTrait); AddElement returns false when GetTraitFromDictionary is null. The force step syncs the dictionary entry to the runtime switch, calls EA's AddHiddenElement on an NPC (child first) and EA's RemoveElement right after the read, so nothing stays. Off: AddHiddenElement false, no entry. On: the trait is held.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30691 up; on fixed 30690 up; errors 30692 = 0.",
-    "switches": [
-      "daycareproblemtrait"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "daycareproblemtrait": false
-        },
-        "mustMatch": "\"daycareproblemtrait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: entry taken out, EA's AddHiddenElement refused"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "daycareproblemtrait": true
-        },
-        "mustMatch": "\"daycareproblemtrait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: entry registered, EA's AddHiddenElement holds the trait"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaycareProblemTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "daycareproblemtrait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "daycareproblemtrait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: FIXED",
-          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "daycareproblemtrait force (switch off): Ann Lee (Child): EA AddHiddenElement False, HasElement False, dictionary entry missing; would 30691 +1, fixed 30690 +0, errors 30692 +0; verdict: BROKEN",
-          "daycareproblemtrait force (switch on): Ann Lee (Child): EA AddHiddenElement True, HasElement True, dictionary entry found; would 30691 +0, fixed 30690 +1, errors 30692 +0; verdict: UNEXPECTED"
-        ]
-      },
-      "\"daycareproblemtrait\":false": {
-        "match": [
-          "{\"daycareproblemtrait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"daycareproblemtrait\":true}"
-        ]
-      },
-      "\"daycareproblemtrait\":true": {
-        "match": [
-          "{\"daycareproblemtrait\":true}"
-        ],
-        "noMatch": [
-          "{\"daycareproblemtrait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "daycareproblemtrait result (switch off): would 30691=3, fixed 30690=0, errors 30692=0"
-        ],
-        "noMatch": [
-          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=0",
-          "daycareproblemtrait result (switch off): would 30691=0, fixed 30690=0, errors 30692=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=0"
-        ],
-        "noMatch": [
-          "daycareproblemtrait result (switch off): would 30691=3, fixed 30690=0, errors 30692=0",
-          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=3, errors 30692=2",
-          "daycareproblemtrait result (switch on): would 30691=3, fixed 30690=0, errors 30692=0"
-        ]
-      }
-    }
   }
 ]
