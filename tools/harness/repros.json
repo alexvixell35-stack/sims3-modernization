@@ -270679,6 +270679,1230 @@
     ]
   },
   {
+    "id": "plantwoohoonull-force",
+    "bug": "Pregnancy.StartInternal returns true for a PlantSim without a Pregnancy; Shower, AllInOneBathroom, HotTubBase, LeafPile, Treehouse and SaunaClassic then use SimDescription.Pregnancy, which is null (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: plantwoohoonull (default on, EA bug fix), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartInternal's first branch gives the fruit and returns true before any other test, so no EA fallback runs; the six callers test only the return value. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60040 up). on: 'verdict: FIXED' (fixed 60041 up). errors 60042 = 0.",
+    "switches": [
+      "plantwoohoonull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantwoohoonull": false
+        },
+        "mustMatch": "\"plantwoohoonull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a PlantSim and another adult NPC"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls EA's Pregnancy.Start for the pair, as every Try for Baby does"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantWooHooNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantwoohoonull": true
+        },
+        "mustMatch": "\"plantwoohoonull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a PlantSim and another adult NPC"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls EA's Pregnancy.Start for the pair, as every Try for Baby does"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantWooHooNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantwoohoonull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantwoohoonull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantwoohoonull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantwoohoonull\":false": {
+        "match": [
+          "{\"plantwoohoonull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantwoohoonull\":true}"
+        ]
+      },
+      "\"plantwoohoonull\":true": {
+        "match": [
+          "{\"plantwoohoonull\":true}"
+        ],
+        "noMatch": [
+          "{\"plantwoohoonull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantwoohoonull result (switch off): would 60040=1, fixed 60041=0, errors 60042=0"
+        ],
+        "noMatch": [
+          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=0",
+          "plantwoohoonull result (switch off): would 60040=0, fixed 60041=0, errors 60042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=0"
+        ],
+        "noMatch": [
+          "plantwoohoonull result (switch off): would 60040=1, fixed 60041=0, errors 60042=0",
+          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=2",
+          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=0, errors 60042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "poisonkissturn-force",
+    "bug": "BuffPoisoned.OnTimeout tests IsPlantSim only before it pushes BecomePlantSim (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: poisonkissturn (default on, EA bug fix), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the chance at 1 EA's roll always passes, and the NPC is on a lot and not at work, EA's only other test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60043 up). on: 'verdict: FIXED' (fixed 60044 up). errors 60045 = 0.",
+    "switches": [
+      "poisonkissturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poisonkissturn": false
+        },
+        "mustMatch": "\"poisonkissturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends EA's Poisoned moodlet with the chance to turn at 1"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoisonKissTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poisonkissturn": true
+        },
+        "mustMatch": "\"poisonkissturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends EA's Poisoned moodlet with the chance to turn at 1"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoisonKissTurnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poisonkissturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poisonkissturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "poisonkissturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"poisonkissturn\":false": {
+        "match": [
+          "{\"poisonkissturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"poisonkissturn\":true}"
+        ]
+      },
+      "\"poisonkissturn\":true": {
+        "match": [
+          "{\"poisonkissturn\":true}"
+        ],
+        "noMatch": [
+          "{\"poisonkissturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poisonkissturn result (switch off): would 60043=1, fixed 60044=0, errors 60045=0"
+        ],
+        "noMatch": [
+          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=0",
+          "poisonkissturn result (switch off): would 60043=0, fixed 60044=0, errors 60045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=0"
+        ],
+        "noMatch": [
+          "poisonkissturn result (switch off): would 60043=1, fixed 60044=0, errors 60045=0",
+          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=2",
+          "poisonkissturn result (switch on): would 60043=1, fixed 60044=0, errors 60045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "occultcanbecome-force",
+    "bug": "CanBecomeWerewolf, CanBecomeWitch, CanBecomeFairy and CanBecomeVampire do not list PlantSim, but OccultBaseClass.CanAdd refuses any Sim with another occult (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: occultcanbecome (default on, EA bug fix), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The NPC is an adult, not pregnant and no ghost, so none of EA's listed tests says no. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60046 up). on: 'verdict: FIXED' (fixed 60047 up). errors 60048 = 0.",
+    "switches": [
+      "occultcanbecome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultcanbecome": false
+        },
+        "mustMatch": "\"occultcanbecome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's four CanBecome tests about it"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultCanBecomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultcanbecome": true
+        },
+        "mustMatch": "\"occultcanbecome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's four CanBecome tests about it"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultCanBecomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultcanbecome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultcanbecome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "occultcanbecome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"occultcanbecome\":false": {
+        "match": [
+          "{\"occultcanbecome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"occultcanbecome\":true}"
+        ]
+      },
+      "\"occultcanbecome\":true": {
+        "match": [
+          "{\"occultcanbecome\":true}"
+        ],
+        "noMatch": [
+          "{\"occultcanbecome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occultcanbecome result (switch off): would 60046=1, fixed 60047=0, errors 60048=0"
+        ],
+        "noMatch": [
+          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=0",
+          "occultcanbecome result (switch off): would 60046=0, fixed 60047=0, errors 60048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=0"
+        ],
+        "noMatch": [
+          "occultcanbecome result (switch off): would 60046=1, fixed 60047=0, errors 60048=0",
+          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=2",
+          "occultcanbecome result (switch on): would 60046=1, fixed 60047=0, errors 60048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "planthaircolor-force",
+    "bug": "OccultPlantSim.OnAddition rolls a random green on a restore too (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: planthaircolor (default on, EA bug fix), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The roll comes before any test of fromRestore; one of 121 greens can repeat, so it restores up to three times. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60049 up). on: 'verdict: FIXED' (fixed 60050 up). errors 60051 = 0.",
+    "switches": [
+      "planthaircolor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "planthaircolor": false
+        },
+        "mustMatch": "\"planthaircolor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: restores the occult with EA's AddOccultType, as a trip does"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantHairColorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "planthaircolor": true
+        },
+        "mustMatch": "\"planthaircolor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: restores the occult with EA's AddOccultType, as a trip does"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantHairColorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "planthaircolor": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "planthaircolor": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "planthaircolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"planthaircolor\":false": {
+        "match": [
+          "{\"planthaircolor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"planthaircolor\":true}"
+        ]
+      },
+      "\"planthaircolor\":true": {
+        "match": [
+          "{\"planthaircolor\":true}"
+        ],
+        "noMatch": [
+          "{\"planthaircolor\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "planthaircolor result (switch off): would 60049=1, fixed 60050=0, errors 60051=0"
+        ],
+        "noMatch": [
+          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=0",
+          "planthaircolor result (switch off): would 60049=0, fixed 60050=0, errors 60051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=0"
+        ],
+        "noMatch": [
+          "planthaircolor result (switch off): would 60049=1, fixed 60050=0, errors 60051=0",
+          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=2",
+          "planthaircolor result (switch on): would 60049=1, fixed 60050=0, errors 60051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantoutfitwait-force",
+    "bug": "CASUtils.RegisterCallback keeps the first callback of a Sim, so OccultPlantSim's wait for its own is never answered and runs 50,000 sleeps (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: plantoutfitwait (default on, EA bug fix), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RegisterCallback adds only when the Sim has no entry; the engine's answer then calls and removes the old entry, and only the loop's own limit is left. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60052 up). on: 'verdict: FIXED' (fixed 60053 up). errors 60054 = 0.",
+    "switches": [
+      "plantoutfitwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantoutfitwait": false
+        },
+        "mustMatch": "\"plantoutfitwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with another outfit change still open in EA's CASUtils"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: turns the NPC into a PlantSim in a task"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantOutfitWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantoutfitwait": true
+        },
+        "mustMatch": "\"plantoutfitwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with another outfit change still open in EA's CASUtils"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: turns the NPC into a PlantSim in a task"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantOutfitWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantoutfitwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantoutfitwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantoutfitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantoutfitwait\":false": {
+        "match": [
+          "{\"plantoutfitwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantoutfitwait\":true}"
+        ]
+      },
+      "\"plantoutfitwait\":true": {
+        "match": [
+          "{\"plantoutfitwait\":true}"
+        ],
+        "noMatch": [
+          "{\"plantoutfitwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantoutfitwait result (switch off): would 60052=1, fixed 60053=0, errors 60054=0"
+        ],
+        "noMatch": [
+          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=0",
+          "plantoutfitwait result (switch off): would 60052=0, fixed 60053=0, errors 60054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=0"
+        ],
+        "noMatch": [
+          "plantoutfitwait result (switch off): would 60052=1, fixed 60053=0, errors 60054=0",
+          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=2",
+          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=0, errors 60054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantsprinkler-force",
+    "bug": "Sprinkler.PlayWithSprinkler has a MermaidDermalHydration output and nothing for a PlantSim's water need (docs/7102)",
+    "fix": "ts3fixes PlantSimTurn.cs: plantsprinkler (default on, improvement), docs/7102",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The shipped data of PlayWithSprinkler has no Hygiene output, and the class does not name PlantSims. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 60055 up). on: 'verdict: FIXED' (fixed 60056 up). errors 60057 = 0.",
+    "switches": [
+      "plantsprinkler"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantsprinkler": false
+        },
+        "mustMatch": "\"plantsprinkler\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: runs EA's start and end of playing in the sprinkler in a task"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantSprinklerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantsprinkler": true
+        },
+        "mustMatch": "\"plantsprinkler\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a PlantSim"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: runs EA's start and end of playing in the sprinkler in a task"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantSprinklerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantsprinkler": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantsprinkler": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantsprinkler_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantsprinkler\":false": {
+        "match": [
+          "{\"plantsprinkler\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantsprinkler\":true}"
+        ]
+      },
+      "\"plantsprinkler\":true": {
+        "match": [
+          "{\"plantsprinkler\":true}"
+        ],
+        "noMatch": [
+          "{\"plantsprinkler\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantsprinkler result (switch off): would 60055=1, fixed 60056=0, errors 60057=0"
+        ],
+        "noMatch": [
+          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=0",
+          "plantsprinkler result (switch off): would 60055=0, fixed 60056=0, errors 60057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=0"
+        ],
+        "noMatch": [
+          "plantsprinkler result (switch off): would 60055=1, fixed 60056=0, errors 60057=0",
+          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=2",
+          "plantsprinkler result (switch on): would 60055=1, fixed 60056=0, errors 60057=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1229 +275087,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "plantwoohoonull-force",
-    "bug": "Pregnancy.StartInternal returns true for a PlantSim without a Pregnancy; Shower, AllInOneBathroom, HotTubBase, LeafPile, Treehouse and SaunaClassic then use SimDescription.Pregnancy, which is null (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: plantwoohoonull (default on, EA bug fix), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: StartInternal's first branch gives the fruit and returns true before any other test, so no EA fallback runs; the six callers test only the return value. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60040 up). on: 'verdict: FIXED' (fixed 60041 up). errors 60042 = 0.",
-    "switches": [
-      "plantwoohoonull"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantwoohoonull": false
-        },
-        "mustMatch": "\"plantwoohoonull\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a PlantSim and another adult NPC"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: calls EA's Pregnancy.Start for the pair, as every Try for Baby does"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantWooHooNullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantwoohoonull": true
-        },
-        "mustMatch": "\"plantwoohoonull\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a PlantSim and another adult NPC"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: calls EA's Pregnancy.Start for the pair, as every Try for Baby does"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantWooHooNullCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantwoohoonull": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantwoohoonull": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantwoohoonull_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantwoohoonull force (switch off): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantwoohoonull force (switch on): Pregnancy.Start said True, Sims with a pregnancy 0, forbidden fruit 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantwoohoonull\":false": {
-        "match": [
-          "{\"plantwoohoonull\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantwoohoonull\":true}"
-        ]
-      },
-      "\"plantwoohoonull\":true": {
-        "match": [
-          "{\"plantwoohoonull\":true}"
-        ],
-        "noMatch": [
-          "{\"plantwoohoonull\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantwoohoonull result (switch off): would 60040=1, fixed 60041=0, errors 60042=0"
-        ],
-        "noMatch": [
-          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=0",
-          "plantwoohoonull result (switch off): would 60040=0, fixed 60041=0, errors 60042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=0"
-        ],
-        "noMatch": [
-          "plantwoohoonull result (switch off): would 60040=1, fixed 60041=0, errors 60042=0",
-          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=1, errors 60042=2",
-          "plantwoohoonull result (switch on): would 60040=1, fixed 60041=0, errors 60042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "poisonkissturn-force",
-    "bug": "BuffPoisoned.OnTimeout tests IsPlantSim only before it pushes BecomePlantSim (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: poisonkissturn (default on, EA bug fix), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the chance at 1 EA's roll always passes, and the NPC is on a lot and not at work, EA's only other test. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60043 up). on: 'verdict: FIXED' (fixed 60044 up). errors 60045 = 0.",
-    "switches": [
-      "poisonkissturn"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poisonkissturn": false
-        },
-        "mustMatch": "\"poisonkissturn\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a vampire"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends EA's Poisoned moodlet with the chance to turn at 1"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoisonKissTurnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poisonkissturn": true
-        },
-        "mustMatch": "\"poisonkissturn\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a vampire"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends EA's Poisoned moodlet with the chance to turn at 1"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoisonKissTurnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poisonkissturn": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "poisonkissturn": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "poisonkissturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"poisonkissturn force (switch off): poisoned vampire starts to turn into a PlantSim True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"poisonkissturn force (switch on): poisoned vampire starts to turn into a PlantSim True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"poisonkissturn\":false": {
-        "match": [
-          "{\"poisonkissturn\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"poisonkissturn\":true}"
-        ]
-      },
-      "\"poisonkissturn\":true": {
-        "match": [
-          "{\"poisonkissturn\":true}"
-        ],
-        "noMatch": [
-          "{\"poisonkissturn\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "poisonkissturn result (switch off): would 60043=1, fixed 60044=0, errors 60045=0"
-        ],
-        "noMatch": [
-          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=0",
-          "poisonkissturn result (switch off): would 60043=0, fixed 60044=0, errors 60045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=0"
-        ],
-        "noMatch": [
-          "poisonkissturn result (switch off): would 60043=1, fixed 60044=0, errors 60045=0",
-          "poisonkissturn result (switch on): would 60043=1, fixed 60044=1, errors 60045=2",
-          "poisonkissturn result (switch on): would 60043=1, fixed 60044=0, errors 60045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "occultcanbecome-force",
-    "bug": "CanBecomeWerewolf, CanBecomeWitch, CanBecomeFairy and CanBecomeVampire do not list PlantSim, but OccultBaseClass.CanAdd refuses any Sim with another occult (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: occultcanbecome (default on, EA bug fix), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The NPC is an adult, not pregnant and no ghost, so none of EA's listed tests says no. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60046 up). on: 'verdict: FIXED' (fixed 60047 up). errors 60048 = 0.",
-    "switches": [
-      "occultcanbecome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultcanbecome": false
-        },
-        "mustMatch": "\"occultcanbecome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's four CanBecome tests about it"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OccultCanBecomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultcanbecome": true
-        },
-        "mustMatch": "\"occultcanbecome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's four CanBecome tests about it"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OccultCanBecomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "occultcanbecome": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "occultcanbecome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "occultcanbecome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultcanbecome force (switch off): of EA's four tests, yes for a PlantSim 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"occultcanbecome force (switch on): of EA's four tests, yes for a PlantSim 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"occultcanbecome\":false": {
-        "match": [
-          "{\"occultcanbecome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"occultcanbecome\":true}"
-        ]
-      },
-      "\"occultcanbecome\":true": {
-        "match": [
-          "{\"occultcanbecome\":true}"
-        ],
-        "noMatch": [
-          "{\"occultcanbecome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "occultcanbecome result (switch off): would 60046=1, fixed 60047=0, errors 60048=0"
-        ],
-        "noMatch": [
-          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=0",
-          "occultcanbecome result (switch off): would 60046=0, fixed 60047=0, errors 60048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=0"
-        ],
-        "noMatch": [
-          "occultcanbecome result (switch off): would 60046=1, fixed 60047=0, errors 60048=0",
-          "occultcanbecome result (switch on): would 60046=1, fixed 60047=1, errors 60048=2",
-          "occultcanbecome result (switch on): would 60046=1, fixed 60047=0, errors 60048=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "planthaircolor-force",
-    "bug": "OccultPlantSim.OnAddition rolls a random green on a restore too (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: planthaircolor (default on, EA bug fix), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The roll comes before any test of fromRestore; one of 121 greens can repeat, so it restores up to three times. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60049 up). on: 'verdict: FIXED' (fixed 60050 up). errors 60051 = 0.",
-    "switches": [
-      "planthaircolor"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "planthaircolor": false
-        },
-        "mustMatch": "\"planthaircolor\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: restores the occult with EA's AddOccultType, as a trip does"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantHairColorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "planthaircolor": true
-        },
-        "mustMatch": "\"planthaircolor\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: restores the occult with EA's AddOccultType, as a trip does"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantHairColorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "planthaircolor": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "planthaircolor": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "planthaircolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"planthaircolor force (switch off): hair colour FF006400, after a restore FF009600; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"planthaircolor force (switch on): hair colour FF006400, after a restore FF009600; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"planthaircolor\":false": {
-        "match": [
-          "{\"planthaircolor\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"planthaircolor\":true}"
-        ]
-      },
-      "\"planthaircolor\":true": {
-        "match": [
-          "{\"planthaircolor\":true}"
-        ],
-        "noMatch": [
-          "{\"planthaircolor\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "planthaircolor result (switch off): would 60049=1, fixed 60050=0, errors 60051=0"
-        ],
-        "noMatch": [
-          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=0",
-          "planthaircolor result (switch off): would 60049=0, fixed 60050=0, errors 60051=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=0"
-        ],
-        "noMatch": [
-          "planthaircolor result (switch off): would 60049=1, fixed 60050=0, errors 60051=0",
-          "planthaircolor result (switch on): would 60049=1, fixed 60050=1, errors 60051=2",
-          "planthaircolor result (switch on): would 60049=1, fixed 60050=0, errors 60051=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plantoutfitwait-force",
-    "bug": "CASUtils.RegisterCallback keeps the first callback of a Sim, so OccultPlantSim's wait for its own is never answered and runs 50,000 sleeps (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: plantoutfitwait (default on, EA bug fix), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RegisterCallback adds only when the Sim has no entry; the engine's answer then calls and removes the old entry, and only the loop's own limit is left. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60052 up). on: 'verdict: FIXED' (fixed 60053 up). errors 60054 = 0.",
-    "switches": [
-      "plantoutfitwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantoutfitwait": false
-        },
-        "mustMatch": "\"plantoutfitwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC with another outfit change still open in EA's CASUtils"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 120,
-        "note": "off arm: turns the NPC into a PlantSim in a task"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantOutfitWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 10,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantoutfitwait": true
-        },
-        "mustMatch": "\"plantoutfitwait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC with another outfit change still open in EA's CASUtils"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 120,
-        "note": "on arm: turns the NPC into a PlantSim in a task"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantOutfitWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 10,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantoutfitwait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantoutfitwait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantoutfitwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantoutfitwait force (switch off): two hours after the turn began it still waits for the outfit True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantoutfitwait force (switch on): two hours after the turn began it still waits for the outfit True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantoutfitwait\":false": {
-        "match": [
-          "{\"plantoutfitwait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantoutfitwait\":true}"
-        ]
-      },
-      "\"plantoutfitwait\":true": {
-        "match": [
-          "{\"plantoutfitwait\":true}"
-        ],
-        "noMatch": [
-          "{\"plantoutfitwait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantoutfitwait result (switch off): would 60052=1, fixed 60053=0, errors 60054=0"
-        ],
-        "noMatch": [
-          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=0",
-          "plantoutfitwait result (switch off): would 60052=0, fixed 60053=0, errors 60054=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=0"
-        ],
-        "noMatch": [
-          "plantoutfitwait result (switch off): would 60052=1, fixed 60053=0, errors 60054=0",
-          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=1, errors 60054=2",
-          "plantoutfitwait result (switch on): would 60052=1, fixed 60053=0, errors 60054=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plantsprinkler-force",
-    "bug": "Sprinkler.PlayWithSprinkler has a MermaidDermalHydration output and nothing for a PlantSim's water need (docs/7102)",
-    "fix": "ts3fixes PlantSimTurn.cs: plantsprinkler (default on, improvement), docs/7102",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The shipped data of PlayWithSprinkler has no Hygiene output, and the class does not name PlantSims. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60055 up). on: 'verdict: FIXED' (fixed 60056 up). errors 60057 = 0.",
-    "switches": [
-      "plantsprinkler"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantsprinkler": false
-        },
-        "mustMatch": "\"plantsprinkler\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 30,
-        "note": "off arm: runs EA's start and end of playing in the sprinkler in a task"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantSprinklerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantsprinkler": true
-        },
-        "mustMatch": "\"plantsprinkler\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a PlantSim"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 30,
-        "note": "on arm: runs EA's start and end of playing in the sprinkler in a task"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlantSprinklerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plantsprinkler": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plantsprinkler": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "plantsprinkler_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"plantsprinkler force (switch off): PlantSim in the sprinkler, water an hour 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"plantsprinkler force (switch on): PlantSim in the sprinkler, water an hour 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"plantsprinkler\":false": {
-        "match": [
-          "{\"plantsprinkler\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"plantsprinkler\":true}"
-        ]
-      },
-      "\"plantsprinkler\":true": {
-        "match": [
-          "{\"plantsprinkler\":true}"
-        ],
-        "noMatch": [
-          "{\"plantsprinkler\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "plantsprinkler result (switch off): would 60055=1, fixed 60056=0, errors 60057=0"
-        ],
-        "noMatch": [
-          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=0",
-          "plantsprinkler result (switch off): would 60055=0, fixed 60056=0, errors 60057=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=0"
-        ],
-        "noMatch": [
-          "plantsprinkler result (switch off): would 60055=1, fixed 60056=0, errors 60057=0",
-          "plantsprinkler result (switch on): would 60055=1, fixed 60056=1, errors 60057=2",
-          "plantsprinkler result (switch on): would 60055=1, fixed 60056=0, errors 60057=0"
-        ]
-      }
-    }
   }
 ]
