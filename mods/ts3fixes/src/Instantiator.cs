@@ -9,6 +9,9 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kSocialwarnwho = true;  // ON (EA bug fix); socialwarnwho (docs/12256): the social worker comes for the child or pet the warning was about
+        [Tunable] public static bool kTeenschoolstarve = true;  // ON (EA bug fix); teenschoolstarve (docs/12256): a teen does not starve during lessons, as an adult at work
+        [Tunable] public static bool kSocialsecondlook = false;  // OFF (EA may mean it as a penalty); socialsecondlook (docs/12256): the social worker looks again when he arrives
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

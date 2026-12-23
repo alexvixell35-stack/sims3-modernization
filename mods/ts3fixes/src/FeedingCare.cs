@@ -178,6 +178,15 @@ namespace Ts3Fixes
             }
         }
 
+        // EA's IsAdultSimOnLot (protected there).
+        static bool FedGrownHere(Lot lot)
+        {
+            foreach (Sim s in lot.GetObjects<Sim>())
+                if (s.Household != null && s.IsHuman && s.SimDescription.TeenOrAbove && s.HouseholdOwnsResidentialLot(lot) && s.LotCurrent == lot
+                    && (s.SimDescription.DeathStyle == SimDescription.DeathType.None || s.SimDescription.IsPlayableGhost)) return true;
+            return false;
+        }
+
         public class FedLookHook
         {
             public void LookHook(SocialWorkerChildAbuseSituation parent)
@@ -187,7 +196,7 @@ namespace Ts3Fixes
                 {
                     free = parent != null && parent.Lot != null && FedLookAgain(parent, parent.Lot.EffectiveHousehold, parent.Lot, on);
                     if (free && on)  // nobody left to take and nobody at home to scold: EA's method would read the first of an empty list
-                        leave = ((List<Sim>)sFedCollect.GetValue(parent)).Count == 0 && parent.Lot.GetObjects<Sim>(parent.IsAdultSimOnLot).Count == 0;
+                        leave = ((List<Sim>)sFedCollect.GetValue(parent)).Count == 0 && !FedGrownHere(parent.Lot);
                 }
                 catch (Exception) { PatchCounters()[kFedLook + 2]++; }
                 if (free) PatchCounters()[on ? kFedLook + 1 : kFedLook]++;
