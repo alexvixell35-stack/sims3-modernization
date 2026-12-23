@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro orphanroommate-force (2026-12-22): orphanroommate off then on (runtime switch, default off, turned on at load for the job): every grown-up of the family is listed as a roommate for a moment and EA's own count is asked; off = BROKEN (would 109812), on = FIXED (fixed 109813). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-orphanroommate",
+      "note": "[est 8 min] orphanroommate off then on (runtime switch, default off, turned on at load for the job): every grown-up of the family is listed as a roommate for a moment and EA's own count is asked; off = BROKEN (would 109812), on = FIXED (fixed 109813).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "orphanroommate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOrphanroommate(, |$)": 1,
+        "^ts3fixes: orphanroommate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: orphanroommate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: orphanroommate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOrphanroommate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOrphanroommate, kZzz",
+            "ts3fixes: settings on: kOrphanroommate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOrphanroommateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: orphanroommate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: orphanroommate result (switch off): would 109812=0, fixed 109813=0, errors 109814=0",
+            "ts3fixes: orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0",
+            "orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0"
+          ]
+        },
+        "^ts3fixes: orphanroommate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: orphanroommate result (switch on): would 109812=1, fixed 109813=0, errors 109814=0",
+            "ts3fixes: orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0",
+            "orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0"
+          ]
+        },
+        "^ts3fixes: orphanroommate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=2"
+          ],
+          "noMatch": [
+            "ts3fixes: orphanroommate result (switch on): would 109812=1, fixed 109813=1, errors 109814=0",
+            "ts3fixes: orphanroommate result (switch off): would 109812=1, fixed 109813=0, errors 109814=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.orphanroommate",
+      "pinReason": "orphanroommate is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kOrphanroommate"
+    }
+  ]
+}

@@ -77,6 +77,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHuntedsource value="True" />
     <kGemcutempty value="True" />
     <kConsoleonline value="True" />
+    <kFireinsurecar value="True" />
+    <kFireownedlot value="True" />
+    <kFirebravepanic value="True" />
+    <kFiresafe value="True" />
+    <kOrphanroommate value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

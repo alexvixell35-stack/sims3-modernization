@@ -732,6 +732,7 @@ namespace Ts3Fixes
             ApplyEmptyRows();          // EmptyRows.cs (docs/12180): futuretub, holoforum, teddyauto; hooks only when on at load
             ApplySkillCounters();      // SkillCounters.cs (docs/12161): skelkeycount, gigvenues, masterplanternotice, horsefriendcount; hooks only when on at load
             ApplyReported();           // Reported.cs (docs/12210): huntedsource, gemcutempty, consoleonline; hooks only when on at load
+            ApplyFamilyFire();         // FamilyFire.cs (docs/12150): fireinsurecar, fireownedlot, firebravepanic, firesafe, orphanroommate; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2103,6 +2104,7 @@ namespace Ts3Fixes
         // [112100-112108] futuretub / holoforum / teddyauto (EmptyRows.cs, docs/12180; block 112100-112119): would / fixed / errors each, in that order.
         // [112500-112511] skelkeycount / gigvenues / masterplanternotice / horsefriendcount (SkillCounters.cs, docs/12161; block 112500-112529): would / fixed / errors each, in that order.
         // [109200-109208] huntedsource / gemcutempty / consoleonline (Reported.cs, docs/12210; block 109200-109229): would / fixed / errors each, in that order.
+        // [109800-109814] fireinsurecar / fireownedlot / firebravepanic / firesafe / orphanroommate (FamilyFire.cs, docs/12150; block 109800-109829): would / fixed / errors each, in that order.
         const int kCounterSlots = 112530;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2875,6 +2877,11 @@ namespace Ts3Fixes
                 case "huntedsource": return Instantiator.kHuntedsource;  // Reported.cs (docs/12210): the "Hunted" moodlet goes when the last vampire is gone, also in saves that have it for good, ON (EA bug fix)
                 case "gemcutempty": return Instantiator.kGemcutempty;  // Reported.cs (docs/12210): an uncut gem stays uncut after a trip or from the library, ON (EA bug fix)
                 case "consoleonline": return Instantiator.kConsoleonline;  // Reported.cs (docs/12210): "Play online" on the console plays online, ON (EA bug fix)
+                case "fireinsurecar": return Instantiator.kFireinsurecar;  // FamilyFire.cs (docs/12150): the fire insurance pays for what burnt, not for what was sold or driven away meanwhile, ON (EA bug fix)
+                case "fireownedlot": return Instantiator.kFireownedlot;  // FamilyFire.cs (docs/12150): a fire in the family's second house is announced and insured like one at home, ON (EA bug fix)
+                case "firebravepanic": return Instantiator.kFirebravepanic;  // FamilyFire.cs (docs/12150): a brave Sim who goes to put out a burning Sim does not panic first, ON (EA bug fix)
+                case "firesafe": return Instantiator.kFiresafe;  // FamilyFire.cs (docs/12150): children and pets leave a burning house, ON (EA bug fix)
+                case "orphanroommate": return Instantiator.kOrphanroommate;  // FamilyFire.cs (docs/12150): a roommate does not count as the adult who looks after the children, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
