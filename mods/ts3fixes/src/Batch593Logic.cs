@@ -783,6 +783,16 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[3237]++; }
             }
 
+            // InitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void InitHook_v036(PoliceSituation parent)
+            {
+                if (RugLeave(parent, ShortcutOn("roundupgone"))) return;  // RoundUpGone.cs
+                if (!RuLeaveOnly(Sim.ActiveActor == null)) { InitOrig(parent); return; }
+                if (!ShortcutOn("roundupreturn")) { PatchCounters()[3236]++; InitOrig(parent); return; }
+                try { parent.SetState(new PoliceSituation.Leave(parent)); PatchCounters()[3235]++; }
+                catch (Exception) { PatchCounters()[3237]++; }
+            }
+
             public void InitOrig(PoliceSituation parent) { }
         }
 

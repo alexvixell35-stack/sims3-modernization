@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
-using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace.CAS;
@@ -40,7 +41,10 @@ namespace Ts3Fixes
     //    household test and drops the request through EA's ClearServiceForLot.
     // 3. maidactiveonly (default OFF, design): Maid.NeedsAssignment sends the maid to every lot with a request, homes of
     //    households not being played included (a free visit: ChargeForService charges the active household only). The
-    //    visit waits until the household is played again; the request stays.
+    //    visit waits until the household is played again; the request stays. The wait has a maximum in Sim time
+    //    (kMaidActiveOnlyCapHours, 72 Sim hours): when it is reached EA's method decides again until it sends the maid.
+    //    Unknown scope (no household, no active household) counts as household and never waits; maidactiveonlyhh does
+    //    not widen this fix (it has no effect on the maid).
     // 4. repoarrivesettle: RepoWithRegularRouting leaves through SetStateToLeave. Its two callback paths settle the rest
     //    of the debt first (CheckIfHouseholdIsPathetic); Init's "nothing to take" path, which every repossession routed
     //    through RepoWhileRoutingThrough / RepoTeleport also ends in, does not, so the debt stays and adds to the next
@@ -57,6 +61,7 @@ namespace Ts3Fixes
     //    alarm, then runs it again itself. EA's body runs with its last line skipped when the base charge had it.
     public static partial class Fixes
     {
+        static int sSvfErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sSvfPrankFlag = typeof(PoliceSituation).GetField("mPickingUpPrankster", kInstAll);
         static readonly Type sSvfCallOverType = typeof(PoliceSituation).GetNestedType("CallOverTeens", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sSvfCallOver = sSvfCallOverType == null ? null : sSvfCallOverType.GetField("Singleton", kStaticAll);
@@ -67,6 +72,7 @@ namespace Ts3Fixes
         static readonly MethodInfo sSvfRemoveFires = typeof(Lot).GetMethod("RemoveAllFires", kInstAll, null, Type.EmptyTypes, null);
         // base slot per fix: +0 would, +1 fixed, +2 fixed hh (hh fixes only), +3 errors; the three others: +0 would, +1 fixed, +2 errors
         const int kSvfPrank = 23000, kSvfNight = 23004, kSvfBurglar = 23008, kSvfMaid = 23012, kSvfRepo = 23016;
+        static int sSvfMaidCap;  // maid waits that reached kMaidActiveOnlyCapHours, this session
         const int kSvfButler = 23020, kSvfTimer = 23023, kSvfQuit = 23026, kSvfFire = 23029;
 
         // Counts a case: would when the fix is off for it (Applies false), else fixed (npc / hh). True = the fix acts.
@@ -123,7 +129,7 @@ namespace Ts3Fixes
             if (!(me is PoliceSituation.DontPlayWithThePhone) || parent == null) return false;
             Sim rs = SvfPrankster(parent);
             if (rs == null) return false;
-            return SvfCount(kSvfPrank, ShortcutOn("policeprank"), ShortcutOn("policeprankhh"), IsPlayerSim(rs) || SvfPlayerHh(parent.Lot.EffectiveHousehold));
+            return SvfCount(kSvfPrank, ShortcutOn("policeprank"), ShortcutOn("policeprankhh"), false);
         }
 
         public class SvfLectureHook
@@ -132,6 +138,15 @@ namespace Ts3Fixes
             {
                 bool prank = false;
                 try { prank = SvfPrankLecture((PoliceSituation.LectureSim)(object)this, parent); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfPrank + 3); prank = false; }
+                if (prank) parent.SetState(new PoliceSituation.RoundUpTeens(parent));  // EA's prankster path (RouteDone's other branch)
+                else InitOrig(parent);
+            }
+
+            // InitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void InitHook_v036(PoliceSituation parent)
+            {
+                bool prank = false;
+                try { prank = SvfPrankLecture((PoliceSituation.LectureSim)(object)this, parent); } catch (Exception) { sSvfErrors++; prank = false; }
                 if (prank) parent.SetState(new PoliceSituation.RoundUpTeens(parent));  // EA's prankster path (RouteDone's other branch)
                 else InitOrig(parent);
             }
@@ -207,21 +222,67 @@ namespace Ts3Fixes
                 try { ((Service)(object)this).ClearServiceForLot(lot); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfBurglar + 3); }  // EA's own request clear
                 return false;
             }
+
+            // NeedsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool NeedsHook_v036(Lot lot)
+            {
+                if (!NeedsOrig(lot)) return false;
+                bool block = false;
+                try { block = SvfCriminal(lot); } catch (Exception) { sSvfErrors++; block = false; }
+                if (!block) return true;
+                try { ((Service)(object)this).ClearServiceForLot(lot); } catch (Exception) { sSvfErrors++; }  // EA's own request clear
+                return false;
+            }
             public bool NeedsOrig(Lot lot) { return false; } // receives Burglar.NeedsAssignment's original header
         }
 
         // ---- 3. maidactiveonly -------------------------------------------------------------------------------------
-        // 0 = not the case, 1 = the case with the fix off for it, 2 = hold (the fix acts). Not counted here: fixed counts
-        // checks held (EA asks every assignment pass while the request waits), would counts only a pass where EA then sends her.
-        static int SvfMaidWaits(Service svc, Lot lot)
+        // 0 = not the case (or EA decides), 1 = the case with the switch off, 2 = hold (the fix acts). Not counted here: fixed
+        // counts checks held (EA asks every assignment pass while the request waits), would counts only a pass where EA then sends her.
+        // The wait per lot (LotId -> Sim tick of
+        // its first held check, or ServiceFixCore.MaidReleased) lives only in this session, never in the save; a lot that
+        // no longer waits (played again, request gone, move-in, out of scope, switch off) drops it. At the cap
+        // (kMaidActiveOnlyCapHours of Sim time) EA's method decides until it sends the maid (sSvfMaidCap counts the waits
+        // that reached it). An entry left from before a load only brings the cap sooner, or restarts when the clock is
+        // behind it [guess: whether these statics outlive a load is not checked].
+        static readonly Dictionary<ulong, long> sSvfMaidSince = new Dictionary<ulong, long>();
+
+        static bool SvfMaidWaits(Service svc, Lot lot) { return SvfMaidWait(svc, lot) == 2; }  // the call shape NeedsHook_v036 was released with
+
+        static int SvfMaidWait(Service svc, Lot lot)
         {
             if (lot == null) return 0;
+            bool on = ShortcutOn("maidactiveonly");
+            if (!on && sSvfMaidSince.Count > 0) sSvfMaidSince.Clear();
             Household h = lot.Household, act = Household.ActiveHousehold;
-            if (!ServiceFixCore.MaidWaits(svc.IsServiceRequested(lot), lot.MoveInScenario != null, h != null && h == act)) return 0;
-            bool player = SvfPlayerHh(h);
-            if (!ServiceFixCore.Applies(ShortcutOn("maidactiveonly"), ShortcutOn("maidactiveonlyhh"), player)) return 1;
-            PatchCounters()[kSvfMaid + (player ? 2 : 1)]++;
+            // The active household's home and unknown scope never reach the wait, also with maidactiveonlyhh on: EA's method,
+            // as vanilla (decision 2026-12-14).
+            if (!ServiceFixCore.MaidWaits(svc.IsServiceRequested(lot), lot.MoveInScenario != null, h != null && h == act)
+                || !ServiceFixCore.MaidApplies(true, SvfPlayerHh(h)))
+            {
+                if (sSvfMaidSince.Count > 0) sSvfMaidSince.Remove(lot.LotId);
+                return 0;
+            }
+            if (!on) return 1;
+            ulong id = lot.LotId;
+            long since, now = SimClock.CurrentTicks;
+            bool known = sSvfMaidSince.TryGetValue(id, out since);
+            long cap = SimClock.ConvertToTicks(ServiceFixCore.MaidCapHours(Instantiator.kMaidActiveOnlyCapHours), TimeUnit.Hours);
+            switch (ServiceFixCore.MaidStep(known, since, now, cap))
+            {
+                case ServiceFixCore.MaidStart: sSvfMaidSince[id] = now; break;
+                case ServiceFixCore.MaidHold: break;
+                case ServiceFixCore.MaidCapped: sSvfMaidSince[id] = ServiceFixCore.MaidReleased; sSvfMaidCap++; return 0;
+                default: return 0;  // MaidEa: the cap was reached, EA decides
+            }
+            PatchCounters()[kSvfMaid + 1]++;
             return 2;
+        }
+
+        // EA's method sent the maid: the wait is over; the next held check starts a new one.
+        static void SvfMaidSent(Lot lot)
+        {
+            if (lot != null && sSvfMaidSince.Count > 0) sSvfMaidSince.Remove(lot.LotId);
         }
 
         public class SvfMaidHook
@@ -229,12 +290,25 @@ namespace Ts3Fixes
             public bool NeedsHook(Lot lot)
             {
                 int wait = 0;
-                try { wait = SvfMaidWaits((Service)(object)this, lot); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfMaid + 3); wait = 0; }
-                if (wait == 2) return false;  // the request stays: the maid comes when the household is played again
+                try { wait = SvfMaidWait((Service)(object)this, lot); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfMaid + 3); wait = 0; }
+                if (wait == 2) return false;  // the request stays: the maid comes when the household is played again or at the cap
                 bool r = NeedsOrig(lot);
                 if (r && wait == 1) PatchCounters()[kSvfMaid]++;  // would: EA sends the maid to a home not being played
+                if (r) { try { SvfMaidSent(lot); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfMaid + 3); } }
                 return r;
             }
+
+            // NeedsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool NeedsHook_v036(Lot lot)
+            {
+                bool wait = false;
+                try { wait = SvfMaidWaits((Service)(object)this, lot); } catch (Exception) { sSvfErrors++; wait = false; }
+                if (wait) return false;  // the request stays: the maid comes when the household is played again or at the cap
+                bool needs = NeedsOrig(lot);
+                if (needs) { try { SvfMaidSent(lot); } catch (Exception) { sSvfErrors++; } }
+                return needs;
+            }
+
             public bool NeedsOrig(Lot lot) { return false; } // receives Maid.NeedsAssignment's original header
         }
 
@@ -253,6 +327,13 @@ namespace Ts3Fixes
             public void LeaveHook()
             {
                 try { SvfRepoSettle((RepomanSituation.RepoWithRegularRouting)(object)this); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfRepo + 3); }
+                LeaveOrig();
+            }
+
+            // LeaveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LeaveHook_v036()
+            {
+                try { SvfRepoSettle((RepomanSituation.RepoWithRegularRouting)(object)this); } catch (Exception) { sSvfErrors++; }
                 LeaveOrig();
             }
             public void LeaveOrig() { } // receives RepomanSituation.RepoWithRegularRouting.SetStateToLeave's original header
@@ -298,7 +379,6 @@ namespace Ts3Fixes
         {
             AlarmHandle h = (AlarmHandle)sSvfFinish.GetValue(me);
             if (!ServiceFixCore.KeepTimer(AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes))) return false;  // first start, or it fired
-            if (IsPlayerSim(me.Worker)) return false;
             int[] c = PatchCounters();
             if (!ShortcutOn("carpoolreset")) { c[kSvfTimer]++; return false; }  // would: EA arms a second finish alarm, the old one live
             c[kSvfTimer + 1]++;
@@ -311,6 +391,14 @@ namespace Ts3Fixes
             {
                 bool keep = false;
                 try { keep = SvfKeepTimer((MaidSituation)(object)this); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfTimer + 2); keep = false; }
+                if (!keep) StartOrig();  // kept: the running finish alarm and start time stay; EA's StartCleaning goes on to Cleaning
+            }
+
+            // StartHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void StartHook_v036()
+            {
+                bool keep = false;
+                try { keep = SvfKeepTimer((MaidSituation)(object)this); } catch (Exception) { sSvfErrors++; keep = false; }
                 if (!keep) StartOrig();  // kept: the running finish alarm and start time stay; EA's StartCleaning goes on to Cleaning
             }
             public void StartOrig() { } // receives MaidSituation.OnStartCleaning's original header
@@ -338,6 +426,16 @@ namespace Ts3Fixes
                 try { w = parent.Worker; svc = w == null ? null : w.Service; } catch (Exception) { SvfErr(kSvfQuit + 2); w = null; svc = null; }
                 InitOrig(parent);
                 try { SvfQuitHandOff(svc, w); } catch (Sims3.SimIFace.ResetException) { throw; } catch (Exception) { SvfErr(kSvfQuit + 2); }
+            }
+
+            // InitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void InitHook_v036(MaidSituation parent)
+            {
+                Sim w = null;
+                Service svc = null;
+                try { w = parent.Worker; svc = w == null ? null : w.Service; } catch (Exception) { sSvfErrors++; w = null; svc = null; }
+                InitOrig(parent);
+                try { SvfQuitHandOff(svc, w); } catch (Exception) { sSvfErrors++; }
             }
             public void InitOrig(MaidSituation parent) { } // receives MaidSituation.QuitCauseOfBonehilda.Init's original header
         }
@@ -456,7 +554,7 @@ namespace Ts3Fixes
                 + (sSvfFinish == null ? " MaidSituation.mTimeToFinishHandle" : "") + (sSvfExtinguish == null ? " SetStateExtinguishSim" : "")
                 + (sSvfRemoveFires == null ? " Lot.RemoveAllFires" : "");
             return "servicefix: status hooks=" + hooks + "/9 policeprank=" + SvfFixed(0) + " policeprankcurfew=" + SvfFixed(1) + " burglarcriminal=" + SvfFixed(2)
-                + " maidactiveonly=" + SvfFixed(3) + " repoarrivesettle=" + SvfFixed(4) + " butlerweeklyactive=" + SvfFixed(5) + " carpoolreset=" + SvfFixed(6)
+                + " maidactiveonly=" + SvfFixed(3) + " maidactiveonlycap=" + sSvfMaidCap + " repoarrivesettle=" + SvfFixed(4) + " butlerweeklyactive=" + SvfFixed(5) + " carpoolreset=" + SvfFixed(6)
                 + " maidbonehildaquit=" + SvfFixed(7) + " firefightercharge1=" + SvfFixed(8) + " errors=" + errors
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + SvfSw("policeprank", true) + SvfSw("policeprankcurfew", true) + SvfSw("burglarcriminal", true) + SvfSw("maidactiveonly", true)

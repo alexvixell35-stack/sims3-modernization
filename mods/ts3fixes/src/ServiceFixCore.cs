@@ -27,6 +27,29 @@ namespace Ts3Fixes
         // A requested visit to a lot that is not the active household's home waits; a move-in scenario stays EA's.
         public static bool MaidWaits(bool requested, bool moveIn, bool activeHome) { return requested && !moveIn && !activeHome; }
 
+        // The wait's household gate (decision 2026-12-14): only a known home of another household waits. Unknown scope (no
+        // household, no active household) counts as household and never waits, also with maidactiveonlyhh on: that switch
+        // does not widen this wait. `player` is PlayerHousehold (the active household or unknown scope).
+        public static bool MaidApplies(bool on, bool player) { return on && !player; }
+
+        // The wait has a maximum in Sim time (game clock ticks: it scales with game speed and stops while paused). `since` is
+        // the Sim tick of the wait's first held check, or MaidReleased once the cap was reached: from then on EA's method
+        // decides until it sends the maid, and the next held check after that starts a new wait. Untuned or <= 0: 72 Sim
+        // hours (docs/2040 section 4).
+        public const long MaidReleased = long.MinValue;
+        public const int MaidStart = 0, MaidHold = 1, MaidCapped = 2, MaidEa = 3;
+        public static float MaidCapHours(float tuned) { return tuned > 0f ? tuned : 72f; }
+
+        // One check that MaidWaits and the household gate hold. known: the lot has a wait. MaidStart: a new wait (also when
+        // the clock went back: another save); MaidHold: held; MaidCapped: the cap is reached now (EA asked, counted once);
+        // MaidEa: the cap was reached before (EA asked).
+        public static int MaidStep(bool known, long since, long now, long capTicks)
+        {
+            if (known && since == MaidReleased) return MaidEa;
+            if (!known || now < since) return MaidStart;
+            return now - since < capTicks ? MaidHold : MaidCapped;
+        }
+
         // ---- 4 repoarrivesettle ----
         // EA's CheckIfHouseholdIsPathetic acts on a positive debt only, so a second call right after the first does nothing.
         public static bool SettleDue(int debt) { return debt > 0; }
@@ -45,3 +68,11 @@ namespace Ts3Fixes
         public static bool FireTail(bool fixOn, bool handedToBase) { return !fixOn || !handedToBase; }
     }
 }
+// mutant: ["hh gate open to household Sims", "return on && (hhOn || !player);", "return on;"]
+// mutant: ["maid wait without a limit", "return now - since < capTicks ? MaidHold : MaidCapped;", "return MaidHold;"]
+// mutant: ["maid cap off by one", "return now - since < capTicks ? MaidHold : MaidCapped;", "return now - since <= capTicks ? MaidHold : MaidCapped;"]
+// mutant: ["untuned maid cap is zero", "return tuned > 0f ? tuned : 72f;", "return tuned;"]
+// mutant: ["released wait held again", "if (known && since == MaidReleased) return MaidEa;", ""]
+// mutant: ["clock going back keeps the old wait", "if (!known || now < since) return MaidStart;", "if (!known) return MaidStart;"]
+// mutant: ["active home held", "return requested && !moveIn && !activeHome;", "return requested && !moveIn;"]
+// mutant: ["unknown scope waits with the hh switch", "public static bool MaidApplies(bool on, bool player) { return on && !player; }", "public static bool MaidApplies(bool on, bool player) { return on; }"]
