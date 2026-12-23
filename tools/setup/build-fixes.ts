@@ -193,6 +193,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCelebinvitelost value="True" />
     <kCostumeguest value="True" />
     <kSimfestnostars value="True" />
+    <kHeirroyalties value="False" />
+    <kKinmourn value="False" />
+    <kSecondgrief value="True" />
+    <kSavedsimkeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

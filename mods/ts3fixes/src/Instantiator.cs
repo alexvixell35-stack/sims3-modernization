@@ -176,6 +176,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kCelebinvitelost = true;  // ON by default (EA bug fix); celebinvitelost (docs/12232): the invitation to a celebrity's party waits until such a party exists, also over a load
         [Tunable] public static bool kCostumeguest = true;  // ON by default (EA bug fix); costumeguest (docs/12218): a guest in a costume is no longer treated as wrongly dressed at a costume party
         [Tunable] public static bool kSimfestnostars = true;  // ON by default (EA bug fix); simfestnostars (docs/12218): a SimFest without a performer asks for another one, and ends when it is too late
+        [Tunable] public static bool kHeirroyalties = false;  // off by default; heirroyalties (docs/12224): the household a writer died in gets the weekly royalties that are left
+        [Tunable] public static bool kKinmourn = false;  // off by default; kinmourn (docs/12224): parents, children, siblings and the spouse of a dead Sim mourn when they live in another household
+        [Tunable] public static bool kSecondgrief = true;  // ON by default (EA bug fix); secondgrief (docs/12224): a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person
+        [Tunable] public static bool kSavedsimkeep = true;  // ON by default (EA bug fix); savedsimkeep (docs/12224): a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

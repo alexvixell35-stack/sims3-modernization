@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.CAS;
+
+namespace Ts3Fixes
+{
+    // A second death while the first is still mourned (docs/12224). No tuning value changes. [verified, decompiled].
+    //
+    //   secondgrief  [114203-114205] ON: a second death counts fully, and a pet's death does not replace grief for a person
+    //
+    // Mourning and Heart Broken are one moodlet per Sim. A second one is not added: Buff.OnReAddition keeps the old value unless the
+    // new one is milder, then it drops the old. So a grief that was halved by mourning and consoling stays halved, with both ways of
+    // relief used up, for the next death; and a cat (-40) wipes out a grandmother (-50). EA then writes the new name on what is left.
+    public static partial class Fixes
+    {
+        const int kSgrGrief = 114203;
+        const BindingFlags kSgrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        // For a change that can fail: counts only "would" (switch off). SgrDone counts fixed, or an error when the changed state
+        // read back is not there.
+        static bool SgrTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void SgrDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
+        static bool SgrHave(string sw, object m, string name)
+        {
+            if (m != null) return true;
+            AppliedLog().Add(sw + ": not found: " + name);
+            return false;
+        }
+        // One grief as it was before EA's add.
+        sealed class SgrWas
+        {
+            public Sim Sim;
+            public BuffNames Buff;
+            public int Value;
+            public float Left;
+            public IMiniSimDescription For;
+            public bool Mourned, Consoled;
+        }
+
+        static readonly BuffNames[] kSgrBuffs = { BuffNames.Mourning, BuffNames.HeartBroken };
+
+        static void ApplySecondGrief()
+        {
+            if (!ShortcutOn("secondgrief")) return;
+            Patch(typeof(Urnstone), "FinalizeSimDeath", new Type[] { typeof(SimDescription), typeof(Household), typeof(bool) }, typeof(SgrDeathHook), "DeathHook", "DeathOrig");
+            Patch(typeof(Sim.DeathReaction), "Run", Type.EmptyTypes, typeof(SgrSeeHook), "SeeHook", "SeeOrig");
+        }
+
+        // ---- pure rules (also used by the check); a grief is a negative number ---------------------------------------------
+
+        // The stronger of what is left of the old grief and EA's strength for the new death.
+        internal static int SgrValue(int left, int full) { return left < full ? left : full; }
+
+        // Whose grief it is afterwards: the last person's; a pet only when no person is mourned.
+        internal static bool SgrNewName(bool oldIsPerson, bool newIsPet) { return !(oldIsPerson && newIsPet); }
+
+        // Mourning and consoling help again when the grief is for somebody new or has grown.
+        internal static bool SgrFresh(bool newName, int left, int full) { return newName || full < left; }
+
+        // ---- the two callers of EA -----------------------------------------------------------------------------------------
+
+        static IMiniSimDescription SgrFor(BuffInstance b)
+        {
+            BuffMourning.BuffInstanceMourning m = b as BuffMourning.BuffInstanceMourning;
+            if (m != null) return m.MissedSim;
+            BuffHeartBroken.BuffInstanceHeartBroken h = b as BuffHeartBroken.BuffInstanceHeartBroken;
+            return h == null ? null : h.MissedSim;
+        }
+
+        static void SgrNote(List<SgrWas> list, Sim s, SimDescription dead)
+        {
+            if (s == null || s.BuffManager == null) return;
+            foreach (BuffNames g in kSgrBuffs)
+            {
+                BuffInstance b = s.BuffManager.GetElement(g);
+                IMiniSimDescription f = SgrFor(b);
+                if (b == null || f == null || f.SimDescriptionId == dead.SimDescriptionId) continue;  // the same dead Sim: EA's rule stays
+                SgrWas w = new SgrWas();
+                w.Sim = s; w.Buff = g; w.Value = b.mEffectValue; w.Left = b.mTimeoutCount; w.For = f;
+                BuffMourning.BuffInstanceMourning m = b as BuffMourning.BuffInstanceMourning;
+                BuffHeartBroken.BuffInstanceHeartBroken h = b as BuffHeartBroken.BuffInstanceHeartBroken;
+                w.Mourned = m != null ? m.HasMourned : h.HasMourned;
+                w.Consoled = m != null ? m.HasBeenConsoled : h.HasBeenConsoled;
+                list.Add(w);
+            }
+        }
+
+        static void SgrMerge(SgrWas w, SimDescription dead)
+        {
+            BuffManager bm = w.Sim.HasBeenDestroyed ? null : w.Sim.BuffManager;
+            BuffInstance b = bm == null ? null : bm.GetElement(w.Buff);
+            IMiniSimDescription f = SgrFor(b);
+            if (b == null || f == null || f.SimDescriptionId != dead.SimDescriptionId) return;  // this Sim does not mourn the new death
+            int full = w.Buff == BuffNames.Mourning ? Urnstone.CalculateMourningMoodStrength(w.Sim, dead) : int.MaxValue;
+            if (full == int.MaxValue) full = b.mBuff.EffectValue;  // EA's sign for "the moodlet's own strength"
+            int value = SgrValue(w.Value, full);
+            bool name = SgrNewName(w.For.Species == CASAgeGenderFlags.Human, !dead.IsHuman), fresh = SgrFresh(name, w.Value, full);
+            bool mourned = !fresh && w.Mourned, consoled = !fresh && w.Consoled;
+            float left = b.mTimeoutCount < 0f || w.Left < 0f ? -1f : Math.Max(b.mTimeoutCount, w.Left);
+            BuffMourning.BuffInstanceMourning m = b as BuffMourning.BuffInstanceMourning;
+            BuffHeartBroken.BuffInstanceHeartBroken h = b as BuffHeartBroken.BuffInstanceHeartBroken;
+            bool wasMourned = m != null ? m.HasMourned : h.HasMourned, wasConsoled = m != null ? m.HasBeenConsoled : h.HasBeenConsoled;
+            if (b.mEffectValue == value && name && wasMourned == mourned && wasConsoled == consoled && b.mTimeoutCount == left) return;  // EA's result is right
+            if (!SgrTry("secondgrief", kSgrGrief)) return;
+            IMiniSimDescription who = name ? (IMiniSimDescription)dead : w.For;
+            if (m != null) { m.MissedSim = who; m.HasMourned = mourned; m.HasBeenConsoled = consoled; }
+            else { h.MissedSim = who; h.HasMourned = mourned; h.HasBeenConsoled = consoled; }
+            b.mTimeoutCount = left;
+            if (name) b.mBuffOrigin = Origin.FromWitnessingDeath;
+            bm.ChangeMoodValue(b, value);
+            SgrDone(b.mEffectValue == value && SgrFor(b) == who, kSgrGrief);
+        }
+
+        static void SgrMergeAll(List<SgrWas> list, SimDescription dead)
+        {
+            foreach (SgrWas w in list)
+            {
+                try { SgrMerge(w, dead); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
+            }
+        }
+
+        public class SgrDeathHook
+        {
+            public static void DeathHook(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded)
+            {
+                List<SgrWas> list = new List<SgrWas>();
+                try
+                {
+                    if (deadSim != null)
+                        foreach (Relationship r in Relationship.Get(deadSim))
+                        {
+                            SimDescription o = r == null ? null : r.GetOtherSimDescription(deadSim);
+                            if (o != null) SgrNote(list, o.CreatedSim, deadSim);
+                        }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
+                DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
+                SgrMergeAll(list, deadSim);
+            }
+            public static void DeathOrig(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded) { }
+        }
+
+        // The bystander's reaction adds the moodlet at its end, after the animation.
+        public class SgrSeeHook : Sim.DeathReaction
+        {
+            public bool SeeHook()
+            {
+                List<SgrWas> list = new List<SgrWas>();
+                SimDescription dead = null;
+                try
+                {
+                    dead = Target == null ? null : Target.SimDescription;
+                    if (dead != null) SgrNote(list, Actor, dead);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
+                bool r = SeeOrig();
+                SgrMergeAll(list, dead);
+                return r;
+            }
+            public bool SeeOrig() { return false; }
+        }
+    }
+}
