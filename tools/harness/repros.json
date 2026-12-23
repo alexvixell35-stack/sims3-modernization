@@ -270679,6 +270679,357 @@
     ]
   },
   {
+    "id": "prefvenuememo-force",
+    "bug": "MetaAutonomyManager.UpdatePreferredVenuesForSim (every trait and skill added or removed, career start, Sim start-up) asks Sim.HasReasonToGoToVenue for every public venue, each answer looping the Sim's traits, skills and career although many venues share one tuning (docs/3021)",
+    "fix": "ts3fixes PrefVenueMemo.cs: prefvenuememo (default on, exact efficiency), docs/3021",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: the method is public and synchronous; any live Sim and any world with public venues takes the full walk. The force step calls it for up to 30 live Sims (the hook runs inside it when installed), then compares each Sim's PreferredVenues with EA's own Sim.HasReasonToGoToVenue(IMetaObject) for every public meta object. Off: EA's full walks (would 31770). On: memo walks (fixed 31771) with tuning answers reused (31773) and every answer equal to EA's. The read-only check PrefVenueMemoCheck run compares the memo's answers with EA's for every live Sim (mismatches 31774).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (0 answers differ from EA's). errors 0. Counters: off would 31770 up; on fixed 31771 up; errors 31772 = 0.",
+    "switches": [
+      "prefvenuememo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuememo": false
+        },
+        "mustMatch": "\"prefvenuememo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "setup",
+          "sims": 30
+        },
+        "waitS": 1,
+        "note": "off arm: up to 30 live Sims"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdatePreferredVenuesForSim for each, then every Sim's preferred venues compared with EA's own per-venue answer"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuememo": true
+        },
+        "mustMatch": "\"prefvenuememo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "setup",
+          "sims": 30
+        },
+        "waitS": 1,
+        "note": "on arm: up to 30 live Sims"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdatePreferredVenuesForSim for each, then every Sim's preferred venues compared with EA's own per-venue answer"
+      },
+      {
+        "cmd": "prefvenuememo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: SAME;",
+        "note": "on arm: the memo's answers against EA's per-venue answers for every live Sim (read-only)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuememo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuememo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: BROKEN\",\"would_31770\":30}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: FIXED\",\"would_31770\":0}",
+          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: NOBUG\",\"would_31770\":30}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: FIXED\",\"would_31770\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: BROKEN\",\"would_31770\":30}",
+          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: NOBUG\",\"would_31770\":0}"
+        ]
+      },
+      "\"prefvenuememo\":false": {
+        "match": [
+          "{\"prefvenuememo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"prefvenuememo\":true}"
+        ]
+      },
+      "\"prefvenuememo\":true": {
+        "match": [
+          "{\"prefvenuememo\":true}"
+        ],
+        "noMatch": [
+          "{\"prefvenuememo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prefvenuememo result (switch off): would 31770=1, fixed 31771=0, errors 31772=0"
+        ],
+        "noMatch": [
+          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=0",
+          "prefvenuememo result (switch off): would 31770=0, fixed 31771=0, errors 31772=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=0"
+        ],
+        "noMatch": [
+          "prefvenuememo result (switch off): would 31770=1, fixed 31771=0, errors 31772=0",
+          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=2",
+          "prefvenuememo result (switch on): would 31770=0, fixed 31771=0, errors 31772=0"
+        ]
+      },
+      "verdict: SAME;": {
+        "match": [
+          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 0 differ from EA's, 2000 tuning answers reused; verdict: SAME; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=0"
+        ],
+        "noMatch": [
+          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 2 differ from EA's, 2000 tuning answers reused; verdict: MISMATCH; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "prefvenuedefer-force",
+    "bug": "One Sim set-up calls UpdatePreferredVenuesForSim once per trait and skill added, each a full walk of every public venue overwriting the last (docs/3408)",
+    "fix": "ts3fixes PrefVenueMemo.cs: prefvenuedefer (default on), docs/3408",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: TraitManager add/remove, SkillManager InternalAddElement/RemoveElement, CareerManager and Sim.OnStartup each call UpdatePreferredVenuesForSim; a startup or aging adds several traits and skills in one frame. The step calls the method five times in a row for the active Sim.",
+    "expect": "off: 'verdict: BROKEN' (would 34080 +1). on: 'verdict: FIXED' (fixed 34081 +1). errors 34082 = 0.",
+    "switches": [
+      "prefvenuedefer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": false
+        },
+        "mustMatch": "\"prefvenuedefer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prefvenuedefer_force",
+        "args": {
+          "op": "calls"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "mustMatch": "\"prefvenuedefer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prefvenuedefer_force",
+        "args": {
+          "op": "calls"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prefvenuedefer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"prefvenuedefer\":false": {
+        "match": [
+          "{\"prefvenuedefer\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuedefer\":true,\"counters\":{}}",
+          "{\"prefvenuedeferhh\":false}"
+        ]
+      },
+      "\"prefvenuedefer\":true": {
+        "match": [
+          "{\"prefvenuedefer\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"prefvenuedefer\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0"
+        ],
+        "noMatch": [
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0",
+          "prefvenuedefer result (switch off): would 34080=0, fixed 34081=0, errors 34082=0"
+        ]
+      },
+      "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0"
+        ],
+        "noMatch": [
+          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0",
+          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,356 +274214,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "prefvenuememo-force",
-    "bug": "MetaAutonomyManager.UpdatePreferredVenuesForSim (every trait and skill added or removed, career start, Sim start-up) asks Sim.HasReasonToGoToVenue for every public venue, each answer looping the Sim's traits, skills and career although many venues share one tuning (docs/3021)",
-    "fix": "ts3fixes PrefVenueMemo.cs: prefvenuememo (default on, exact efficiency), docs/3021",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: the method is public and synchronous; any live Sim and any world with public venues takes the full walk. The force step calls it for up to 30 live Sims (the hook runs inside it when installed), then compares each Sim's PreferredVenues with EA's own Sim.HasReasonToGoToVenue(IMetaObject) for every public meta object. Off: EA's full walks (would 31770). On: memo walks (fixed 31771) with tuning answers reused (31773) and every answer equal to EA's. The read-only check PrefVenueMemoCheck run compares the memo's answers with EA's for every live Sim (mismatches 31774).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (0 answers differ from EA's). errors 0. Counters: off would 31770 up; on fixed 31771 up; errors 31772 = 0.",
-    "switches": [
-      "prefvenuememo"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuememo": false
-        },
-        "mustMatch": "\"prefvenuememo\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "setup",
-          "sims": 30
-        },
-        "waitS": 1,
-        "note": "off arm: up to 30 live Sims"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's UpdatePreferredVenuesForSim for each, then every Sim's preferred venues compared with EA's own per-venue answer"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuememo": true
-        },
-        "mustMatch": "\"prefvenuememo\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "setup",
-          "sims": 30
-        },
-        "waitS": 1,
-        "note": "on arm: up to 30 live Sims"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's UpdatePreferredVenuesForSim for each, then every Sim's preferred venues compared with EA's own per-venue answer"
-      },
-      {
-        "cmd": "prefvenuememo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "verdict: SAME;",
-        "note": "on arm: the memo's answers against EA's per-venue answers for every live Sim (read-only)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PrefVenueMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuememo": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuememo": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: BROKEN\",\"would_31770\":30}"
-        ],
-        "noMatch": [
-          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: FIXED\",\"would_31770\":0}",
-          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: NOBUG\",\"would_31770\":30}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: FIXED\",\"would_31770\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"prefvenuememo force (switch off): 30 Sims updated: EA's full walks 30, memo walks 0 (0 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: BROKEN\",\"would_31770\":30}",
-          "{\"line\":\"prefvenuememo force (switch on): 30 Sims updated: EA's full walks 0, memo walks 30 (1500 tuning answers reused), errors 0; 2400 preferred-venue answers, 0 differ from EA's; verdict: NOBUG\",\"would_31770\":0}"
-        ]
-      },
-      "\"prefvenuememo\":false": {
-        "match": [
-          "{\"prefvenuememo\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"prefvenuememo\":true}"
-        ]
-      },
-      "\"prefvenuememo\":true": {
-        "match": [
-          "{\"prefvenuememo\":true}"
-        ],
-        "noMatch": [
-          "{\"prefvenuememo\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "prefvenuememo result (switch off): would 31770=1, fixed 31771=0, errors 31772=0"
-        ],
-        "noMatch": [
-          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=0",
-          "prefvenuememo result (switch off): would 31770=0, fixed 31771=0, errors 31772=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=0"
-        ],
-        "noMatch": [
-          "prefvenuememo result (switch off): would 31770=1, fixed 31771=0, errors 31772=0",
-          "prefvenuememo result (switch on): would 31770=0, fixed 31771=1, errors 31772=2",
-          "prefvenuememo result (switch on): would 31770=0, fixed 31771=0, errors 31772=0"
-        ]
-      },
-      "verdict: SAME;": {
-        "match": [
-          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 0 differ from EA's, 2000 tuning answers reused; verdict: SAME; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=0"
-        ],
-        "noMatch": [
-          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 2 differ from EA's, 2000 tuning answers reused; verdict: MISMATCH; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "prefvenuedefer-force",
-    "bug": "One Sim set-up calls UpdatePreferredVenuesForSim once per trait and skill added, each a full walk of every public venue overwriting the last (docs/3408)",
-    "fix": "ts3fixes PrefVenueMemo.cs: prefvenuedefer (default on), docs/3408",
-    "save": "Baseline-BP-Spring (any save)",
-    "note": "Case trace: TraitManager add/remove, SkillManager InternalAddElement/RemoveElement, CareerManager and Sim.OnStartup each call UpdatePreferredVenuesForSim; a startup or aging adds several traits and skills in one frame. The step calls the method five times in a row for the active Sim.",
-    "expect": "off: 'verdict: BROKEN' (would 34080 +1). on: 'verdict: FIXED' (fixed 34081 +1). errors 34082 = 0.",
-    "switches": [
-      "prefvenuedefer"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world live"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuedefer": false
-        },
-        "mustMatch": "\"prefvenuedefer\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "prefvenuedefer_force",
-        "args": {
-          "op": "calls"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuedefer": true
-        },
-        "mustMatch": "\"prefvenuedefer\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "prefvenuedefer_force",
-        "args": {
-          "op": "calls"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: five UpdatePreferredVenuesForSim calls for the active Sim in one frame"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PrefVenueDeferCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuedefer": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "prefvenuedefer": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"prefvenuedefer\":false": {
-        "match": [
-          "{\"prefvenuedefer\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"prefvenuedefer\":true,\"counters\":{}}",
-          "{\"prefvenuedeferhh\":false}"
-        ]
-      },
-      "\"prefvenuedefer\":true": {
-        "match": [
-          "{\"prefvenuedefer\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"prefvenuedefer\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"prefvenuedefer force (switch off): calls 5, venues 9; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"prefvenuedefer force (switch on): calls 5, venues 9; would 0, fixed 4, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "prefvenuedefer result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0"
-        ],
-        "noMatch": [
-          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0",
-          "prefvenuedefer result (switch off): would 34080=0, fixed 34081=0, errors 34082=0"
-        ]
-      },
-      "prefvenuedefer result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=0"
-        ],
-        "noMatch": [
-          "prefvenuedefer result (switch off): would 34080=1, fixed 34081=0, errors 34082=0",
-          "prefvenuedefer result (switch on): would 34080=1, fixed 34081=1, errors 34082=1"
-        ]
-      }
-    }
   }
 ]
