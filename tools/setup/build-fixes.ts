@@ -456,6 +456,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGradestudy value="True" />
     <kPregclasskeep value="True" />
     <kInstantiator value="True" />
+    <kMurphyhalffree value="True" />
+    <kGradguestgone value="True" />
+    <kGradsoundonce value="True" />
+    <kMovekeeproommates value="False" />
+    <kHarpcolouralarm value="True" />
+    <kSelfregcancel value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

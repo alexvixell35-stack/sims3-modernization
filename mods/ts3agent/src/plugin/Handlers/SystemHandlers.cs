@@ -144,6 +144,7 @@ namespace Ts3Agent
             RegisterForceSnAlchemy(); // ForceSnAlchemyHandlers.cs, repros potionreset-force, elixirwhy-force, spikecredit-force, alchsharexp-force, cloneopposite-force, masteralchbook-force, alchspawnerfail-force, alchcandlekeep-force (docs/6900)
             RegisterForceBoatFixes(); // ForceBoatFixesHandlers.cs, repros rowboatseat-force, boatgetinflag-force, boatstowfree-force, waterskiqueued-force, waterskistandin-force, hbentryplace-force, hbautopilotload-force (docs/8300)
             RegisterForceUniWeek(); // ForceUniWeekHandlers.cs, repros groupstudyseats-force, studytonekeep-force, traitkeepneeds-force, gradefreezekeep-force, bookgnome-force, gradestudy-force (docs/10601)
+            RegisterForceGradBeds(); // ForceGradBedsHandlers.cs, repros <switch>-force of docs/12287: murphyhalffree, gradguestgone, gradsoundonce, movekeeproommates, harpcolouralarm, selfregcancel
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro murphyhalffree-force (2026-12-23): murphyhalffree off then on (runtime switch, default on): a Murphy bed is folded up while an NPC comes to lie down; off = BROKEN (would 116223), on = FIXED (fixed 116224). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-murphyhalffree",
+      "note": "[est 10 min] murphyhalffree off then on (runtime switch, default on): a Murphy bed is folded up while an NPC comes to lie down; off = BROKEN (would 116223), on = FIXED (fixed 116224).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "murphyhalffree-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMurphyhalffree(, |$)": 1,
+        "^ts3fixes: murphyhalffree result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: murphyhalffree result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: murphyhalffree result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMurphyhalffree(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMurphyhalffree, kZzz",
+            "ts3fixes: settings on: kMurphyhalffree"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMurphyhalffreeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: murphyhalffree result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0"
+          ],
+          "noMatch": [
+            "ts3fixes: murphyhalffree result (switch off): would 116223=0, fixed 116224=0, errors 116225=0",
+            "ts3fixes: murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0",
+            "murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0"
+          ]
+        },
+        "^ts3fixes: murphyhalffree result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0"
+          ],
+          "noMatch": [
+            "ts3fixes: murphyhalffree result (switch on): would 116223=1, fixed 116224=0, errors 116225=0",
+            "ts3fixes: murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0",
+            "murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0"
+          ]
+        },
+        "^ts3fixes: murphyhalffree result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=2"
+          ],
+          "noMatch": [
+            "ts3fixes: murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0",
+            "ts3fixes: murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

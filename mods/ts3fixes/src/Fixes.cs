@@ -840,6 +840,7 @@ namespace Ts3Fixes
             ApplySnAlchemy();          // SnAlchemy.cs (docs/6900): potionreset, elixirwhy, spikecredit, alchsharexp, cloneopposite, masteralchbook, alchspawnerfail, alchcandlekeep; hooks only when on at load
             ApplyBoatFixes();          // BoatFixes.cs (docs/8300): rowboatseat, boatgetinflag, boatstowfree, waterskiqueued, waterskistandin, hbentryplace, hbautopilotload; hooks only when on at load
             ApplyUniWeek();            // UniWeek.cs (docs/10601): firstclassnotice, groupstudyseats, studytonekeep, workouttonekeep, reportcardonce, traitkeepneeds, gradefreezekeep, bookgnome, gradestudy, pregclasskeep; hooks only when on at load
+            ApplyGradBeds();         // GradBeds.cs (docs/12287): murphyhalffree, gradguestgone, gradsoundonce, movekeeproommates, harpcolouralarm, selfregcancel; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2254,7 +2255,8 @@ namespace Ts3Fixes
         // [13660-13663] holidayseasonlen (HolidaySeasonLen.cs, docs/2586): reschedules skipped (holiday ran) / running holidays kept / pending holidays moved past / errors.
         // [14550-14551] holidayseasonlen would counters (switch off at run time): would skip (holiday ran) / would keep (running holiday).
         // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116223;
+        // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116253;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3422,6 +3424,12 @@ namespace Ts3Fixes
                 case "bookgnome": return Instantiator.kBookgnome;  // UniWeek.cs (docs/10601): the graduation gnome helps with a textbook, too, ON (EA bug fix)
                 case "gradestudy": return Instantiator.kGradestudy;  // UniWeek.cs (docs/10601): a student with a D or F studies on his own once a day, ON (better free will)
                 case "pregclasskeep": return Instantiator.kPregclasskeep;  // UniWeek.cs (docs/10601): a class of today is not dropped when the pregnancy shows, ON (EA bug fix)
+                case "murphyhalffree": return Instantiator.kMurphyhalffree;  // GradBeds.cs (docs/12287): a bed half claimed by a Sim who turned away is free again, ON (EA bug fix)
+                case "gradguestgone": return Instantiator.kGradguestgone;  // GradBeds.cs (docs/12287): a graduation guest who left, or whom the player plays, isn't ordered home at the end, ON (EA bug fix)
+                case "gradsoundonce": return Instantiator.kGradsoundonce;  // GradBeds.cs (docs/12287): the annex has its background sounds once, not once more per ceremony, ON (EA bug fix)
+                case "movekeeproommates": return Instantiator.kMovekeeproommates;  // GradBeds.cs (docs/12287): the roommates go when the move is confirmed, not when its window opens, OFF (EA warns the player first)
+                case "harpcolouralarm": return Instantiator.kHarpcolouralarm;  // GradBeds.cs (docs/12287): the laser harp's colour alarm ends with the lasers, ON (EA bug fix)
+                case "selfregcancel": return Instantiator.kSelfregcancel;  // GradBeds.cs (docs/12287): a clicked away 'Register as Self-Employed' sends nobody to the city hall, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

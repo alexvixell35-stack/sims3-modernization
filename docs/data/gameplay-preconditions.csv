@@ -784,3 +784,9 @@ traitkeepneeds_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up)
 gradefreezekeep_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC who counts as a student whose grade no longer falls",stress,,handler,none
 bookgnome_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC who counts as a student, with a textbook and a graduation gnome in the pocket",stress,,handler,none
 gradestudy_force,ForceUniWeekHandlers,Live,"none (forced repro, test set-up): an NPC at home who counts as a student with an F and has a textbook",stress,,handler,none
+murphyhalffree_force,ForceGradBedsHandlers,Live,none: a Murphy bed is folded up while an NPC turns to lie down on it (docs/12287 repro),stress,,handler,none
+gradguestgone_force,ForceGradBedsHandlers,Live,none: an annex is put down and its ceremony is cleaned up with two NPC guests on the list (docs/12287 repro),stress,,handler,none
+gradsoundonce_force,ForceGradBedsHandlers,Live,none: an annex is put down and gets its background sounds three times (docs/12287 repro),stress,,handler,none
+movekeeproommates_force,ForceGradBedsHandlers,Live,none: the active household gets a roommate and its Sim opens and cancels the move window (docs/12287 repro),stress,,handler,none
+harpcolouralarm_force,ForceGradBedsHandlers,Live,none: a laser harp with random colours is put on and off (docs/12287 repro),stress,,handler,none
+selfregcancel_force,ForceGradBedsHandlers,Live,none: the active Sim reads a newspaper to register as self-employed and the order is clicked away (docs/12287 repro),stress,,handler,none

@@ -434,6 +434,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kBookgnome = true;  // ON by default (EA bug fix); bookgnome (docs/10601): the graduation gnome helps with a textbook, too
         [Tunable] public static bool kGradestudy = true;  // ON by default (better free will); gradestudy (docs/10601): a student with a D or F studies on his own once a day
         [Tunable] public static bool kPregclasskeep = true;  // ON by default (EA bug fix); pregclasskeep (docs/10601): a class of today is not dropped when the pregnancy shows
+        [Tunable] public static bool kMurphyhalffree = true;  // ON by default; murphyhalffree (docs/12287): a bed half claimed by a Sim who turned away is free again
+        [Tunable] public static bool kGradguestgone = true;  // ON by default; gradguestgone (docs/12287): a graduation guest who left, or whom the player plays, isn't ordered home at the end
+        [Tunable] public static bool kGradsoundonce = true;  // ON by default; gradsoundonce (docs/12287): the annex has its background sounds once, not once more per ceremony
+        [Tunable] public static bool kMovekeeproommates = false;  // OFF by default; movekeeproommates (docs/12287): the roommates go when the move is confirmed, not when its window opens
+        [Tunable] public static bool kHarpcolouralarm = true;  // ON by default; harpcolouralarm (docs/12287): the laser harp's colour alarm ends with the lasers
+        [Tunable] public static bool kSelfregcancel = true;  // ON by default; selfregcancel (docs/12287): a clicked away 'Register as Self-Employed' sends nobody to the city hall
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
