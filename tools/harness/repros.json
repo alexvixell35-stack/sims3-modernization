@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "martialfightskill-force",
+    "bug": "SocialCallback.DecideWinnerOfFightGeneral loads kMartialArtsSkillFightModifier and drops it (docs/7600)",
+    "fix": "ts3fixes UnreadTunings.cs: martialfightskill (default on, EA bug fix), docs/7600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The branch runs when both Sims have martial arts and neither Loser nor bodybuilder decides. The chance is 0.5 (0.6 for a mummy) plus athletic, trait and police terms; IL ldsfld kMartialArtsSkillFightModifier; pop. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65000 up). on: 'verdict: FIXED' (fixed 65001 up). errors 65002 = 0.",
+    "switches": [
+      "martialfightskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "martialfightskill": false
+        },
+        "mustMatch": "\"martialfightskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two plain NPCs"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets EA draw the winner of 40 fights between a level 10 martial artist and a beginner"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MartialFightSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "martialfightskill": true
+        },
+        "mustMatch": "\"martialfightskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two plain NPCs"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets EA draw the winner of 40 fights between a level 10 martial artist and a beginner"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MartialFightSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "martialfightskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "martialfightskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "martialfightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"martialfightskill\":false": {
+        "match": [
+          "{\"martialfightskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"martialfightskill\":true}"
+        ]
+      },
+      "\"martialfightskill\":true": {
+        "match": [
+          "{\"martialfightskill\":true}"
+        ],
+        "noMatch": [
+          "{\"martialfightskill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "martialfightskill result (switch off): would 65000=1, fixed 65001=0, errors 65002=0"
+        ],
+        "noMatch": [
+          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=0",
+          "martialfightskill result (switch off): would 65000=0, fixed 65001=0, errors 65002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=0"
+        ],
+        "noMatch": [
+          "martialfightskill result (switch off): would 65000=1, fixed 65001=0, errors 65002=0",
+          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=2",
+          "martialfightskill result (switch on): would 65000=1, fixed 65001=0, errors 65002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firegasleak-force",
+    "bug": "EmergencyFireObject.SpreadChance multiplies by kFireSpreakMultiplier whether or not a stove leaks (docs/7600)",
+    "fix": "ts3fixes UnreadTunings.cs: firegasleak (default on, EA bug fix), docs/7600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The loop over the stoves ends in ldsfld; pop. Both returns multiply. The only caller is Fire.SpreadChanceForTile, in an emergency fire situation. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65003 up). on: 'verdict: FIXED' (fixed 65004 up). errors 65005 = 0.",
+    "switches": [
+      "firegasleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegasleak": false
+        },
+        "mustMatch": "\"firegasleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot without a gas leak"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA for the spread chance on that lot"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireGasLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegasleak": true
+        },
+        "mustMatch": "\"firegasleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot without a gas leak"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA for the spread chance on that lot"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireGasLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firegasleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firegasleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firegasleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firegasleak\":false": {
+        "match": [
+          "{\"firegasleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firegasleak\":true}"
+        ]
+      },
+      "\"firegasleak\":true": {
+        "match": [
+          "{\"firegasleak\":true}"
+        ],
+        "noMatch": [
+          "{\"firegasleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firegasleak result (switch off): would 65003=1, fixed 65004=0, errors 65005=0"
+        ],
+        "noMatch": [
+          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=0",
+          "firegasleak result (switch off): would 65003=0, fixed 65004=0, errors 65005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=0"
+        ],
+        "noMatch": [
+          "firegasleak result (switch off): would 65003=1, fixed 65004=0, errors 65005=0",
+          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=2",
+          "firegasleak result (switch on): would 65003=1, fixed 65004=0, errors 65005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "childtoyscore-force",
+    "bug": "ToyBoxToy and ToyBox.GetEnvironmentScore test for a child or Childish and add the bonus for everybody (docs/7600)",
+    "fix": "ts3fixes UnreadTunings.cs: childtoyscore (default on, EA bug fix), docs/7600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: IL: the test loads the bonus and pops it; the return adds it again without the test. StuffedAnimal and Xylophone use a local that starts at 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65006 up). on: 'verdict: FIXED' (fixed 65007 up). errors 65008 = 0.",
+    "switches": [
+      "childtoyscore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtoyscore": false
+        },
+        "mustMatch": "\"childtoyscore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC who is not Childish"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: compares EA's room score of a toy box before and after he gets the Childish trait"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildToyScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtoyscore": true
+        },
+        "mustMatch": "\"childtoyscore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC who is not Childish"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: compares EA's room score of a toy box before and after he gets the Childish trait"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildToyScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtoyscore": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "childtoyscore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "childtoyscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"childtoyscore\":false": {
+        "match": [
+          "{\"childtoyscore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"childtoyscore\":true}"
+        ]
+      },
+      "\"childtoyscore\":true": {
+        "match": [
+          "{\"childtoyscore\":true}"
+        ],
+        "noMatch": [
+          "{\"childtoyscore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "childtoyscore result (switch off): would 65006=1, fixed 65007=0, errors 65008=0"
+        ],
+        "noMatch": [
+          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=0",
+          "childtoyscore result (switch off): would 65006=0, fixed 65007=0, errors 65008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=0"
+        ],
+        "noMatch": [
+          "childtoyscore result (switch off): would 65006=1, fixed 65007=0, errors 65008=0",
+          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=2",
+          "childtoyscore result (switch on): would 65006=1, fixed 65007=0, errors 65008=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "martialfightskill-force",
-    "bug": "SocialCallback.DecideWinnerOfFightGeneral loads kMartialArtsSkillFightModifier and drops it (docs/7600)",
-    "fix": "ts3fixes UnreadTunings.cs: martialfightskill (default on, EA bug fix), docs/7600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The branch runs when both Sims have martial arts and neither Loser nor bodybuilder decides. The chance is 0.5 (0.6 for a mummy) plus athletic, trait and police terms; IL ldsfld kMartialArtsSkillFightModifier; pop. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65000 up). on: 'verdict: FIXED' (fixed 65001 up). errors 65002 = 0.",
-    "switches": [
-      "martialfightskill"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "martialfightskill": false
-        },
-        "mustMatch": "\"martialfightskill\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two plain NPCs"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets EA draw the winner of 40 fights between a level 10 martial artist and a beginner"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MartialFightSkillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "martialfightskill": true
-        },
-        "mustMatch": "\"martialfightskill\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two plain NPCs"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets EA draw the winner of 40 fights between a level 10 martial artist and a beginner"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MartialFightSkillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "martialfightskill": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "martialfightskill": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "martialfightskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"martialfightskill force (switch off): 40 fights of a level 10 martial artist against a beginner: lost 19; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"martialfightskill force (switch on): 40 fights of a level 10 martial artist against a beginner: lost 19; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"martialfightskill\":false": {
-        "match": [
-          "{\"martialfightskill\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"martialfightskill\":true}"
-        ]
-      },
-      "\"martialfightskill\":true": {
-        "match": [
-          "{\"martialfightskill\":true}"
-        ],
-        "noMatch": [
-          "{\"martialfightskill\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "martialfightskill result (switch off): would 65000=1, fixed 65001=0, errors 65002=0"
-        ],
-        "noMatch": [
-          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=0",
-          "martialfightskill result (switch off): would 65000=0, fixed 65001=0, errors 65002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=0"
-        ],
-        "noMatch": [
-          "martialfightskill result (switch off): would 65000=1, fixed 65001=0, errors 65002=0",
-          "martialfightskill result (switch on): would 65000=1, fixed 65001=1, errors 65002=2",
-          "martialfightskill result (switch on): would 65000=1, fixed 65001=0, errors 65002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firegasleak-force",
-    "bug": "EmergencyFireObject.SpreadChance multiplies by kFireSpreakMultiplier whether or not a stove leaks (docs/7600)",
-    "fix": "ts3fixes UnreadTunings.cs: firegasleak (default on, EA bug fix), docs/7600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The loop over the stoves ends in ldsfld; pop. Both returns multiply. The only caller is Fire.SpreadChanceForTile, in an emergency fire situation. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65003 up). on: 'verdict: FIXED' (fixed 65004 up). errors 65005 = 0.",
-    "switches": [
-      "firegasleak"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegasleak": false
-        },
-        "mustMatch": "\"firegasleak\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC on a lot without a gas leak"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA for the spread chance on that lot"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireGasLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegasleak": true
-        },
-        "mustMatch": "\"firegasleak\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC on a lot without a gas leak"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA for the spread chance on that lot"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireGasLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firegasleak": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firegasleak": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firegasleak_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firegasleak force (switch off): spread chance without a gas leak 84.0, tuned 70.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firegasleak force (switch on): spread chance without a gas leak 84.0, tuned 70.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firegasleak\":false": {
-        "match": [
-          "{\"firegasleak\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firegasleak\":true}"
-        ]
-      },
-      "\"firegasleak\":true": {
-        "match": [
-          "{\"firegasleak\":true}"
-        ],
-        "noMatch": [
-          "{\"firegasleak\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firegasleak result (switch off): would 65003=1, fixed 65004=0, errors 65005=0"
-        ],
-        "noMatch": [
-          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=0",
-          "firegasleak result (switch off): would 65003=0, fixed 65004=0, errors 65005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=0"
-        ],
-        "noMatch": [
-          "firegasleak result (switch off): would 65003=1, fixed 65004=0, errors 65005=0",
-          "firegasleak result (switch on): would 65003=1, fixed 65004=1, errors 65005=2",
-          "firegasleak result (switch on): would 65003=1, fixed 65004=0, errors 65005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "childtoyscore-force",
-    "bug": "ToyBoxToy and ToyBox.GetEnvironmentScore test for a child or Childish and add the bonus for everybody (docs/7600)",
-    "fix": "ts3fixes UnreadTunings.cs: childtoyscore (default on, EA bug fix), docs/7600",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: IL: the test loads the bonus and pops it; the return adds it again without the test. StuffedAnimal and Xylophone use a local that starts at 0. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65006 up). on: 'verdict: FIXED' (fixed 65007 up). errors 65008 = 0.",
-    "switches": [
-      "childtoyscore"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childtoyscore": false
-        },
-        "mustMatch": "\"childtoyscore\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC who is not Childish"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: compares EA's room score of a toy box before and after he gets the Childish trait"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChildToyScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childtoyscore": true
-        },
-        "mustMatch": "\"childtoyscore\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC who is not Childish"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: compares EA's room score of a toy box before and after he gets the Childish trait"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChildToyScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childtoyscore": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "childtoyscore": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "childtoyscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"childtoyscore force (switch off): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"childtoyscore force (switch on): room score of a toy box for an adult 15.0, for the same Sim with Childish 15.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"childtoyscore\":false": {
-        "match": [
-          "{\"childtoyscore\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"childtoyscore\":true}"
-        ]
-      },
-      "\"childtoyscore\":true": {
-        "match": [
-          "{\"childtoyscore\":true}"
-        ],
-        "noMatch": [
-          "{\"childtoyscore\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "childtoyscore result (switch off): would 65006=1, fixed 65007=0, errors 65008=0"
-        ],
-        "noMatch": [
-          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=0",
-          "childtoyscore result (switch off): would 65006=0, fixed 65007=0, errors 65008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=0"
-        ],
-        "noMatch": [
-          "childtoyscore result (switch off): would 65006=1, fixed 65007=0, errors 65008=0",
-          "childtoyscore result (switch on): would 65006=1, fixed 65007=1, errors 65008=2",
-          "childtoyscore result (switch on): would 65006=1, fixed 65007=0, errors 65008=0"
-        ]
-      }
-    }
   }
 ]
