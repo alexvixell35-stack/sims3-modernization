@@ -15,6 +15,11 @@
 //    that type (Patch looks with DeclaredOnly), is ambiguous without argument types, has no body, or whose replacement or
 //    stub does not exist. Such a fix compiles, logs one line in the applied log and never installs. The case that made this
 //    check: `typeof(PieMenu)` bound the public Sims3.UI.Hud.PieMenu, the method is on the internal Sims3.Gameplay.UI.PieMenu.
+//    Also a target Patch refuses at run time (docs/293: the game inlines the body at its call sites, so a hook would move saved
+//    frames): one that starts with ret (an empty method), or that only reads a static field. The case that made this check:
+//    BonehildaSituation.OnParticipantDeleted, empty in EA's code, so the fix on it never installed (#1666).
+//    DEAD   a hook that installs and never runs: a virtual target that every type EA creates overrides without calling the base.
+//    Not seen here: "already compiled" (a delegate or a call before our Apply), which only the applied log of a run shows.
 // 2. INVOKE a MethodInfo.Invoke / PropertyInfo.GetValue / SetValue on an EA instance method that one of the hooks swaps
 //    (a swap copies the hook's class word, so Mono's target check throws TargetException, docs/312). Call it directly or through Fixes.Bind (ts3agent: Delegate.CreateDelegate with // bind-ok).
 //    With revs, a call of the base on a method that only the rev hooks counts as a finding of the rev.
@@ -24,10 +29,15 @@
 //    Mono clears the pending exception on any `leave` inside the running catch handler (docs/data/mint-opcode-spec.csv, docs/5600), so
 //    ExecutionEngineException comes out instead of EA's exception. Move the inner block to a method of its own.
 //    A frozen body kept for old saves (X_v036, docs/1021) is skipped: its code may not change.
-// 4. Listed with --dynamic, never a failure: DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
+// 4. Listed with --dynamic, never a failure: BASE, a virtual target that some types override (those never run the hook, unless they
+//    call the base); UNCALLED, a target no call in the game's assemblies names; DYNAMIC, a type or name computed at run time (check by hand); REFARGS, Invoke
 //    on a method with ref / out arguments (the caller must read them back from the argument array).
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -232,14 +242,14 @@ static class P
         {
             // a wrapper: the values are its parameters, so look at its callers
             var enc = ev.Model(site).GetEnclosingSymbol(site.SpanStart) as IMethodSymbol;
-            if (depth < 3 && enc != null && enc.Parameters.Length > 0 && enc.Name != "Patch" && Callers(ev, enc) is { Count: > 0 } cs)
+            if (depth < 3 && enc != null && enc.Parameters.Length > 0 && enc.Name != "Patch" && !ev.Env.ContainsKey(enc.Parameters[0]) && Callers(ev, enc) is { Count: > 0 } cs)
             {
                 foreach (var c in cs)
                 {
                     var env = new Dictionary<ISymbol, (ExpressionSyntax, Eval)>(ev.Env, SymbolEqualityComparer.Default);
                     var ca = c.ArgumentList.Arguments;
                     for (int i = 0; i < ca.Count && i < enc.Parameters.Length; i++) env[enc.Parameters[i]] = (ca[i].Expression, ev);
-                    Hook(ev.With(env), site, c, c.SyntaxTree.FilePath, r, depth + 1);
+                    Hook(ev.With(env), site, c, Path.IsPathRooted(c.SyntaxTree.FilePath) ? Path.GetRelativePath(Repo, c.SyntaxTree.FilePath) : c.SyntaxTree.FilePath, r, depth + 1);
                 }
                 return;
             }
@@ -262,6 +272,10 @@ static class P
         var target = fit[0];
         if (target.IsAbstract || target.IsExtern) { Bad(Id(target) + " has no IL body"); return; }
         r.Hooked[Id(target)] = file + ":" + line;
+        int shape = Il.Shape(target);
+        if (shape != 0) Bad(Id(target) + ": Patch refuses it, " + (shape == 1 ? "its body is empty (starts with ret)" : "the game inlines its body (shape " + shape + ")"));
+        else if (Il.Reach(target) is string dead) r.Found.Add(new Finding(dead.StartsWith("no ") ? "DEAD" : "BASE", file, line, text, Id(target) + ": " + dead));
+        if (Il.Uncalled(target)) r.Found.Add(new Finding("UNCALLED", file, line, text, Id(target) + ": no call in the game's assemblies names it (tuning XML or reflection may)"));
         if (ev.Type(hE) is not ITypeSymbol hook) return;
         foreach (var (e, what) in new[] { (rE, "replacement"), (sE, "stub") })
         {
@@ -271,6 +285,160 @@ static class P
             if (hm.Count > 1) { Bad("the " + what + " " + hook.Name + "." + hn + " has " + hm.Count + " overloads"); continue; }
             if (hm[0].ReturnsVoid != target.ReturnsVoid || hm[0].Parameters.Length + (hm[0].IsStatic ? 0 : 1) != target.Parameters.Length + (target.IsStatic ? 0 : 1))
                 Bad("the " + what + " " + hook.Name + "." + hn + " does not have the signature of " + Id(target));
+            if (what == "replacement" && EmptyBody(ev, hm[0])) Bad("Patch refuses it: the game would inline the hook " + hook.Name + "." + hn);
+        }
+    }
+
+    // the two shapes of a hook body that Patch refuses and that occur in our code: empty, or only the return of a static field
+    static bool EmptyBody(Eval ev, IMethodSymbol m)
+    {
+        if (m.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax { Body: { } b }) return false;
+        if (b.Statements.Count == 0) return true;
+        return m.Parameters.Length == 0 && b.Statements.Count == 1 && b.Statements[0] is ReturnStatementSyntax { Expression: { } e }
+            && ev.Model(e).GetSymbolInfo(e).Symbol is IFieldSymbol { IsStatic: true, IsConst: false };
+    }
+
+    // ---- the game's IL ----
+    static class Il
+    {
+        sealed class Method { public string Name; public int Params; public bool Virtual, NewSlot, Abstract; }
+        sealed class Class { public string Name, Base; public bool Abstract; public List<Method> Methods = new(); }
+        static readonly Dictionary<string, (PEReader pe, MetadataReader md)> Asm = new();
+        static readonly Dictionary<string, Class> Classes = new();
+        static readonly HashSet<string> Direct = new(), Named = new();  // Type::name/params named by call or ldftn; name/params named by anything
+        static readonly System.Reflection.Emit.OpCode[] One = new System.Reflection.Emit.OpCode[256], Two = new System.Reflection.Emit.OpCode[256];
+
+        public static void Read(string dir)
+        {
+            foreach (var f in typeof(System.Reflection.Emit.OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                var o = (System.Reflection.Emit.OpCode)f.GetValue(null);
+                if (o.Size == 1) One[o.Value & 0xFF] = o; else Two[o.Value & 0xFF] = o;
+            }
+            foreach (var f in Directory.GetFiles(dir, "*.dll"))
+            {
+                var pe = new PEReader(new MemoryStream(File.ReadAllBytes(f))); var md = pe.GetMetadataReader();
+                Asm[md.GetString(md.GetAssemblyDefinition().Name)] = (pe, md);
+                foreach (var h in md.TypeDefinitions)
+                {
+                    var t = md.GetTypeDefinition(h);
+                    var c = new Class { Name = TypeName(md, h), Base = t.BaseType.IsNil ? null : TypeName(md, t.BaseType), Abstract = (t.Attributes & TypeAttributes.Abstract) != 0 };
+                    foreach (var mh in t.GetMethods())
+                    {
+                        var m = md.GetMethodDefinition(mh);
+                        c.Methods.Add(new Method { Name = md.GetString(m.Name), Params = Count(md, m.Signature), Virtual = (m.Attributes & MethodAttributes.Virtual) != 0,
+                            NewSlot = (m.Attributes & MethodAttributes.NewSlot) != 0, Abstract = (m.Attributes & MethodAttributes.Abstract) != 0 });
+                        if (m.RelativeVirtualAddress != 0) Calls(md, pe.GetMethodBody(m.RelativeVirtualAddress).GetILBytes());
+                    }
+                    Classes[c.Name] = c;
+                }
+            }
+        }
+        static int Count(MetadataReader md, BlobHandle sig)
+        {
+            var b = md.GetBlobReader(sig); var h = b.ReadSignatureHeader();
+            if (h.IsGeneric) b.ReadCompressedInteger();
+            return b.ReadCompressedInteger();
+        }
+        static string TypeName(MetadataReader md, EntityHandle h)
+        {
+            switch (h.Kind)
+            {
+                case HandleKind.TypeDefinition:
+                    var d = md.GetTypeDefinition((TypeDefinitionHandle)h); var o = d.GetDeclaringType();
+                    return o.IsNil ? Dot(md.GetString(d.Namespace)) + md.GetString(d.Name) : TypeName(md, o) + "+" + md.GetString(d.Name);
+                case HandleKind.TypeReference:
+                    var r = md.GetTypeReference((TypeReferenceHandle)h);
+                    return r.ResolutionScope.Kind == HandleKind.TypeReference ? TypeName(md, r.ResolutionScope) + "+" + md.GetString(r.Name) : Dot(md.GetString(r.Namespace)) + md.GetString(r.Name);
+                case HandleKind.TypeSpecification:
+                    var b = md.GetBlobReader(md.GetTypeSpecification((TypeSpecificationHandle)h).Signature);
+                    if (b.ReadByte() != 0x15) return "?";  // GENERICINST
+                    b.ReadByte(); return TypeName(md, b.ReadTypeHandle());
+            }
+            return "?";
+        }
+        static string Dot(string ns) => ns.Length == 0 ? "" : ns + ".";
+        static void Calls(MetadataReader md, byte[] il)
+        {
+            for (int i = 0; i < il.Length; )
+            {
+                var o = il[i] == 0xFE ? Two[il[i + 1]] : One[il[i]]; i += o.Size;
+                if (o.OperandType == System.Reflection.Emit.OperandType.InlineSwitch) { i += 4 + 4 * BitConverter.ToInt32(il, i); continue; }
+                if (o.OperandType is System.Reflection.Emit.OperandType.InlineMethod or System.Reflection.Emit.OperandType.InlineTok) Note(md, MetadataTokens.EntityHandle(BitConverter.ToInt32(il, i)), o.Name is "call" or "ldftn");
+                i += o.OperandType switch
+                {
+                    System.Reflection.Emit.OperandType.InlineNone => 0,
+                    System.Reflection.Emit.OperandType.ShortInlineBrTarget or System.Reflection.Emit.OperandType.ShortInlineI or System.Reflection.Emit.OperandType.ShortInlineVar => 1,
+                    System.Reflection.Emit.OperandType.InlineVar => 2,
+                    System.Reflection.Emit.OperandType.InlineI8 or System.Reflection.Emit.OperandType.InlineR => 8,
+                    _ => 4
+                };
+            }
+        }
+        static void Note(MetadataReader md, EntityHandle h, bool direct)
+        {
+            if (h.Kind == HandleKind.MethodSpecification) h = md.GetMethodSpecification((MethodSpecificationHandle)h).Method;
+            string t, n; int c;
+            if (h.Kind == HandleKind.MethodDefinition) { var m = md.GetMethodDefinition((MethodDefinitionHandle)h); t = TypeName(md, m.GetDeclaringType()); n = md.GetString(m.Name); c = Count(md, m.Signature); }
+            else if (h.Kind == HandleKind.MemberReference)
+            {
+                var m = md.GetMemberReference((MemberReferenceHandle)h); if (m.GetKind() != MemberReferenceKind.Method) return;
+                t = TypeName(md, m.Parent); n = md.GetString(m.Name); c = Count(md, m.Signature);
+            }
+            else return;
+            Named.Add(n + "/" + c); Named.Add(t + "::" + n + "/" + c);
+            if (direct) Direct.Add(t + "::" + n + "/" + c);
+        }
+
+        static string Key(INamedTypeSymbol t) => t.ContainingType != null ? Key(t.ContainingType) + "+" + t.MetadataName : Dot(t.ContainingNamespace.IsGlobalNamespace ? "" : t.ContainingNamespace.ToDisplayString()) + t.MetadataName;
+        static bool Struct(ITypeSymbol t) => t.IsValueType && t.TypeKind != TypeKind.Enum && (t.SpecialType == SpecialType.None || t.SpecialType == SpecialType.System_Decimal);
+
+        // Fixes.InlineShape and InlineShapeMovesLayout (ts3fixes Fixes.cs) on the body of m: 0 = Patch takes it
+        public static int Shape(IMethodSymbol m)
+        {
+            m = m.OriginalDefinition;
+            if (!Asm.TryGetValue(m.ContainingAssembly.Name, out var a)) return 0;
+            int rva = a.md.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(m.MetadataToken)).RelativeVirtualAddress;
+            if (rva == 0) return 0;
+            var b = a.pe.GetMethodBody(rva); var il = b.GetILBytes(); int n = il.Length, p = m.Parameters.Length;
+            if (n == 0) return 0;
+            if (il[0] == 0x2A) return 1;
+            if (!b.LocalSignature.IsNil || b.ExceptionRegions.Length != 0) return 0;
+            if (n == 6 && p == 0 && il[0] == 0x7E && il[5] == 0x2A) return 2;
+            if (n == 7 && p == 0 && il[0] == 2 && il[1] == 0x7B && il[6] == 0x2A) return Struct(m.ReturnType) ? 3 : 0;
+            if (n == 8 && p == 1 && il[0] == 2 && il[1] == 3 && il[2] == 0x7D && il[7] == 0x2A) return Struct(m.Parameters[0].Type) ? 4 : 0;
+            if (n == 8 && p == 0 && il[0] == 0xFE && il[1] == 0x13 && il[2] == 0x7E && il[7] == 0x2A) return 5;
+            if (n == 11 && p == 0 && il[0] == 0x7E && il[5] == 0x7B && il[10] == 0x2A) return 6;
+            return 0;
+        }
+
+        // a virtual target that overrides replace: which types still run it. null = nothing to say
+        public static string Reach(IMethodSymbol m)
+        {
+            m = m.OriginalDefinition;
+            if (!m.IsVirtual && !m.IsOverride || m.ContainingType.TypeKind != TypeKind.Class) return null;
+            string t = Key(m.ContainingType), sig = m.MetadataName + "/" + m.Parameters.Length;
+            int run = 0; var not = new List<string>();
+            foreach (var c in Classes.Values)
+            {
+                if (c.Abstract) continue;
+                string by = null; Class k = c;
+                for (; k != null && k.Name != t; k = k.Base != null && Classes.TryGetValue(k.Base, out var b) ? b : null)
+                    if (by == null && k.Methods.Any(x => x.Virtual && !x.NewSlot && x.Name == m.MetadataName && x.Params == m.Parameters.Length)) by = k.Name;
+                if (k == null) continue;
+                if (by == null) run++; else not.Add(c.Name);
+            }
+            if (not.Count == 0 && run > 0) return null;
+            bool based = Direct.Contains(t + "::" + sig);
+            if (run == 0 && !based) return "no type EA creates runs this body: " + (not.Count == 0 ? "the class is abstract and has no subclass" : not.Count + " override it, none calls the base");
+            return run + " classes run it, " + not.Count + " override it" + (based ? " (a base call exists)" : ", no base call");
+        }
+
+        public static bool Uncalled(IMethodSymbol m)
+        {
+            m = m.OriginalDefinition; string sig = m.MetadataName + "/" + m.Parameters.Length;
+            bool open = m.IsVirtual || m.IsOverride || m.IsAbstract || (Asm.TryGetValue(m.ContainingAssembly.Name, out var a) && (a.md.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(m.MetadataToken)).Attributes & MethodAttributes.Virtual) != 0);
+            return m.MethodKind != MethodKind.StaticConstructor && !Named.Contains(open ? sig : Key(m.ContainingType) + "::" + sig);
         }
     }
 
@@ -399,6 +567,7 @@ static class P
             else revs.Add(a[i]);
         Refs ??= Path.Combine(Repo, "game-copy", "assemblies");
         MetaRefs = Directory.GetFiles(Refs, "*.dll").Select(f => (MetadataReference)MetadataReference.CreateFromFile(f)).ToArray();
+        Il.Read(Refs);
         var results = new List<(string rev, Result r)>();
         var hooked = new Dictionary<string, string>();
         Result b = null;
@@ -451,10 +620,10 @@ static class P
                     if (!c.Static && !b.Hooked.ContainsKey(c.Id) && r.Hooked.TryGetValue(c.Id, out var at)
                         && (!r.Changed.Contains(c.File) || r.Calls.Any(x => x.File == c.File && x.Text == c.Text)))
                         r.Found.Add(new Finding("INVOKE", c.File, c.Line, c.Text, c.Id + " (called by " + baseRev + ") is hooked here: " + at));
-            foreach (var f in r.Found.Where(f => !skip.Contains(f.Key) && (dynamic || f.Kind is "HOOK" or "INVOKE" or "RETHROW")))
+            foreach (var f in r.Found.Where(f => !skip.Contains(f.Key) && (dynamic || f.Kind is "HOOK" or "DEAD" or "INVOKE" or "RETHROW")))
             {
                 Console.WriteLine(tag + f.Kind + "\t" + f.File + ":" + f.Line + "\t" + f.Why + "\t" + (f.Text.Length > 220 ? f.Text.Substring(0, 220) : f.Text));
-                if (f.Kind is "HOOK" or "INVOKE" or "RETHROW") bad++;
+                if (f.Kind is "HOOK" or "DEAD" or "INVOKE" or "RETHROW") bad++;
             }
         }
         Console.WriteLine("hook-target-check: " + results.Count + " trees, " + results.Sum(x => x.r.Hooks) + " hooks (" + results.Sum(x => x.r.Dynamic) + " computed at run time), " + results.Sum(x => x.r.Calls.Count) + " reflection calls, " + bad + " findings");
