@@ -28,6 +28,7 @@ namespace Ts3Agent
     {
         static void RegisterForceSmallFinds()
         {
+            Dispatcher.Register("tipexact_force", delegate (Args a) { return SfdOp(a, "tipexact"); });
             Dispatcher.Register("moundtrout_force", delegate (Args a) { return SfdOp(a, "moundtrout"); });
             Dispatcher.Register("moundtwo_force", delegate (Args a) { return SfdOp(a, "moundtwo"); });
         }
@@ -97,6 +98,7 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "moundtrout": return SfdTrout();
+                case "tipexact": return SfdTip(what == "mural");
                 default: return SfdTwo();
             }
         }
@@ -369,6 +371,83 @@ namespace Ts3Agent
             sSfdBug = both;
             sSfdGood = finished && !both && !too;
             sSfdWhat = "the second Sim dug at the same mound " + both + ", his order ended while the first one dug " + sent + ", the first one dug it out " + finished + ", the second one too " + too;
+        }
+
+        // ---- tipexact ------------------------------------------------------------------------------------------------------
+
+        static void SfdFunds(Sim s, int money)
+        {
+            Household h = s.Household;
+            int was = h.FamilyFunds;
+            h.SetFamilyFunds(money);
+            sSfdBack.Add(delegate { h.SetFamilyFunds(was); });
+        }
+
+        // A grown-up's skill for the test; undo takes it away again, or leaves the level it had to reach.
+        static T SfdSkill<T>(Sim s, SkillNames name) where T : Skill
+        {
+            bool had = s.SkillManager.HasElement(name);
+            T skill = (had ? s.SkillManager.GetElement(name) : s.SkillManager.AddElement(name)) as T;
+            if (skill == null) throw new McpException("no skill " + name);
+            if (!had) sSfdBack.Add(delegate { if (!s.HasBeenDestroyed) s.SkillManager.RemoveElement(name); });
+            return skill;
+        }
+
+        static IEnumerable<string> SfdTip(bool mural)
+        {
+            Sim taker = SfdPick(), giver = SfdPick();
+            Type place = mural ? typeof(Sims3.Gameplay.Objects.HobbiesSkills.GraffitiSurface) : typeof(Sims3.Gameplay.Objects.HobbiesSkills.PoolTable);
+            Type tipType = SfdInner(place, "Tip"), work = SfdInner(place, mural ? "Start" : "PerformForTips");
+            GameObject at;
+            StreetArtSkill art = null;
+            InteractionDefinition tipDef;
+            int tip = 10;
+            if (mural)
+            {
+                art = SfdSkill<StreetArtSkill>(taker, SkillNames.StreetArt);
+                if (art.SkillLevel > 4) throw new McpException("the painter knows too much street art for a tip of 10");
+                art.ForceSkillLevelUp(4);
+                at = SfdMake("GraffitiSurfacePlaceableSize1x1", 0x98DC6F, 0x88000000);
+                tipDef = SfdDef(tipType);
+            }
+            else
+            {
+                PoolSkill pool = SfdSkill<PoolSkill>(taker, SkillNames.Pool);
+                Dictionary<string, float> tricks = (Dictionary<string, float>)SfdGet(pool, typeof(PoolSkill), "mTrickProgress"), had = new Dictionary<string, float>(tricks);
+                sSfdBack.Add(delegate { tricks.Clear(); foreach (KeyValuePair<string, float> t in had) tricks[t.Key] = t.Value; });
+                foreach (Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot t in Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot.AllTricks) tricks[t.TrickState] = 1f;
+                SfdSet(null, place, "kPerformForTipsTime", 600f);  // the show must last for three tips
+                at = SfdMake("PoolTable", 0x98D15E, 0x58000000);
+                tipDef = (InteractionDefinition)SfdInner(tipType, "Definition").GetConstructor(new Type[] { typeof(string), typeof(float) }).Invoke(new object[] { "Gameplay/Objects/HobbiesSkills/PoolTable/Tip:TipAmount", (float)tip });
+            }
+            SfdStand(taker, at, 3f);
+            SfdStand(giver, at, 6f);
+            SfdFunds(taker, 5000);
+            SfdFunds(giver, 5000);
+            InteractionInstance show = SfdOrder(SfdDef(work), at, taker);
+            foreach (string w in SfdUntil(mural ? "the painter starts" : "the player starts his show", 90f, delegate
+            {
+                if (!SfdQueued(taker, show)) throw new McpException("EA's order to earn tips ended early");
+                return SfdGet(at, place, "mTipJar") != null && SfdUses(at, taker) && SfdGet(at, place, mural ? "mPainter" : "mCurrentShooter") == taker;
+            })) yield return w;
+            // more than the tip, twice the tip, and exactly the tip; the case under test comes last
+            int[] before = { tip + 1, tip * 2, tip };
+            foreach (int money in before)
+            {
+                giver.Household.SetFamilyFunds(money);
+                int takerHad = taker.FamilyFunds, earned = art == null ? 0 : (int)SfdGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt");
+                SfdMark();
+                InteractionInstance order = SfdOrder(tipDef, at, giver);
+                foreach (string w in SfdUntil("a tip of " + tip + " from a family with " + money, 90f, delegate { return !SfdQueued(giver, order); })) yield return w;
+                if (!SfdQueued(taker, show)) throw new McpException("the show ended before the tip");
+                int left = giver.FamilyFunds, got = taker.FamilyFunds - takerHad, skill = art == null ? tip : (int)SfdGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt") - earned;
+                if (money != tip) { SfdControl("a tip from a family with " + money + " (left " + left + ", received " + got + ")", left == money - tip && got >= tip && skill >= tip); continue; }
+                SfdTake();
+                // others may tip in the meantime, so the other family may get more than this tip
+                sSfdBug = left == tip;
+                sSfdGood = left == 0 && got >= tip && skill >= tip;
+                sSfdWhat = (mural ? "mural" : "pool table") + ": a tip of " + tip + " from a family with " + money + ": left " + left + ", the other family received " + got + (mural ? ", counted by the skill " + skill : "");
+            }
         }
     }
 }
