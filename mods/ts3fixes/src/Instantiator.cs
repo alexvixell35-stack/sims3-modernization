@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSkeletonkeep = true;  // ON by default (EA bug fix); skeletonkeep (docs/12295): a Sim who gives up in line does not make the owner leave his anatomy skeleton on the lot
+        [Tunable] public static bool kSamplekept = true;  // ON by default (EA bug fix); samplekept (docs/12295): a sample whose analysis is broken off goes back into the pocket, without a success message
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
