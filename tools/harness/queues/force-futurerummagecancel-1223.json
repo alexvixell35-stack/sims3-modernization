@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro futurerummagecancel-force (2026-12-23): futurerummagecancel off then on (runtime switch, default on): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197). Built from code, not yet run in game.",
+  "note": "Forced repro futurerummagecancel-force (2026-12-23): futurerummagecancel off then on (runtime switch, default off, on in the build for this run): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-futurerummagecancel",
-      "note": "[est 8 min] futurerummagecancel off then on (runtime switch, default on): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197).",
+      "note": "[est 8 min] futurerummagecancel off then on (runtime switch, default off, on in the build for this run): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

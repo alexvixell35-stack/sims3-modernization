@@ -65,6 +65,44 @@ namespace Ts3Agent
             throw new McpException("setup: no idle grown NPC on a lot");
         }
 
+        // Two grown NPCs on one lot
+        static void FrmgPair()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FrmgFree(s) || !s.SimDescription.YoungAdultOrAbove) continue;
+                foreach (Sim h in s.LotCurrent.GetSims())
+                    if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove)
+                    {
+                        sFrmgOne = s; sFrmgTwo = h;
+                        s.InteractionQueue.CancelAllInteractions();
+                        h.InteractionQueue.CancelAllInteractions();
+                        return;
+                    }
+            }
+            throw new McpException("setup: no two idle grown NPCs on one lot");
+        }
+
+        static bool FrmgPlaying(InteractionInstance i)
+        {
+            for (Type t = i.GetType(); t != null; t = t.BaseType)
+            {
+                FieldInfo f = t.GetField("mPlaying", kFrmgAll | BindingFlags.DeclaredOnly);
+                if (f != null) return (bool)f.GetValue(i);
+            }
+            throw new McpException("setup: mPlaying not found");
+        }
+
+        // The moment in which two can set out: the second order passes its test while the first Sim is not on the list
+        static void FrmgJoin()
+        {
+            if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait) || !sFrmgThing.IsActorUsingMe(sFrmgTwo)) throw new McpException("setup: the first Sim does not play, he does " + FrmgDoes(sFrmgTwo));
+            if ((sFrmgOne.Position - sFrmgThing.Position).Length() < 6f) throw new McpException("setup: the second Sim stands too near to be caught on the walk");
+            while (sFrmgThing.IsActorUsingMe(sFrmgTwo)) sFrmgThing.RemoveFromUseList(sFrmgTwo);
+            sFrmgOne.InteractionQueue.CancelAllInteractions();
+            FrmgAdd(sFrmgOne, sFrmgOrder = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgOne));
+        }
+
         // A child or teen NPC with a school, at home with a grown NPC
         static void FrmgPupil()
         {
@@ -129,7 +167,7 @@ namespace Ts3Agent
                     sFrmgOne.InteractionQueue.CancelAllInteractions();
                 }
                 else if (part == 2) FrmgPupil();
-                else { sFrmgOne = FrmgGrown(null); if (part == 3) sFrmgTwo = FrmgGrown(sFrmgOne); }
+                else { if (part == 3) FrmgPair(); else sFrmgOne = FrmgGrown(null); }
                 return r;
             }
             if (op == "undo") { r["undone"] = sFrmgSet; FrmgUndo(); return r; }
@@ -138,8 +176,9 @@ namespace Ts3Agent
             if (c == null || c.Length <= kFrmgFirst + 14) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); return r; }
             if (sFrmgBase == null) throw new McpException(sw + ": run op trigger first");
+            if (op == "join" && part == 3) { FrmgJoin(); return r; }
             if (op == "act") { FrmgAct(part); sFrmgActed = true; return r; }
-            if (op != "read") throw new McpException(sw + ": op setup|trigger|act|read|undo");
+            if (op != "read") throw new McpException(sw + ": op setup|trigger|join|act|read|undo");
             if (!sFrmgActed) throw new McpException(sw + ": run op act before read");
             bool bad;
             string line = FrmgRead(part, out bad);
@@ -194,7 +233,8 @@ namespace Ts3Agent
                 Vector3 p = one.Position;
                 sFrmgThing = FrmgReal(typeof(Piano), "piano", new Vector3(p.x + 15f, p.y, p.z));  // far enough to catch him on the walk
                 one.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
-                FrmgAdd(one, sFrmgOrder = FrmgMake(typeof(Piano), "Play", sFrmgThing, one));
+                sFrmgTwo.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
+                FrmgAdd(sFrmgTwo, sFrmgWait = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgTwo));
             }
             else
             {
@@ -215,15 +255,9 @@ namespace Ts3Agent
             Sim one = sFrmgOne;
             if (part == 0)
             {
-                // what the alarm at 0:00 runs
-                foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
-                {
-                    Type t = asm.GetType("Ts3Fixes.Fixes");
-                    if (t == null) continue;
-                    t.GetMethod("RecycleRummagePass").Invoke(null, new object[] { "" });
-                    return;
-                }
-                throw new McpException("ts3fixes not loaded");
+                // the clock goes to 0:00, then the alarm runs by itself
+                for (int n = 0; n < 24 && (n == 0 || SimClock.Hours24 != 0); n++) SimClock.AddOneHour();
+                return;
             }
             if (part == 4) return;
             if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: his order does not run, he does " + FrmgDoes(one));
@@ -241,8 +275,9 @@ namespace Ts3Agent
             }
             else
             {
-                if (sFrmgOrder.StandardEntryCalled || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
-                sFrmgThing.AddToUseList(sFrmgTwo);  // a second user, as when two Sims set out at the same moment: EA's walk then fails
+                if (FrmgPlaying(sFrmgOrder) || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
+                sFrmgThing.AddToUseList(sFrmgTwo);  // both on the list now; then the walk of one is broken off
+                one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
             }
         }
 
@@ -272,8 +307,9 @@ namespace Ts3Agent
             }
             if (part == 3)
             {
-                bad = !sFrmgThing.IsActorUsingMe(sFrmgTwo);
-                return "walk of one Sim failed: the other one lost his place on the list " + bad + " (he himself on it " + sFrmgThing.IsActorUsingMe(one) + ")";
+                if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait)) throw new McpException("setup: the first Sim has stopped playing, he does " + FrmgDoes(sFrmgTwo));
+                bad = !sFrmgThing.InUse;
+                return "walk of one Sim failed: the piano counts as free while the other one plays " + bad + " (he himself on it " + sFrmgThing.IsActorUsingMe(one) + ")";
             }
             if (!sFrmgThing.HasBeenDestroyed) throw new McpException("setup: the trash pile has not been cleaned");
             bad = !sFrmgJar.HasBeenDestroyed;

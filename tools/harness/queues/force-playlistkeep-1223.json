@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro playlistkeep-force (2026-12-23): playlistkeep off then on (runtime switch, default on): one of them is sent to play a piano some metres away; off = BROKEN (would 116202), on = FIXED (fixed 116203). Built from code, not yet run in game.",
+  "note": "Forced repro playlistkeep-force (2026-12-23): playlistkeep off then on (runtime switch, default on): one plays a piano, the walk of a second one to it is broken off; off = BROKEN (would 116202), on = FIXED (fixed 116203). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-playlistkeep",
-      "note": "[est 8 min] playlistkeep off then on (runtime switch, default on): one of them is sent to play a piano some metres away; off = BROKEN (would 116202), on = FIXED (fixed 116203).",
+      "note": "[est 8 min] playlistkeep off then on (runtime switch, default on): one plays a piano, the walk of a second one to it is broken off; off = BROKEN (would 116202), on = FIXED (fixed 116203).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

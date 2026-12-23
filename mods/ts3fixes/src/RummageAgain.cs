@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
@@ -15,11 +16,11 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Rummaging, homework help and instruments (docs/12286). All ON by default. No shipped tuning value changes.
+    // Rummaging, homework help and instruments (docs/12286). ON by default, futurerummagecancel off. No shipped tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   recyclerummagereset [116193-116195] an outdoor recycling bin can be rummaged again the next day, as the trash can
-    //   futurerummagecancel [116196-116198] a rummage in a future trash pile that is broken off finds nothing
+    //   futurerummagecancel [116196-116198] a rummage in a future trash pile that is broken off finds nothing (off: EA's junk pile does the same)
     //   homeworkhelp        [116199-116201] (its second part, docs/565) a waiting homework order that is taken away leaves the running one alone
     //   playlistkeep        [116202-116204] a failed walk to an instrument takes only this Sim off its list of users
     //   nanitejarleak       [116205-116207] the emptied nanite terrarium is destroyed after use
@@ -48,7 +49,9 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sRmgChance = typeof(FutureTrashPile).GetField("kChanceOfObject", kRmgAll);
         static readonly Type sRmgNanites = typeof(FutureTrashPile).GetNestedType("CleanWithNanites", kRmgAll);
+        static readonly Type sRmgCopy = typeof(Homework).GetNestedType("CopyHomework", kRmgAll);
         static AlarmHandle sRmgAlarm = AlarmHandle.kInvalidHandle;
+        static AlarmManager sRmgOwner;
         static int sRmgEaChance;
         static bool sRmgZeroed;
 
@@ -58,6 +61,8 @@ namespace Ts3Fixes
             {
                 World.OnWorldLoadFinishedEventHandler -= RmgWorldLoaded;
                 World.OnWorldLoadFinishedEventHandler += RmgWorldLoaded;
+                World.OnWorldQuitEventHandler -= RmgWorldQuit;
+                World.OnWorldQuitEventHandler += RmgWorldQuit;
             }
             if (ShortcutOn("futurerummagecancel") && RmgHave("futurerummagecancel", sRmgChance, "FutureTrashPile.kChanceOfObject"))
                 Patch(typeof(InteractionInstance), "EndCommodityUpdates", new Type[] { typeof(bool) }, typeof(RmgEndHook), "EndHook", "EndOrig");
@@ -91,30 +96,30 @@ namespace Ts3Fixes
 
         static void RmgWorldLoaded(object sender, EventArgs e)
         {
-            if (AlarmManager.Global == null) return;
-            if (sRmgAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sRmgAlarm);
+            if (AlarmManager.Global == null || sRmgAlarm != AlarmHandle.kInvalidHandle && sRmgOwner == AlarmManager.Global) return;
+            sRmgOwner = AlarmManager.Global;
             sRmgAlarm = AlarmManager.Global.AddAlarmDay(0f, DaysOfTheWeek.All, RmgMidnight, "Ts3Fixes.RecycleRummage", AlarmType.NeverPersisted, null);
         }
 
-        static void RmgMidnight() { RmgBins(); }
-
-        // What the alarm runs (also called by the repro).
-        public static object RecycleRummagePass(string what) { return RmgBins(); }
-
-        static int RmgBins()
+        // Taken off by its own manager: the next world has other alarms, one of them maybe under the same number.
+        static void RmgWorldQuit(object sender, EventArgs e)
         {
-            int n = 0;
+            if (sRmgAlarm != AlarmHandle.kInvalidHandle && sRmgOwner != null) sRmgOwner.RemoveAlarm(sRmgAlarm);
+            sRmgAlarm = AlarmHandle.kInvalidHandle;
+            sRmgOwner = null;
+        }
+
+        static void RmgMidnight()
+        {
             foreach (IOutdoorAcceptsGarbage b in Sims3.Gameplay.Queries.GetObjects<IOutdoorAcceptsGarbage>())
                 try
                 {
                     if (b == null || b.HasBeenDestroyed || !RmgStale(b.HasBeenRummagedByPlayer, b is TrashcanOutside) || !RmgTry("recyclerummagereset", kRmgBin)) continue;
                     b.HasBeenRummagedByPlayer = false;
                     RmgDone(!b.HasBeenRummagedByPlayer, kRmgBin);
-                    n++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kRmgBin + 2]++; }
-            return n;
         }
 
         // ---- futurerummagecancel ---------------------------------------------------------------------------------------------
@@ -164,7 +169,7 @@ namespace Ts3Fixes
                 {
                     InteractionQueue q = homework == null || actor == null ? null : actor.InteractionQueue;
                     InteractionInstance now = q == null ? null : q.RunningInteraction;
-                    if (now != null && RmgBusy(now.InteractionObjectPair != null && (object)now.Target == (object)homework, q.HasInteraction(now)) && RmgTry("homeworkhelp", kRmgHelp))
+                    if (now != null && RmgBusy(RmgWorksOn(now, actor, homework), q.HasInteraction(now)) && RmgTry("homeworkhelp", kRmgHelp))
                     {
                         RmgDone(true, kRmgHelp);
                         return;
@@ -177,8 +182,16 @@ namespace Ts3Fixes
             public void CleanOrig(Sim actor, Homework homework) { }
         }
 
+        // The order's own homework, or the Sim's own while he copies from another's (EA writes in both).
+        static bool RmgWorksOn(InteractionInstance now, Sim actor, Homework homework)
+        {
+            if (now.InteractionObjectPair == null) return false;
+            return (object)now.Target == (object)homework || now.GetType() == sRmgCopy && homework.IsSimsHomework(actor);
+        }
+
         // ---- playlistkeep ----------------------------------------------------------------------------------------------------
         // For an instrument EA calls this at one place only: the walk of an order to play has failed. It runs in the task of the Sim who walked.
+        // Only users who are at an order to play or at this instrument stay; everyone else goes as in EA's code, so nobody is left over.
 
         public class RmgListHook
         {
@@ -196,16 +209,22 @@ namespace Ts3Fixes
             {
                 Sim a = GameObject.GetObject<Sim>(Simulator.CurrentTask);
                 bool his = a != null && a.InteractionQueue != null && a.InteractionQueue.RunningInteraction is MusicalInstrument.IPlayInstrumentInteraction && (object)a.InteractionQueue.RunningInteraction.Target == (object)m;
-                int others = 0;
-                foreach (Sim s in m.ActorsUsingMe) if (s != null && s != a && !s.HasBeenDestroyed) others++;
-                if (!RmgOnlyHim(true, his, others + 1) || !RmgTry("playlistkeep", kRmgPlay)) return false;
-                while (m.IsActorUsingMe(a)) m.RemoveFromUseList(a);
-                RmgDone(m.ActorsUsingMe.Count >= others, kRmgPlay);
+                List<Sim> stay = new List<Sim>();
+                foreach (Sim s in m.ActorsUsingMe) if (s != a && !stay.Contains(s) && RmgPlays(s, m)) stay.Add(s);
+                if (!RmgOnlyHim(true, his, stay.Count + 1) || !RmgTry("playlistkeep", kRmgPlay)) return false;
+                m.ActorsUsingMe.RemoveAll(delegate(Sim s) { return !stay.Contains(s); });
+                RmgDone(!m.IsActorUsingMe(a) && m.ActorsUsingMe.Count >= stay.Count, kRmgPlay);
                 return true;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kRmgPlay + 2]++; }
             return false;
+        }
+
+        static bool RmgPlays(Sim s, BandInstrument m)
+        {
+            InteractionInstance now = s == null || s.HasBeenDestroyed || s.InteractionQueue == null ? null : s.InteractionQueue.RunningInteraction;
+            return now != null && now.InteractionObjectPair != null && (now is MusicalInstrument.IPlayInstrumentInteraction || (object)now.Target == (object)m);
         }
 
         // ---- nanitejarleak ---------------------------------------------------------------------------------------------------

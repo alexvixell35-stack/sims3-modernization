@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kRecyclerummagereset value="True" />
-    <kFuturerummagecancel value="True" />
+    <kFuturerummagecancel value="False" />
     <kPlaylistkeep value="True" />
     <kNanitejarleak value="True" />
     <kInstantiator value="True" />

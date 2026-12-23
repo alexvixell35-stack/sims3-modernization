@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "recyclerummagereset": return Instantiator.kRecyclerummagereset;  // RummageAgain.cs (docs/12286): an outdoor recycling bin can be rummaged again the next day, as the trash can, ON (EA bug fix)
-                case "futurerummagecancel": return Instantiator.kFuturerummagecancel;  // RummageAgain.cs (docs/12286): a rummage in a future trash pile that is broken off finds nothing, ON (EA bug fix)
+                case "futurerummagecancel": return Instantiator.kFuturerummagecancel;  // RummageAgain.cs (docs/12286): a rummage in a future trash pile that is broken off finds nothing, off (EA's junk pile does the same)
                 case "playlistkeep": return Instantiator.kPlaylistkeep;  // RummageAgain.cs (docs/12286): a failed walk to an instrument takes only this Sim off its list of users, ON (EA bug fix)
                 case "nanitejarleak": return Instantiator.kNanitejarleak;  // RummageAgain.cs (docs/12286): the emptied nanite terrarium is destroyed after use, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

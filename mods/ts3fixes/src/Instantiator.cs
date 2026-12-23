@@ -10,7 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] public static bool kRecyclerummagereset = true;  // ON by default (EA bug fix); recyclerummagereset (docs/12286): an outdoor recycling bin can be rummaged again the next day, as the trash can
-        [Tunable] public static bool kFuturerummagecancel = true;  // ON by default (EA bug fix); futurerummagecancel (docs/12286): a rummage in a future trash pile that is broken off finds nothing
+        [Tunable] public static bool kFuturerummagecancel = false;  // off by default (EA's junk pile does the same, so what EA wanted is open); futurerummagecancel (docs/12286): a rummage in a future trash pile that is broken off finds nothing
         [Tunable] public static bool kPlaylistkeep = true;  // ON by default (EA bug fix); playlistkeep (docs/12286): a failed walk to an instrument takes only this Sim off its list of users
         [Tunable] public static bool kNanitejarleak = true;  // ON by default (EA bug fix); nanitejarleak (docs/12286): the emptied nanite terrarium is destroyed after use
         [Tunable] protected static bool kInstantiator = false;
