@@ -22,24 +22,24 @@ namespace Ts3Agent
     {
         static void RegisterForceShortOutAlone() { Dispatcher.Register("shortoutalone_force", ForceShortOutAlone); }
 
-        static readonly int[] kFsoSlots = { 14360, 13500, 13501, 13502 };
-        static readonly string[] kFsoNames = { "would", "fixed_npc", "fixed_hh", "errors" };
-        static int[] sFsoBase;
-        static Sim sFsoSim;
-        static SimDescription sFsoPet;
-        static Household sFsoDonor;
-        static float sFsoTimeout = -1f;
-        static bool sFsoTriggered;
+        static readonly int[] kFsoqSlots = { 14360, 13500, 13501, 13502 };
+        static readonly string[] kFsoqNames = { "would", "fixed_npc", "fixed_hh", "errors" };
+        static int[] sFsoqBase;
+        static Sim sFsoqSim;
+        static SimDescription sFsoqPet;
+        static Household sFsoqDonor;
+        static float sFsoqTimeout = -1f;
+        static bool sFsoqTriggered;
 
-        static int[] FsoCounters()
+        static int[] FsoqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            int[] r = new int[kFsoSlots.Length];
-            for (int i = 0; i < r.Length; i++) r[i] = c != null && c.Length > kFsoSlots[i] ? c[kFsoSlots[i]] : 0;
+            int[] r = new int[kFsoqSlots.Length];
+            for (int i = 0; i < r.Length; i++) r[i] = c != null && c.Length > kFsoqSlots[i] ? c[kFsoqSlots[i]] : 0;
             return r;
         }
 
-        static bool FsoUsable(Sim s)
+        static bool FsoqUsable(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.TeenOrAbove
                 && s.BuffManager != null && s.Household != null && s.Household != Household.ActiveHousehold
@@ -52,68 +52,68 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup")
             {
-                sFsoSim = null; sFsoPet = null; sFsoDonor = null; sFsoTriggered = false; sFsoTimeout = -1f;
+                sFsoqSim = null; sFsoqPet = null; sFsoqDonor = null; sFsoqTriggered = false; sFsoqTimeout = -1f;
                 Sim single = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
-                    if (!FsoUsable(s)) continue;
+                    if (!FsoqUsable(s)) continue;
                     Household h = s.Household;
-                    if (h.SimDescriptions.Count == 1 && h.AllSimDescriptions.Count > 1) { sFsoSim = s; break; }
+                    if (h.SimDescriptions.Count == 1 && h.AllSimDescriptions.Count > 1) { sFsoqSim = s; break; }
                     if (single == null && h.AllSimDescriptions.Count == 1) single = s;
                 }
-                if (sFsoSim == null && single != null)
+                if (sFsoqSim == null && single != null)
                 {
                     foreach (Household h in Household.sHouseholdList)
                     {
                         if (h == null || h == single.Household || h == Household.ActiveHousehold || h.SimDescriptions.Count == 0) continue;
                         foreach (SimDescription d in h.AllSimDescriptions)
-                            if (d != null && d.IsPet && d.CreatedSim == null && !d.IsPuppy && !d.IsKitten) { sFsoPet = d; sFsoDonor = h; break; }
-                        if (sFsoPet != null) break;
+                            if (d != null && d.IsPet && d.CreatedSim == null && !d.IsPuppy && !d.IsKitten) { sFsoqPet = d; sFsoqDonor = h; break; }
+                        if (sFsoqPet != null) break;
                     }
-                    if (sFsoPet != null) sFsoSim = single;
+                    if (sFsoqPet != null) sFsoqSim = single;
                 }
-                if (sFsoSim == null) throw new McpException("shortoutalone_force: no human alone but for pets, and no single human plus a pet to borrow");
-                sFsoBase = FsoCounters();
-                r["sim"] = sFsoSim.FullName; r["borrowed_pet"] = sFsoPet == null ? "" : sFsoPet.FullName;
+                if (sFsoqSim == null) throw new McpException("shortoutalone_force: no human alone but for pets, and no single human plus a pet to borrow");
+                sFsoqBase = FsoqCounters();
+                r["sim"] = sFsoqSim.FullName; r["borrowed_pet"] = sFsoqPet == null ? "" : sFsoqPet.FullName;
                 return r;
             }
-            if (sFsoSim == null || sFsoBase == null) throw new McpException("shortoutalone_force: run op setup first");
+            if (sFsoqSim == null || sFsoqBase == null) throw new McpException("shortoutalone_force: run op setup first");
             if (op == "trigger")
             {
-                Household h = sFsoSim.Household;
-                if (sFsoPet != null) { sFsoDonor.RemoveTemporary(sFsoPet); h.AddTemporary(sFsoPet); }
-                bool hadExit = sFsoSim.HasExitReason(ExitReason.Finished);
+                Household h = sFsoqSim.Household;
+                if (sFsoqPet != null) { sFsoqDonor.RemoveTemporary(sFsoqPet); h.AddTemporary(sFsoqPet); }
+                bool hadExit = sFsoqSim.HasExitReason(ExitReason.Finished);
                 try
                 {
                     r["members"] = h.NumMembers; r["humans"] = h.SimDescriptions.Count;
-                    sFsoSim.BuffManager.AddElement(BuffNames.ShortOut, Origin.None);
-                    BuffInstance bi = sFsoSim.BuffManager.GetElement(BuffNames.ShortOut);
-                    sFsoTimeout = bi == null ? -1f : bi.mTimeoutCount;
-                    if (bi != null) sFsoSim.BuffManager.RemoveElement(BuffNames.ShortOut);
-                    if (!sFsoSim.SimDescription.IsFrankenstein) OccultFrankenstein.StopSimBotLoop(sFsoSim);
-                    if (!hadExit) sFsoSim.RemoveExitReason(ExitReason.Finished);
+                    sFsoqSim.BuffManager.AddElement(BuffNames.ShortOut, Origin.None);
+                    BuffInstance bi = sFsoqSim.BuffManager.GetElement(BuffNames.ShortOut);
+                    sFsoqTimeout = bi == null ? -1f : bi.mTimeoutCount;
+                    if (bi != null) sFsoqSim.BuffManager.RemoveElement(BuffNames.ShortOut);
+                    if (!sFsoqSim.SimDescription.IsFrankenstein) OccultFrankenstein.StopSimBotLoop(sFsoqSim);
+                    if (!hadExit) sFsoqSim.RemoveExitReason(ExitReason.Finished);
                 }
                 finally
                 {
-                    if (sFsoPet != null) { h.RemoveTemporary(sFsoPet); sFsoDonor.AddTemporary(sFsoPet); }
+                    if (sFsoqPet != null) { h.RemoveTemporary(sFsoqPet); sFsoqDonor.AddTemporary(sFsoqPet); }
                 }
-                sFsoTriggered = true;
-                r["timeout"] = sFsoTimeout;
+                sFsoqTriggered = true;
+                r["timeout"] = sFsoqTimeout;
                 return r;
             }
             bool? on = ModOn("shortoutalone");
-            int[] now = FsoCounters();
+            int[] now = FsoqCounters();
             string deltas = "";
             for (int i = 0; i < now.Length; i++)
             {
-                int dv = now[i] - sFsoBase[i];
-                r[kFsoNames[i] + "_delta"] = dv;
-                deltas += (i > 0 ? ", " : "") + kFsoNames[i] + " " + kFsoSlots[i] + " +" + dv;
+                int dv = now[i] - sFsoqBase[i];
+                r[kFsoqNames[i] + "_delta"] = dv;
+                deltas += (i > 0 ? ", " : "") + kFsoqNames[i] + " " + kFsoqSlots[i] + " +" + dv;
             }
             float alone = BuffShortOut.kTimeOutLengthIfAlone;
-            string verdict = !sFsoTriggered || sFsoTimeout < 0f ? "NOBUG" : sFsoTimeout <= alone ? "FIXED" : "BROKEN";
-            r["line"] = "shortoutalone force (switch " + (on == true ? "on" : "off") + "): " + sFsoSim.FullName + " alone but for "
-                + (sFsoPet == null ? "own pets" : "borrowed pet " + sFsoPet.FullName) + ": ShortOut timeout " + sFsoTimeout + " min (alone "
+            string verdict = !sFsoqTriggered || sFsoqTimeout < 0f ? "NOBUG" : sFsoqTimeout <= alone ? "FIXED" : "BROKEN";
+            r["line"] = "shortoutalone force (switch " + (on == true ? "on" : "off") + "): " + sFsoqSim.FullName + " alone but for "
+                + (sFsoqPet == null ? "own pets" : "borrowed pet " + sFsoqPet.FullName) + ": ShortOut timeout " + sFsoqTimeout + " min (alone "
                 + alone + "); " + deltas + "; verdict: " + verdict;
             return r;
         }
