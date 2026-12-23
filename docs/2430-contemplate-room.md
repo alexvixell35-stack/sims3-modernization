@@ -1,6 +1,6 @@
 # 2430: autonomous Contemplate loops when no candidate is in the Sim's room (contemplateroom)
 
-Status: built from code, default off, **not yet run in game**. Switches `contemplateroom` (NPCs) and `contemplateroomhh` (household and selected Sims, only with the base switch on); tunings `kContemplateRoom`, `kContemplateRoomHh`. Counters 12960-12963, in the log-mining block 12960-13019 reserved by hand (`kCounterSlots` 13020). Found by the 2026-12-21 log-mining sweep (route-fail streaks per Sim and interaction over all harness runs).
+Status: **on by default** since 2026-12-23, proven in game 2026-12-22 (off BROKEN, on FIXED, errors 0). It was off only because it had not run yet. Switches `contemplateroom` (NPCs) and `contemplateroomhh` (household and selected Sims, only with the base switch on); tunings `kContemplateRoom`, `kContemplateRoomHh`. Counters 12960-12963, in the log-mining block 12960-13019 reserved by hand (`kCounterSlots` 13020). Found by the 2026-12-21 log-mining sweep (route-fail streaks per Sim and interaction over all harness runs).
 
 ## 1. Log evidence
 
@@ -28,7 +28,9 @@ Counters:
 
 Check: `ContemplateRoomCheck run|result` gives the decision rows and a live count of Genius Sims with no candidate in their room. `ContemplateRoomCheck result` logs one line (would 12962, fixed 12960 / 12961, errors 12963) to ts3native.log.
 
-Forced repro `contemplateroom-force`, queue `tools/harness/queues/force-pr1273-1221.json` (package built with `--on kContemplateRoom,kContemplateRoomHh`). The agent step `contemplateroom_force` adds Genius to the active Sim when missing, sets it down on an outdoor spot of its home lot with objects near but no candidate in its room, and calls EA's `ContemplateSomethingAutonomous+Definition.Test` once per arm, switch off then on (hh too). Built from code, not yet run in game.
+Forced repro `contemplateroom-force`, queue `tools/harness/queues/force-pr1273-1221.json`. The agent step `contemplateroom_force` adds Genius to the active Sim when missing, sets it down on an outdoor spot of its home lot with objects near but no candidate in its room, and calls EA's `ContemplateSomethingAutonomous+Definition.Test` once per arm, switch off then on (hh too). Run in the game 2026-12-22 with the active Sim (12961): off BROKEN, on FIXED, errors 0. The NPC side (12960) is the same test with the other counter and has not been forced.
+
+For the player: a Genius Sim no longer picks Contemplate by itself where nothing to look at is in its room, and does something else instead. Orders by the player are unchanged. Nothing else gets smaller.
 
 ## 4. Where results differ from EA
 

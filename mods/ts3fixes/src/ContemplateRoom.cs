@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // contemplateroom / contemplateroomhh (tunings kContemplateRoom / kContemplateRoomHh, off by default; docs/2430). EA bug fix.
+    // contemplateroom / contemplateroomhh (tunings kContemplateRoom / kContemplateRoomHh, on by default; docs/2430). EA bug fix.
     //
     // [verified, decompiled ContemplateSomethingAutonomous / Terrain.Contemplate] A Genius Sim's autonomous "Contemplate" is
     // ContemplateSomethingAutonomous; its Run pushes Terrain.Contemplate with the Sim's own position as the destination.

@@ -1,5 +1,5 @@
 {
-  "note": "Forced repros of PR 1273 (2026-12-21): contemplateroom; off then on at runtime, one EA Test call per arm, would / fixed / errors counters logged by ContemplateRoomCheck. Built from code, not yet run in game.",
+  "note": "Forced repros of PR 1273 (2026-12-21): contemplateroom; off then on at runtime, one EA Test call per arm, would / fixed / errors counters logged by ContemplateRoomCheck. Run in the game 2026-12-22: off BROKEN, on FIXED, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -13,8 +13,6 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
-      "fixesPackage": "build/ts3fixes-on-kContemplateRoom-kContemplateRoomHh.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kContemplateRoom,kContemplateRoomHh (the hook installs at load either way; the package makes the settings-on read-back line)",
       "run": {
         "repro": "contemplateroom-force"
       },

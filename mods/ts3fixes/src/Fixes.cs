@@ -664,7 +664,7 @@ namespace Ts3Fixes
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
-            ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, off; swaps ContemplateSomethingAutonomous+Definition.Test
+            ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, on; swaps ContemplateSomethingAutonomous+Definition.Test
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
@@ -3118,8 +3118,8 @@ namespace Ts3Fixes
                 case "digsiteemptypick": return Instantiator.kDigSiteEmptyPick;
                 case "oppchainworld": return Instantiator.kOppChainWorld;
                 case "teleportcommunitylot": return Instantiator.kTeleportCommunityLot;
-                case "contemplateroom": return Instantiator.kContemplateRoom;      // ContemplateRoom.cs, off
-                case "contemplateroomhh": return Instantiator.kContemplateRoomHh;  // ContemplateRoom.cs, off, only with contemplateroom on
+                case "contemplateroom": return Instantiator.kContemplateRoom;      // ContemplateRoom.cs, on
+                case "contemplateroomhh": return Instantiator.kContemplateRoomHh;  // ContemplateRoom.cs, on, only with contemplateroom on
                 case "photosubjectstars": return Instantiator.kPhotoSubjectStars;
                 case "residentspawnslot": return Instantiator.kResidentSpawnSlot;
                 case "talkoccupationchance": return Instantiator.kTalkOccupationChance;
