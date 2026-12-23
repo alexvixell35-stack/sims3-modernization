@@ -447,3 +447,6 @@ tripedges_trip,ForceTripEdgesHandlers,Live,none: books a visit from abroad / ord
 partytripend_force,ForceTripEdgesHandlers,Live,none: a party with one guest is set up and our step before the way home is called (docs/12252 repro),stress,,handler,none
 foreignvisittrip_force,ForceTripEdgesHandlers,Live,none: a visit from abroad is booked and EA's step before a trip is called (docs/12252 repro),stress,,handler,none
 svctravelreorder_force,ForceTripEdgesHandlers,Live,none: a repairman is ordered and EA's step before a change of worlds is called (docs/12252 repro),stress,,handler,none
+socialwarnwho_force,ForceFeedingCareHandlers,Live,none: one NPC child or pet is warned about and fed; a second one gets hungry; then the check runs (docs/12256 repro),stress,,handler,none
+teenschoolstarve_force,ForceFeedingCareHandlers,Live,none: the game's own hunger failure is called for an NPC teen who is in school (docs/12256 repro),stress,,handler,none
+socialsecondlook_force,ForceFeedingCareHandlers,Live,none: a visit made for the test has a fed child on its list and looks again (docs/12256 repro),stress,,handler,none

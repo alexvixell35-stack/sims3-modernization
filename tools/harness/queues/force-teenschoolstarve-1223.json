@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro teenschoolstarve-force (2026-12-23): teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen who is in school; off = BROKEN (would 115373), on = FIXED (fixed 115374). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-teenschoolstarve",
+      "note": "[est 12 min] teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen who is in school; off = BROKEN (would 115373), on = FIXED (fixed 115374). School day only.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "teenschoolstarve-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTeenschoolstarve(, |$)": 1,
+        "^ts3fixes: teenschoolstarve result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: teenschoolstarve result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: teenschoolstarve result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTeenschoolstarve(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTeenschoolstarve, kZzz",
+            "ts3fixes: settings on: kTeenschoolstarve"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTeenschoolstarveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: teenschoolstarve result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenschoolstarve result (switch off): would 115373=1, fixed 115374=0, errors 115375=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenschoolstarve result (switch off): would 115373=0, fixed 115374=0, errors 115375=0",
+            "ts3fixes: teenschoolstarve result (switch on): would 115373=1, fixed 115374=1, errors 115375=0",
+            "teenschoolstarve result (switch off): would 115373=1, fixed 115374=0, errors 115375=0"
+          ]
+        },
+        "^ts3fixes: teenschoolstarve result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenschoolstarve result (switch on): would 115373=1, fixed 115374=1, errors 115375=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenschoolstarve result (switch on): would 115373=1, fixed 115374=0, errors 115375=0",
+            "ts3fixes: teenschoolstarve result (switch off): would 115373=1, fixed 115374=0, errors 115375=0",
+            "teenschoolstarve result (switch on): would 115373=1, fixed 115374=1, errors 115375=0"
+          ]
+        },
+        "^ts3fixes: teenschoolstarve result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenschoolstarve result (switch on): would 115373=1, fixed 115374=1, errors 115375=2"
+          ],
+          "noMatch": [
+            "ts3fixes: teenschoolstarve result (switch on): would 115373=1, fixed 115374=1, errors 115375=0",
+            "ts3fixes: teenschoolstarve result (switch off): would 115373=1, fixed 115374=0, errors 115375=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

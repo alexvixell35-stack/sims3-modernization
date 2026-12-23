@@ -251,6 +251,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPartytripend value="True" />
     <kForeignvisittrip value="True" />
     <kSvctravelreorder value="True" />
+    <kSocialwarnwho value="True" />
+    <kTeenschoolstarve value="True" />
+    <kSocialsecondlook value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

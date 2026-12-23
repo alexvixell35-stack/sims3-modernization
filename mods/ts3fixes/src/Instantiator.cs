@@ -17,6 +17,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kRoutinegnome = true;  // ON by default (EA bug fix); routinegnome (docs/12250): the Egyptian gnome from the routine machine is really made
         [Tunable] public static bool kBoothrefund = true;  // ON by default (EA bug fix); boothrefund (docs/12250): the fee comes back when the partner does not join in (photo booth, love tester)
         [Tunable] public static bool kSpacesimpay = true;  // ON by default (EA bug fix); spacesimpay (docs/12253): the space simulator on a lot without a household takes the fee and gives the ride
+        [Tunable] public static bool kSocialwarnwho = true;  // ON (EA bug fix); socialwarnwho (docs/12256): the social worker comes for the child or pet the warning was about
+        [Tunable] public static bool kTeenschoolstarve = true;  // ON (EA bug fix); teenschoolstarve (docs/12256): a teen does not starve during lessons, as an adult at work
+        [Tunable] public static bool kSocialsecondlook = false;  // OFF (EA may mean it as a penalty); socialsecondlook (docs/12256): the social worker looks again when he arrives
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
