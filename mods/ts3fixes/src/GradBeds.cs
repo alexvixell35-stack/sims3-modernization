@@ -75,7 +75,7 @@ namespace Ts3Fixes
                 Patch(typeof(RoommateManager), "StopAcceptingRoommates", new Type[] { typeof(bool) }, typeof(GrbKickHook), "KickHook", "KickOrig");
                 Patch(typeof(MovingDialog), "Show", new Type[] { typeof(IMovingModel) }, typeof(GrbShowHook), "ShowHook", "ShowOrig");
                 Patch(typeof(GameplayMovingModel), "Reset", Type.EmptyTypes, typeof(GrbModelHook), "ResetHook", "ResetOrig");
-                Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(GrbModelHook), "ApplyHook", "ApplyOrig");
+                Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(GrbModelHook), "ConfirmHook", "ConfirmOrig");
                 World.OnWorldLoadFinishedEventHandler -= GrbWorldLoaded;
                 World.OnWorldLoadFinishedEventHandler += GrbWorldLoaded;
             }
@@ -317,7 +317,7 @@ namespace Ts3Fixes
             }
             public void ResetOrig() { }
 
-            public void ApplyHook()
+            public void ConfirmHook()
             {
                 if ((object)this as GameplayMovingModel == sGrbModel && sGrbModel != null)
                 {
@@ -326,9 +326,9 @@ namespace Ts3Fixes
                     try { Household.RoommateManager.StopAcceptingRoommates(true); }  // the move is confirmed: EA's step, now
                     finally { sGrbNow = false; }
                 }
-                ApplyOrig();
+                ConfirmOrig();
             }
-            public void ApplyOrig() { }
+            public void ConfirmOrig() { }
         }
 
         // ---- harpcolouralarm -------------------------------------------------------------------------------------------------
