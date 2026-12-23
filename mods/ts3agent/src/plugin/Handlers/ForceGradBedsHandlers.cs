@@ -106,6 +106,18 @@ namespace Ts3Agent
                 && s.GetObjectInRightHand() == null && s.RabbitHoleCurrent == null && !FgrbGoesHome(s);
         }
 
+        static readonly List<Sim> sFgrbHeld = new List<Sim>();
+
+        // Only the test's orders until undo: no autonomy, and what he does now ends in setup (an order that cannot be cancelled, by a reset).
+        static void FgrbHold(Sim s)
+        {
+            if (sFgrbHeld.Contains(s)) return;
+            sFgrbHeld.Add(s);
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.CurrentInteraction != null) s.SetObjectToReset();
+        }
+
         // An adult NPC; away: not at home; notHere: on another lot than this one.
         static Sim FgrbPick(bool away, Lot notHere)
         {
@@ -150,6 +162,7 @@ namespace Ts3Agent
                 sFgrbSim.InteractionQueue.CancelAllInteractions();
             }
             else sFgrbSim = FgrbPick(part == 1, null);
+            if (part < 2) FgrbHold(sFgrbSim);
             if (part == 0)  // on a lot with room, and the NPC brought there as a guest who was asked in: a stranger may not lie down
             {
                 GameObject bed = FgrbReal(typeof(MurphyBed), "murphy");
@@ -158,7 +171,7 @@ namespace Ts3Agent
             }
             if (part == 1 || part == 2)
             {
-                if (part == 1) sFgrbOther = FgrbPick(true, sFgrbSim.LotCurrent);
+                if (part == 1) { sFgrbOther = FgrbPick(true, sFgrbSim.LotCurrent); FgrbHold(sFgrbOther); }
                 Annex annex = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98db51, 0x319E4F1D, 0x88000000)) as Annex;
                 if (annex == null) throw new McpException("setup: no annex (University Life not installed?)");
                 sFgrbMade.Add(annex);
@@ -173,6 +186,7 @@ namespace Ts3Agent
                 Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
                 if (paper == null) throw new McpException("setup: no newspaper");
                 sFgrbMade.Add(paper);
+                if (sFgrbSim.LotCurrent != sFgrbSim.LotHome) FrspStand(sFgrbSim, sFgrbSim.LotHome.EntryPoint());
                 FgrbPlace(paper, sFgrbSim.Position);
                 if (!paper.IsReadable) throw new McpException("setup: the newspaper cannot be read");
             }
@@ -186,7 +200,7 @@ namespace Ts3Agent
             Sim s = sFgrbSim;
             if (!bed.IsOpen) bed.IsOpen = true;
             s.InteractionQueue.CancelAllInteractions();
-            InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous as in EA's WooHoo: its tuning allows no order of a player here
             if (!i.Test()) throw new McpException("setup: EA does not let the NPC lie down here" + FrspWhy(i, s));
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
@@ -279,7 +293,12 @@ namespace Ts3Agent
             Type t = typeof(Phone.CallToMove).GetNestedType("Definition", kFgrbAll);
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, new object[] { true, "" });
             InteractionInstance i = d.CreateInstance(phone, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!i.Test()) throw new McpException("setup: EA does not let the Sim call about a move now");
+            if (!i.Test()) 
+            {
+                string why = null;
+                Sims3.Gameplay.InWorldSubState.IsEditTownValid(s.LotHome, ref why);
+                throw new McpException("setup: EA does not let the Sim call about a move now (edit town: " + (why ?? "allowed") + ")" + FrspWhy(i, s));
+            }
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
             FgrbGuard(s, i);
@@ -388,7 +407,7 @@ namespace Ts3Agent
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, true);
             t.GetField("OccupationEntry", kFgrbAll).SetValue(d, job);
             InteractionInstance i = d.CreateInstance(paper, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!i.Test()) throw new McpException("setup: EA does not let the Sim read this newspaper");
+            if (!i.Test()) throw new McpException("setup: EA does not let the Sim read this newspaper (readable " + paper.IsReadable + ", job " + job.Occupation + ")" + FrspWhy(i, s));
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
             bool ea = sFgrbEa;
@@ -442,6 +461,8 @@ namespace Ts3Agent
             if (sFgrbHalf != null && sFgrbSim != null && sFgrbHalf.ContainedSim == sFgrbSim) sFgrbHalf.SetContainedSim(null, sFgrbHalf.Container.PartComponent);
             foreach (Sim s in new Sim[] { sFgrbSim, sFgrbOther })
                 if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
+            foreach (Sim s in sFgrbHeld) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
+            sFgrbHeld.Clear();
             FrspBack();
             foreach (GameObject o in sFgrbMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFgrbMade.Clear();
