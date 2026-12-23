@@ -1672,6 +1672,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kSynthWaiter value="True" />
+    <kTattooFunds value="True" />
   </Current_Tuning>
 </base>
 `;

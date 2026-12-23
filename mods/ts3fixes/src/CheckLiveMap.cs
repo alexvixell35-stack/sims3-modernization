@@ -903,9 +903,11 @@ namespace Ts3Fixes
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
+                case "synthwaiter": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PdnChairHook), 0), EpLive(typeof(PdnServeHook), 0)), EpLive(typeof(PdnSitHook), 0)), EpLive(typeof(PdnTattooEndHook), 1)), EpLive(typeof(PdnWaitHook), 0, "sPdnMaxWait", sPdnMaxWait, typeof(float), "sPdnMaxWait", sPdnMaxWait, "static"));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
+                case "tattoofunds": return EpJoin(EpJoin(EpLive(typeof(PdnTattooEndHook), 1), EpLive(typeof(PdnTattooPayHook), 1)), EpLive(typeof(PdnTattooTestHook), 1));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
                 case "tendclip": return EpLive(typeof(TsRouteHook), 0);

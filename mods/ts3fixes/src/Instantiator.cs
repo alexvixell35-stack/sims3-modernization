@@ -1693,6 +1693,9 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kSynthWaiter = true;  // ON by default; synthwaiter (docs/12326): a meal ordered from a synthesizer waiter is not mistaken for an old plate, and is paid when served
+        [Tunable] public static bool kTattooFunds = true;  // ON by default; tattoofunds (docs/12326): a tattoo from another Sim needs the money it costs
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
