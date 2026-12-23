@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+putdownherefirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim and a toddler and gives orders; undo deletes them),harness,,handler,none
+petputdownfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim and a cat and gives orders; undo deletes them),harness,,handler,none
+coldfireplace_force,ForceHomeLifeHandlers,Live,none (test setup: changes a fireplace's upgrade and lights it for a moment; undo puts it out),harness,,handler,none
+hackcancel_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim who hacks a club's list; undo deletes her and clears the ropes' list),harness,,handler,none
+forumreplyfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim with two forum posts; undo deletes them),harness,,handler,none

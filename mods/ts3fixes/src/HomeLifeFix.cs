@@ -45,8 +45,9 @@ namespace Ts3Fixes
 
         static void ApplyHomeLife()
         {
+            Type PutDownChildHere = typeof(PutDownChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.PutDownChildHere");  // internal
             if (ShortcutOn("putdownherefirst"))
-                Patch(typeof(PutDownChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.PutDownChildHere"), "Run", Type.EmptyTypes, typeof(HlfChildHook), "ChildHook", "ChildOrig");
+                Patch(PutDownChildHere, "Run", Type.EmptyTypes, typeof(HlfChildHook), "ChildHook", "ChildOrig");
             if (ShortcutOn("petputdownfirst"))
                 Patch(typeof(Sim.PutDownPetHere), "Run", Type.EmptyTypes, typeof(HlfPetHook), "PetHook", "PetOrig");
             if (ShortcutOn("coldfireplace"))
