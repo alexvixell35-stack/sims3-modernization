@@ -128,7 +128,7 @@ namespace Ts3Agent
             if (fit.Count > 4) foreach (Sim s in fit) if (s.SimDescription.Child) { if (!four.Contains(s)) four[3] = s; break; }
             if (PlumbBob.SelectedActor != four[0]) PlumbBob.ForceSelectActor(four[0]);
             bool ready = true;
-            foreach (Sim s in four) if (!(s == four[3] && who == "far" && FgtFar(s, four[0])) && !FgtHome(s)) ready = false;
+            foreach (Sim s in four) if (!(s == four[3] && who == "far" && FgtFar(s, four[0])) && !FgtHome(s, s == four[0])) ready = false;
             if (!ready) throw new McpException("grouptrip_force: the four are not up and at home yet");
             Lot to = FgtLot(h.LotHome, four);
             if (who == "far" && !FgtFar(four[3], four[0]))
@@ -193,12 +193,13 @@ namespace Ts3Agent
 
         static int FgtOrder(Sim s) { return s == PlumbBob.SelectedActor && s.SimDescription.YoungAdultOrAbove ? 0 : s.SimDescription.YoungAdultOrAbove ? 1 : s.SimDescription.Teen ? 2 : 3; }
 
-        // Up and at home, inside or out, on the ground floor (no lift or stairs on the way out); else he is brought home.
-        static bool FgtHome(Sim s)
+        // Up and at home, inside or out, on the ground floor (no lift or stairs on the way out); else he is brought home. The leader outside: a trip in which he
+        // did not get out of a room for 40 minutes ended before anybody drove (r22-tr2-2350), and that says nothing about the seats.
+        static bool FgtHome(Sim s, bool outside)
         {
             if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
             bool ground = Math.Abs(s.Position.y - World.GetTerrainHeight(s.Position.x, s.Position.z)) < 0.5f;  // not upstairs, not on a roof
-            return (s.IsAtHome && !s.IsSleeping && s.Parent == null && ground) || FcsReady(s);
+            return (s.IsAtHome && !s.IsSleeping && s.Parent == null && ground && (!outside || s.RoomId == 0)) || FcsReady(s);
         }
 
         static bool FgtFar(Sim s, Sim leader) { return s.LotCurrent != leader.LotCurrent && !s.IsRouting && !s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)) && leader.GetDistanceToObject(s) <= Terrain.GoHereWith.kMaxDistanceForGoHereWith; }
