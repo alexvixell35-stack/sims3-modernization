@@ -270734,6 +270734,185 @@
     ]
   },
   {
+    "id": "revivemarry-forced",
+    "switches": [
+      "revivemarry"
+    ],
+    "bug": "docs/2090: Urnstone.FinalizeSimDeath sets Marryable false on the dead Sim; Urnstone.GhostToSim (every resurrect path) restores Contactable but never Marryable, so a revived Sim can never get engaged or married",
+    "fix": "ts3fixes ReviveMarry.cs: revivemarry sets Marryable back after EA's GhostToSim for a human Sim who is alive again and not a lamp-bound genie. Counters [9970] restored, [9971] would (switch off), [9972] errors",
+    "save": "Baseline-BP (any world: spawn_sims humans only)",
+    "note": "Forced in game with EA's own death and revive code on spawn_sims NPCs (agent step repro_revivemarry, ReproReviveMarryHandlers.cs). Trace (decompiled Urnstone.cs): FinalizeSimDeath(SimDescription, Household, bool) sets deadSim.Contactable = false and deadSim.Marryable = false; GhostToSim(Sim, bool, bool) sets IsGhost false, SetDeathStyle(None), IsNeverSelectable false, AgingEnabled and runs GhostCleanup, but never Marryable. The ts3fixes hook (RmGhostHook.GhostToSimHook) runs RmAfter after EA's body: human, Marryable false, not dead (DeathStyle None), no lamp-bound genie -> ReviveMarryCore.Decide gives kWould (switch off, [9971]) or kRestore ([9970], Marryable = true). Setup: SetDeathStyle(Electrocution) + IsGhost, FinalizeSimDeath(desc, household, false), CreateGrave(desc, false, false); trigger: grave.GhostToSim(sim, false, false) with modifyHousehold false (no household move), then the grave is let go of the Sim and destroyed. Each arm uses a fresh spawned Sim.",
+    "expect": "OFF: setup marryable false; trigger 'verdict: BROKEN'; revivemarry_would >= 1. ON: trigger 'verdict: FIXED'; revivemarry_restored >= 1; revivemarry_errors 0. 0 script errors.",
+    "fixesRequire": "revivemarry_would>=1,revivemarry_restored>=1,revivemarry_errors<1",
+    "regexCases": {
+      "\"revivemarry\":false": {
+        "match": [
+          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":0}"
+        ]
+      },
+      "\"revivemarry\":true": {
+        "match": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_restored\":0}"
+        ]
+      },
+      "\"revivemarry_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":1,\"revivemarry_restored\":0,\"revivemarry_errors\":0}",
+          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":0,\"revivemarry_restored\":0,\"revivemarry_errors\":0}"
+        ]
+      },
+      "\"revivemarry_restored\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":1,\"revivemarry_restored\":1,\"revivemarry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":1,\"revivemarry_restored\":0,\"revivemarry_errors\":0}"
+        ]
+      },
+      "\"revivemarry_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":1,\"revivemarry_errors\":0}",
+          "{\"applied\":\"...\",\"revivemarry_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":1,\"revivemarry_errors\":1}",
+          "{\"applied\":\"...\",\"revivemarry_errors\":10}"
+        ]
+      },
+      "\"marryable\":false": {
+        "match": [
+          "{\"sim\":\"Ann Lee\",\"dead\":true,\"marryable\":false,\"line\":\"x\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Lee\",\"dead\":true,\"marryable\":true,\"line\":\"x\"}"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"revivemarry force (switch off): Ann Lee marryable before False, after False; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"revivemarry force (switch on): Ann Lee marryable before False, after True; verdict: FIXED\"}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"revivemarry force (switch on): Ann Lee marryable before False, after True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"revivemarry force (switch off): Ann Lee marryable before False, after False; verdict: BROKEN\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": false
+        },
+        "mustMatch": "\"revivemarry\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 2
+        },
+        "waitS": 5,
+        "note": "two fresh NPC humans (YA+), one per arm"
+      },
+      {
+        "cmd": "repro_revivemarry",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"marryable\":false",
+        "waitS": 1,
+        "note": "EA's death bookkeeping: Marryable cleared (bug state)"
+      },
+      {
+        "cmd": "repro_revivemarry",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "verdict: BROKEN",
+        "waitS": 1,
+        "note": "EA's GhostToSim; off: Marryable stays false"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"revivemarry_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": true
+        },
+        "mustMatch": "\"revivemarry\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_revivemarry",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"marryable\":false",
+        "waitS": 1,
+        "note": "the second spawned Sim dies the same way"
+      },
+      {
+        "cmd": "repro_revivemarry",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "verdict: FIXED",
+        "waitS": 1,
+        "note": "EA's GhostToSim; on: Marryable true again"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"revivemarry_restored\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"revivemarry_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": true
+        },
+        "note": "back to the default (kReviveMarry true)"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273918,184 +274097,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "revivemarry-forced",
-    "switches": [
-      "revivemarry"
-    ],
-    "bug": "docs/2090: Urnstone.FinalizeSimDeath sets Marryable false on the dead Sim; Urnstone.GhostToSim (every resurrect path) restores Contactable but never Marryable, so a revived Sim can never get engaged or married",
-    "fix": "ts3fixes ReviveMarry.cs: revivemarry sets Marryable back after EA's GhostToSim for a human Sim who is alive again and not a lamp-bound genie. Counters [9970] restored, [9971] would (switch off), [9972] errors",
-    "save": "Baseline-BP (any world: spawn_sims humans only)",
-    "note": "Forced in game with EA's own death and revive code on spawn_sims NPCs (agent step repro_revivemarry, ReproReviveMarryHandlers.cs). Trace (decompiled Urnstone.cs): FinalizeSimDeath(SimDescription, Household, bool) sets deadSim.Contactable = false and deadSim.Marryable = false; GhostToSim(Sim, bool, bool) sets IsGhost false, SetDeathStyle(None), IsNeverSelectable false, AgingEnabled and runs GhostCleanup, but never Marryable. The ts3fixes hook (RmGhostHook.GhostToSimHook) runs RmAfter after EA's body: human, Marryable false, not dead (DeathStyle None), no lamp-bound genie -> ReviveMarryCore.Decide gives kWould (switch off, [9971]) or kRestore ([9970], Marryable = true). Setup: SetDeathStyle(Electrocution) + IsGhost, FinalizeSimDeath(desc, household, false), CreateGrave(desc, false, false); trigger: grave.GhostToSim(sim, false, false) with modifyHousehold false (no household move), then the grave is let go of the Sim and destroyed. Each arm uses a fresh spawned Sim.",
-    "expect": "OFF: setup marryable false; trigger 'verdict: BROKEN'; revivemarry_would >= 1. ON: trigger 'verdict: FIXED'; revivemarry_restored >= 1; revivemarry_errors 0. 0 script errors.",
-    "fixesRequire": "revivemarry_would>=1,revivemarry_restored>=1,revivemarry_errors<1",
-    "regexCases": {
-      "\"revivemarry\":false": {
-        "match": [
-          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":0}"
-        ]
-      },
-      "\"revivemarry\":true": {
-        "match": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_restored\":0}"
-        ]
-      },
-      "\"revivemarry_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":1,\"revivemarry_restored\":0,\"revivemarry_errors\":0}",
-          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"...\",\"revivemarry\":false,\"revivemarry_would\":0,\"revivemarry_restored\":0,\"revivemarry_errors\":0}"
-        ]
-      },
-      "\"revivemarry_restored\":[1-9]": {
-        "match": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":1,\"revivemarry_restored\":1,\"revivemarry_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_would\":1,\"revivemarry_restored\":0,\"revivemarry_errors\":0}"
-        ]
-      },
-      "\"revivemarry_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":1,\"revivemarry_errors\":0}",
-          "{\"applied\":\"...\",\"revivemarry_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"...\",\"revivemarry\":true,\"revivemarry_restored\":1,\"revivemarry_errors\":1}",
-          "{\"applied\":\"...\",\"revivemarry_errors\":10}"
-        ]
-      },
-      "\"marryable\":false": {
-        "match": [
-          "{\"sim\":\"Ann Lee\",\"dead\":true,\"marryable\":false,\"line\":\"x\"}"
-        ],
-        "noMatch": [
-          "{\"sim\":\"Ann Lee\",\"dead\":true,\"marryable\":true,\"line\":\"x\"}"
-        ]
-      },
-      "verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"revivemarry force (switch off): Ann Lee marryable before False, after False; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"revivemarry force (switch on): Ann Lee marryable before False, after True; verdict: FIXED\"}"
-        ]
-      },
-      "verdict: FIXED": {
-        "match": [
-          "{\"line\":\"revivemarry force (switch on): Ann Lee marryable before False, after True; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"revivemarry force (switch off): Ann Lee marryable before False, after False; verdict: BROKEN\"}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "revivemarry": false
-        },
-        "mustMatch": "\"revivemarry\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "spawn_sims",
-        "args": {
-          "count": 2
-        },
-        "waitS": 5,
-        "note": "two fresh NPC humans (YA+), one per arm"
-      },
-      {
-        "cmd": "repro_revivemarry",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"marryable\":false",
-        "waitS": 1,
-        "note": "EA's death bookkeeping: Marryable cleared (bug state)"
-      },
-      {
-        "cmd": "repro_revivemarry",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "verdict: BROKEN",
-        "waitS": 1,
-        "note": "EA's GhostToSim; off: Marryable stays false"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"revivemarry_would\":[1-9]",
-        "note": "OFF: would-fix counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "revivemarry": true
-        },
-        "mustMatch": "\"revivemarry\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_revivemarry",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"marryable\":false",
-        "waitS": 1,
-        "note": "the second spawned Sim dies the same way"
-      },
-      {
-        "cmd": "repro_revivemarry",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "verdict: FIXED",
-        "waitS": 1,
-        "note": "EA's GhostToSim; on: Marryable true again"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"revivemarry_restored\":[1-9]",
-        "note": "ON: fixed counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"revivemarry_errors\":0[,}]",
-        "note": "ON: errors 0",
-        "waitS": 1
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "revivemarry": true
-        },
-        "note": "back to the default (kReviveMarry true)"
-      },
-      {
-        "cmd": "remove_sims",
-        "args": {}
-      }
-    ]
   }
 ]
