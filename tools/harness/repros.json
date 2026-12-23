@@ -270679,6 +270679,192 @@
     ]
   },
   {
+    "id": "ageuplock-force",
+    "bug": "AgeUp/AgeDown.Cleanup clears the static 'an age transition is running' flag with no condition, so an instance that never got it (privacy check failed, travel request, left the wait loop) clears the flag of a Sim still mid-transition and a second age-up starts at the same time (docs/2548)",
+    "fix": "ts3fixes AgeUpLock.cs: ageuplock (default ON, restores EA intent), docs/2548",
+    "save": "Baseline-BP-Spring (any world with two human Sims instantiated)",
+    "note": "Case trace [decompiled AgeUp.Run / RunNonPersistable / Cleanup]: Run sets ActiveAgingInteraction before RunNonPersistable calls StandardEntry; Run returns false before the wait loop on a travel request or failed CheckForPrivacy, and leaves the wait loop on HigherPriorityNext, and in every case Cleanup still sets the flag false; EA has no other guard. Agent step ageuplock_force builds that state with EA's own objects in one call: Sim A's AgeUp (Singleton.CreateInstance) in state StandardEntry as A's current interaction with the flag set, then EA's Cleanup of Sim B's AgeUp that never ran; the fake queue head and the flag are put back in the same call, no real aging runs. AgeDown has the same shape and hook (counter 13475) but is not forced here. Built 2026-12-21 from code. 2026-12-21 in game (an older local copy of this step without the would counter): the flag was cleared on both arms and no counter moved; the step now checks the faked StandardEntry through EA's StandardEntryCalled, reads the fix's own AgeUpLockCheck run inside the faked window, and its read line names the cause (fix reader saw no mid-transition AgeUp, or hook not reached).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: ageuplock_would (14230) 1+ after the off arm, ageuplock_fixed (13474) 1+ after the on arm, ageuplock_errors (13476) 0",
+    "switches": [
+      "ageuplock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight; nothing else is needed: the step picks two human Sims in the world",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "show": "applied",
+        "max": 400000,
+        "mustMatch": "AgeUp\\.Cleanup: ok",
+        "note": "the swap went in: ts3fixes' applied log has AgeUp.Cleanup ok (2026-12-21 run: off arm BROKEN but would 14230 stayed 0)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuplock": false
+        },
+        "mustMatch": "\"ageuplock\":false",
+        "note": "off arm: hook stays in (package default on), runtime switch off"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off arm: pick Sim A (mid-transition holder) and Sim B (never got the flag), counter base"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off arm: A's AgeUp in StandardEntry holds the flag, EA's Cleanup of B's unstarted AgeUp runs"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 1500,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA cleared A's flag"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeUpLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuplock": true
+        },
+        "mustMatch": "\"ageuplock\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on arm: new counter base"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on arm: the same case with fresh AgeUp instances"
+      },
+      {
+        "cmd": "ageuplock_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 1500,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: ageuplock kept A's flag"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeUpLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuplock": true
+        },
+        "mustMatch": "\"ageuplock\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuplock": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}",
+          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}",
+          "{\"line\":\"ageuplock force (switch off): not triggered; verdict: NOBUG; deltas would 14230=0, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}",
+          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ageuplock result (switch off): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0"
+        ],
+        "noMatch": [
+          "ageuplock result (switch off): would 14230=0, fixed 13474=0, fixed down 13475=0, errors 13476=0",
+          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+        ],
+        "noMatch": [
+          "ageuplock result (switch on): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0",
+          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=2",
+          "ageuplock result (switch off): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
+        ]
+      },
+      "\"ageuplock\":false": {
+        "match": [
+          "{\"ageuplock\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"ageuplock\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"ageuplock\":true": {
+        "match": [
+          "{\"ageuplock\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"ageuplock\":false,\"savestackmap\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,191 +274049,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ageuplock-force",
-    "bug": "AgeUp/AgeDown.Cleanup clears the static 'an age transition is running' flag with no condition, so an instance that never got it (privacy check failed, travel request, left the wait loop) clears the flag of a Sim still mid-transition and a second age-up starts at the same time (docs/2548)",
-    "fix": "ts3fixes AgeUpLock.cs: ageuplock (default ON, restores EA intent), docs/2548",
-    "save": "Baseline-BP-Spring (any world with two human Sims instantiated)",
-    "note": "Case trace [decompiled AgeUp.Run / RunNonPersistable / Cleanup]: Run sets ActiveAgingInteraction before RunNonPersistable calls StandardEntry; Run returns false before the wait loop on a travel request or failed CheckForPrivacy, and leaves the wait loop on HigherPriorityNext, and in every case Cleanup still sets the flag false; EA has no other guard. Agent step ageuplock_force builds that state with EA's own objects in one call: Sim A's AgeUp (Singleton.CreateInstance) in state StandardEntry as A's current interaction with the flag set, then EA's Cleanup of Sim B's AgeUp that never ran; the fake queue head and the flag are put back in the same call, no real aging runs. AgeDown has the same shape and hook (counter 13475) but is not forced here. Built 2026-12-21 from code. 2026-12-21 in game (an older local copy of this step without the would counter): the flag was cleared on both arms and no counter moved; the step now checks the faked StandardEntry through EA's StandardEntryCalled, reads the fix's own AgeUpLockCheck run inside the faked window, and its read line names the cause (fix reader saw no mid-transition AgeUp, or hook not reached).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: ageuplock_would (14230) 1+ after the off arm, ageuplock_fixed (13474) 1+ after the on arm, ageuplock_errors (13476) 0",
-    "switches": [
-      "ageuplock"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 11
-        },
-        "note": "daylight; nothing else is needed: the step picks two human Sims in the world",
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "show": "applied",
-        "max": 400000,
-        "mustMatch": "AgeUp\\.Cleanup: ok",
-        "note": "the swap went in: ts3fixes' applied log has AgeUp.Cleanup ok (2026-12-21 run: off arm BROKEN but would 14230 stayed 0)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuplock": false
-        },
-        "mustMatch": "\"ageuplock\":false",
-        "note": "off arm: hook stays in (package default on), runtime switch off"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "setup"
-        },
-        "note": "off arm: pick Sim A (mid-transition holder) and Sim B (never got the flag), counter base"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "off arm: A's AgeUp in StandardEntry holds the flag, EA's Cleanup of B's unstarted AgeUp runs"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 1500,
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: EA cleared A's flag"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgeUpLockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuplock": true
-        },
-        "mustMatch": "\"ageuplock\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "setup"
-        },
-        "note": "on arm: new counter base"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "on arm: the same case with fresh AgeUp instances"
-      },
-      {
-        "cmd": "ageuplock_force",
-        "args": {
-          "op": "read"
-        },
-        "max": 1500,
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: ageuplock kept A's flag"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgeUpLockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuplock": true
-        },
-        "mustMatch": "\"ageuplock\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuplock": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}",
-          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}",
-          "{\"line\":\"ageuplock force (switch off): not triggered; verdict: NOBUG; deltas would 14230=0, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup kept; verdict: FIXED; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ageuplock force (switch off): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0\"}",
-          "{\"line\":\"ageuplock force (switch on): Ann Lee's AgeUp mid-transition held the flag; Bo Kim's unstarted AgeUp.Cleanup ran; flag after Cleanup cleared; verdict: BROKEN; deltas would 14230=0, fixed 13474=1, fixed down 13475=0, errors 13476=0\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ageuplock result (switch off): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0"
-        ],
-        "noMatch": [
-          "ageuplock result (switch off): would 14230=0, fixed 13474=0, fixed down 13475=0, errors 13476=0",
-          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
-        ],
-        "noMatch": [
-          "ageuplock result (switch on): would 14230=1, fixed 13474=0, fixed down 13475=0, errors 13476=0",
-          "ageuplock result (switch on): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=2",
-          "ageuplock result (switch off): would 14230=1, fixed 13474=1, fixed down 13475=0, errors 13476=0"
-        ]
-      },
-      "\"ageuplock\":false": {
-        "match": [
-          "{\"ageuplock\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"ageuplock\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"ageuplock\":true": {
-        "match": [
-          "{\"ageuplock\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"ageuplock\":false,\"savestackmap\":false}"
-        ]
-      }
-    }
   }
 ]
