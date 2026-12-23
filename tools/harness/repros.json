@@ -381210,5 +381210,26 @@
         ]
       }
     }
+  },
+  {
+    "id": "cloudyield-force",
+    "bug": "clouded catch-up (docs/370 §54) read AlarmManager.Timer.YieldRequired by reflection; get_YieldRequired is swapped (GameSpeed78.cs), so the read threw TargetException and the lot's missed alarms were not replayed (docs/12284)",
+    "fix": "ts3fixes CloudedCatchUp.cs CxYields: reads the bit of Timer.mData (no switch of its own; kCloudedCatchUp, default off)",
+    "save": "any household save",
+    "note": "CloudedYieldCheck adds two alarms of its own 1000 days away, marks one with EA's AlarmWillYield, reads both, tries the old property read on the same timer and removes both. No switch is needed and no born lot.",
+    "expect": "cloudyield: verdict: FIXED read plain=False yielding=True, old property read threw TargetException",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedYieldCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "cloudyield: verdict: FIXED read plain=False yielding=True, old property read threw TargetException",
+        "note": "the new read tells the two apart, the old one throws"
+      }
+    ]
   }
 ]
