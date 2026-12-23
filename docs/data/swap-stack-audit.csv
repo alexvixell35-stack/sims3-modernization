@@ -2765,3 +2765,8 @@ SpkgMenuHook.MenuHook,def,PopulatePieMenuPicker,ProclaimFix.cs,MenuOrig,no,not r
 SpkgListHook.ListHook,def,GetSims,ProclaimFix.cs,ListOrig,no,not recomputed (no call graph here),proclaimaway: only Sims on the lot are listed (docs/12315),keep
 SpkgLectureHook.LectureHook,sSpkgLecture,LectureLoop,ProclaimFix.cs,LectureOrig,yes,not recomputed (no call graph here),lecturelisten: drops watchers who left before the list is used (docs/12315),keep
 SpkgProdHook.ProdHook,TrainingPosts,ProdWatchers,ProclaimFix.cs,ProdOrig,no,not recomputed (no call graph here),lecturelisten: the same for training posts (docs/12315),keep
+HdoHideHook.HideHook,PlumbBob,HidePlumbBob,Hideouts1223.cs,HideOrig,yes,PlumbBob::HidePlumbBob > Boat::RemoveFromWorld > Boat::StopBoatIdle > StateMachineClient::RequestState,Hideouts1223,"keep, stub remap (SavedStacks.cs)"
+HdoShowHook.ShowHook,PlumbBob,ShowPlumbBob,Hideouts1223.cs,ShowOrig,yes,PlumbBob::ShowPlumbBob > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,Hideouts1223,"keep, stub remap (SavedStacks.cs)"
+HdoWormInHook.InHook,worm,EnterWormhole,Hideouts1223.cs,InOrig,?,not found in the index: worm::EnterWormhole,Hideouts1223,"keep, stub remap (SavedStacks.cs)"
+HdoWormOutHook.OutHook,worm,ExitWormhole,Hideouts1223.cs,OutOrig,?,not found in the index: worm::ExitWormhole,Hideouts1223,"keep, stub remap (SavedStacks.cs)"
+HdoCutHook.CutHook,cutter,ShowGemCutSelectionDialog,Hideouts1223.cs,CutOrig,?,not found in the index: cutter::ShowGemCutSelectionDialog,Hideouts1223,"keep, stub remap (SavedStacks.cs)"

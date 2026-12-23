@@ -977,3 +977,5 @@ tubboombox_force,ForceTubWooHooHandlers,Live,"none: a new hot tub on a community
 proclaimaway_force,ForceProclaimHandlers,Live,"none: test Sims on a lot where nobody lives, EA's own menu test and list are read (docs/12315 repro)",stress,,handler,live
 lecturelisten_force,ForceProclaimHandlers,Live,"none: test Sims give and watch EA's lecture at a podium on an empty lot, one watcher is reset and walks away (docs/12315 repro)",stress,,handler,live
 proclaimwait_force,ForceProclaimHandlers,Live,"none: two test Sims on an empty lot, EA's Proclaim Love order runs to its end; case cancel clicks it away in the queue (docs/12315 repro)",stress,,handler,live
+plumbobkeep_force,ForceHideoutsHandlers,Live,"none: another Sim explores a rift or gets the wormhole's two steps, the plumbob is watched (docs/12319 repro)",stress,,handler,live
+gemcutown_force,ForceHideoutsHandlers,Live,"none: Sims made for the test choose a cut in EA's picker and cut an emerald at a gem cutter (docs/12319 repro)",stress,,handler,live

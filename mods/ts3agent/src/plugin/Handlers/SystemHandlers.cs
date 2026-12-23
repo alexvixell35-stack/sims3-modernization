@@ -17,6 +17,7 @@ namespace Ts3Agent
             RegisterBuild();
             RegisterSaver();
             RegisterHarness();
+            RegisterForceHideouts(); // ForceHideoutsHandlers.cs, repros plumbobkeep-force and gemcutown-force (docs/12319)
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs
             RegisterCareerLadder(); // CareerLadderHandlers.cs

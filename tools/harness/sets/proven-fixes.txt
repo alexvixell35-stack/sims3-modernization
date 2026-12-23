@@ -641,3 +641,4 @@ reachmemofirehh
 # rocknapdone (docs/12314): takes the Rocked to Sleep moodlet away from the player, OFF by choice, never ran:
 #   rocknapdone
 # petadoptteen (docs/12313), built 2026-12-23: default ON, so not listed.
+# plumbobkeep gemcutown (docs/12319), built 2026-12-23: default ON, so not listed.

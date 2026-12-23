@@ -155,6 +155,7 @@ namespace Ts3Fixes
             ApplyVipRoomRefresh();  // docs/555 §3, off by default (EA throw; exact for every Sim)
             ApplyCourseListener();    // docs/555 §4 (CourseListener.cs)
             ApplyObservatoryMsg();    // docs/555 §6 (ObservatoryMsg.cs)
+            ApplyHideouts1223();      // docs/12319 (Hideouts1223.cs): plumbobkeep, gemcutown, ON; always hooked, switch read per call
             ApplyBubblePipeGuard();   // docs/555 §7 (BubblePipeGuard.cs)
             ApplyBuffState();  // docs/557, off by default (per-Sim state on shared Buff objects; exact for one Sim, every Sim)
             ApplyBirthRoute();  // docs/558 §1, off by default (NPC moms only)
@@ -2353,7 +2354,8 @@ namespace Ts3Fixes
         // [116683-116694] minifridgeline / deskline / (116689-116691 unused) / facepainttrip (FestLines.cs, docs/12312; block 116683-116712): would / fixed / errors each, in that order.
         // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
         // [116756-116765] proclaimwait / proclaimaway / lecturelisten (ProclaimFix.cs, docs/12315; block 116753-116782): would / fixed / errors each, in that order; 116765 proclaimwait: no answer came
-        const int kCounterSlots = 116783;
+        // [116846-116851] plumbobkeep / gemcutown (Hideouts1223.cs, docs/12319; block 116846-116875): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116876;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2987,6 +2989,8 @@ namespace Ts3Fixes
                 case "viproomrefresh": return Instantiator.kVipRoomRefresh;
                 case "courselistener": return Instantiator.kCourseListener;
                 case "observatorymsg": return Instantiator.kObservatoryMsg;
+                case "plumbobkeep": return Instantiator.kPlumbobKeep;  // Hideouts1223.cs (docs/12319), EA bug fix, ON
+                case "gemcutown": return Instantiator.kGemCutOwn;  // Hideouts1223.cs (docs/12319), EA bug fix, ON
                 case "bubblepipeguard": return Instantiator.kBubblePipeGuard;
                 case "buffstate": return Instantiator.kBuffState;
                 case "storeworldevents": return Instantiator.kStoreWorldEvents;
