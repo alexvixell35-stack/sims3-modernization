@@ -46,12 +46,14 @@ namespace Ts3Agent
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             FfuUndo();
             int would = c[w], fix = c[w + 1], err = c[w + 2];
-            bool chest, pocket, kid;
+            int chest, pocket;
+            bool kid;
             string what;
             try { FfuBuild(merge); would = c[w] - would; fix = c[w + 1] - fix; err = c[w + 2] - err; what = FfuRead(out chest, out pocket, out kid); }
             finally { FfuUndo(); }
-            // placing: the grave in the pocket is EA's working case; merging: both are lost, the control is that both graves arrive once
-            bool ctl = kid && (merge || pocket), bug = merge ? !chest && !pocket : !chest, good = chest && pocket;
+            // Placing: EA links the dead from the pocket, though the child can still miss him (then it is linked on one side only), and the dead
+            // from the family inventory not at all. Merging: both are lost, the control is that both graves arrive once.
+            bool ctl = kid && (merge || pocket > 0), bug = chest == 0 && (!merge || pocket == 0), good = chest == 2 && pocket == 2;
             string v = err > 0 || !ctl ? "NOBUG" : would > 0 && fix == 0 && bug ? "BROKEN" : fix > 0 && would == 0 && good ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + what + "; control " + (ctl ? "ok" : "failed") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + v;
             return r;
@@ -64,9 +66,10 @@ namespace Ts3Agent
             string op = a.Str("op", "check");
             if (op == "undo") { FfuUndo(); r["undone"] = true; return r; }
             if (op == "plant") { FfuUndo(); FfuBuild(false); }
-            bool chest, pocket, kid;
+            int chest, pocket;
+            bool kid;
             string what = FfuRead(out chest, out pocket, out kid);
-            r["line"] = "urnfamily save (" + op + "): " + what + "; verdict: " + (chest && pocket && kid ? "OK" : "BAD");
+            r["line"] = "urnfamily save (" + op + "): " + what + "; verdict: " + (chest == 2 && pocket == 2 && kid ? "OK" : "BAD");
             return r;
         }
 
@@ -150,9 +153,11 @@ namespace Ts3Agent
         }
 
         // The household that came back: the child called Kid who does not live in the original household.
-        static string FfuRead(out bool chest, out bool pocket, out bool kid)
+        // chest, pocket: on how many sides child and dead know each other (2 = as it should be).
+        static string FfuRead(out int chest, out int pocket, out bool kid)
         {
-            chest = pocket = kid = false;
+            chest = pocket = 0;
+            kid = false;
             SimDescription k = null;
             foreach (Household h in Household.sHouseholdList)
                 foreach (SimDescription d in h.AllSimDescriptions)
@@ -164,9 +169,9 @@ namespace Ts3Agent
             return "family inventory: " + c + "; pocket: " + p;
         }
 
-        static string FfuLinks(SimDescription k, Inventory inv, string first, out bool ok, out int n)
+        static string FfuLinks(SimDescription k, Inventory inv, string first, out int sides, out int n)
         {
-            ok = false; n = 0;
+            sides = 0; n = 0;
             bool up = false, down = false;
             string who = "";
             foreach (Urnstone u in inv.FindAll<Urnstone>(false))
@@ -181,7 +186,7 @@ namespace Ts3Agent
                 foreach (Genealogy g in k.Genealogy.Parents) who += " " + (g == null || g.IMiniSimDescription == null ? "nobody" : g.IMiniSimDescription.SimDescriptionId.ToString("X"));
                 who += ")";
             }
-            ok = n == 1 && up && down;
+            sides = n != 1 ? 0 : (up ? 1 : 0) + (down ? 1 : 0);
             return "graves " + n + ", child knows parent " + up + ", parent knows child " + down + who;
         }
 

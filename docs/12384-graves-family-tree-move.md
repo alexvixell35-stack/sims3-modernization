@@ -46,7 +46,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/UrnFamily.cs
 
 Queue `urnfamily-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A test household (one living child, one dead parent in the family inventory, one in the child's pocket) is exported by EA's own code, placed or merged by EA's own code and taken away; the library file is deleted in the same call.
 
-- `urnfamilylink-force`: placed in an empty home. Control: the grave in the pocket is linked in both arms.
+- `urnfamilylink-force`: placed in an empty home. Control: the dead from the pocket knows the child in both arms. (With the switch off the child can still miss him: EA links that one on one side only, see "Both sides".)
 - `mergeurnlink-force`: merged into a test household. Control: both graves arrive exactly once in both arms. (A grave in the pocket is lost too in the off arm, so it can't be the control here.)
 - `urnfamily-save` (alone and last): placed, saved as `Repro-urf1223`, loaded, read again. The clean-up deletes that save, also after a failure.
 - Not shown: a real move to another town with its loading screen, the family tree on the screen, living Sims who keep their id (the test original stays in town, so all get new ones), a ghost's own grave, graves in a chest, the merge from Edit Town's own buttons.
