@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAvantgardevalue = true;  // ON by default (the effect is promised by the game's own text, number EA's); avantgardevalue (docs/12219): paintings, sculptures and street art of an Avant Garde Sim bring 15% more
+        [Tunable] public static bool kSailorboatfish = true;  // ON by default (the effect is promised by the game's own text, number EA's, borrowed from the Angler); sailorboatfish (docs/12219): a Sailor who fishes from a boat waits less for a fish
+        [Tunable] public static bool kEquestriantrain = true;  // ON by default (the effect is promised by the game's own text, number EA's, from the Riding skill of the same trait); equestriantrain (docs/12219): a horse learns racing and jumping faster with an Equestrian in the saddle
+        [Tunable] public static bool kSupernaturalfanalchemy = false;  // off by default; supernaturalfanalchemy (docs/12219): a Supernatural Fan learns Alchemy 10% faster (our number)
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
