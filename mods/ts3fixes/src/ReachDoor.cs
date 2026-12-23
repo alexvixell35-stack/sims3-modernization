@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -283,7 +285,13 @@ namespace Ts3Fixes
         public static object ReachPropCheck(string what)
         {
             if (what == "result") return RdCounters() + "; " + RaCounters();
-            if (what != "run") return "reachprop <run|result>";
+            if (what != null && what.StartsWith("push "))
+            {
+                try { return RpComeSeePush(what.Substring(5)); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { return "push: " + e.GetType().Name + ": " + e.Message; }
+            }
+            if (what != "run") return "reachprop <run|result|push <full name>>";
             bool on = ShortcutOn("reachdoor"), hh = ShortcutOn("reachdoorhh"), rp = ShortcutOn("reachprop");
             float[] l = new float[8];
             // a 1 m door on the wall line z = 0, goal 0.5 m inside (z = -0.5), places outside
@@ -301,6 +309,29 @@ namespace Ts3Fixes
             return "reachprop check (reachdoor " + (on ? "on" : "off") + ", reachdoorhh " + (hh ? "on" : "off") + ", reachprop " + (rp ? "on" : "off") + "): a door of the goal's room is an opening=" + door
                 + ", come-and-see through ReachAssist (no clip, no snap)=" + tasks + "; control: past the opening, a locked door, switch off, a real wall, a Sim or crib target kept=" + ctl
                 + "; verdict: " + GlVerdict(on && hh && rp, door && tasks, ctl, true) + "; " + RdCounters();
+        }
+
+        // push <full name> (forced repro proven-closet, harness only): EA offers ComeAndSee only to autonomy (no pie entry,
+        // s2442), so the repro queues it here as the Sim's own pick on the stereo of its home lot that stands indoors
+        // (the closet's), after the game's own Test. Same path as reachplay's RpPush (post/reachplay-1206).
+        static string RpComeSeePush(string name)
+        {
+            Sim s = null;
+            foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (x.FullName == name) { s = x; break; }
+            if (s == null || s.LotHome == null) return "no Sim " + name + " with a home lot";
+            Sims3.Gameplay.Objects.Electronics.Stereo st = null;
+            foreach (Sims3.Gameplay.Objects.Electronics.Stereo x in s.LotHome.GetObjects<Sims3.Gameplay.Objects.Electronics.Stereo>()) if (st == null || (st.RoomId == 0 && x.RoomId != 0)) st = x;
+            if (st == null) return "no stereo on " + name + "'s lot";
+            Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent cs = st.ComeAndSee;
+            string head = "comeandsee " + st.GetType().Name + " room " + st.RoomId + " (" + (cs == null ? "no come-and-see component" : "come-and-see " + cs.ComeAndSeeType + ", reacted " + cs.SimsReacted.Contains(s)) + ")";
+            InteractionDefinition def = Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent.ComeAndSee.Singleton;
+            if (def == null) return head + ": no definition";
+            InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(def, st), s, pr, true, true);
+            GreyedOutTooltipCallback cb = null;
+            if (!InteractionDefinitionUtilities.IsPass(def.Test(ref p, ref cb))) return head + ": refused by the game's Test";
+            InteractionInstance ii = def.CreateInstance(st, s, pr, true, true);
+            return head + (ii != null && s.InteractionQueue.Add(ii) ? ": queued" : ": not queued");
         }
     }
 }

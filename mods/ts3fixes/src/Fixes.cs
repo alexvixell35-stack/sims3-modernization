@@ -2190,6 +2190,7 @@ namespace Ts3Fixes
         // plans of a kitchen, food or carry task) / would (off) / exempt (household without reachuse2hh) / walked after the grace / clip walks /
         // near spots / snaps faded / snaps unseen / kept: nothing / kept: wall, lock, level or lot / cooling / walk stopped / plans handed over
         // from RouteToOpen or FrsRouteSlot / of them kept (early answer back) / errors / slot cases / point cases / food / kitchen / carry.
+        // [8980-8981] fireclip (FireClip.cs, docs/629): case tests whose exit reason came only from the fire's ReactToFire push / of them released (on).
         // [7960-7979] fireclip / firecliphh (FireClip.cs, docs/629; by hand above the fork's stair blocks 7720-7899): cases / would (off) / exempt /
         // near walks / normal place / clip walks in the tile's room / clip walks any room / clip walks seen / snaps / snaps faded / gave up /
         // put out after the fallback / errors / walks stopped short / put out from the doorway side / advances into the room /

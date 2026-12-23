@@ -22,9 +22,21 @@ namespace Ts3Fixes
             return on ? kGo : kWould;
         }
 
+        // The Sim's exit reason comes only from the fire's own reaction push: FireSource.FireReaction queues a hidden
+        // ReactToFire on every Sim in range (EA's FireExit removes it the same way when the Sim leaves the range). When the
+        // only exit reason is HigherPriorityNext (no cancel by the player or a script), the put-out was not cancelled for
+        // any other reason, and every queued interaction that outranks the put-out is such a ReactToFire for a fire on
+        // the put-out's lot, the Sim is already doing what that reaction is for (putting the fire out), so the reaction
+        // does not end the put-out leg. Any other outranking interaction (a real order, a burning Sim, death) keeps EA's.
+        public static bool FireReactOnly(bool onlyHigherPriorityNext, bool cancelledOtherwise, int outranking, int outrankingFireReact)
+        {
+            return onlyHigherPriorityNext && !cancelledOtherwise && outranking > 0 && outrankingFireReact == outranking;
+        }
+
         // A RemoveFire that returned false is the fix's case when no plan to any fire succeeded (EA's two plans and
         // reachuse's place for every tile it tried), or when a plan succeeded but the walk stopped short of reach
-        // (stalledFar). Never with an exit reason on the Sim (cancelled, pushed, reset: the game's), never while a Sim
+        // (stalledFar). Never with an exit reason on the Sim (cancelled, pushed, reset: the game's; an exit reason only
+        // from the fire's own reaction push is not one, FireReactOnly), never while a Sim
         // on the lot burns with nobody helping (EA's own check moves the Sim or the firefighter to that Sim first).
         public static bool IsCase(bool result, int plansOk, int plansFailed, bool exitReason, bool burningSimWaiting, bool stalledFar)
         {

@@ -86,16 +86,16 @@ namespace Ts3Fixes
             return !p.RoomLocked || World.GetRoomId(at) == p.Fire.RoomId;
         }
 
-        // The grace, counted from FailedAtMs: false when the Sim is gone or has an exit reason.
-        static bool FrGrace(Sim actor, int t0)
+        // The grace, counted from FailedAtMs: false when the Sim is gone or has an exit reason (FcpMustStop).
+        static bool FrGrace(Sim actor, Lot lot, int t0)
         {
             int grace = HhGraceMs();
             for (int i = 0; i < 2000 && FireClipCore.GraceLeftMs(System.Environment.TickCount - t0, grace) > 0; i++)
             {
                 Simulator.Sleep(10);
-                if (actor.HasBeenDestroyed || actor.HasExitReason()) return false;
+                if (FcpMustStop(actor, lot)) return false;
             }
-            return !actor.HasBeenDestroyed && !actor.HasExitReason();
+            return !FcpMustStop(actor, lot);
         }
 
         // The steps: a normal walk as close as the game routes, the grace, a normal place in reach, a clip walk (the
@@ -109,8 +109,9 @@ namespace Ts3Fixes
             bool walkBlock;
             Route near = FrNear(actor, hp, out walkBlock);
             if (near != null) actor.DoRoute(near);
-            if (walkBlock && (actor.HasBeenDestroyed || actor.HasExitReason())) return null;
-            if (!FrGrace(actor, FrFailedAt(hp))) return null;
+            Lot lot = FrLot(hp);
+            if (walkBlock && FcpMustStop(actor, lot)) return null;
+            if (!FrGrace(actor, lot, FrFailedAt(hp))) return null;
             Vector3 to, fwd;
             bool face, seen;
             Route r = FrSteps(actor, hp, out step, out to, out fwd, out face, out seen);
@@ -122,6 +123,8 @@ namespace Ts3Fixes
         }
 
         static int FrFailedAt(long hp) { FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp); return p == null ? System.Environment.TickCount - int.MaxValue / 2 : p.FailedAtMs; }  // gone: no grace left, FrSteps then ends
+
+        static Lot FrLot(long hp) { FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp); return p == null ? null : p.Lot; }  // gone: no lot, any exit reason stops
 
         // The walk toward the tile: the plan when one is needed and found (Walked set), walkBlock = the game's walk-needed branch was taken.
         static Route FrNear(Sim actor, long hp, out bool walkBlock)

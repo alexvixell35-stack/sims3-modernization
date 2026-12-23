@@ -1,0 +1,28 @@
+{
+  "note": "fireclip-extinguish (docs/629 \u00a75): the 1x1 closet at origin [6,-10] (any lot size), a fridge set flush outside the door's wall line (from_wall 0.4 m, back to the door, re-added), positions from @label:layout-door; gate: a plan into the closet fails with door locks ignored. s2849 failed at build_layout (origin [6,20] off 2450 Pinochle Point). Package built --on kFireClip,kFireClipHh; NEW ts3agent from post/proven-1209 (anchors, layout-door label, enginesiblings merged). New game in Sunset Valley. Run with --no-smoke. NOT RUN YET.",
+  "jobs": [
+    {
+      "id": "fireclip-extinguish",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": {
+        "stove-wall: layout passed": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 30,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "fireclip-extinguish",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 45
+    }
+  ]
+}
