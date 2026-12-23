@@ -274080,20 +274080,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "wolfpackend_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
@@ -274332,20 +274319,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "topdogloser_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
@@ -274576,20 +274550,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "dyingbite_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
@@ -274831,20 +274792,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "hunterstormtest_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
@@ -275075,20 +275023,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "gathererhunt_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
@@ -275319,20 +275254,7 @@
           "op": "undo"
         },
         "note": "undo the setup",
-        "until": {
-          "cmd": "exwolfmotive_force",
-          "args": {
-            "op": "idle"
-          },
-          "all": [
-            {
-              "path": "idle",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "waitS": 10
       }
     ],
     "regexCases": {
