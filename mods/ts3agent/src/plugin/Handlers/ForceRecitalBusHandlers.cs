@@ -25,6 +25,7 @@ namespace Ts3Agent
     //                   BROKEN = job refused (and rider missing) with would up; FIXED = job allowed (and rider in) with fixed up.
     public static partial class Handlers
     {
+        delegate List<Sim> RbfPickFn(Lot startLot, Lot destLot, bool checkCurrentLot, CASAgeGenderFlags age);
         static void RegisterForceRecitalBus() { Dispatcher.Register("recitalbus_force", ForceRecitalBus); }
 
         static Sim sRbfTeen, sRbfKid;
@@ -126,7 +127,7 @@ namespace Ts3Agent
                         MethodInfo pick = typeof(School).GetMethod("PickUpYoungsters", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                         if (pick == null) throw new McpException("recitalbus_force: School.PickUpYoungsters not found");
                         Lot home = sRbfKid.LotHome;
-                        List<Sim> riders = pick.Invoke(ks, new object[] { home, home, false, sRbfKid.SimDescription.Age }) as List<Sim>;
+                        List<Sim> riders = ((RbfPickFn)Delegate.CreateDelegate(typeof(RbfPickFn), ks, pick))(home, home, false, sRbfKid.SimDescription.Age);  // bind-ok: concrete; hooked, so Invoke would throw
                         sRbfBus = riders != null && riders.Contains(sRbfKid) ? "rides" : "left";
                     }
                 }
