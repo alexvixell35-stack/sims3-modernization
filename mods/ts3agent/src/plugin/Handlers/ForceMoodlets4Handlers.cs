@@ -48,6 +48,7 @@ namespace Ts3Agent
         {
             InteractionInstance i = (InteractionInstance)Activator.CreateInstance(t, true);
             t.GetField("Actor", kFmfqAll).SetValue(i, s);
+            i.InstanceActor = s;  // EA sets both, and the fixes read this one
             return i;
         }
 
