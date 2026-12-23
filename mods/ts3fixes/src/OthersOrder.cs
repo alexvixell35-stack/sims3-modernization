@@ -7,6 +7,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -17,12 +18,13 @@ namespace Ts3Fixes
     //   telescopequeued  [111010-111012] another Sim's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
     //   photoboothstay   [111013-111015] a cancelled WooHoo order no longer sends the Sims in the photo booth away
     //   dominoqueued     [111016-111018] the order of a Sim who is not in the domino game no longer ends the game
+    //   portaluselist    [111019-111021] a traveller takes only himself off the use list of the portal he arrives at
     //
     // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
     // the whole object. Same rule as docs/8303, for other classes.
     public static partial class Fixes
     {
-        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016;
+        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016, kBkoPortal = 111019;
         const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
@@ -46,6 +48,8 @@ namespace Ts3Fixes
         static readonly Type sBkoWoo = typeof(PhotoBooth).GetNestedType("WooHoo", kBkoAll);
         static readonly FieldInfo sBkoHooer = sBkoWoo != null ? sBkoWoo.GetField("WooHooer", kBkoAll) : null;
         static readonly Type[] sBkoDomino = { typeof(DominoTable.PlayDominoes) };
+        static readonly Type sBkoBeam = typeof(AncientPortal).GetNestedType("CatchABeam", kBkoAll);
+        static readonly FieldInfo sBkoGoal = sBkoBeam != null ? sBkoBeam.GetField("mTargetPortal", kBkoAll) : null;
 
         static void ApplyOthersOrder()
         {
@@ -62,6 +66,10 @@ namespace Ts3Fixes
             {
                 Patch(typeof(DominoTable.PlayDominoes), "Cleanup", Type.EmptyTypes, typeof(BkoDominoHook), "CleanupHook", "CleanupOrig");
             }
+            if (ShortcutOn("portaluselist"))
+            {
+                if (BkoHave("portaluselist", sBkoGoal, "AncientPortal+CatchABeam.mTargetPortal")) Patch(sBkoBeam, "Cleanup", Type.EmptyTypes, typeof(BkoBeamHook), "CleanupHook", "CleanupOrig");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -71,6 +79,9 @@ namespace Ts3Fixes
 
         // Dominoes: is this Sim neither expected nor seated in a game that is on?
         internal static bool BkoNotInGame(bool listed, bool gameOn) { return !listed && gameOn; }
+
+        // Portal: is there anything EA's ending gets wrong? Others on the list, or a trip that was broken off.
+        internal static bool BkoOwnEnd(int others, bool broken) { return others > 0 || broken; }
 
         // ---- shared ----------------------------------------------------------------------------------------------------------
 
@@ -178,6 +189,46 @@ namespace Ts3Fixes
             public void CleanupHook()
             {
                 if (!BkoOutsider(this) || !BkoSkip(this, "dominoqueued", kBkoDomino, sBkoDomino, false)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+
+        // ---- portaluselist: EA empties the use list of the arrival portal at the end of every trip -----------------------------
+
+        static void BkoArrive(object me)
+        {
+            try
+            {
+                InteractionInstance i = (InteractionInstance)me;
+                AncientPortal p = sBkoGoal.GetValue(me) as AncientPortal;
+                Sim a = i.InstanceActor;
+                if (p == null || a == null) return;
+                int others = 0;
+                foreach (Sim s in p.ActorsUsingMe) if (s != a) others++;
+                bool broken = i.StandardEntryCalled && !i.StandardExitCalled;
+                if (!BkoOwnEnd(others, broken) || !BkoTry("portaluselist", kBkoPortal)) return;
+                while (p.ActorsUsingMe.Contains(a)) p.RemoveFromUseList(a);
+                // Broken off on the way: EA leaves the footprint of the arrival portal on. Not while somebody else is on his way there.
+                bool expected = false;
+                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                {
+                    InteractionInstance o = s != null && !s.HasBeenDestroyed ? s.CurrentInteraction : null;
+                    if (o != null && o != i && sBkoBeam.IsInstanceOfType(o) && sBkoGoal.GetValue(o) == p) expected = true;
+                }
+                if (broken && !expected) p.DisableFootprint(ResourceUtils.HashString32("ancientPortal_ftp_discouragementShape"));
+                sBkoGoal.SetValue(me, null);  // EA's body then leaves the portal alone
+                BkoDone(p.ActorsUsingMe.Count == others, kBkoPortal);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBkoPortal + 2]++; }
+        }
+
+        public class BkoBeamHook
+        {
+            public void CleanupHook()
+            {
+                BkoArrive(this);
+                CleanupOrig();
             }
             public void CleanupOrig() { }
         }

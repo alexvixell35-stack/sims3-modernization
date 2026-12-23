@@ -9,8 +9,9 @@ otherwise.
 | `telescopequeued` | on | 111010 / 111011 / 111012 | somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope |
 | `photoboothstay` | on | 111013 / 111014 / 111015 | a cancelled WooHoo order no longer sends the Sims in the photo booth away |
 | `dominoqueued` | on | 111016 / 111017 / 111018 | the order of a Sim who is not in the domino game no longer ends the game |
+| `portaluselist` | on | 111019 / 111020 / 111021 | a traveller takes only himself off the use list of the portal he arrives at |
 
-111019-111029 are spare.
+111022-111029 are spare.
 
 ## telescopequeued
 
@@ -29,6 +30,12 @@ otherwise.
 - Cause: `Cleanup` empties all four seats and ends the game whoever the order belongs to. A Sim who is not seated in time is taken off the list of players and the others begin; his order is still there and fails when he arrives.
 - When: Four Sims are called to dominoes and one comes late. The three others start, and when he gets there their game ends. The same when his order is cancelled.
 - Fix: an order that never began, of a Sim who is neither on the list of expected players nor in a seat, only gets the cleanup of the base class while others play. Whoever is on the list or in the game ends it as before.
+
+## portaluselist
+
+- Cause: `CatchABeam.Cleanup` calls `ClearUseList` on the arrival portal. After a trip that is broken off the footprint of that portal stays on as well.
+- When: Two Sims use the same portal. When the first has walked away, the second counts as gone and a third can start in the middle of him.
+- Fix: the traveller is taken off the list and the others stay. After a broken-off trip the footprint of the arrival portal is switched off, unless somebody else is on his way there.
 
 ## Overlap
 

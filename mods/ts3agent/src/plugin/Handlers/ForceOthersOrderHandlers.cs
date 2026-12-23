@@ -26,10 +26,11 @@ namespace Ts3Agent
             Dispatcher.Register("telescopequeued_force", delegate (Args a) { return FboRun(a, 0); });
             Dispatcher.Register("photoboothstay_force", delegate (Args a) { return FboRun(a, 1); });
             Dispatcher.Register("dominoqueued_force", delegate (Args a) { return FboRun(a, 2); });
+            Dispatcher.Register("portaluselist_force", delegate (Args a) { return FboRun(a, 3); });
         }
 
-        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued" };
-        static readonly int[] kFboWould = { 111010, 111013, 111016 };
+        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued", "portaluselist" };
+        static readonly int[] kFboWould = { 111010, 111013, 111016, 111019 };
         const BindingFlags kFboAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFboBase;
         static bool sFboSet;
@@ -109,7 +110,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFboSet; FboUndo(); return r; }
             if (!sFboSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 111018) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 111021) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFboBase = (int[])c.Clone(); FboTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFboBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -159,6 +160,20 @@ namespace Ts3Agent
                 {
                     Sims3.Gameplay.Objects.HobbiesSkills.DominoTable o = (Sims3.Gameplay.Objects.HobbiesSkills.DominoTable)FboNew("Sims3.Gameplay.Objects.HobbiesSkills.DominoTable");
                     FboCase(o, "PlayDominoes", false, delegate { o.GameState = Sims3.Gameplay.Objects.HobbiesSkills.DominoTable.DominoGameState.InGame; }, delegate { return o.GameState == Sims3.Gameplay.Objects.HobbiesSkills.DominoTable.DominoGameState.InGame; });
+                    break;
+                }
+                case "portaluselist":
+                {
+                    GameObject from = FboNew("Sims3.Gameplay.Objects.Miscellaneous.AncientPortal"), to = FboNew("Sims3.Gameplay.Objects.Miscellaneous.AncientPortal");
+                    to.AddToUseList(sFboSims[1]);
+                    to.AddToUseList(sFboSims[0]);
+                    Type k = FboKind(from, "CatchABeam");
+                    InteractionInstance i = FboMake(k, from, sFboSims[0]);
+                    FboSet(i, k, "mTargetPortal", to);
+                    i.Cleanup();
+                    if (to.ActorsUsingMe.Contains(sFboSims[0])) throw new McpException("the traveller himself is still on the list");
+                    if (!to.ActorsUsingMe.Contains(sFboSims[1])) sFboLeft.Add("the Sim in the arrival portal");
+                    to.RemoveFromUseList(sFboSims[1]);
                     break;
                 }
             }
