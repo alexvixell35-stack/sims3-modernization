@@ -270679,6 +270679,231 @@
     ]
   },
   {
+    "id": "towerleavefallback-force",
+    "bug": "Sim.GoToVirtualHome on a resort lot pushes ResortTower.EnterTower on a random tower (no callbacks) and stops; when EnterTower's route fails (RouteOutside or RouteNearEntranceAndEnterRabbitHole false) Run returns false and nothing follows, so the NPC stays on the resort (docs/2809)",
+    "fix": "ts3fixes TowerLeaveFallback.cs: towerleavefallback (default ON, clearly better: EA's own leave paths retried, bounded), docs/2809",
+    "save": "Baseline-IP-Spring (Isla Paradiso with a resort lot that has towers, e.g. La Costa Verde)",
+    "note": "Case trace: GoToVirtualHome.Run returns true right after PushAsContinuation of EnterTower; EnterTower.Run has no fallback after RouteOutside / RouteNearEntranceAndEnterRabbitHole fail and the plain InteractionObjectPair carries no failure callback, so no later code reacts. A blocked entrance on every side of a resort tower cannot be laid out reliably (towers are big rabbit holes; rhoutside places unseen townies on enter slots), so the force step marks the test NPC's next N EnterTower runs as failed routes (the hook answers false without routing, EA's failed-route result) and pushes EA's real GoToVirtualHome; everything after that is EA's code and the hook. Off: fail 1 -> would 30190 up, Sim stays. On: fail 2 -> another tower tried (retried 30191; with one tower straight to the walk) then EA's GoToVirtualHomeInternal (walked 30192).",
+    "expect": "off: 'verdict: BROKEN' (would 30190 up). on: 'verdict: FIXED' (walked 30192 up, retried 30191 up when the lot has 2+ towers). errors 30193 = 0.",
+    "switches": [
+      "towerleavefallback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "resort lot with the most towers; a human child+ NPC sent there by Teleport Me Here, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerleavefallback": false
+        },
+        "mustMatch": "\"towerleavefallback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "go",
+          "fail": 1
+        },
+        "waitS": 1,
+        "note": "off arm: next EnterTower run fails; EA's GoToVirtualHome pushed"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "towerleavefallback_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: wait until would is up"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerLeaveFallbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerleavefallback": true
+        },
+        "mustMatch": "\"towerleavefallback\":true",
+        "waitS": 1,
+        "note": "arm on (default)"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "go",
+          "fail": 2
+        },
+        "waitS": 1,
+        "note": "on arm: the next two EnterTower runs fail (EA's push and our retry on another tower)"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "towerleavefallback_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: wait until walked is up"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerLeaveFallbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*walked \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "restore"
+        },
+        "note": "clear the forced-failure mark"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "towerleavefallback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towerleavefallback_force",
+        "args": {
+          "op": "restore"
+        },
+        "note": "clear the forced-failure mark"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 1, retried 0, walked 0, errors 0; verdict: BROKEN\",\"would_30190\":1}"
+        ],
+        "noMatch": [
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction GoToVirtualHomeInternal; would 0, retried 1, walked 1, errors 0; verdict: FIXED\",\"would_30190\":0}",
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 0, retried 0, walked 0, errors 0; verdict: NOBUG\",\"would_30190\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction GoToVirtualHomeInternal; would 0, retried 1, walked 1, errors 0; verdict: FIXED\",\"would_30190\":0}"
+        ],
+        "noMatch": [
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 1, retried 0, walked 0, errors 0; verdict: BROKEN\",\"would_30190\":1}",
+          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction none; would 0, retried 0, walked 0, errors 1; verdict: NOBUG\",\"would_30190\":0}"
+        ]
+      },
+      "\"towerleavefallback\":false": {
+        "match": [
+          "{\"towerleavefallback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"towerleavefallback\":true}"
+        ]
+      },
+      "\"towerleavefallback\":true": {
+        "match": [
+          "{\"towerleavefallback\":true}"
+        ],
+        "noMatch": [
+          "{\"towerleavefallback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
+        ],
+        "noMatch": [
+          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0",
+          "towerleavefallback result (switch off): would 30190=0, retried 30191=0, walked 30192=0, errors 30193=0"
+        ]
+      },
+      "\\(switch on\\): .*walked \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0"
+        ],
+        "noMatch": [
+          "towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0",
+          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=2",
+          "towerleavefallback result (switch on): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,230 +274088,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "towerleavefallback-force",
-    "bug": "Sim.GoToVirtualHome on a resort lot pushes ResortTower.EnterTower on a random tower (no callbacks) and stops; when EnterTower's route fails (RouteOutside or RouteNearEntranceAndEnterRabbitHole false) Run returns false and nothing follows, so the NPC stays on the resort (docs/2809)",
-    "fix": "ts3fixes TowerLeaveFallback.cs: towerleavefallback (default ON, clearly better: EA's own leave paths retried, bounded), docs/2809",
-    "save": "Baseline-IP-Spring (Isla Paradiso with a resort lot that has towers, e.g. La Costa Verde)",
-    "note": "Case trace: GoToVirtualHome.Run returns true right after PushAsContinuation of EnterTower; EnterTower.Run has no fallback after RouteOutside / RouteNearEntranceAndEnterRabbitHole fail and the plain InteractionObjectPair carries no failure callback, so no later code reacts. A blocked entrance on every side of a resort tower cannot be laid out reliably (towers are big rabbit holes; rhoutside places unseen townies on enter slots), so the force step marks the test NPC's next N EnterTower runs as failed routes (the hook answers false without routing, EA's failed-route result) and pushes EA's real GoToVirtualHome; everything after that is EA's code and the hook. Off: fail 1 -> would 30190 up, Sim stays. On: fail 2 -> another tower tried (retried 30191; with one tower straight to the walk) then EA's GoToVirtualHomeInternal (walked 30192).",
-    "expect": "off: 'verdict: BROKEN' (would 30190 up). on: 'verdict: FIXED' (walked 30192 up, retried 30191 up when the lot has 2+ towers). errors 30193 = 0.",
-    "switches": [
-      "towerleavefallback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 8,
-        "note": "resort lot with the most towers; a human child+ NPC sent there by Teleport Me Here, autonomy off",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towerleavefallback": false
-        },
-        "mustMatch": "\"towerleavefallback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "go",
-          "fail": 1
-        },
-        "waitS": 1,
-        "note": "off arm: next EnterTower run fails; EA's GoToVirtualHome pushed"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "read"
-        },
-        "until": {
-          "cmd": "towerleavefallback_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "settled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        },
-        "note": "off arm: wait until would is up"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowerLeaveFallbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towerleavefallback": true
-        },
-        "mustMatch": "\"towerleavefallback\":true",
-        "waitS": 1,
-        "note": "arm on (default)"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "go",
-          "fail": 2
-        },
-        "waitS": 1,
-        "note": "on arm: the next two EnterTower runs fail (EA's push and our retry on another tower)"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "read"
-        },
-        "until": {
-          "cmd": "towerleavefallback_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "settled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        },
-        "note": "on arm: wait until walked is up"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowerLeaveFallbackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*walked \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "restore"
-        },
-        "note": "clear the forced-failure mark"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "towerleavefallback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "towerleavefallback_force",
-        "args": {
-          "op": "restore"
-        },
-        "note": "clear the forced-failure mark"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 1, retried 0, walked 0, errors 0; verdict: BROKEN\",\"would_30190\":1}"
-        ],
-        "noMatch": [
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction GoToVirtualHomeInternal; would 0, retried 1, walked 1, errors 0; verdict: FIXED\",\"would_30190\":0}",
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 0, retried 0, walked 0, errors 0; verdict: NOBUG\",\"would_30190\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction GoToVirtualHomeInternal; would 0, retried 1, walked 1, errors 0; verdict: FIXED\",\"would_30190\":0}"
-        ],
-        "noMatch": [
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch off): Ana Lee on La Costa Verde (3 towers), interaction none; would 1, retried 0, walked 0, errors 0; verdict: BROKEN\",\"would_30190\":1}",
-          "{\"settled\":true,\"line\":\"towerleavefallback force (switch on): Ana Lee on La Costa Verde (3 towers), interaction none; would 0, retried 0, walked 0, errors 1; verdict: NOBUG\",\"would_30190\":0}"
-        ]
-      },
-      "\"towerleavefallback\":false": {
-        "match": [
-          "{\"towerleavefallback\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"towerleavefallback\":true}"
-        ]
-      },
-      "\"towerleavefallback\":true": {
-        "match": [
-          "{\"towerleavefallback\":true}"
-        ],
-        "noMatch": [
-          "{\"towerleavefallback\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
-        ],
-        "noMatch": [
-          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0",
-          "towerleavefallback result (switch off): would 30190=0, retried 30191=0, walked 30192=0, errors 30193=0"
-        ]
-      },
-      "\\(switch on\\): .*walked \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0"
-        ],
-        "noMatch": [
-          "towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0",
-          "towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=2",
-          "towerleavefallback result (switch on): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
-        ]
-      }
-    }
   }
 ]
