@@ -60,9 +60,10 @@ namespace Ts3Agent
 
         static Sim sFsoA, sFsoB;
         static GameObject sFsoObj, sFsoObj2;
-        static bool sFsoSkill, sFsoReset, sFsoText;
+        static bool sFsoSkill, sFsoReady, sFsoReset, sFsoText;
         static int sFsoNameless;
         static float sFsoSocial;
+        static InteractionInstance sFsoUp;
         static List<IGameObject> sFsoGifts;
         static int[] sFsoBase1671;
 
@@ -115,6 +116,17 @@ namespace Ts3Agent
             s.SetPosition(p); s.SetForward(f);
         }
 
+        // Ends what the Sim does. EA's own order takes him out of a seat or a conversation; it runs after this call.
+        static bool FsoStand(Sim s)
+        {
+            if (sFsoUp != null && s.InteractionQueue.HasInteraction(sFsoUp)) return false;  // on his way: a second cancel would stop that too
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.Posture == s.Standing) return true;
+            sFsoUp = s.Posture.GetStandingTransition();
+            if (sFsoUp != null) s.InteractionQueue.AddNext(sFsoUp);
+            return false;
+        }
+
         // AddNext answers no without a word: ask EA's test first and tell its reason.
         static void FsoPush(string sw, Sim s, InteractionInstance i)
         {
@@ -155,6 +167,14 @@ namespace Ts3Agent
                 return r;
             }
             if (sFsoA == null || sFsoBase1671 == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "ready")
+            {
+                if (part != 3) throw new McpException(sw + "_force: op ready is for mirrormakeover only");
+                if (!sFsoReady && FsoStand(sFsoA)) { FsoBring(sw, sFsoA, sFsoObj); sFsoReady = true; }
+                r["ready"] = sFsoReady; r["posture"] = sFsoA.Posture.ToString();
+                return r;
+            }
+            if (op == "trigger" && part == 3 && !sFsoReady) throw new McpException(sw + "_force: setup: " + sFsoA.FullName + " does not stand yet (posture " + sFsoA.Posture + "); poll op ready first");
             if (op == "trigger") { sFsoBase1671 = (int[])c.Clone(); FsoTrigger(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             int ws = kFsoFirst + part * 3;
@@ -189,7 +209,7 @@ namespace Ts3Agent
                     if (sFsoB.SkillManager.HasElement(SkillNames.PottyTrain)) throw new McpException("pottygainstop_force: the adult has the potty skill already");
                     sFsoB.SkillManager.AddElement(SkillNames.PottyTrain); sFsoSkill = true;
                     break;
-                case 3: sFsoObj = FsoFind<MagicMirror>(sw); sFsoA.InteractionQueue.CancelAllInteractions(); FsoBring(sw, sFsoA, sFsoObj); break;
+                case 3: sFsoObj = FsoFind<MagicMirror>(sw); FsoStand(sFsoA); break;  // op ready brings him to the mirror once he stands
                 case 4: break;
                 case 5:
                 case 6:
@@ -300,7 +320,7 @@ namespace Ts3Agent
             if (sFsoObj is FortuneCookieMaker) sFsoObj.Destroy();
             if (sFsoObj2 is FortuneCookieMaker) sFsoObj2.Destroy();
             sFsoA = null; sFsoB = null; sFsoObj = null; sFsoObj2 = null; sFsoGifts = null; sFsoBase1671 = null;
-            sFsoSkill = false; sFsoReset = false; sFsoText = false; sFsoNameless = 0; sFsoSocial = 0f;
+            sFsoUp = null; sFsoSkill = false; sFsoReady = false; sFsoReset = false; sFsoText = false; sFsoNameless = 0; sFsoSocial = 0f;
         }
     }
 }

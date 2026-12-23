@@ -343,3 +343,12 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+whackreset_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): a Whack A Supernatural machine; starts a game by code and resets the machine",stress,,handler,none
+loopsoundreset_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): a mechanical bull and a Sim of the household; orders a ride and resets the rider while the loop sound plays",stress,,handler,none
+pottygainstop_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): two NPCs; gives one the potty skill and ends a lesson by code",stress,,handler,none
+mirrormakeover_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): a Magic Mirror and a Sim of the household without an occult; EA's own order makes him stand up, then he gets a makeover with Social at -20",stress,,handler,none
+mirrorgossip_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): two NPCs; asks EA for a gossip text of an NPC",stress,,handler,none
+fortuneadded_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): two fortune cookie makers made out of the world; writes a fortune by code",stress,,handler,none
+fortuneexport_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): two fortune cookie makers made out of the world; writes a fortune, exports it and imports it into the other one",stress,,handler,none
+moodlampownerless_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): a mood lamp in the world; gives it an owner who is not in town and calls EA's lights-out",stress,,handler,none
+caravangift_force,ForceSnObjectsHandlers,Live,"none (forced repro, test set-up): a gypsy caravan and a Sim of the household; draws forty gifts by code and takes them back",stress,,handler,none

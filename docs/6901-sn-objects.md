@@ -83,4 +83,5 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `loopsoundreset` (the bull only) and
 `fortuneadded` are judged by their counters. `undo` takes every test change back.
 
-Repro built, not yet run in game.
+`mirrormakeover` was started in game on 2026-12-23 and stopped at its setup: the Sim was in a conversation. The step now has EA's own order take
+him out of it and waits until he stands (at most 90 s). No verdict yet.
