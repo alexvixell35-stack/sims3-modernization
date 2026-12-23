@@ -38,7 +38,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.Motives.InMotiveDistress)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -63,7 +63,16 @@ namespace Ts3Agent
 
         static object FmnGet(object o, Type t, string f) { return t.GetField(f, kFmnAll).GetValue(o); }
         static void FmnSet(object o, Type t, string f, object v) { t.GetField(f, kFmnAll).SetValue(o, v); }
-        static Delegate FmnFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFmnAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: the definitions have a second, inherited Test with other ones.
+        static Delegate FmnFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFmnAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
 
         // The test of an interaction, called the way the menu does. The objects are bare script objects that are not in the world: these
         // three tests read only the Sim and who tends the stand.
