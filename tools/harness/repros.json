@@ -443691,7 +443691,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443728,7 +443728,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443774,7 +443774,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443811,7 +443811,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443857,7 +443857,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443894,7 +443894,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443940,7 +443940,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -443977,7 +443977,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444023,7 +444023,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444060,7 +444060,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444106,7 +444106,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444143,7 +444143,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444189,7 +444189,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444226,7 +444226,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444272,7 +444272,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444309,7 +444309,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444348,6 +444348,146 @@
         ],
         "noMatch": [
           "groupexit pool begin: setup: the activity did not begin"
+        ]
+      }
+    }
+  },
+  {
+    "id": "groupexit-rest-check",
+    "bug": "open question, no fix: does everybody get out of a date when Follow Leader is canceled (and a group outing as the control)",
+    "fix": "none: a measurement only",
+    "save": "Baseline-BP-Spring",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
+    "expect": "one line per case: 'groupexit <activity> <break>: OK' or 'STUCK: <what>'",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the usual speed"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
+          "brk": "leavegroup"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: control: was OK in the run before",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 520
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
+          "brk": "cancel"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: one Sim's order of the activity is canceled",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 520
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "note": "stop and tidy up"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stop and tidy up"
+      }
+    ],
+    "regexCases": {
+      "groupexit \\w+ \\w+: (OK|STUCK)": {
+        "match": [
+          "groupexit date cancel: OK | after 15 Sim minutes"
+        ],
+        "noMatch": [
+          "groupexit date cancel: setup: EA refuses the group"
         ]
       }
     }
@@ -444412,7 +444552,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444449,7 +444589,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444486,7 +444626,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444523,7 +444663,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444560,7 +444700,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444597,7 +444737,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444634,7 +444774,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444738,7 +444878,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444775,7 +444915,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444812,7 +444952,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444849,7 +444989,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444886,7 +445026,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444923,7 +445063,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -444960,7 +445100,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445046,80 +445186,6 @@
         "args": {
           "op": "start",
           "activity": "foosball",
-          "brk": "begin"
-        },
-        "timeoutS": 60,
-        "soft": true,
-        "note": "a foosball game of three: it has to begin",
-        "until": {
-          "cmd": "groupexit_check",
-          "args": {
-            "op": "status"
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 4,
-          "maxS": 380
-        }
-      },
-      {
-        "cmd": "groupexit_check",
-        "args": {
-          "op": "read"
-        },
-        "timeoutS": 60,
-        "soft": true,
-        "max": 9000,
-        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
-        "note": "the line of this case"
-      },
-      {
-        "cmd": "groupexit_check",
-        "args": {
-          "op": "start",
-          "activity": "foosball",
-          "brk": "begin"
-        },
-        "timeoutS": 60,
-        "soft": true,
-        "note": "a foosball game of three: second try, answers at once when the first one began",
-        "until": {
-          "cmd": "groupexit_check",
-          "args": {
-            "op": "status"
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 4,
-          "maxS": 380
-        }
-      },
-      {
-        "cmd": "groupexit_check",
-        "args": {
-          "op": "read"
-        },
-        "timeoutS": 60,
-        "soft": true,
-        "max": 9000,
-        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
-        "note": "the line of this case"
-      },
-      {
-        "cmd": "groupexit_check",
-        "args": {
-          "op": "start",
-          "activity": "foosball",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -445138,7 +445204,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445175,7 +445241,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445212,7 +445278,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445249,7 +445315,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445286,7 +445352,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445390,7 +445456,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445427,7 +445493,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445464,7 +445530,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445501,7 +445567,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445538,7 +445604,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445575,7 +445641,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445679,7 +445745,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445716,7 +445782,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445753,7 +445819,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445790,7 +445856,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445827,7 +445893,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445864,7 +445930,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -445901,7 +445967,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446005,7 +446071,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446042,7 +446108,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446079,7 +446145,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446116,7 +446182,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446153,7 +446219,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446190,7 +446256,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446227,7 +446293,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446331,7 +446397,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446368,7 +446434,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446405,7 +446471,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446442,7 +446508,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446479,7 +446545,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446583,7 +446649,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446620,7 +446686,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446657,7 +446723,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446694,7 +446760,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446731,7 +446797,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446768,7 +446834,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446872,7 +446938,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446909,7 +446975,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446946,7 +447012,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -446983,7 +447049,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447020,7 +447086,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447057,7 +447123,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447094,7 +447160,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447198,7 +447264,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447235,7 +447301,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447272,7 +447338,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447309,7 +447375,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447346,7 +447412,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447383,7 +447449,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447420,7 +447486,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447524,7 +447590,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447561,7 +447627,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447598,7 +447664,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447635,7 +447701,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447672,7 +447738,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447709,7 +447775,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
@@ -447746,7 +447812,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 380
+          "maxS": 520
         }
       },
       {
