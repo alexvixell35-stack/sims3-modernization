@@ -270679,6 +270679,244 @@
     ]
   },
   {
+    "id": "poolsafelatch-force",
+    "bug": "WaterSlide / DivingBoard.TestRoutabilitySafety stores one route plan (from the asking Sim's position to the landing slot ring) as the verdict for every Sim and clears its dirty flag after a success or the sixth failure; only OnExitBuildBuyMode asks again, so six asks from Sims that cannot reach the pool switch the object off for everybody (Run plays a route failure) (docs/2148)",
+    "fix": "ts3fixes PoolSafeLatch.cs: poolsafelatch (default ON), docs/2148",
+    "save": "Baseline-BP-Spring (any save; a diving board or slide in the world is used, else one from the Buy catalogue is put down and destroyed again)",
+    "note": "Case trace: with mIsRouteSafeDirtyCache false EA's method returns mIsRouteSafe without planning, for any Sim, and nothing but OnExitBuildBuyMode sets the flag again (no fallback to trace). The latch op writes exactly the three field values EA's own code leaves after six failed asks (not dirty, unsafe, 6 attempts) instead of walking six Sims into a doorless room; everything after that is EA's real method through the hooked body. The fix only acts on a latch it has seen for 30 sim-minutes, so the repro asks once (latch seen), moves the sim clock two hours on with clock_hour, and asks again. Off: still 'unsafe' with 6 attempts, would 28650 up. On: the cache is put back to EA's start state and EA plans afresh for this Sim, 28648 up (the new answer itself, safe or not, depends on the spot and is not judged).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28650 up; on fixed 28648 up; errors 28651 = 0.",
+    "switches": [
+      "poolsafelatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolsafelatch": false
+        },
+        "mustMatch": "\"poolsafelatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a diving board or water slide (in the world, else from the catalogue)"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "latch"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's cache set to its state after six failed asks, EA's TestRoutabilitySafety(active Sim) once"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "off arm: the sim clock two hours on, past the 30 sim-minute hold"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TestRoutabilitySafety(active Sim) once more"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolSafeLatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: cache fields back, a created object destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolsafelatch": true
+        },
+        "mustMatch": "\"poolsafelatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a diving board or water slide (in the world, else from the catalogue)"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "latch"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's cache set to its state after six failed asks, EA's TestRoutabilitySafety(active Sim) once"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "waitS": 1,
+        "note": "on arm: the sim clock two hours on, past the 30 sim-minute hold"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TestRoutabilitySafety(active Sim) once more"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PoolSafeLatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: cache fields back, a created object destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolsafelatch": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolsafelatch": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "poolsafelatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 1, asked again 0, errors 0; verdict: BROKEN\",\"would_28650\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer True, cache after: dirty False, safe True, attempts 1; would ask again 0, asked again 1, errors 0; verdict: FIXED\",\"would_28650\":0}",
+          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 0, asked again 0, errors 0; verdict: NOBUG\",\"would_28650\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer True, cache after: dirty False, safe True, attempts 1; would ask again 0, asked again 1, errors 0; verdict: FIXED\",\"would_28650\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 1, asked again 0, errors 0; verdict: BROKEN\",\"would_28650\":1}",
+          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 0, asked again 0, errors 0; verdict: NOBUG\",\"would_28650\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "poolsafelatch result (switch off): would 28650=1, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0"
+        ],
+        "noMatch": [
+          "poolsafelatch result (switch off): would 28650=0, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0",
+          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
+        ],
+        "noMatch": [
+          "poolsafelatch result (switch on): would 28650=1, fixed 28648=0, now safe 28649=1, latched 28652=1, errors 28651=0",
+          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=2",
+          "poolsafelatch result (switch off): would 28650=1, fixed 28648=1, now safe 28649=0, latched 28652=1, errors 28651=0"
+        ]
+      },
+      "\"poolsafelatch\":false": {
+        "match": [
+          "{\"poolsafelatch\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"poolsafelatch\":true}",
+          "{\"poolsafelatchx\":false}"
+        ]
+      },
+      "\"poolsafelatch\":true": {
+        "match": [
+          "{\"poolsafelatch\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"poolsafelatch\":false}",
+          "{\"poolsafelatchx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,243 +274101,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "poolsafelatch-force",
-    "bug": "WaterSlide / DivingBoard.TestRoutabilitySafety stores one route plan (from the asking Sim's position to the landing slot ring) as the verdict for every Sim and clears its dirty flag after a success or the sixth failure; only OnExitBuildBuyMode asks again, so six asks from Sims that cannot reach the pool switch the object off for everybody (Run plays a route failure) (docs/2148)",
-    "fix": "ts3fixes PoolSafeLatch.cs: poolsafelatch (default ON), docs/2148",
-    "save": "Baseline-BP-Spring (any save; a diving board or slide in the world is used, else one from the Buy catalogue is put down and destroyed again)",
-    "note": "Case trace: with mIsRouteSafeDirtyCache false EA's method returns mIsRouteSafe without planning, for any Sim, and nothing but OnExitBuildBuyMode sets the flag again (no fallback to trace). The latch op writes exactly the three field values EA's own code leaves after six failed asks (not dirty, unsafe, 6 attempts) instead of walking six Sims into a doorless room; everything after that is EA's real method through the hooked body. The fix only acts on a latch it has seen for 30 sim-minutes, so the repro asks once (latch seen), moves the sim clock two hours on with clock_hour, and asks again. Off: still 'unsafe' with 6 attempts, would 28650 up. On: the cache is put back to EA's start state and EA plans afresh for this Sim, 28648 up (the new answer itself, safe or not, depends on the spot and is not judged).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28650 up; on fixed 28648 up; errors 28651 = 0.",
-    "switches": [
-      "poolsafelatch"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 9
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolsafelatch": false
-        },
-        "mustMatch": "\"poolsafelatch\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a diving board or water slide (in the world, else from the catalogue)"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "latch"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's cache set to its state after six failed asks, EA's TestRoutabilitySafety(active Sim) once"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 11
-        },
-        "waitS": 1,
-        "note": "off arm: the sim clock two hours on, past the 30 sim-minute hold"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TestRoutabilitySafety(active Sim) once more"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoolSafeLatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: cache fields back, a created object destroyed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolsafelatch": true
-        },
-        "mustMatch": "\"poolsafelatch\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a diving board or water slide (in the world, else from the catalogue)"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "latch"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's cache set to its state after six failed asks, EA's TestRoutabilitySafety(active Sim) once"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 13
-        },
-        "waitS": 1,
-        "note": "on arm: the sim clock two hours on, past the 30 sim-minute hold"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's TestRoutabilitySafety(active Sim) once more"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PoolSafeLatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: cache fields back, a created object destroyed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "poolsafelatch": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "poolsafelatch": true
-        },
-        "note": "switch back to the default (on)"
-      },
-      {
-        "cmd": "poolsafelatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup changed"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 1, asked again 0, errors 0; verdict: BROKEN\",\"would_28650\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer True, cache after: dirty False, safe True, attempts 1; would ask again 0, asked again 1, errors 0; verdict: FIXED\",\"would_28650\":0}",
-          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 0, asked again 0, errors 0; verdict: NOBUG\",\"would_28650\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer True, cache after: dirty False, safe True, attempts 1; would ask again 0, asked again 1, errors 0; verdict: FIXED\",\"would_28650\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"poolsafelatch force (switch off): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 1, asked again 0, errors 0; verdict: BROKEN\",\"would_28650\":1}",
-          "{\"line\":\"poolsafelatch force (switch on): Ann Lee, DivingBoard in the world on Home, latched unsafe then asked after the hold time: answer False, cache after: dirty False, safe False, attempts 6; would ask again 0, asked again 0, errors 0; verdict: NOBUG\",\"would_28650\":0}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "poolsafelatch result (switch off): would 28650=1, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0"
-        ],
-        "noMatch": [
-          "poolsafelatch result (switch off): would 28650=0, fixed 28648=0, now safe 28649=0, latched 28652=1, errors 28651=0",
-          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=0"
-        ],
-        "noMatch": [
-          "poolsafelatch result (switch on): would 28650=1, fixed 28648=0, now safe 28649=1, latched 28652=1, errors 28651=0",
-          "poolsafelatch result (switch on): would 28650=1, fixed 28648=1, now safe 28649=1, latched 28652=1, errors 28651=2",
-          "poolsafelatch result (switch off): would 28650=1, fixed 28648=1, now safe 28649=0, latched 28652=1, errors 28651=0"
-        ]
-      },
-      "\"poolsafelatch\":false": {
-        "match": [
-          "{\"poolsafelatch\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"poolsafelatch\":true}",
-          "{\"poolsafelatchx\":false}"
-        ]
-      },
-      "\"poolsafelatch\":true": {
-        "match": [
-          "{\"poolsafelatch\":true,\"other\":false}"
-        ],
-        "noMatch": [
-          "{\"poolsafelatch\":false}",
-          "{\"poolsafelatchx\":true}"
-        ]
-      }
-    }
   }
 ]
