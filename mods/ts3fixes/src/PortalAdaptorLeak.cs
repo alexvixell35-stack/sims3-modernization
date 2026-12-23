@@ -33,6 +33,27 @@ namespace Ts3Fixes
                 SflBefore(this, mRoutingSim, mRoute, mPortalObject, ref laneInfo, preferredLaneSelected);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32), off by default
                 ActionResult r = ActionResult.Terminate;
                 string stop = null;
+                try
+                {
+                    r = DoPortalOrig(ref laneInfo, preferredLaneSelected);
+                    if (r == ActionResult.Continue) stop = StpKilled(this, mRoutingSim, mPortalObject);  // stairstop seen (StairStop.cs, docs/697)
+                    r = StkAfter(this, mRoutingSim, r);  // stairkeep (LadderKeep.cs, docs/696)
+                }
+                finally { SflAfter(this, mRoutingSim, stop == null ? r.ToString() : r + " (" + stop + ")"); }
+                ScriptAdaptor a = mScriptAdaptor;
+                if (a != null && a != before && ShortcutOn("portaladaptorleak") && Unsubscribe(a.GetAssociatedSim(this), a))
+                    PatchCounters()[54]++;
+                return r;
+            }
+
+            // DoPortalHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public ActionResult DoPortalHook_v036(ref PortalComponent.LaneInfo laneInfo, bool preferredLaneSelected)
+            {
+                ScriptAdaptor before = mScriptAdaptor;
+                AneStairs(mRoutingSim, mRoute, mPortalObject, mPortalStartPos, ref laneInfo, preferredLaneSelected);  // angleentry (ShareLanes.cs, docs/686 §8), off by default
+                SflBefore(this, mRoutingSim, mRoute, mPortalObject, ref laneInfo, preferredLaneSelected);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32), off by default
+                ActionResult r = ActionResult.Terminate;
+                string stop = null;
                 try { r = DoPortalOrig(ref laneInfo, preferredLaneSelected); if (r == ActionResult.Continue) stop = StpKilled(this, mRoutingSim, mPortalObject); }  // stairstop seen (StairStop.cs, docs/697)
                 finally { SflAfter(this, mRoutingSim, stop == null ? r.ToString() : r + " (" + stop + ")"); }
                 ScriptAdaptor a = mScriptAdaptor;
