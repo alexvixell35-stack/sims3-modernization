@@ -78,7 +78,7 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed || s.LotCurrent != lot || s.Inventory == null) continue;
                 SimDescription d = s.SimDescription;
                 if (d == null || !d.TeenOrAbove || (d.DeathStyle != SimDescription.DeathType.None && !d.IsPlayableGhost)) continue;
-                if (h.RoommateManager != null && h.RoommateManager.IsNPCRoommate(s)) continue; // a roommate would take it along
+                if (Household.RoommateManager != null && Household.RoommateManager.IsNPCRoommate(s)) continue; // a roommate would take it along
                 if (best == null || d.Age > best.SimDescription.Age) best = s;
             }
             return best;
