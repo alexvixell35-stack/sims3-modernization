@@ -215,6 +215,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kRoachunreachable = true;  // ON by default (EA bug fix); roachunreachable (docs/12244): a roach nobody can get to is removed after five failed tries, EA's own limit for things to clean
         [Tunable] public static bool kSnackpaid = true;  // ON by default (EA bug fix); snackpaid (docs/12244): the price of a snack comes back when the Sim did not get it
         [Tunable] public static bool kFamekeep = false;  // off by default; famekeep (docs/12244): story progression does not take a fame level from families the player has played
+        [Tunable] public static bool kTraitcancel = true;  // ON by default (EA bug fix); traitcancel (docs/12246): Escape or Cancel in the trait dialog of a birthday or a birth asks EA's own question before the trait is lost
+        [Tunable] public static bool kFundraiserhost = true;  // ON by default (EA bug fix); fundraiserhost (docs/12246): the trait Legendary Host counts at a campaign fundraiser as at EA's other parties
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

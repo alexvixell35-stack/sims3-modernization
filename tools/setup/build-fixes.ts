@@ -232,6 +232,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRoachunreachable value="True" />
     <kSnackpaid value="True" />
     <kFamekeep value="False" />
+    <kTraitcancel value="True" />
+    <kFundraiserhost value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
