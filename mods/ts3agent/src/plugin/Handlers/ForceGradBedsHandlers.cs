@@ -201,7 +201,7 @@ namespace Ts3Agent
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
             if (!sFgrbDone) throw new McpException("setup: the NPC never walked to the bed");
-            foreach (InteractionInstance i in sFgrbSim.InteractionQueue.InteractionList) if (i == sFgrbOrder) throw new McpException("setup: the order is still running");
+            if (FgrbQueued(sFgrbSim, sFgrbOrder)) throw new McpException("setup: the order is still running");
             bed.IsOpen = true;
             Sim other = null;
             foreach (Sim s in LotManager.Actors) if (s != null && s != sFgrbSim && !s.HasBeenDestroyed) other = s;
@@ -328,7 +328,18 @@ namespace Ts3Agent
                         if (sFgrbOrder != i || s.CurrentInteraction != i) return;
                         if (ea) s.InteractionQueue.CancelAllInteractions();
                         else ((Sims3.Gameplay.UI.HudModel)Responder.Instance.HudModel).CancelInteraction(i.Id);
-                        sFgrbDone = true;
+                        // looked at when he has put the paper away; then the visit is ended, or he would be gone for the next round
+                        for (; k < kFgrbTicks && sFgrbOrder == i && !s.HasBeenDestroyed; k++)
+                        {
+                            Simulator.Sleep(0u);
+                            if (FgrbQueued(s, i)) continue;
+                            Simulator.Sleep(5u);
+                            sFgrbBad = false;
+                            foreach (InteractionInstance q in s.InteractionQueue.InteractionList) if (q is CityHall.RegisterAsSelfEmployed) sFgrbBad = true;
+                            s.InteractionQueue.CancelAllInteractions();
+                            sFgrbDone = true;
+                            return;
+                        }
                         return;
                     }
                     Simulator.Sleep(0u);
@@ -336,12 +347,15 @@ namespace Ts3Agent
             }));
         }
 
+        static bool FgrbQueued(Sim s, InteractionInstance order)
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i == order) return true;
+            return false;
+        }
+
         static void FgrbVisit()
         {
-            if (!sFgrbDone) throw new McpException("setup: the Sim never read the newspaper");
-            foreach (InteractionInstance i in sFgrbSim.InteractionQueue.InteractionList) if (i == sFgrbOrder) throw new McpException("setup: the order is still running");
-            sFgrbBad = false;
-            foreach (InteractionInstance i in sFgrbSim.InteractionQueue.InteractionList) if (i is CityHall.RegisterAsSelfEmployed) sFgrbBad = true;
+            if (!sFgrbDone) throw new McpException("setup: the Sim never read the newspaper, or is still putting it away");
             sFgrbLine = "'Register as Self-Employed' was " + (sFgrbEa ? "ended by the game" : "clicked away") + " while reading: the visit to the city hall is in the queue " + sFgrbBad;
         }
 
