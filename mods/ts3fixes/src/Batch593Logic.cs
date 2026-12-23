@@ -338,7 +338,8 @@ namespace Ts3Fixes
                 if (science != null && RandomUtil.RandomChance01(ScienceSkill.kSuccessRateBonusesGardening[science.SkillLevel]))
                     HeAddExtras(hp, actor, burglarSituation, ScienceSkill.kNumExtraHarvestables[science.SkillLevel], list);
                 if (list.Count == 0) return false;
-                foreach (GameObject g in list) sHeManip.Invoke(hp, new object[] { actor, g });
+                HeManipFn manip = (HeManipFn)Fixes.Bind(typeof(HeManipFn), hp, sHeManip);  // not Invoke: harvestquality (docs/8001) swaps it, and Invoke then throws on every harvest
+                foreach (GameObject g in list) manip(actor, g);
                 Sims3.Gameplay.Skills.Gardening skill = actor.SkillManager.GetSkill<Sims3.Gameplay.Skills.Gardening>(SkillNames.Gardening);
                 Collecting collecting = actor.SkillManager.GetSkill<Collecting>(SkillNames.Collecting);
                 int difficulty = hp.PlantDef.GetSkillDifficulty();
@@ -371,6 +372,8 @@ namespace Ts3Fixes
             // (player report 2026-11-25, repro garden-tend-reset). Now an override runs through a bound delegate and the
             // HarvestPlant body runs as a direct call. The swapped method carries our hook's header (klass included), so its
             // DeclaringType reads as the hook class: an override is told apart by its handle, not by DeclaringType.
+            // The MoneyTree override took the extras (seeds) for money bags and threw; moneytreeseed (MoneyTree.cs, docs/12200) swaps it.
+            delegate void HeManipFn(Sim actor, GameObject harvestable);
             delegate void HeJournalFn(Sims3.Gameplay.Skills.Gardening gardeningSkill, PlantDefinition def, List<GameObject> harvested);
             static void HeJournal(HarvestPlant hp, Sims3.Gameplay.Skills.Gardening skill, List<GameObject> list)
             {

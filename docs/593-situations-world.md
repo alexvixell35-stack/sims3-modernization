@@ -10,7 +10,7 @@ EA bug fixes as EA intended, household included. ts3fixes `mods/ts3fixes/src/Bat
 | 2 | L1 | `lightningweights` | 1865-1867 | lightning can strike Sims and objects again after a strike that found none |
 | 3 | G1 | `plantdormantflip` | 1868-1870 | a fruit tree with frost and leaf cover disagreeing stays dormant instead of flipping every evaluation |
 | 4 | G2 | `plantdormanttime` | 1871-1873 | a plant coming out of dormancy does not lose a whole dormant span of water at once |
-| 5 | H2, H5 | `harvestextras` | 1874-1876 | Gatherer and Science extra harvestables reach the harvester's inventory, and mushroom collecting credits the harvester |
+| 5 | H2, H5 | `harvestextras` | 1874-1876 | Gatherer and Science extra harvestables reach the harvester's inventory, and mushroom collecting credits the harvester. Correction 2026-12-22: on a money tree with an extra it threw as EA's own harvest does and left the tree empty; `moneytreeseed` (docs/12200) corrects both |
 | 6 | H3 | `shroomslots` | 1877-1879 | mushrooms fill their slots in order and get their harvest timeout instead of skipping slots and throwing |
 | 7 | H4 | `harvestregion` | 1880-1882 | a poorly grown plant's harvest gets no quality bonus (EA's bottom growth region) |
 | 8 | B2b | `wellstealcooldown` | 1883-1885 | coins cannot be stolen from a wishing well right after a wish (EA's cooldown) |

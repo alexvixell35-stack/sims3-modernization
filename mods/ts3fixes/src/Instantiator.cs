@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMoneytreeseed = true;  // ON by default (EA bug fix); moneytreeseed (docs/12200): a bonus seed at the harvest of a money tree does not stop the harvest, and the tree grows on
+        [Tunable] public static bool kMoneytreestuck = true;  // ON by default (EA bug fix); moneytreestuck (docs/12200): a money tree that such a harvest left empty grows again after the next load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
