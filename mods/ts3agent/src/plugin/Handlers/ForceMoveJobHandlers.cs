@@ -324,7 +324,7 @@ namespace Ts3Agent
             if (op == "undo")
             {
                 // the library file is only for this test: gone with the undo, also after a failed run
-                string[] q = (home == null ? "" : home.BioText ?? "").Split('|'); Dictionary<string, object> u = MvjfUndo();
+                string[] q = (home == null ? "" : home.BioText ?? "").Split(';'); Dictionary<string, object> u = MvjfUndo();
                 string gone = sMvjfFile ?? (q.Length == 2 && q[0] == "MoveJob" ? q[1] : null); sMvjfFile = null;
                 u["library_file_deleted"] = gone != null && ExportBin.DeleteExportBinPackage(gone);
                 return u;
@@ -348,12 +348,12 @@ namespace Ts3Agent
                 }
                 if (victim == null) throw new McpException("setup: nobody in town works");
                 victim.mDateHired = new DateAndTime(SimClock.CurrentTicks + 150 * kMvjfDay);
-                home.BioText = "MoveJob|" + file;  // the save is only for this test
+                home.BioText = "MoveJob;" + file;  // the save is only for this test
                 text = "library file written, a job in town is dated " + -MvjfDays(victim.mDateHired) + " days ahead; verdict: OK";
             }
             else
             {
-                string[] p = (home.BioText ?? "").Split('|');
+                string[] p = (home.BioText ?? "").Split(';');
                 if (p.Length != 2 || p[0] != "MoveJob") throw new McpException("setup: op plant first");
                 ulong id = DownloadContent.ImportHouseholdContentsFromExportBin(p[1]);
                 if (id == 0UL) throw new McpException("setup: the library file was not found");
