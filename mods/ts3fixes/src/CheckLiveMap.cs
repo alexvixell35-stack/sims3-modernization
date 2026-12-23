@@ -1015,10 +1015,12 @@ namespace Ts3Fixes
                 case "vehparkreserve": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehprotestcar": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehseatdestroy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
+                case "venuecrowd": return EpLive(typeof(VnfPullHook), 1);
                 case "venueintensity": return EpLive(typeof(VenueIntensityHook), 1);
                 case "venuememo": return EpJoin(EpLive(typeof(TuningMemoHook), 0), EpLive(typeof(VenueScoreHook), 0));
                 case "venuepickfast": return EpLive(typeof(VenuePickHook), 2);
                 case "venuepicktime": return EpLive(typeof(VenuePickHook), 2);
+                case "venueskill": return EpLive(typeof(VnfPullHook), 1);
                 case "vhomefadewalk": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));
                 case "vhomewalk": return EpLive(typeof(VirtualHomeHook), 1);
                 case "viewerridehooks": return EpJoin(EpLive(typeof(RideRunHook), 0), EpLive(typeof(RideStartHook), 0));
@@ -1028,6 +1030,7 @@ namespace Ts3Fixes
                 case "virtualhomeshare": return EpLive(typeof(BVhHook), 1, "sVhShare", sVhShare, typeof(float), "sVhShare", sVhShare, "static");
                 case "virtualmoveindup": return EpLive(typeof(BVmHook), 1);
                 case "visitcar": return EpLive(typeof(VisitCarHook), 1);
+                case "visitfriends": return EpLive(typeof(VnfPullHook), 1);
                 case "visitgreetalarm": return EpJoin(EpLive(typeof(VgaInitHook), 1, "sVgaWait", sVgaWait, null), EpLive(typeof(VgaWaitHook), 1));
                 case "visitlisteners": return EpLive(typeof(B12VlHook), 1, "sVlMap", sVlMap, null);
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
