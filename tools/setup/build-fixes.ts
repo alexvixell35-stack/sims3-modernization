@@ -361,6 +361,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDartswalk value="True" />
     <kDartstie value="True" />
     <kHorseshoewalk value="True" />
+    <kRingsretry value="True" />
+    <kWeddinggather value="True" />
+    <kMarryrefused value="True" />
+    <kWeddingguestpartner value="True" />
+    <kWeddingcakepick value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

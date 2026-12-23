@@ -340,6 +340,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kGhostlook = true;  // ON by default (EA bug fix); ghostlook (docs/12280): a ghost in the telescope gets a reaction from every Sim
         [Tunable] public static bool kPotionagain = true;  // ON by default (EA bug fix); potionagain (docs/12280): Continue for a potion that is finished already is dropped
         [Tunable] public static bool kYardhost = true;  // ON by default (EA bug fix); yardhost (docs/12280): a guest talks only to a host outside who can let him in
+        [Tunable] public static bool kRingsretry = true;  // ON by default (EA bug fix); ringsretry (docs/9500): a failed ring exchange is no wedding, and the ceremony tries again
+        [Tunable] public static bool kWeddinggather = true;  // ON by default (EA holds the couple in the arch and ring steps the same way; player orders still win); weddinggather (docs/9500): without an arch the couple waits together until the guests stand near them
+        [Tunable] public static bool kMarryrefused = true;  // ON by default (EA bug fix); marryrefused (docs/9500): a marriage the game refuses tells the player why
+        [Tunable] public static bool kWeddingguestpartner = true;  // ON by default (EA adds the partner of the host the same way; with several engaged couples nothing changes); weddingguestpartner (docs/9500): a parent who hosts the wedding invites the partner from outside
+        [Tunable] public static bool kWeddingcakepick = true;  // ON by default (EA bug fix); weddingcakepick (docs/9500): the couple cuts a fresh cake, not the one that is eaten already
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

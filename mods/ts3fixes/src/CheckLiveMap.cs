@@ -664,6 +664,7 @@ namespace Ts3Fixes
                 case "marrymoveinventoryhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "massagebackache": return EpLive(typeof(MduMassageHook), 0, "sMduWho", sMduWho, null, "sMduWhat", sMduWhat, null);
                 case "masterplanternotice": return EpLive(typeof(CntPlantHook), 0);
+                case "marryrefused": return EpJoin(EpLive(typeof(WdfGatherHook), 0), EpLive(typeof(WdfMarryHook), 1));
                 case "mausoleumghostguard": return EpLive(typeof(SpnTripHook), 2);
                 case "mealeighth": return EpLive(typeof(MlqBuyHook), 1);
                 case "medalarmnull": return EpLive(typeof(ManHook), 1);
@@ -966,6 +967,7 @@ namespace Ts3Fixes
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
                 case "rilecrowd": return EpLive(typeof(UpcnRileHook), 1);
+                case "ringsretry": return EpJoin(EpJoin(EpLive(typeof(WdfGatherHook), 0), EpLive(typeof(WdfMarryHook), 1)), EpLive(typeof(WdfRingsHook), 0));
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
                 case "roachunreachable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "rockwithone": return EpJoin(EpLive(typeof(FgrRockHook), 0), EpLive(typeof(FgrRowsHook), 0));
@@ -1366,8 +1368,11 @@ namespace Ts3Fixes
                 case "weatherstonestuck": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong));
                 case "weatherstonestuckhh": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong));
                 case "weddingarchkeep": return EpJoin(EpLive(typeof(WeddingArchKeepHook), 1), EpLive(typeof(WeddingArchRouteHook), 1));
+                case "weddingcakepick": return EpJoin(EpJoin(EpLive(typeof(WdfCakeHook), 0), EpLive(typeof(WdfGatherHook), 0)), EpLive(typeof(WdfMarryHook), 1));
                 case "weddingcancel": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "weddingcleanup": return EpLive(typeof(WeddingCleanupHook), 1, "sWcuGiver", sWcuGiver, null, "sWcuReceiver", sWcuReceiver, null);
+                case "weddinggather": return EpJoin(EpLive(typeof(WdfGatherHook), 0), EpLive(typeof(WdfMarryHook), 1));
+                case "weddingguestpartner": return EpJoin(EpJoin(EpLive(typeof(WdfGatherHook), 0), EpLive(typeof(WdfMarryHook), 1)), EpLive(typeof(WdfPartnerHook), 0));
                 case "weddinglistener": return EpLive(typeof(BWlHook), 1, "sWlList", sWlList, null);
                 case "wellstealcooldown": return EpLive(typeof(B13WsHook), 1, "sWsLast", sWsLast, null, "sWsCool", sWsCool, typeof(float), "sWsCool", sWsCool, "static");
                 case "werewolffind": return EpLive(typeof(B12WhHook), 3, "sWhValue", sWhValue, typeof(int), "sWhValue", sWhValue, null);
