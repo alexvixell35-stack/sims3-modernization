@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "shortnameguard-force",
+    "bug": "InteractionDefinitionUtilities.GuessShortInteractionNameFromType calls Substring(0, LastIndexOf('+')) and throws ArgumentOutOfRangeException for a definition class that is not nested (a mod's top-level definition) (docs/4401)",
+    "fix": "ts3fixes ShortNameGuard.cs: shortnameguard (default on, crash guard), docs/4401",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: the helper's only fallback is none: the Substring(0, -1) throws before anything else runs, and both callers (base GetInteractionName for an untuned pair, GetInteractionLocalizationKey with an empty ShortInteractionName) call it unguarded. The step defines a top-level definition class in the agent (a subclass of SocialInteractionA.Definition) and calls EA's helper on it by reflection, counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (threw). on: 'verdict: FIXED' (returned SngProbeDefinition). errors 0. Counters: off would 40013 up; on fixed 40010 up; errors 40012 = 0.",
+    "switches": [
+      "shortnameguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortnameguard": false
+        },
+        "mustMatch": "\"shortnameguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pair of a top-level definition class (SngProbeDefinition) on the active Sim"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InteractionDefinitionUtilities.GuessShortInteractionNameFromType on that pair (by reflection)"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortNameGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortnameguard": true
+        },
+        "mustMatch": "\"shortnameguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pair of a top-level definition class (SngProbeDefinition) on the active Sim"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InteractionDefinitionUtilities.GuessShortInteractionNameFromType on that pair (by reflection)"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortNameGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortnameguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shortnameguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shortnameguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"shortnameguard\":false": {
+        "match": [
+          "{\"shortnameguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shortnameguard\":true}"
+        ]
+      },
+      "\"shortnameguard\":true": {
+        "match": [
+          "{\"shortnameguard\":true}"
+        ],
+        "noMatch": [
+          "{\"shortnameguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+        ],
+        "noMatch": [
+          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
+          "shortnameguard result (switch off): would 40013=0, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
+          "shortnameguard result (switch on): would 40013=0, fixed 40010=0, fixed hh 40011=2, errors 40012=0"
+        ],
+        "noMatch": [
+          "shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0",
+          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=2",
+          "shortnameguard result (switch on): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "shortnameguard-force",
-    "bug": "InteractionDefinitionUtilities.GuessShortInteractionNameFromType calls Substring(0, LastIndexOf('+')) and throws ArgumentOutOfRangeException for a definition class that is not nested (a mod's top-level definition) (docs/4401)",
-    "fix": "ts3fixes ShortNameGuard.cs: shortnameguard (default on, crash guard), docs/4401",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: the helper's only fallback is none: the Substring(0, -1) throws before anything else runs, and both callers (base GetInteractionName for an untuned pair, GetInteractionLocalizationKey with an empty ShortInteractionName) call it unguarded. The step defines a top-level definition class in the agent (a subclass of SocialInteractionA.Definition) and calls EA's helper on it by reflection, counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (threw). on: 'verdict: FIXED' (returned SngProbeDefinition). errors 0. Counters: off would 40013 up; on fixed 40010 up; errors 40012 = 0.",
-    "switches": [
-      "shortnameguard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shortnameguard": false
-        },
-        "mustMatch": "\"shortnameguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a pair of a top-level definition class (SngProbeDefinition) on the active Sim"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's InteractionDefinitionUtilities.GuessShortInteractionNameFromType on that pair (by reflection)"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShortNameGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shortnameguard": true
-        },
-        "mustMatch": "\"shortnameguard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a pair of a top-level definition class (SngProbeDefinition) on the active Sim"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's InteractionDefinitionUtilities.GuessShortInteractionNameFromType on that pair (by reflection)"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShortNameGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shortnameguard": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "shortnameguard": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "shortnameguard_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "clear the remembered state (setup changes nothing)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"shortnameguard force (switch off): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"shortnameguard force (switch on): Ts3Agent.SngProbeDefinition -> threw ArgumentOutOfRangeException; would 1, named 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"shortnameguard\":false": {
-        "match": [
-          "{\"shortnameguard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"shortnameguard\":true}"
-        ]
-      },
-      "\"shortnameguard\":true": {
-        "match": [
-          "{\"shortnameguard\":true}"
-        ],
-        "noMatch": [
-          "{\"shortnameguard\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
-        ],
-        "noMatch": [
-          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
-          "shortnameguard result (switch off): would 40013=0, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=0",
-          "shortnameguard result (switch on): would 40013=0, fixed 40010=0, fixed hh 40011=2, errors 40012=0"
-        ],
-        "noMatch": [
-          "shortnameguard result (switch off): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0",
-          "shortnameguard result (switch on): would 40013=1, fixed 40010=1, fixed hh 40011=0, errors 40012=2",
-          "shortnameguard result (switch on): would 40013=1, fixed 40010=0, fixed hh 40011=0, errors 40012=0"
-        ]
-      }
-    }
   }
 ]
