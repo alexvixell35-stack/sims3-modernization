@@ -283920,6 +283920,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -283929,6 +283930,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": false
         },
@@ -283938,6 +283940,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -283946,6 +283949,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -283954,6 +283958,30 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "fireinsurecar_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: EA has closed the fire"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -283973,6 +284001,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -283981,6 +284010,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": true
         },
@@ -283990,6 +284020,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -283998,6 +284029,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -284006,6 +284038,30 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "fireinsurecar_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: EA has closed the fire"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284025,6 +284081,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284033,6 +284090,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": true
         },
@@ -284108,6 +284166,14 @@
           "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=2",
           "fireinsurecar result (switch on): would 109800=1, fixed 109801=0, errors 109802=0"
         ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
+        ]
       }
     }
   },
@@ -284124,6 +284190,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -284133,6 +284200,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": false
         },
@@ -284142,6 +284210,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -284150,6 +284219,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -284158,6 +284228,30 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "fireownedlot_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: EA has closed the fire"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284177,6 +284271,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284185,6 +284280,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": true
         },
@@ -284194,6 +284290,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -284202,6 +284299,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -284210,6 +284308,30 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "fireownedlot_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: EA has closed the fire"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284229,6 +284351,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284237,6 +284360,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": true
         },
@@ -284312,6 +284436,14 @@
           "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=2",
           "fireownedlot result (switch on): would 109803=1, fixed 109804=0, errors 109805=0"
         ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
+        ]
       }
     }
   },
@@ -284328,6 +284460,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -284337,6 +284470,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": false
         },
@@ -284346,6 +284480,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -284354,6 +284489,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -284362,6 +284498,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284381,6 +284518,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284389,6 +284527,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": true
         },
@@ -284398,6 +284537,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -284406,6 +284546,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -284414,6 +284555,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284433,6 +284575,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284441,6 +284584,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": true
         },
@@ -284532,6 +284676,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -284541,6 +284686,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": false
         },
@@ -284550,22 +284696,25 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a child in a ground floor bedroom at home"
+        "note": "off arm: a child in a ground floor room at home"
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
         "waitS": 25,
-        "note": "off arm: the bed burns; 25 seconds pass"
+        "note": "off arm: a test chair burns; 25 seconds pass"
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284585,6 +284734,30 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: the fire is put out and EA has closed it"
+      },
+      {
+        "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284593,6 +284766,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": true
         },
@@ -284602,22 +284776,48 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a child in a ground floor bedroom at home"
+        "note": "on arm: a child in a ground floor room at home"
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: the bed burns; 25 seconds pass"
+        "waitS": 1,
+        "note": "on arm: a test chair burns"
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "now"
+        },
+        "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "now"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "outside True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        },
+        "note": "on arm: the child is out of the house"
+      },
+      {
+        "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -284637,6 +284837,30 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: the fire is put out and EA has closed it"
+      },
+      {
+        "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -284645,6 +284869,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": true
         },
@@ -284719,6 +284944,22 @@
           "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0",
           "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=2",
           "firesafe result (switch on): would 109809=1, fixed 109810=0, errors 109811=0"
+        ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
+        ]
+      },
+      "outside True": {
+        "match": [
+          "child outside True, fires 1"
+        ],
+        "noMatch": [
+          "child outside False, fires 1"
         ]
       }
     }

@@ -24,7 +24,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = FfrPay(1000, 0.5f) == 500 && FfrPay(3, 0.5f) == 1 && FfrPay(-1000, 0.5f) == 0 && FfrPay(0, 0.5f) == 0 && FfrCarer(true, true, false) && !FfrCarer(true, true, true) && !FfrCarer(true, false, false) && !FfrCarer(false, true, false) && FfrMayJump(false, true) && !FfrMayJump(true, true) && !FfrMayJump(false, false);
+            bool rows = FfrPay(1000, 0.5f) == 500 && FfrPay(3, 0.5f) == 1 && FfrPay(-1000, 0.5f) == 0 && FfrPay(0, 0.5f) == 0 && FfrLost(true, false, false) && FfrLost(false, true, false) && FfrLost(false, false, true) && !FfrLost(false, false, false) && FfrCarer(true, true, false) && !FfrCarer(true, true, true) && !FfrCarer(true, false, false) && !FfrCarer(false, true, false) && FfrMayJump(false, true) && !FfrMayJump(true, true) && !FfrMayJump(false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

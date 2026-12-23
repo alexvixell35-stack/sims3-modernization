@@ -22,13 +22,13 @@ otherwise.
 
 - Cause: the insurance is worked out as the value of all objects on the lot when the fire starts, minus their value when the last flame is out. An object sold, or a car driven away, during the fire counts as burnt; an object bought or brought home during the fire hides a real loss.
 - When: Somebody drives to work while the kitchen burns: the family gets half of the car's price and still has the car.
-- Fix: before the last flame goes out, EA's remembered start value is set to the present value plus what burnt. EA then works out its own share and shows its own message. When both ways give the same sum nothing is changed. A fire that was burning when the game was saved keeps EA's sum after the load, because what burnt before is not known. If the start value is left over from an older fire, it no longer pays anything either.
+- Fix: before the last flame goes out, EA's remembered start value is set to the present value plus what burnt. EA then works out its own share and shows its own message. When both ways give the same sum nothing is changed. A window counts from the moment it is charred, which is also when its fire is put out early or, for a window inside the house, right at the start. A thing that a spell made whole again before the fire is out is not paid. A fire that was burning when the game was saved keeps EA's sum after the load, because what burnt before is not known. If the start value is left over from an older fire, it no longer pays anything either.
 
 ## fireownedlot
 
 - Cause: the message, the change to normal speed and the insurance all ask for the household that lives on the lot. A second house has none, although EA lets fires start there for its owners.
 - When: The family spends a day in a house they bought; the stove burns, no message comes, and nothing is paid.
-- Fix: for a residential lot without a household that belongs to the family being played: EA's message and normal speed when the fire starts, and EA's share of what burnt, with EA's message, when it is out. Leaf piles make no message, as at home. After a load in mid-fire only what burns from then on is paid. Businesses, community lots and emergencies are left as they are.
+- Fix: for a residential lot without a household that belongs to the family being played: EA's message and normal speed when the fire starts, and EA's share of what burnt, with EA's message, when it is out. The money goes to the family that owned the house when the fire started, also when another family is played by then. Leaf piles make no message, as at home. After a load in mid-fire only what burns from then on is paid. Businesses, community lots and emergencies are left as they are.
 
 ## firebravepanic
 
@@ -67,3 +67,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+In the run of 12-23 `firesafe` gave no usable reading: the log shows the child the test took in EA's panic of a burning Sim twice
+before the test began. A Sim who burns is left to EA by design, which fits `would` 0. That says nothing about EA's reaction of a child
+who does not burn. The test now takes only a child who does not burn, and gives no verdict if the child catches fire on the way.

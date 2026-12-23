@@ -56,9 +56,26 @@ namespace Ts3Fixes
         // What one fire has burnt so far. Kept in memory only: after a load in mid-fire EA's own sum is used at home.
         class FfrLoss
         {
-            public bool Home, Second;
-            public int Sum;
-            public List<GameObject> Counted = new List<GameObject>();
+            public bool Home;
+            public Household Second;  // the family whose second house burns; it is paid, also when another one is played by then
+            public Dictionary<GameObject, int> Burnt = new Dictionary<GameObject, int>(), Windows = new Dictionary<GameObject, int>();
+            public List<GameObject> Fading = new List<GameObject>();
+
+            public void Add(GameObject o, int value)
+            {
+                if (Burnt.ContainsKey(o)) return;
+                int whole;
+                Burnt[o] = Windows.TryGetValue(o, out whole) ? whole : value;  // a window can be charred, and worth nothing, long before its tile burns down
+            }
+
+            public int Sum()
+            {
+                int sum = 0;
+                foreach (KeyValuePair<GameObject, int> p in Burnt) if (FfrLost(p.Key.HasBeenDestroyed, p.Key.Charred, Fading.Contains(p.Key))) sum += p.Value;
+                // Windows char by themselves, when their fire is put out, too.
+                foreach (KeyValuePair<GameObject, int> p in Windows) if (!Burnt.ContainsKey(p.Key) && !p.Key.HasBeenDestroyed && p.Key.Charred) sum += p.Value;
+                return sum;
+            }
         }
 
         delegate List<GameObject> FfrTileFn(ulong lotId, LotLocation location);
@@ -107,6 +124,9 @@ namespace Ts3Fixes
         // EA's own sum for a loss: the loss times its share, cut to whole Simoleons, never below zero.
         internal static int FfrPay(int loss, float share) { return loss <= 0 ? 0 : (int)(loss * share); }
 
+        // Is a thing that burnt still lost when the fire is out: not when a spell made it whole again meanwhile.
+        internal static bool FfrLost(bool destroyed, bool charred, bool fading) { return destroyed || charred || fading; }
+
         // Does somebody who looks after the children count: not when he is the family's roommate.
         internal static bool FfrCarer(bool teenOrUp, bool alive, bool roommate) { return teenOrUp && alive && !roommate; }
 
@@ -117,10 +137,19 @@ namespace Ts3Fixes
 
         static void FfrLoaded(object sender, EventArgs e) { sFfrLoss.Clear(); }
 
-        static bool FfrSecondHouse(Lot lot)
+        // The family being played, when this is its second house; else null.
+        static Household FfrSecondHouse(Lot lot)
         {
             Household owner = lot.Household == null && lot.IsResidentialLot ? lot.EffectiveHousehold : null;
-            return owner != null && owner.IsActive;
+            return owner != null && owner.IsActive ? owner : null;
+        }
+
+        static FfrLoss FfrNew(Lot lot, bool home, Household second)
+        {
+            FfrLoss l = new FfrLoss { Home = home, Second = second };
+            if (home || second != null)
+                foreach (Windows w in lot.GetObjects<Windows>()) if (!w.Charred) l.Windows[w] = w.Value;
+            return l;
         }
 
         static FfrLoss FfrOf(Fire f, out FireManager m)
@@ -130,7 +159,8 @@ namespace Ts3Fixes
             FfrLoss l = null;
             if (m == null || sFfrLoss.TryGetValue(m, out l)) return l;
             // A second house after a load in mid-fire: EA keeps no sum for it, so what burns from here on counts.
-            if (m.EmergencyFireSituation == FireManager.FireSituationTypes.None && FfrSecondHouse(lot)) sFfrLoss[m] = l = new FfrLoss { Second = true };
+            Household owner = m.EmergencyFireSituation == FireManager.FireSituationTypes.None ? FfrSecondHouse(lot) : null;
+            if (owner != null) sFfrLoss[m] = l = FfrNew(lot, false, owner);
             return l;
         }
 
@@ -167,7 +197,7 @@ namespace Ts3Fixes
                     // What EA puts back later (public rooms, emergencies) is neither gone nor charred here.
                     if (had != null)
                         foreach (KeyValuePair<GameObject, int> p in had)
-                            if ((p.Key.HasBeenDestroyed || p.Key.Charred) && !l.Counted.Contains(p.Key)) { l.Counted.Add(p.Key); l.Sum += p.Value; }
+                            if (p.Key.HasBeenDestroyed || p.Key.Charred) l.Add(p.Key, p.Value);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFfrInsure + 2]++; }
@@ -189,7 +219,7 @@ namespace Ts3Fixes
                             Dictionary<GameObject, int> had = new Dictionary<GameObject, int>();
                             FfrAdd(had, o);
                             foreach (KeyValuePair<GameObject, int> p in had)
-                                if (p.Key != o && !l.Counted.Contains(p.Key)) { l.Counted.Add(p.Key); l.Sum += p.Value; }
+                                if (p.Key != o) { l.Add(p.Key, p.Value); l.Fading.Add(p.Key); }
                         }
                 }
                 catch (ResetException) { throw; }
@@ -214,7 +244,7 @@ namespace Ts3Fixes
                 EndOrig();
                 if (!last || m.FireCount != 0) return;
                 sFfrLoss.Remove(m);
-                try { if (l != null && l.Second) FfrPaySecond(l); }
+                try { if (l != null && l.Second != null) FfrPaySecond(l); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFfrOwned + 2]++; }
             }
@@ -228,7 +258,7 @@ namespace Ts3Fixes
             Household h = lot == null ? null : lot.Household;
             if (h == null) return;
             float share = (float)sFfrShare.GetValue(null);
-            int now = h.NetWorthOfHouseholdObjects, sum = l.Home ? l.Sum : 0;
+            int now = h.NetWorthOfHouseholdObjects, sum = l.Home ? l.Sum() : 0;
             if (FfrPay((int)sFfrPre.GetValue(m) - now, share) == FfrPay(sum, share) || !FfrTry("fireinsurecar", kFfrInsure)) return;
             sFfrPre.SetValue(m, now + sum);
             FfrDone((int)sFfrPre.GetValue(m) - now == sum, kFfrInsure);
@@ -236,9 +266,9 @@ namespace Ts3Fixes
 
         static void FfrPaySecond(FfrLoss l)
         {
-            Household h = Household.ActiveHousehold;
-            int pay = FfrPay(l.Sum, (float)sFfrShare.GetValue(null));
-            if (h == null || pay <= 0 || !FfrTry("fireownedlot", kFfrOwned)) return;
+            Household h = l.Second;
+            int pay = FfrPay(l.Sum(), (float)sFfrShare.GetValue(null));
+            if (pay <= 0 || !FfrTry("fireownedlot", kFfrOwned)) return;
             int had = h.FamilyFunds;
             StyledNotification.Show(new StyledNotification.Format(Localization.LocalizeString("Gameplay/Fire:FireInsurance", pay), StyledNotification.NotificationStyle.kGameMessagePositive));
             h.ModifyFamilyFunds(pay);
@@ -260,9 +290,9 @@ namespace Ts3Fixes
                 {
                     Lot lot = fire.LotCurrent;
                     bool none = m.EmergencyFireSituation == FireManager.FireSituationTypes.None;
-                    FfrLoss l = new FfrLoss { Home = none && lot.Household != null && lot.Household.IsActive, Second = none && FfrSecondHouse(lot) };
+                    FfrLoss l = FfrNew(lot, none && lot.Household != null && lot.Household.IsActive, none ? FfrSecondHouse(lot) : null);
                     sFfrLoss[m] = l;
-                    if (!l.Second || isLeafPileFire || !FfrTry("fireownedlot", kFfrOwned)) return;
+                    if (l.Second == null || isLeafPileFire || !FfrTry("fireownedlot", kFfrOwned)) return;
                     string text = Localization.LocalizeString("Gameplay/Fire:FireStart");
                     if (Camera.CameraTargetWithInLot(lot)) StyledNotification.Show(new StyledNotification.Format(text, StyledNotification.NotificationStyle.kGameMessageNegative));
                     else Camera.CameraNotification.ShowNotificationAndFocusToPoint(ObjectGuid.InvalidObjectGuid, text, fire.DisplayPosition, (Camera.LerpParams)sFfrLerp.GetValue(null), fire.Level);

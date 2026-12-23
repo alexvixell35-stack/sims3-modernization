@@ -830,3 +830,8 @@ alarmpartner_force,ForceNightSpeedHandlers,Live,none: a cheap alarm clock beside
 bedtakenover_force,ForceBedTakeoverHandlers,Live,"none: two Sims of one household at home, two new single beds; one is ordered to sleep in the other's bed and called out again; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
 woohoosleepowner_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, two new double beds; WooHoo in the bed that is not theirs through EA's own call; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
 partnerbed_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, one new double bed; one of them is ordered to sleep in it; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
+fireinsurecar_force,ForceFamilyFireHandlers,Live,none: a copied chair burns at home in a fire made for the test and another is sold (docs/12150 repro),stress,,handler,none
+fireownedlot_force,ForceFamilyFireHandlers,Live,none: an empty house is lent to the family and a copied chair burns there (docs/12150 repro),stress,,handler,none
+firebravepanic_force,ForceFamilyFireHandlers,Live,none: EA's own choice of a Sim who helps is called beside a burning test Sim (docs/12150 repro),stress,,handler,none
+firesafe_force,ForceFamilyFireHandlers,Live,none: a bed at home burns for some seconds with a child or pet in the room (docs/12150 repro),stress,,handler,none
+orphanroommate_force,ForceFamilyFireHandlers,Live,none: EA's count of adults and children of a household with a roommate is read (docs/12150 repro),stress,,handler,none
