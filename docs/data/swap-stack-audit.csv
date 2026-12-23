@@ -1789,3 +1789,6 @@ SlfCleanHook.CleanHook,CleanableComponent,CleaningScoringFunction,SecondLife.cs,
 SlfCurfewHook.CurfewHook,Sim,IsSupervised,SecondLife.cs,CurfewOrig,no,no path to a yield in 1 overload(s),SecondLife,keep
 SlfPizzaHook.PizzaHook,PizzaDelivery_RouteToFrontDoor,FindSimForPizza,SecondLife.cs,PizzaOrig,no,no path to a yield in 1 overload(s),SecondLife,keep
 SlfButlerHook.ButlerHook,Butler,CanRequestServiceFromPhone,SecondLife.cs,ButlerOrig,no,no path to a yield in 1 overload(s),SecondLife,keep
+SlfBowlHook.BowlHook,bowl,Test,SecondLife.cs,BowlOrig,?,not found in the index: bowl::Test: the Test body reads the thing's fill or dirt and where the Sim lives; no call that can yield,SecondLife,keep
+SlfTroughHook.TroughHook,trough,Test,SecondLife.cs,TroughOrig,?,not found in the index: trough::Test: the Test body reads the thing's fill or dirt and where the Sim lives; no call that can yield,SecondLife,keep
+SlfStallHook.StallHook,stall,Test,SecondLife.cs,StallOrig,?,not found in the index: stall::Test: the Test body reads the thing's fill or dirt and where the Sim lives; no call that can yield,SecondLife,keep

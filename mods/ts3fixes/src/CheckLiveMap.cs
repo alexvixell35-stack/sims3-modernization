@@ -781,6 +781,7 @@ namespace Ts3Fixes
                 case "secondhomebutler": return EpLive(typeof(SlfButlerHook), 1);
                 case "secondhomeclean": return EpLive(typeof(SlfCleanHook), 1, "sSlfAdmonish", sSlfAdmonish, typeof(float), "sSlfAdmonish", sSlfAdmonish, "static");
                 case "secondhomecurfew": return EpLive(typeof(SlfCurfewHook), 1);
+                case "secondhomepets": return EpJoin(EpJoin(EpLive(typeof(SlfBowlHook), 0), EpLive(typeof(SlfStallHook), 0)), EpLive(typeof(SlfTroughHook), 0));
                 case "secondhomepizza": return EpLive(typeof(SlfPizzaHook), 1);
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);

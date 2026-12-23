@@ -41,20 +41,23 @@ namespace Ts3Fixes
             Patch(typeof(CleanableComponent), "CleaningScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(SlfCleanHook), "CleanHook", "CleanOrig");
             Patch(typeof(Sim), "IsSupervised", Type.EmptyTypes, typeof(SlfCurfewHook), "CurfewHook", "CurfewOrig");
             Patch(typeof(PizzaDeliverySituation.PizzaDelivery_RouteToFrontDoor), "FindSimForPizza", new Type[] { typeof(Sim) }, typeof(SlfPizzaHook), "PizzaHook", "PizzaOrig");
-            SlfTest(typeof(PetBowl), "FillBowl", "FillDefinition", typeof(SlfBowlHook), "BowlHook", "BowlOrig");
-            SlfTest(typeof(WaterTrough), "FillWater", "Definition", typeof(SlfTroughHook), "TroughHook", "TroughOrig");
-            SlfTest(typeof(BoxStall), "Clean", "Definition", typeof(SlfStallHook), "StallHook", "StallOrig");
+            Type bowl = SlfOrder(typeof(PetBowl), "FillBowl", "FillDefinition");
+            if (bowl != null) Patch(bowl, "Test", null, typeof(SlfBowlHook), "BowlHook", "BowlOrig");
+            Type trough = SlfOrder(typeof(WaterTrough), "FillWater", "Definition");
+            if (trough != null) Patch(trough, "Test", null, typeof(SlfTroughHook), "TroughHook", "TroughOrig");
+            Type stall = SlfOrder(typeof(BoxStall), "Clean", "Definition");
+            if (stall != null) Patch(stall, "Test", null, typeof(SlfStallHook), "StallHook", "StallOrig");
             Patch(typeof(Butler), "CanRequestServiceFromPhone", new Type[] { typeof(Lot) }, typeof(SlfButlerHook), "ButlerHook", "ButlerOrig");
             World.OnWorldLoadFinishedEventHandler -= SlfWorldLoaded;
             World.OnWorldLoadFinishedEventHandler += SlfWorldLoaded;
         }
 
-        // The Test of an order's definition (both classes are private or protected).
-        static void SlfTest(Type thing, string order, string definition, Type hook, string to, string stub)
+        // The definition of an order (both classes are private or protected).
+        static Type SlfOrder(Type thing, string order, string definition)
         {
             Type o = thing.GetNestedType(order, kSlfAll), d = o == null ? null : o.GetNestedType(definition, kSlfAll);
-            if (d == null) { AppliedLog().Add("secondhomepets: " + thing.Name + "." + order + " not found"); return; }
-            Patch(d, "Test", null, hook, to, stub);
+            if (d == null) AppliedLog().Add("secondhomepets: " + thing.Name + "." + order + " not found");
+            return d;
         }
 
         static void SlfWorldLoaded(object sender, EventArgs e) { SlfForget(); }
@@ -183,10 +186,10 @@ namespace Ts3Fixes
 
         // ---- secondhomepets. Only the answers free will gets; what the player orders is not touched.
 
-        static bool SlfPets(bool was, bool now)
+        static bool SlfPets(bool on, bool was, bool now)
         {
             if (was == now) return was;
-            if (!ShortcutOn("secondhomepets")) { PatchCounters()[kSlfPets]++; return was; }
+            if (!on) { PatchCounters()[kSlfPets]++; return was; }
             PatchCounters()[kSlfPets + 1]++;
             return now;
         }
@@ -203,7 +206,7 @@ namespace Ts3Fixes
                 {
                     if (sSlfBowlLow == null || sSlfBowlFood == null || !SlfOwn(target.LotCurrent, a)) return ok;
                     // full or too dear: EA refuses the player's order too
-                    return SlfPets(ok, BowlOrig(a, target, false, ref tip) && SlfInt(sSlfBowlFood, target) <= SlfInt(sSlfBowlLow, null));
+                    return SlfPets(ShortcutOn("secondhomepets"), ok, BowlOrig(a, target, false, ref tip) && SlfInt(sSlfBowlFood, target) <= SlfInt(sSlfBowlLow, null));
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { SlfError("secondhomepets", kSlfPets, e); return ok; }
@@ -220,7 +223,7 @@ namespace Ts3Fixes
                 try
                 {
                     if (sSlfTroughLow == null || sSlfTroughDrinks == null || !SlfOwn(target.LotCurrent, a)) return ok;
-                    return SlfPets(ok, SlfInt(sSlfTroughDrinks, target) <= SlfInt(sSlfTroughLow, null));
+                    return SlfPets(ShortcutOn("secondhomepets"), ok, SlfInt(sSlfTroughDrinks, target) <= SlfInt(sSlfTroughLow, null));
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { SlfError("secondhomepets", kSlfPets, e); return ok; }
@@ -240,7 +243,7 @@ namespace Ts3Fixes
                     // an imaginary friend goes by the look of the stall, at home too
                     OccultImaginaryFriend friend;
                     if (OccultImaginaryFriend.TryGetOccultFromSim(actor, out friend) && !friend.IsReal) return ok;
-                    return SlfPets(ok, StallOrig(actor, target, false, ref tip) && target.DirtyPoints >= SlfInt(sSlfStallDirt, null));
+                    return SlfPets(ShortcutOn("secondhomepets"), ok, StallOrig(actor, target, false, ref tip) && target.DirtyPoints >= SlfInt(sSlfStallDirt, null));
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { SlfError("secondhomepets", kSlfPets, e); return ok; }
@@ -268,6 +271,26 @@ namespace Ts3Fixes
                 catch (Exception e) { SlfError("secondhomebutler", kSlfButler, e); return ok; }
             }
             public bool ButlerOrig(Lot lot) { return false; }  // Butler.CanRequestServiceFromPhone
+        }
+
+        // Ts3Fixes.Fixes.SecondLifeCheck run: the hooks are in, the members were found. result: one counter line per switch (also to ts3native.log).
+        public static object SecondLifeCheck(string what)
+        {
+            if (what == "result")
+                return SlfLine("secondhomeclean", kSlfClean) + "\n" + SlfLine("secondhomecurfew", kSlfCurfew) + "\n" + SlfLine("secondhomepizza", kSlfPizza) + "\n" + SlfLine("secondhomepets", kSlfPets) + "\n" + SlfLine("secondhomebutler", kSlfButler);
+            if (what != "run") return "secondlife <run|result>";
+            int hooks = 0;
+            foreach (Type h in new Type[] { typeof(SlfCleanHook), typeof(SlfCurfewHook), typeof(SlfPizzaHook), typeof(SlfBowlHook), typeof(SlfTroughHook), typeof(SlfStallHook), typeof(SlfButlerHook) }) hooks += EpSwapCount(h);
+            bool members = sSlfAdmonish != null && sSlfBowlLow != null && sSlfBowlFood != null && sSlfTroughLow != null && sSlfTroughDrinks != null && sSlfStallDirt != null;
+            return "secondlife check: hooks " + hooks + " of 7; members " + members + "; verdict: " + (hooks == 7 && members ? "OK" : "UNEXPECTED");
+        }
+
+        static string SlfLine(string sw, int slot)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + slot + "=" + c[slot] + ", fixed " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+            DiagLine(line);
+            return line;
         }
     }
 }
