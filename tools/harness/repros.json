@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "junkempty-force",
+    "bug": "a pile is empty only at exactly zero pieces, and nothing keeps a second digger from taking one more after the last (docs/8802)",
+    "fix": "ts3fixes AmbObjects.cs: junkempty (default on, EA bug fix), docs/8802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims dig in the same pile, or it is set to zero while somebody digs: the count falls below zero, and the pile gives scrap for ever. It never fills up again in the normal way either. The state is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75060 up). on: 'verdict: FIXED' (fixed 75061 up). errors 75062 = 0.",
+    "switches": [
+      "junkempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junkempty": false
+        },
+        "mustMatch": "\"junkempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a junk pile"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives a pile the state two diggers leave and runs the pass of a load"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JunkemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junkempty": true
+        },
+        "mustMatch": "\"junkempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a junk pile"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives a pile the state two diggers leave and runs the pass of a load"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JunkemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junkempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "junkempty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "junkempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"junkempty\":false": {
+        "match": [
+          "{\"junkempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"junkempty\":true}"
+        ]
+      },
+      "\"junkempty\":true": {
+        "match": [
+          "{\"junkempty\":true}"
+        ],
+        "noMatch": [
+          "{\"junkempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "junkempty result (switch off): would 75060=1, fixed 75061=0, errors 75062=0"
+        ],
+        "noMatch": [
+          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=0",
+          "junkempty result (switch off): would 75060=0, fixed 75061=0, errors 75062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=0"
+        ],
+        "noMatch": [
+          "junkempty result (switch off): would 75060=1, fixed 75061=0, errors 75062=0",
+          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=2",
+          "junkempty result (switch on): would 75060=1, fixed 75061=0, errors 75062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clotheshome-force",
+    "bug": "the clothesline gives Clean Sheets and Fresh Clothing to the lot it stands on, while the washing machine and the dryer look for the home of the owner on community lots (docs/8802)",
+    "fix": "ts3fixes AmbObjects.cs: clotheshome (default on, restores EA's intent), docs/8802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Do the laundry at a laundromat with clotheslines: nobody gets the moodlets. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75066 up). on: 'verdict: FIXED' (fixed 75067 up). errors 75068 = 0.",
+    "switches": [
+      "clotheshome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clotheshome": false
+        },
+        "mustMatch": "\"clotheshome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a clothesline on a community lot and an NPC with a home"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the dry laundry down"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClotheshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clotheshome": true
+        },
+        "mustMatch": "\"clotheshome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a clothesline on a community lot and an NPC with a home"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the dry laundry down"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClotheshomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clotheshome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clotheshome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clotheshome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clotheshome\":false": {
+        "match": [
+          "{\"clotheshome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clotheshome\":true}"
+        ]
+      },
+      "\"clotheshome\":true": {
+        "match": [
+          "{\"clotheshome\":true}"
+        ],
+        "noMatch": [
+          "{\"clotheshome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clotheshome result (switch off): would 75066=1, fixed 75067=0, errors 75068=0"
+        ],
+        "noMatch": [
+          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=0",
+          "clotheshome result (switch off): would 75066=0, fixed 75067=0, errors 75068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=0"
+        ],
+        "noMatch": [
+          "clotheshome result (switch off): would 75066=1, fixed 75067=0, errors 75068=0",
+          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=2",
+          "clotheshome result (switch on): would 75066=1, fixed 75067=0, errors 75068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "housecallload-force",
+    "bug": "the exam is added to the patient and the doctor when the job begins and is not saved with them, and medical jobs have no step after a load that adds it again (docs/8802)",
+    "fix": "ts3fixes AmbObjects.cs: housecallload (default on, EA bug fix), docs/8802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Save and load during a house call: the patient waits, but the exam is not in the menu, and the job runs out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75072 up). on: 'verdict: FIXED' (fixed 75073 up). errors 75074 = 0.",
+    "switches": [
+      "housecallload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallload": false
+        },
+        "mustMatch": "\"housecallload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who is lent a doctor career with a house call at another NPC"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the pass of a load"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallload": true
+        },
+        "mustMatch": "\"housecallload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who is lent a doctor career with a house call at another NPC"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the pass of a load"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "housecallload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"housecallload\":false": {
+        "match": [
+          "{\"housecallload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallload\":true}"
+        ]
+      },
+      "\"housecallload\":true": {
+        "match": [
+          "{\"housecallload\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "housecallload result (switch off): would 75072=1, fixed 75073=0, errors 75074=0"
+        ],
+        "noMatch": [
+          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=0",
+          "housecallload result (switch off): would 75072=0, fixed 75073=0, errors 75074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=0"
+        ],
+        "noMatch": [
+          "housecallload result (switch off): would 75072=1, fixed 75073=0, errors 75074=0",
+          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=2",
+          "housecallload result (switch on): would 75072=1, fixed 75073=0, errors 75074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "consignlist-force",
+    "bug": "every item that was ever offered keeps an entry in a saved list, also when its count is back at zero or the item is gone (docs/8802)",
+    "fix": "ts3fixes AmbObjects.cs: consignlist (default on, small saving, same results), docs/8802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The lists of the three kinds of consignment shops grow for ever, are walked every day and written into every save. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75075 up). on: 'verdict: FIXED' (fixed 75076 up). errors 75077 = 0.",
+    "switches": [
+      "consignlist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlist": false
+        },
+        "mustMatch": "\"consignlist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the daily step of the consignment shop with an item that is fresh again"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignlistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlist": true
+        },
+        "mustMatch": "\"consignlist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the daily step of the consignment shop with an item that is fresh again"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignlistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignlist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "consignlist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"consignlist\":false": {
+        "match": [
+          "{\"consignlist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consignlist\":true}"
+        ]
+      },
+      "\"consignlist\":true": {
+        "match": [
+          "{\"consignlist\":true}"
+        ],
+        "noMatch": [
+          "{\"consignlist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consignlist result (switch off): would 75075=1, fixed 75076=0, errors 75077=0"
+        ],
+        "noMatch": [
+          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=0",
+          "consignlist result (switch off): would 75075=0, fixed 75076=0, errors 75077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=0"
+        ],
+        "noMatch": [
+          "consignlist result (switch off): would 75075=1, fixed 75076=0, errors 75077=0",
+          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=2",
+          "consignlist result (switch on): would 75075=1, fixed 75076=0, errors 75077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stylistweights-force",
+    "bug": "the odds of the customer reactions are changed in place in the tuning tables, once for every trait of every customer (docs/8802)",
+    "fix": "ts3fixes AmbObjects.cs: stylistweights (default on, EA bug fix), docs/8802",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dramatic customer takes the neutral reaction away from everybody after him, a snob or a diva makes all later customers harder to please, an easily impressed one makes them easier, and one makeover that may not fail takes the bad reaction away for good. It lasts until the game is closed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75078 up). on: 'verdict: FIXED' (fixed 75079 up). errors 75080 = 0.",
+    "switches": [
+      "stylistweights"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistweights": false
+        },
+        "mustMatch": "\"stylistweights\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: works out the reaction of one customer who must not dislike the result"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistweightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistweights": true
+        },
+        "mustMatch": "\"stylistweights\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: works out the reaction of one customer who must not dislike the result"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistweightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistweights": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistweights": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylistweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stylistweights\":false": {
+        "match": [
+          "{\"stylistweights\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistweights\":true}"
+        ]
+      },
+      "\"stylistweights\":true": {
+        "match": [
+          "{\"stylistweights\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistweights\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0"
+        ],
+        "noMatch": [
+          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0",
+          "stylistweights result (switch off): would 75078=0, fixed 75079=0, errors 75080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0"
+        ],
+        "noMatch": [
+          "stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0",
+          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=2",
+          "stylistweights result (switch on): would 75078=1, fixed 75079=0, errors 75080=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "junkempty-force",
-    "bug": "a pile is empty only at exactly zero pieces, and nothing keeps a second digger from taking one more after the last (docs/8802)",
-    "fix": "ts3fixes AmbObjects.cs: junkempty (default on, EA bug fix), docs/8802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two Sims dig in the same pile, or it is set to zero while somebody digs: the count falls below zero, and the pile gives scrap for ever. It never fills up again in the normal way either. The state is saved. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75060 up). on: 'verdict: FIXED' (fixed 75061 up). errors 75062 = 0.",
-    "switches": [
-      "junkempty"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "junkempty": false
-        },
-        "mustMatch": "\"junkempty\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a junk pile"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives a pile the state two diggers leave and runs the pass of a load"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JunkemptyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "junkempty": true
-        },
-        "mustMatch": "\"junkempty\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a junk pile"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives a pile the state two diggers leave and runs the pass of a load"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JunkemptyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "junkempty": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "junkempty": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "junkempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"junkempty force (switch off): a pile with -1 pieces left can still be dug in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"junkempty force (switch on): a pile with -1 pieces left can still be dug in True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"junkempty\":false": {
-        "match": [
-          "{\"junkempty\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"junkempty\":true}"
-        ]
-      },
-      "\"junkempty\":true": {
-        "match": [
-          "{\"junkempty\":true}"
-        ],
-        "noMatch": [
-          "{\"junkempty\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "junkempty result (switch off): would 75060=1, fixed 75061=0, errors 75062=0"
-        ],
-        "noMatch": [
-          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=0",
-          "junkempty result (switch off): would 75060=0, fixed 75061=0, errors 75062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=0"
-        ],
-        "noMatch": [
-          "junkempty result (switch off): would 75060=1, fixed 75061=0, errors 75062=0",
-          "junkempty result (switch on): would 75060=1, fixed 75061=1, errors 75062=2",
-          "junkempty result (switch on): would 75060=1, fixed 75061=0, errors 75062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "clotheshome-force",
-    "bug": "the clothesline gives Clean Sheets and Fresh Clothing to the lot it stands on, while the washing machine and the dryer look for the home of the owner on community lots (docs/8802)",
-    "fix": "ts3fixes AmbObjects.cs: clotheshome (default on, restores EA's intent), docs/8802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Do the laundry at a laundromat with clotheslines: nobody gets the moodlets. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75066 up). on: 'verdict: FIXED' (fixed 75067 up). errors 75068 = 0.",
-    "switches": [
-      "clotheshome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clotheshome": false
-        },
-        "mustMatch": "\"clotheshome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a clothesline on a community lot and an NPC with a home"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: takes the dry laundry down"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ClotheshomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clotheshome": true
-        },
-        "mustMatch": "\"clotheshome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a clothesline on a community lot and an NPC with a home"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: takes the dry laundry down"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ClotheshomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "clotheshome": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "clotheshome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "clotheshome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"clotheshome force (switch off): laundry of a community lot reached the home of the Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"clotheshome force (switch on): laundry of a community lot reached the home of the Sim False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"clotheshome\":false": {
-        "match": [
-          "{\"clotheshome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"clotheshome\":true}"
-        ]
-      },
-      "\"clotheshome\":true": {
-        "match": [
-          "{\"clotheshome\":true}"
-        ],
-        "noMatch": [
-          "{\"clotheshome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "clotheshome result (switch off): would 75066=1, fixed 75067=0, errors 75068=0"
-        ],
-        "noMatch": [
-          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=0",
-          "clotheshome result (switch off): would 75066=0, fixed 75067=0, errors 75068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=0"
-        ],
-        "noMatch": [
-          "clotheshome result (switch off): would 75066=1, fixed 75067=0, errors 75068=0",
-          "clotheshome result (switch on): would 75066=1, fixed 75067=1, errors 75068=2",
-          "clotheshome result (switch on): would 75066=1, fixed 75067=0, errors 75068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "housecallload-force",
-    "bug": "the exam is added to the patient and the doctor when the job begins and is not saved with them, and medical jobs have no step after a load that adds it again (docs/8802)",
-    "fix": "ts3fixes AmbObjects.cs: housecallload (default on, EA bug fix), docs/8802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Save and load during a house call: the patient waits, but the exam is not in the menu, and the job runs out. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75072 up). on: 'verdict: FIXED' (fixed 75073 up). errors 75074 = 0.",
-    "switches": [
-      "housecallload"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "housecallload": false
-        },
-        "mustMatch": "\"housecallload\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who is lent a doctor career with a house call at another NPC"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the pass of a load"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HousecallloadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "housecallload": true
-        },
-        "mustMatch": "\"housecallload\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who is lent a doctor career with a house call at another NPC"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the pass of a load"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HousecallloadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "housecallload": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "housecallload": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "housecallload_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"housecallload force (switch off): after a load the patient has the follow-up exam False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"housecallload force (switch on): after a load the patient has the follow-up exam False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"housecallload\":false": {
-        "match": [
-          "{\"housecallload\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"housecallload\":true}"
-        ]
-      },
-      "\"housecallload\":true": {
-        "match": [
-          "{\"housecallload\":true}"
-        ],
-        "noMatch": [
-          "{\"housecallload\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "housecallload result (switch off): would 75072=1, fixed 75073=0, errors 75074=0"
-        ],
-        "noMatch": [
-          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=0",
-          "housecallload result (switch off): would 75072=0, fixed 75073=0, errors 75074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=0"
-        ],
-        "noMatch": [
-          "housecallload result (switch off): would 75072=1, fixed 75073=0, errors 75074=0",
-          "housecallload result (switch on): would 75072=1, fixed 75073=1, errors 75074=2",
-          "housecallload result (switch on): would 75072=1, fixed 75073=0, errors 75074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "consignlist-force",
-    "bug": "every item that was ever offered keeps an entry in a saved list, also when its count is back at zero or the item is gone (docs/8802)",
-    "fix": "ts3fixes AmbObjects.cs: consignlist (default on, small saving, same results), docs/8802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The lists of the three kinds of consignment shops grow for ever, are walked every day and written into every save. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75075 up). on: 'verdict: FIXED' (fixed 75076 up). errors 75077 = 0.",
-    "switches": [
-      "consignlist"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignlist": false
-        },
-        "mustMatch": "\"consignlist\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the daily step of the consignment shop with an item that is fresh again"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConsignlistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignlist": true
-        },
-        "mustMatch": "\"consignlist\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the daily step of the consignment shop with an item that is fresh again"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConsignlistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignlist": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "consignlist": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "consignlist_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"consignlist force (switch off): an item that is fresh again is still in the saved list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"consignlist force (switch on): an item that is fresh again is still in the saved list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"consignlist\":false": {
-        "match": [
-          "{\"consignlist\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"consignlist\":true}"
-        ]
-      },
-      "\"consignlist\":true": {
-        "match": [
-          "{\"consignlist\":true}"
-        ],
-        "noMatch": [
-          "{\"consignlist\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "consignlist result (switch off): would 75075=1, fixed 75076=0, errors 75077=0"
-        ],
-        "noMatch": [
-          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=0",
-          "consignlist result (switch off): would 75075=0, fixed 75076=0, errors 75077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=0"
-        ],
-        "noMatch": [
-          "consignlist result (switch off): would 75075=1, fixed 75076=0, errors 75077=0",
-          "consignlist result (switch on): would 75075=1, fixed 75076=1, errors 75077=2",
-          "consignlist result (switch on): would 75075=1, fixed 75076=0, errors 75077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stylistweights-force",
-    "bug": "the odds of the customer reactions are changed in place in the tuning tables, once for every trait of every customer (docs/8802)",
-    "fix": "ts3fixes AmbObjects.cs: stylistweights (default on, EA bug fix), docs/8802",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A dramatic customer takes the neutral reaction away from everybody after him, a snob or a diva makes all later customers harder to please, an easily impressed one makes them easier, and one makeover that may not fail takes the bad reaction away for good. It lasts until the game is closed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75078 up). on: 'verdict: FIXED' (fixed 75079 up). errors 75080 = 0.",
-    "switches": [
-      "stylistweights"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistweights": false
-        },
-        "mustMatch": "\"stylistweights\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two idle NPCs"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: works out the reaction of one customer who must not dislike the result"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistweightsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistweights": true
-        },
-        "mustMatch": "\"stylistweights\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two idle NPCs"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: works out the reaction of one customer who must not dislike the result"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistweightsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistweights": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistweights": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stylistweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistweights force (switch off): tuned odds of a bad reaction before 30, after one makeover 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stylistweights force (switch on): tuned odds of a bad reaction before 30, after one makeover 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stylistweights\":false": {
-        "match": [
-          "{\"stylistweights\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistweights\":true}"
-        ]
-      },
-      "\"stylistweights\":true": {
-        "match": [
-          "{\"stylistweights\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistweights\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0"
-        ],
-        "noMatch": [
-          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0",
-          "stylistweights result (switch off): would 75078=0, fixed 75079=0, errors 75080=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0"
-        ],
-        "noMatch": [
-          "stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0",
-          "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=2",
-          "stylistweights result (switch on): would 75078=1, fixed 75079=0, errors 75080=0"
-        ]
-      }
-    }
   }
 ]
