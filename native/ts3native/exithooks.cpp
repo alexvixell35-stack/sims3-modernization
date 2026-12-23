@@ -70,13 +70,15 @@ static void XhNameDrop(DWORD h) {
 }
 
 // EA's MonoString {vtable, int length at +4, UTF-16 at +8} (autshadow.cpp) -> ASCII, '?' for anything else
+// No Readable per character: VirtualQuery walks the whole script heap, about 2.4 ms a call at 560 MB, so every dialog opened 24 to 97 ms
+// late [measured, Icopolis 2026-12-23: 13 dialogs]. A fault ends in the handler below.
 static void XhMonoAscii(const u8* s, char* out, size_t n) {
     out[0] = 0;
     __try {
         if (!s || !Readable(s, 8)) return;
         const int len = *(const int*)(s + 4);
         size_t k = 0;
-        for (int i = 0; i < len && k + 1 < n && Readable(s + 8 + 2 * i, 2); i++) {
+        for (int i = 0; i < len && k + 1 < n; i++) {
             const wchar_t c = *(const wchar_t*)(s + 8 + 2 * i);
             out[k++] = c >= 0x20 && c < 0x7F ? (char)c : '?';
         }
