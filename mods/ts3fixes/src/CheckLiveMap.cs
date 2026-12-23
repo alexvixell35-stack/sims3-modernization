@@ -77,6 +77,7 @@ namespace Ts3Fixes
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
                 case "binsplitpockets": return EpLive(typeof(EtmPocketHook), 0);
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
+                case "birthbabyshow": return EpJoin(EpJoin(EpLive(typeof(PbiAllHook), 0), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));
                 case "birthroute": return EpJoin(EpLive(typeof(BrHospitalHook), 0), EpLive(typeof(BrPregnancyHook), 0));
@@ -651,6 +652,7 @@ namespace Ts3Fixes
                 case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "movesharegiverhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "muralmaster": return EpJoin(EpJoin(EpLive(typeof(ChrMuralHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static"), EpLive(typeof(ChrSprayerHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrWaitHook), 0));
+                case "mushroomrevive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PbiAliveHook), 0), EpLive(typeof(PbiAllHook), 0)), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
                 case "namecache": return EpLive(typeof(NameCacheHook), 0);
                 case "napseat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "napseathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
@@ -758,7 +760,9 @@ namespace Ts3Fixes
                 case "picnicants": return EpLive(typeof(B12PaHook), 3, "sPaFx", sPaFx, null);
                 case "picniccamera": return EpLive(typeof(PcHook), 1);
                 case "picnicexit": return EpLive(typeof(PicnicExitHook), 1);
+                case "piefacefresh": return EpJoin(EpJoin(EpLive(typeof(PbiAllHook), 0), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
                 case "placeholderunseen": return EpLive(typeof(PhCheckHook), 1);
+                case "plantbareripe": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PbiAllHook), 0), EpLive(typeof(PbiFruitHook), 0, "sPbiLeafless", sPbiLeafless, typeof(bool), "sPbiLeafless", sPbiLeafless, null)), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
                 case "plantdormantflip": return EpLive(typeof(B13PfHook), 1, "sPfLeafless", sPfLeafless, 0, "sPfFrost", sPfFrost, typeof(float), "sPfFrost", sPfFrost, "static", "sPfLeaves", sPfLeaves, typeof(float), "sPfLeaves", sPfLeaves, "static", "sPfDormant", sPfDormant, typeof(bool), "sPfDormant", sPfDormant, null, "sPfFrosted", sPfFrosted, 0, "sPfDelete", sPfDelete, 0);
                 case "plantdormanttime": return EpLive(typeof(B13PtHook), 1, "sPfDormant", sPfDormant, typeof(bool), "sPtLast", sPtLast, null);
                 case "plantseedkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));

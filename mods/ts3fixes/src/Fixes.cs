@@ -771,6 +771,7 @@ namespace Ts3Fixes
             ApplySecondGrief();        // SecondGrief.cs (docs/12224): secondgrief; hooks only when on at load
             ApplyHeirRoyalties();      // HeirRoyalties.cs (docs/12224): heirroyalties; hooks only when on at load
             ApplyCrossPack();          // CrossPack.cs (docs/12227): occultbabypool, joblotep5, prefbikegroup, swimwearplaces; hooks only when on at load
+            ApplyPlantBirth();         // PlantBirth.cs (docs/12231): plantbareripe, birthbabyshow, piefacefresh, mushroomrevive; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2181,6 +2182,7 @@ namespace Ts3Fixes
         // [114206-114208] kinmourn (KinMourn.cs, docs/12224; block 114206-114208): would / fixed / errors each, in that order.
         // [114209-114211] heirroyalties (HeirRoyalties.cs, docs/12224; block 114209-114211): would / fixed / errors each, in that order.
         // [114350-114361] occultbabypool / joblotep5 / prefbikegroup / swimwearplaces (CrossPack.cs, docs/12227; block 114350-114399): would / fixed / errors each, in that order.
+        // [114600-114611] plantbareripe / birthbabyshow / piefacefresh / mushroomrevive (PlantBirth.cs, docs/12231; block 114600-114649): would / fixed / errors each, in that order.
         const int kCounterSlots = 114700;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3077,6 +3079,10 @@ namespace Ts3Fixes
                 case "joblotep5": return Instantiator.kJoblotep5;  // CrossPack.cs (docs/12227): the Pets copies of the fire station and the salon are known as job lots, ON (EA bug fix)
                 case "prefbikegroup": return Instantiator.kPrefbikegroup;  // CrossPack.cs (docs/12227): a preferred bike or broom is not handed out when the caller said no bikes, ON (EA bug fix)
                 case "swimwearplaces": return Instantiator.kSwimwearplaces;  // CrossPack.cs (docs/12227): swimwear is fine on diving lots, at ports and on houseboats, ON (EA bug fix)
+                case "plantbareripe": return Instantiator.kPlantbareripe;  // PlantBirth.cs (docs/12231): bushes, vines and mushrooms that ripen while the trees are bare bear fruit; one left ripe and empty by it grows again after a load, ON (EA bug fix)
+                case "birthbabyshow": return Instantiator.kBirthbabyshow;  // PlantBirth.cs (docs/12231): a home birth that is broken off shows the baby, ON (EA bug fix)
+                case "piefacefresh": return Instantiator.kPiefacefresh;  // PlantBirth.cs (docs/12231): each pie contest starts from the clothes and hair of that day, ON (EA bug fix)
+                case "mushroomrevive": return Instantiator.kMushroomrevive;  // PlantBirth.cs (docs/12231): a revived mushroom looks alive at once, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -184,6 +184,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kJoblotep5 = true;  // ON by default (EA bug fix); joblotep5 (docs/12227): the Pets copies of the fire station and the salon are known as job lots
         [Tunable] public static bool kPrefbikegroup = true;  // ON by default (EA bug fix); prefbikegroup (docs/12227): a preferred bike or broom is not handed out when the caller said no bikes
         [Tunable] public static bool kSwimwearplaces = true;  // ON by default (EA bug fix); swimwearplaces (docs/12227): swimwear is fine on diving lots, at ports and on houseboats
+        [Tunable] public static bool kPlantbareripe = true;  // ON by default (EA bug fix); plantbareripe (docs/12231): bushes, vines and mushrooms that ripen while the trees are bare bear fruit; one left ripe and empty by it grows again after a load
+        [Tunable] public static bool kBirthbabyshow = true;  // ON by default (EA bug fix); birthbabyshow (docs/12231): a home birth that is broken off shows the baby
+        [Tunable] public static bool kPiefacefresh = true;  // ON by default (EA bug fix); piefacefresh (docs/12231): each pie contest starts from the clothes and hair of that day
+        [Tunable] public static bool kMushroomrevive = true;  // ON by default (EA bug fix); mushroomrevive (docs/12231): a revived mushroom looks alive at once
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

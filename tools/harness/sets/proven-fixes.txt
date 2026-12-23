@@ -119,6 +119,7 @@ reachmemofirehh
 # secondgrief (docs/12224), built 2026-12-23: default ON, so not listed.
 # savedsimkeep (docs/12224), built 2026-12-23: default ON, so not listed.
 # occultbabypool, joblotep5, prefbikegroup, swimwearplaces (docs/12227), built 2026-12-23: default ON, so not listed.
+# plantbareripe, birthbabyshow, piefacefresh, mushroomrevive (docs/12231), built 2026-12-23: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

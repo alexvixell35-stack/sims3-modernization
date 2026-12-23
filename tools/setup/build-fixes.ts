@@ -201,6 +201,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kJoblotep5 value="True" />
     <kPrefbikegroup value="True" />
     <kSwimwearplaces value="True" />
+    <kPlantbareripe value="True" />
+    <kBirthbabyshow value="True" />
+    <kPiefacefresh value="True" />
+    <kMushroomrevive value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
