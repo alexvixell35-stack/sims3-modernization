@@ -212,6 +212,17 @@ namespace Ts3Agent
                 FrspPlace(o, near.Position, false);
                 return o;
             }
+            if (t == typeof(BedDoubleHover))  // the hover bed is not in the filtered catalogue: by resource key
+            {
+                GameObject b = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A511UL, 0x319E4F1DU, 0x38000000U)) as GameObject;
+                if (b != null && !(b is BedDoubleHover)) { b.Destroy(); b = null; }
+                if (b != null)
+                {
+                    sMdcfBack.Add(delegate { MdcfDestroy(b); });
+                    FrspPlace(b, near.Position, false);
+                    return b;
+                }
+            }
             throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
         }
 
