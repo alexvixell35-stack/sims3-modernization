@@ -270679,6 +270679,1693 @@
     ]
   },
   {
+    "id": "guardasleep-force",
+    "bug": "\"Guard\" on an object lists sleeping pets too; the chosen sleeper does nothing and nobody is told (docs/12316)",
+    "fix": "ts3fixes PetOrders.cs: guardasleep (default on, EA bug fix), docs/12316",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a family made for the test (one adult, two cats, no autonomy) gets a free furnished house and a kitty bag. EA's own list of the pets that can guard the bag is read. The first cat counts as asleep only through the state EA's sleep orders set, and only for the length of that one call: it does not lie down. The menu itself is not clicked. The bag is bought from the catalogue, else made by its key. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, asleep: BROKEN (both cats listed, would 116790 +1). on, asleep: FIXED (only the cat that is awake, fixed 116791 +1). on, awake: CONTROL (both listed, nothing counted). errors 116792 = 0.",
+    "switches": [
+      "guardasleep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps take sim time)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "petorders check: hooks missing: none; verdict: OK",
+        "note": "the hooks are in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardasleep": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardasleep\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "setup",
+          "case": "asleep"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, asleep: the test family; one cat asleep"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, asleep: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardasleep force asleep \\(switch off\\).*verdict: BROKEN",
+        "note": "off, asleep: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardasleep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off, asleep: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, asleep: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardasleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardasleep\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "setup",
+          "case": "asleep"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, asleep: the test family; one cat asleep"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, asleep: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardasleep force asleep \\(switch on\\).*verdict: FIXED",
+        "note": "on, asleep: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardasleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, asleep: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, asleep: undo the setup"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "setup",
+          "case": "awake"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, awake: the test family; control: both cats awake"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardasleep_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, awake: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardasleep force awake \\(switch on\\).*verdict: CONTROL",
+        "note": "on, awake: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardasleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, awake: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, awake: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardasleep": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardasleep\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "guardasleep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "guardasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petorders check: hooks missing: none; verdict: OK": {
+        "match": [
+          "petorders check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "petorders check: hooks missing: PorAskHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"guardasleep\":false": {
+        "match": [
+          "{\"guardasleep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"guardasleep\":true}"
+        ]
+      },
+      "\"guardasleep\":true": {
+        "match": [
+          "{\"guardasleep\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"guardasleep\":false}"
+        ]
+      },
+      "guardasleep force asleep \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"guardasleep force asleep (switch off): pets to choose from 2, first cat (asleep) listed yes, second cat (awake) listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardasleep force asleep (switch on): pets to choose from 1, first cat (asleep) listed no, second cat (awake) listed yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardasleep force asleep (switch off): pets to choose from 2, first cat (asleep) listed yes, second cat (awake) listed yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardasleep force asleep \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"guardasleep force asleep (switch on): pets to choose from 1, first cat (asleep) listed no, second cat (awake) listed yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardasleep force asleep (switch off): pets to choose from 2, first cat (asleep) listed yes, second cat (awake) listed yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"guardasleep force asleep (switch on): pets to choose from 1, first cat (asleep) listed no, second cat (awake) listed yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardasleep force awake \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"guardasleep force awake (switch on): pets to choose from 2, first cat (awake) listed yes, second cat (awake) listed yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardasleep force asleep (switch on): pets to choose from 1, first cat (asleep) listed no, second cat (awake) listed yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardasleep force awake (switch on): pets to choose from 2, first cat (awake) listed yes, second cat (awake) listed yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardasleep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "guardasleep result (switch off): would 116790=1, fixed 116791=0, errors 116792=0"
+        ],
+        "noMatch": [
+          "guardasleep result (switch off): would 116790=0, fixed 116791=0, errors 116792=0",
+          "guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0"
+        ]
+      },
+      "guardasleep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0"
+        ],
+        "noMatch": [
+          "guardasleep result (switch on): would 116790=1, fixed 116791=0, errors 116792=0",
+          "guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=2",
+          "guardasleep result (switch off): would 116790=1, fixed 116791=1, errors 116792=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "borrowhorse-force",
+    "bug": "\"Ask Permission to Ride\" is offered on a pregnant horse of another family, which nobody may mount (docs/12316)",
+    "fix": "ts3fixes PetOrders.cs: borrowhorse (default on, EA bug fix), docs/12316",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a family made for the test (one adult, a mare, no autonomy) gets a free furnished house. EA's own test of the order is asked for the selected Sim, who must be human and have no borrowed horse. The pregnancy is EA's own, for the length of that one call. With the switch on the start of a borrow is tried too, as for an order given before the pregnancy. The menu itself is not clicked. The part of the switch about family members who swim (116786-116788) has NO repro. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, pregnant: BROKEN (order offered, would 116783 +1). on, pregnant: FIXED (order hidden as EA's Mount is, fixed 116784 +1; no borrow begins, 116789 +1). on, control: CONTROL (offered on a horse that is not pregnant, nothing counted). errors 116785 = 0.",
+    "switches": [
+      "borrowhorse"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps take sim time)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "petorders check: hooks missing: none; verdict: OK",
+        "note": "the hooks are in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowhorse": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"borrowhorse\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "setup",
+          "case": "pregnant"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, pregnant: the test family; the mare is pregnant"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, pregnant: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "borrowhorse force pregnant \\(switch off\\).*verdict: BROKEN",
+        "note": "off, pregnant: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "borrowhorse result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off, pregnant: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, pregnant: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowhorse": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"borrowhorse\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "setup",
+          "case": "pregnant"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, pregnant: the test family; the mare is pregnant"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, pregnant: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "borrowhorse force pregnant \\(switch on\\).*verdict: FIXED",
+        "note": "on, pregnant: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "borrowhorse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b.*borrow not started \\d+=[1-9]",
+        "note": "on, pregnant: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, pregnant: undo the setup"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: the test family; control: the mare is not pregnant"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "borrowhorse_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "borrowhorse force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "borrowhorse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b.*borrow not started \\d+=[1-9]",
+        "note": "on, control: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, control: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowhorse": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"borrowhorse\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowhorse": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "borrowhorse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petorders check: hooks missing: none; verdict: OK": {
+        "match": [
+          "petorders check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "petorders check: hooks missing: PorAskHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"borrowhorse\":false": {
+        "match": [
+          "{\"borrowhorse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"borrowhorse\":true}"
+        ]
+      },
+      "\"borrowhorse\":true": {
+        "match": [
+          "{\"borrowhorse\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"borrowhorse\":false}"
+        ]
+      },
+      "borrowhorse force pregnant \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"borrowhorse force pregnant (switch off): mare pregnant yes, order offered yes, greyed out with a reason no, borrow begun no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"borrowhorse force pregnant (switch on): mare pregnant yes, order offered no, greyed out with a reason no, borrow begun no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"borrowhorse force pregnant (switch off): mare pregnant yes, order offered yes, greyed out with a reason no, borrow begun no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "borrowhorse force pregnant \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"borrowhorse force pregnant (switch on): mare pregnant yes, order offered no, greyed out with a reason no, borrow begun no; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"borrowhorse force pregnant (switch off): mare pregnant yes, order offered yes, greyed out with a reason no, borrow begun no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"borrowhorse force pregnant (switch on): mare pregnant yes, order offered no, greyed out with a reason no, borrow begun no; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "borrowhorse force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"borrowhorse force control (switch on): mare pregnant no, order offered yes, greyed out with a reason no, borrow begun no; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"borrowhorse force pregnant (switch on): mare pregnant yes, order offered no, greyed out with a reason no, borrow begun no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"borrowhorse force control (switch on): mare pregnant no, order offered yes, greyed out with a reason no, borrow begun no; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "borrowhorse result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "borrowhorse result (switch off): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0"
+        ],
+        "noMatch": [
+          "borrowhorse result (switch off): would 116783=0, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0",
+          "borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1"
+        ]
+      },
+      "borrowhorse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b.*borrow not started \\d+=[1-9]": {
+        "match": [
+          "borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1"
+        ],
+        "noMatch": [
+          "borrowhorse result (switch on): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1",
+          "borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=2, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1",
+          "borrowhorse result (switch off): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0",
+          "borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lureempty-force",
+    "bug": "a cat in the kitty bag is offered \"Lure...\" with nobody else of the family on the lot: the only one to lure is the cat itself (docs/12316)",
+    "fix": "ts3fixes PetOrders.cs: lureempty (default on, EA bug fix), docs/12316",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a family made for the test (one adult, one cat, no autonomy) gets a free furnished house and a kitty bag. The cat goes into the bag by EA's own order. Case nobody: the adult is then put on another lot. EA's own list of the two lure orders (friendly, mean) is read; the menu itself is not clicked. The bag is bought from the catalogue, else made by its key. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, nobody: BROKEN (2 of 2 offered, would 116800 +2). on, nobody: FIXED (0 of 2, fixed 116801 +2). on, someone: CONTROL (2 of 2, nothing counted). errors 116802 = 0.",
+    "switches": [
+      "lureempty"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps take sim time)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "petorders check: hooks missing: none; verdict: OK",
+        "note": "the hooks are in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lureempty": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lureempty\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "setup",
+          "case": "nobody"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, nobody: the test family; nobody of the family at home"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, nobody: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lureempty force nobody \\(switch off\\).*verdict: BROKEN",
+        "note": "off, nobody: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lureempty result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off, nobody: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, nobody: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lureempty": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lureempty\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "setup",
+          "case": "nobody"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, nobody: the test family; nobody of the family at home"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, nobody: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lureempty force nobody \\(switch on\\).*verdict: FIXED",
+        "note": "on, nobody: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lureempty result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, nobody: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, nobody: undo the setup"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "setup",
+          "case": "someone"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, someone: the test family; control: the adult is at home"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "lureempty_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, someone: EA's own list or test is asked once"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "lureempty force someone \\(switch on\\).*verdict: CONTROL",
+        "note": "on, someone: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "lureempty result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, someone: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, someone: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lureempty": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"lureempty\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lureempty": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lureempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petorders check: hooks missing: none; verdict: OK": {
+        "match": [
+          "petorders check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "petorders check: hooks missing: PorAskHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"lureempty\":false": {
+        "match": [
+          "{\"lureempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lureempty\":true}"
+        ]
+      },
+      "\"lureempty\":true": {
+        "match": [
+          "{\"lureempty\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lureempty\":false}"
+        ]
+      },
+      "lureempty force nobody \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lureempty force nobody (switch off): cat in the bag, people of the family at home 0, lure orders offered 2 of 2; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lureempty force nobody (switch on): cat in the bag, people of the family at home 0, lure orders offered 0 of 2; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"lureempty force nobody (switch off): cat in the bag, people of the family at home 0, lure orders offered 2 of 2; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "lureempty force nobody \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lureempty force nobody (switch on): cat in the bag, people of the family at home 0, lure orders offered 0 of 2; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lureempty force nobody (switch off): cat in the bag, people of the family at home 0, lure orders offered 2 of 2; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"lureempty force nobody (switch on): cat in the bag, people of the family at home 0, lure orders offered 0 of 2; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "lureempty force someone \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"lureempty force someone (switch on): cat in the bag, people of the family at home 1, lure orders offered 2 of 2; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lureempty force nobody (switch on): cat in the bag, people of the family at home 0, lure orders offered 0 of 2; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"lureempty force someone (switch on): cat in the bag, people of the family at home 1, lure orders offered 2 of 2; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "lureempty result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lureempty result (switch off): would 116800=2, fixed 116801=0, errors 116802=0"
+        ],
+        "noMatch": [
+          "lureempty result (switch off): would 116800=0, fixed 116801=0, errors 116802=0",
+          "lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0"
+        ]
+      },
+      "lureempty result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0"
+        ],
+        "noMatch": [
+          "lureempty result (switch on): would 116800=2, fixed 116801=0, errors 116802=0",
+          "lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=2",
+          "lureempty result (switch off): would 116800=2, fixed 116801=2, errors 116802=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "guardhouseroute-force",
+    "bug": "\"Guard the House\": when the walk to the front door breaks off, the dog stops guarding before it began (docs/12316)",
+    "fix": "ts3fixes PetOrders.cs: guardhouseroute (default on, EA bug fix), docs/12316",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro, and THE FAILED WALK IS FORCED: the test itself ends EA's walk to the door as a failed route while the dog is on its way. It does not show how often a walk fails by itself in a normal game, only what EA's order does after one. The rest is EA's own order. A family made for the test (one adult, one dog, no autonomy) gets a free furnished house, the dog starts at the corner farthest from the door. Case cancel: the click on the queue on screen is EA's own call, for which the dog counts as the selected Sim. Our own number: guarding is looked at after 5 sim minutes (EA guards 60 or more). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, broken: BROKEN (not guarding any more, would 116795 +1). on, broken: FIXED (still guarding after 5 sim minutes, fixed 116796 +1). on, free: CONTROL (the walk is left alone, nothing counted). on, cancel: FIXED and the player's cancel still ends the order. errors 116797 = 0.",
+    "switches": [
+      "guardhouseroute"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA's steps take sim time)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "petorders check: hooks missing: none; verdict: OK",
+        "note": "the hooks are in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardhouseroute": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardhouseroute\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "setup",
+          "case": "broken"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, broken: the test family; the walk to the door is ended as failed"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, broken: the order to guard the house"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardhouseroute force broken \\(switch off\\).*verdict: BROKEN",
+        "note": "off, broken: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardhouseroute result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off, broken: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off, broken: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardhouseroute": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardhouseroute\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "setup",
+          "case": "broken"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, broken: the test family; the walk to the door is ended as failed"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, broken: the order to guard the house"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardhouseroute force broken \\(switch on\\).*verdict: FIXED",
+        "note": "on, broken: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardhouseroute result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, broken: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, broken: undo the setup"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "setup",
+          "case": "free"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, free: the test family; control: the walk is left alone"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, free: the order to guard the house"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardhouseroute force free \\(switch on\\).*verdict: CONTROL",
+        "note": "on, free: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardhouseroute result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, free: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, free: undo the setup"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, cancel: the test family; walk ended as failed, then the player cancels the order"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "guardhouseroute_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, cancel: the order to guard the house"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "guardhouseroute force cancel \\(switch on\\).*ended by the player's cancel yes; .*verdict: FIXED",
+        "note": "on, cancel: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetOrdersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "guardhouseroute result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on, cancel: counters of this switch (also written to ts3native.log)"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on, cancel: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guardhouseroute": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"guardhouseroute\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "guardhouseroute": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "guardhouseroute_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "petorders check: hooks missing: none; verdict: OK": {
+        "match": [
+          "petorders check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "petorders check: hooks missing: PorAskHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"guardhouseroute\":false": {
+        "match": [
+          "{\"guardhouseroute\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"guardhouseroute\":true}"
+        ]
+      },
+      "\"guardhouseroute\":true": {
+        "match": [
+          "{\"guardhouseroute\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"guardhouseroute\":false}"
+        ]
+      },
+      "guardhouseroute force broken \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardhouseroute force broken \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardhouseroute force free \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"guardhouseroute force free (switch on): walks ended by the test 0, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force free (switch on): walks ended by the test 0, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardhouseroute force cancel \\(switch on\\).*ended by the player's cancel yes; .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "guardhouseroute result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "guardhouseroute result (switch off): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0"
+        ],
+        "noMatch": [
+          "guardhouseroute result (switch off): would 116795=0, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0",
+          "guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0"
+        ]
+      },
+      "guardhouseroute result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0"
+        ],
+        "noMatch": [
+          "guardhouseroute result (switch on): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0",
+          "guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=2, cleared but stopped by another reason 116798=0",
+          "guardhouseroute result (switch off): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

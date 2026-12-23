@@ -1,0 +1,303 @@
+{
+  "note": "Forced repros of docs/12316 (2026-12-23), four pet orders that ended without a word: guardasleep, borrowhorse, lureempty, guardhouseroute, each off (BROKEN) then on (FIXED) with a control case, runtime switches, default on. The part of borrowhorse about swimmers has no repro. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-guardasleep",
+      "note": "[est 15 min] guardasleep off then on (runtime switch, default on). off, asleep: BROKEN (both cats listed, would 116790 +1). on, asleep: FIXED (only the cat that is awake, fixed 116791 +1). on, awake: CONTROL (both listed, nothing counted). errors 116792 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "guardasleep-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGuardAsleep(, |$)": 1,
+        "^ts3fixes: guardasleep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: guardasleep result \\(switch on\\): .*fixed \\d+=[1-9]": 2
+      },
+      "logForbid": {
+        "^ts3fixes: guardasleep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGuardAsleep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGuardAsleep, kZzz",
+            "ts3fixes: settings on: kGuardAsleep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGuardAsleepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: guardasleep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardasleep result (switch off): would 116790=1, fixed 116791=0, errors 116792=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guardasleep result (switch off): would 116790=0, fixed 116791=0, errors 116792=0",
+            "ts3fixes: guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0",
+            "guardasleep result (switch off): would 116790=1, fixed 116791=0, errors 116792=0"
+          ]
+        },
+        "^ts3fixes: guardasleep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guardasleep result (switch on): would 116790=1, fixed 116791=0, errors 116792=0",
+            "ts3fixes: guardasleep result (switch off): would 116790=1, fixed 116791=0, errors 116792=0",
+            "guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0"
+          ]
+        },
+        "^ts3fixes: guardasleep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=2"
+          ],
+          "noMatch": [
+            "ts3fixes: guardasleep result (switch on): would 116790=1, fixed 116791=1, errors 116792=0",
+            "ts3fixes: guardasleep result (switch off): would 116790=1, fixed 116791=0, errors 116792=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-borrowhorse",
+      "note": "[est 15 min] borrowhorse off then on (runtime switch, default on). off, pregnant: BROKEN (order offered, would 116783 +1). on, pregnant: FIXED (order hidden as EA's Mount is, fixed 116784 +1; no borrow begins, 116789 +1). on, control: CONTROL (offered on a horse that is not pregnant, nothing counted). errors 116785 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "borrowhorse-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBorrowHorse(, |$)": 1,
+        "^ts3fixes: borrowhorse result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: borrowhorse result \\(switch on\\): .*fixed \\d+=[1-9]": 2
+      },
+      "logForbid": {
+        "^ts3fixes: borrowhorse result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBorrowHorse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBorrowHorse, kZzz",
+            "ts3fixes: settings on: kBorrowHorse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBorrowHorseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: borrowhorse result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowhorse result (switch off): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowhorse result (switch off): would 116783=0, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0",
+            "ts3fixes: borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1",
+            "borrowhorse result (switch off): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0"
+          ]
+        },
+        "^ts3fixes: borrowhorse result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowhorse result (switch on): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1",
+            "ts3fixes: borrowhorse result (switch off): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0",
+            "borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1"
+          ]
+        },
+        "^ts3fixes: borrowhorse result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=2, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowhorse result (switch on): would 116783=1, fixed 116784=1, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=1",
+            "ts3fixes: borrowhorse result (switch off): would 116783=1, fixed 116784=0, errors 116785=0, swimmer would be asked 116786=0, another one asked 116787=0, only swimmers 116788=0, borrow not started 116789=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lureempty",
+      "note": "[est 15 min] lureempty off then on (runtime switch, default on). off, nobody: BROKEN (2 of 2 offered, would 116800 +2). on, nobody: FIXED (0 of 2, fixed 116801 +2). on, someone: CONTROL (2 of 2, nothing counted). errors 116802 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lureempty-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLureEmpty(, |$)": 1,
+        "^ts3fixes: lureempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lureempty result \\(switch on\\): .*fixed \\d+=[1-9]": 2
+      },
+      "logForbid": {
+        "^ts3fixes: lureempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLureEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLureEmpty, kZzz",
+            "ts3fixes: settings on: kLureEmpty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLureEmptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lureempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lureempty result (switch off): would 116800=2, fixed 116801=0, errors 116802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lureempty result (switch off): would 116800=0, fixed 116801=0, errors 116802=0",
+            "ts3fixes: lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0",
+            "lureempty result (switch off): would 116800=2, fixed 116801=0, errors 116802=0"
+          ]
+        },
+        "^ts3fixes: lureempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lureempty result (switch on): would 116800=2, fixed 116801=0, errors 116802=0",
+            "ts3fixes: lureempty result (switch off): would 116800=2, fixed 116801=0, errors 116802=0",
+            "lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0"
+          ]
+        },
+        "^ts3fixes: lureempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lureempty result (switch on): would 116800=2, fixed 116801=2, errors 116802=0",
+            "ts3fixes: lureempty result (switch off): would 116800=2, fixed 116801=0, errors 116802=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-guardhouseroute",
+      "note": "[est 20 min] guardhouseroute off then on (runtime switch, default on). off, broken: BROKEN (not guarding any more, would 116795 +1). on, broken: FIXED (still guarding after 5 sim minutes, fixed 116796 +1). on, free: CONTROL (the walk is left alone, nothing counted). on, cancel: FIXED and the player's cancel still ends the order. errors 116797 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "guardhouseroute-force"
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGuardHouseRoute(, |$)": 1,
+        "^ts3fixes: guardhouseroute result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: guardhouseroute result \\(switch on\\): .*fixed \\d+=[1-9]": 3
+      },
+      "logForbid": {
+        "^ts3fixes: guardhouseroute result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGuardHouseRoute(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGuardHouseRoute, kZzz",
+            "ts3fixes: settings on: kGuardHouseRoute"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGuardHouseRouteX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: guardhouseroute result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardhouseroute result (switch off): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guardhouseroute result (switch off): would 116795=0, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0",
+            "ts3fixes: guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0",
+            "guardhouseroute result (switch off): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0"
+          ]
+        },
+        "^ts3fixes: guardhouseroute result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guardhouseroute result (switch on): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0",
+            "ts3fixes: guardhouseroute result (switch off): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0",
+            "guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0"
+          ]
+        },
+        "^ts3fixes: guardhouseroute result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=2, cleared but stopped by another reason 116798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: guardhouseroute result (switch on): would 116795=1, fixed 116796=1, errors 116797=0, cleared but stopped by another reason 116798=0",
+            "ts3fixes: guardhouseroute result (switch off): would 116795=1, fixed 116796=0, errors 116797=0, cleared but stopped by another reason 116798=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
