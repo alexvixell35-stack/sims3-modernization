@@ -274475,5 +274475,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "fieldtripend-force",
+    "bug": "a trip ends only when the adult and every pupil have been inside the place and have come out again. There is no time limit. A pupil who misses the bus, whose visit is cancelled, or who is deleted after his visit keeps the count from ever being right (docs/12202)",
+    "fix": "ts3fixes SchoolTrips.cs: fieldtripend (default on, EA bug fix), docs/12202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The child is \"on a field trip\" for good, also in the save: the school panel says so whenever he is at school, detention is skipped, and EA's school action does not send a townie child home. The adult can wait for ever for a bus that has gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109060 up). on: 'verdict: FIXED' (fixed 109061 up). errors 109062 = 0.",
+    "switches": [
+      "fieldtripend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripend": false
+        },
+        "mustMatch": "\"fieldtripend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child and an adult on EA's own field trip, at 10 o'clock"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the clock goes to two hours after school before the bus has come, then the hourly look runs"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FieldtripendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripend": true
+        },
+        "mustMatch": "\"fieldtripend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child and an adult on EA's own field trip, at 10 o'clock"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the clock goes to two hours after school before the bus has come, then the hourly look runs"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FieldtripendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fieldtripend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fieldtripend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fieldtripend force (switch off): a child two hours after school: still on the field trip True, trip over False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fieldtripend force (switch on): a child two hours after school: still on the field trip True, trip over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fieldtripend force (switch off): a child two hours after school: still on the field trip True, trip over False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fieldtripend force (switch on): a child two hours after school: still on the field trip True, trip over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fieldtripend force (switch off): a child two hours after school: still on the field trip True, trip over False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fieldtripend force (switch on): a child two hours after school: still on the field trip True, trip over False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fieldtripend\":false": {
+        "match": [
+          "{\"fieldtripend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fieldtripend\":true}"
+        ]
+      },
+      "\"fieldtripend\":true": {
+        "match": [
+          "{\"fieldtripend\":true}"
+        ],
+        "noMatch": [
+          "{\"fieldtripend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fieldtripend result (switch off): would 109060=1, fixed 109061=0, errors 109062=0"
+        ],
+        "noMatch": [
+          "fieldtripend result (switch on): would 109060=1, fixed 109061=1, errors 109062=0",
+          "fieldtripend result (switch off): would 109060=0, fixed 109061=0, errors 109062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fieldtripend result (switch on): would 109060=1, fixed 109061=1, errors 109062=0"
+        ],
+        "noMatch": [
+          "fieldtripend result (switch off): would 109060=1, fixed 109061=0, errors 109062=0",
+          "fieldtripend result (switch on): would 109060=1, fixed 109061=1, errors 109062=2",
+          "fieldtripend result (switch on): would 109060=1, fixed 109061=0, errors 109062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "failwarnparent-force",
+    "bug": "the warning asks each parent for the Sim in town without a test for his description. A parent who has moved to another world has none (docs/12202)",
+    "fix": "ts3fixes SchoolTrips.cs: failwarnparent (default on, EA bug fix), docs/12202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The first F of a player's child whose parent lives in another world. The warning never comes, and the rest of the day's end is lost each school day while the grade is F: the marks \"day off\", \"day skipped\" and \"was on a field trip\" stay as they are, the hours until school are not counted anew, the day's career events are not cleared. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109063 up). on: 'verdict: FIXED' (fixed 109064 up). errors 109065 = 0.",
+    "switches": [
+      "failwarnparent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "failwarnparent": false
+        },
+        "mustMatch": "\"failwarnparent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC child with grade F and a parent of whom only the family tree knows"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own end of the school day runs, with the child as one of the player's for that call"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FailwarnparentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "failwarnparent": true
+        },
+        "mustMatch": "\"failwarnparent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC child with grade F and a parent of whom only the family tree knows"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own end of the school day runs, with the child as one of the player's for that call"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FailwarnparentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "failwarnparent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "failwarnparent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "failwarnparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"failwarnparent force (switch off): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"failwarnparent force (switch on): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"failwarnparent force (switch off): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"failwarnparent force (switch on): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"failwarnparent force (switch off): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"failwarnparent force (switch on): a failing child with a parent in another world: script error NullReferenceException, the rest of the day's end was done False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"failwarnparent\":false": {
+        "match": [
+          "{\"failwarnparent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"failwarnparent\":true}"
+        ]
+      },
+      "\"failwarnparent\":true": {
+        "match": [
+          "{\"failwarnparent\":true}"
+        ],
+        "noMatch": [
+          "{\"failwarnparent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "failwarnparent result (switch off): would 109063=1, fixed 109064=0, errors 109065=0"
+        ],
+        "noMatch": [
+          "failwarnparent result (switch on): would 109063=1, fixed 109064=1, errors 109065=0",
+          "failwarnparent result (switch off): would 109063=0, fixed 109064=0, errors 109065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "failwarnparent result (switch on): would 109063=1, fixed 109064=1, errors 109065=0"
+        ],
+        "noMatch": [
+          "failwarnparent result (switch off): would 109063=1, fixed 109064=0, errors 109065=0",
+          "failwarnparent result (switch on): would 109063=1, fixed 109064=1, errors 109065=2",
+          "failwarnparent result (switch on): would 109063=1, fixed 109064=0, errors 109065=0"
+        ]
+      }
+    }
   }
 ]

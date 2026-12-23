@@ -30,6 +30,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMailgonesender value="True" />
     <kMailleftover value="True" />
     <kThankyoulist value="True" />
+    <kFieldtripend value="True" />
+    <kFailwarnparent value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
