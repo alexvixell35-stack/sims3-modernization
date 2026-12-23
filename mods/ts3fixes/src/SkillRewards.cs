@@ -26,15 +26,15 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kSkrMind = 117261, kSkrTraps = 117264, kSkrDream = 117267, kSkrPlumber = 117270;
-        const BindingFlags kSkrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly FieldInfo sSkrGood = typeof(BedDreamPod).GetField("kMinScoreForGoodDreamOutcome", kSkrAll);
-        static readonly Type sSkrDisarm = typeof(TombTrap).GetNestedType("Disarm", kSkrAll);
-        static readonly FieldInfo sSkrFail0 = sSkrDisarm == null ? null : sSkrDisarm.GetField("kChanceToFailDisarmingForHandinessLevel0", kSkrAll),
-            sSkrFail10 = sSkrDisarm == null ? null : sSkrDisarm.GetField("kChanceToFailDisarmingForHandinessLevel10", kSkrAll);
+        const BindingFlags kSkrwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly FieldInfo sSkrGood = typeof(BedDreamPod).GetField("kMinScoreForGoodDreamOutcome", kSkrwAll);
+        static readonly Type sSkrDisarm = typeof(TombTrap).GetNestedType("Disarm", kSkrwAll);
+        static readonly FieldInfo sSkrFail0 = sSkrDisarm == null ? null : sSkrDisarm.GetField("kChanceToFailDisarmingForHandinessLevel0", kSkrwAll),
+            sSkrFail10 = sSkrDisarm == null ? null : sSkrDisarm.GetField("kChanceToFailDisarmingForHandinessLevel10", kSkrwAll);
         // disarmskill (docs/2062, #1139) keeps EA's two chances here and writes its own number from them into the tunables, after our hook.
         // Null in a build without it.
-        static readonly FieldInfo sSkrKept0 = typeof(Fixes).GetField("sTb15Orig0", kSkrAll), sSkrKept10 = typeof(Fixes).GetField("sTb15Orig10", kSkrAll),
-            sSkrKeeps = typeof(Fixes).GetField("sTb15HaveOrig", kSkrAll);
+        static readonly FieldInfo sSkrKept0 = typeof(Fixes).GetField("sTb15Orig0", kSkrwAll), sSkrKept10 = typeof(Fixes).GetField("sTb15Orig10", kSkrwAll),
+            sSkrKeeps = typeof(Fixes).GetField("sTb15HaveOrig", kSkrwAll);
         static bool sSkrLowered;                 // the chances are lowered right now; numbers only, valid across loads
         static float sSkrBase0, sSkrBase10;      // EA's two chances
 

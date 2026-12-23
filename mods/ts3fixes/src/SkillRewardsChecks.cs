@@ -5,12 +5,12 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N=" (also to
         // ts3native.log for the queue's logRequire)
-        public static object AlchemistmindCheck(string what) { return SkrCheck("alchemistmind", what, kSkrMind); }
-        public static object HazmattrapsCheck(string what) { return SkrCheck("hazmattraps", what, kSkrTraps); }
-        public static object GooddreamstartCheck(string what) { return SkrCheck("gooddreamstart", what, kSkrDream); }
-        public static object BotplumberCheck(string what) { return SkrCheck("botplumber", what, kSkrPlumber); }
+        public static object AlchemistmindCheck(string what) { return SkrwCheck("alchemistmind", what, kSkrMind); }
+        public static object HazmattrapsCheck(string what) { return SkrwCheck("hazmattraps", what, kSkrTraps); }
+        public static object GooddreamstartCheck(string what) { return SkrwCheck("gooddreamstart", what, kSkrDream); }
+        public static object BotplumberCheck(string what) { return SkrwCheck("botplumber", what, kSkrPlumber); }
 
-        static object SkrCheck(string sw, string what, int would)
+        static object SkrwCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
