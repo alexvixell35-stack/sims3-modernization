@@ -112,7 +112,7 @@ namespace Ts3Fixes
 
         // ---- who is who -------------------------------------------------------------------------------------------------
 
-        static bool PrxScope(Sim s, bool hhOn) { return hhOn || !HouseholdExempt(s); }
+        static bool PrxScope(Sim s, bool hhOn) { return true; }  // docs/1024: relaxed routing applies to every Sim
 
         // Horse, foal, deer, or a Sim on or leading a horse: the large bodies that keep the clipwait grace.
         static bool PrxLarge(Sim s)

@@ -1,10 +1,9 @@
-# 2002: siblings of the combo-1211 fixes: unseen follower meet-ups (`unseenskipmeet`), npcstallend's exempt split (`npcstallendorphan`)
+# 2002: siblings of the combo-1211 fixes: unseen follower meet-ups (`unseenskipmeet`)
 
-2026-12-12, branch `fix/siblings-1212` (off `test/combo-1211j`). Both switches default off, **built from code, not yet run in
-game**. Household and selected Sims are in neither (a Sim of unknown scope counts as household).
+2026-12-12, branch `fix/siblings-1212` (off `test/combo-1211j`). Default off, **built from code, not yet run in
+game**. Household and selected Sims are not in it (a Sim of unknown scope counts as household).
 Upstream port (2026-12-12): this was docs/745 on the fork (taken upstream by docs/745-sprinkler-basement). unseenskipmeet builds
-on unseenskipwalk (docs/2011, brought in with this PR); the exempt split builds on npcstallend's joint-activity exemption
-(`NseJoint`, PR #1049, brought in as its commit). Soak readings are in §6.
+on unseenskipwalk (docs/2011, brought in with this PR). npcstallend's exempt split is left out since v0.3.6 (§3). Soak readings are in §6.
 
 ## 1. Which combo-1211 mechanisms paid off, and where their siblings are
 
@@ -17,7 +16,7 @@ interaction, result and seen tag) and the player logs 1211b / 1211c.
 | Mechanism | Sibling not covered | Evidence (60 runs) | Here |
 |---|---|---|---|
 | unseenskipwalk (unseen NPC lot trip ends after one failed plan) | **follower meet-up of a group outing** (`FollowerMeetUpAtPoint`, `GoHereWithHoldingInteraction.Run`) | **1,190** failed plans of unseen NPCs (NoPath 664, NoDestination 526): the top unseen NPC failure no fix covers; trouble rank 1211 row 4 (6,950 NoPath, 32 stalls overall); unseenskipwalk refuses leaders with followers (`unseenskipwalk_group` 6-16 a run) | **built**: `unseenskipmeet` (§2) |
-| npcstallend (3 h stall, EA cancel) | instances pushed **above Autonomous** are exempt with the household ones; nothing ends a pushed loop whose situation is gone | `npcstallend_exempt` 216-387 a run on the npc / all arms, never split by cause | **built**: exempt split counters (always on) + `npcstallendorphan` (§3) |
+| npcstallend (3 h stall, EA cancel) | instances pushed **above Autonomous** are exempt with the household ones; nothing ends a pushed loop whose situation is gone | `npcstallend_exempt` 216-387 a run on the npc / all arms, never split by cause | left out: v0.3.6's npcstallend ends it (§3) |
 | unseen NPC failed plans on the lot (not trips) | `ServingContainerGroup_GrabAServing` 426, `PetStartle` 327, `EmptyTrash` 208, `GetMailEx` 133, `GoToVirtualHomeInternal` 192 (unseen) | counts on the left | lead (§4): the route-failure agent's area |
 | mopclaim (tile hold for the nearest puddle) | `Terrain.AbsorbPuddle` (Plant Sims, same `GetClosestPuddle` + `CanMopPuddle(ignoreSims: false)` after the walk), `LeafPile.Rake` (`GetClosestLeafPuddle`, same race, autumn) | not seen in the logs (rare Sims / season) | lead (§4) |
 | laneholderpush (forced push of a lane-end holder) | pets: `LaneHolderPushCore.Decide` keeps "not a human"; EA's `BePushed.Run` has its own dog / horse / foal distances, so EA means pets to be pushed | no pet holder in the soaks (no pet households there) | lead (§4) |
@@ -88,8 +87,7 @@ the seen gate runs after it and before `meet_force`.
 Proof plan (2026-12-21): queue `tools/harness/queues/force-pr1066-1221.json`, job `force-unseenskipmeet`, package built
 `--on kUnseenSkipMeet`. Each arm reads `UnseenSkipMeetCheck("force:<name>")` (`verdict: BROKEN` off, `verdict: FIXED` on) and
 `UnseenSkipMeetCheck("result")`, which writes `unseenskipmeet result (switch on|off): would 9830=n, fixed 9601=n, errors 9611=n, ...`
-to ts3native.log. `npcstallendorphan` writes `npcstallendorphan result (switch ...): would 9617, fixed 9616, errors 9618` from
-`NpcStallEndCheck("result")`. Built from code, not yet run in game.
+to ts3native.log. Built from code, not yet run in game.
 
 Pre-mortem:
 - `GetApproximateOriginalDestination` of a radial-range route is assumed to be the ring's centre (the meeting point); if it
@@ -97,37 +95,13 @@ Pre-mortem:
   follower then fails as before). Counter 9603 (replan failed) next to the group's outcome shows it.
 - A spot in a closed pocket: the next leg's plan fails too; the 10 sim-minute loop guard leaves the second failure to EA.
 
-## 3. npcstallend's exempt split and `npcstallendorphan` (tuning `kNpcStallEndOrphan`, default off)
+## 3. `npcstallendorphan`: left out since v0.3.6
 
-`NpcStallEnd.cs` counted every stall past the mark that it does not end as "exempt" (4101), mixing household Sims, joint
-activities with a player Sim and NPC instances pushed above Autonomous priority (a situation's, a role's or a script's).
-The last kind is EA's own NPC behaviour while the situation lives, but nothing ends it when the pushing situation is gone.
-
-- Always (counting only, our own code): an exempt stall is counted once by kind: household (9612), player joint or doubt
-  (9613), pushed above Autonomous while the Sim is in a situation (9614), pushed with no situation left on the Sim (9615,
-  `SituationComponent.Situations` empty; unreadable = in one).
-- `npcstallendorphan` on: a 9615 stall is judged like an autonomous one (`NpcStallEndCore.DecideOrphan`): past the mark, not
-  an allowed kind (sleep, work, performing, service, fishing, reading, watching), not busy (routing, rabbit hole, parented,
-  role, baby or toddler), not in an outfit wait, not cancelled before: npcstallend's EA cancel
-  (`InteractionQueue.CancelInteraction(head, false)`), logged `pushed with no situation left, ended (npcstallendorphan)`.
-  Off: 9617 counts the stalls it would end. Errors 9618.
-
-Household Sims and joint activities with them stay exempt in every case. Offline: `node tools/selftest/npcstallend/run.ts`
-(the new rules, an exhaustive "only an orphan is ever ended" check, 6 hand mutants). Read 9612-9617 in the soaks
-too.
-
-Forced repro `npcstallendorphan-force-off` / `-on` (built 2026-12-17, not yet run; Bridgeport): EA's call-over wait
-(`Sim.WaitToBeTalkedTo`, pushed at UserDirected by `SocialInteraction.CallOver`, target the caller) on a settled townie
-whose caller never comes (agent `wait_talk`, TEST-ONLY). It loops until `CanceledByScript` with no situation behind it.
-The 3 sim-hour wait cannot fit a short load, so the TEST-ONLY aid `NpcStallEndCheck("age:<full name>")` sets the tracked
-stall's start back past the limit; the next pass judges it. Off: 9615 and 9617 count it and the wait stays; on: 9616 and
-the wait is gone. `NpcStallEndCheck("where:<full name>")` reads the head, situations, role and the tracked verdict.
-
-Run 2 (2026-12-17): proved in both arms. Off: the orphaned wait stayed at 3.92 sim-h, `verdict exempt`, `off: would
-end 1`; on: `orphans ended 1`, then the Sim's head was Go Home; errors 0 / 0 in both. Run 3's off arm read `orphans ended 2` (rerun
-1): with the switch off, `DecideOrphan` answers exempt and nothing is ended, so these were town orphans ended in the
-passes between the load, where the fork's package had the orphan switch on, and the repro's `patches` step. The off arm
-needs the orphan switch off at load.
+This PR once added a switch that ended an NPC's pushed stall whose situation was gone, because npcstallend then left every
+instance above Autonomous priority alone. v0.3.6's npcstallend (docs/1024 §3) judges NPC stalls whatever pushed them: only a
+household Sim's player-ordered interaction is exempt. Such an orphan is ended there after 3 h, so the switch, its counters
+(9612-9618) and its forced repros have nothing left to do and were taken out in the merge. The readings of the old
+form in §5 and §6 are history.
 
 ## 4. Leads (not built)
 
@@ -153,7 +127,6 @@ needs the orphan switch off at load.
 | Switch | Status |
 |---|---|
 | `unseenskipmeet` | built from code, offline selftest + 29 mutants; not yet run in game |
-| `npcstallendorphan` (+ the always-on exempt split counters) | built from code, offline selftest + 6 mutants; not yet run in game |
 
 ## 6. Soak readings (fork combo sets combo-1211k and combo-1211m, 2026-12-12)
 

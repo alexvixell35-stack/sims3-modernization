@@ -7,9 +7,16 @@ static class NpcStallEndTest
     static int sFails;
     static void Check(bool ok, string what) { if (!ok) { sFails++; Console.WriteLine("FAIL: " + what); } }
 
-    static int D(bool exempt, double h, string def, bool busy, bool outfit, bool tried)
+    static int D(bool household, double h, string def, bool busy, bool outfit, bool tried, bool ordered = false)
     {
-        return NpcStallEndCore.Decide(exempt, h, 3, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, tried);
+        return NpcStallEndCore.Decide(household, ordered, h, 3, NpcStallEndCore.Kind(def), busy, outfit, tried);
+    }
+
+    // the call site's inputs: scope as Fixes.IsPlayerSim reads it, the head's priority level (1 Autonomous, 2 NonCriticalNPCBehavior, 3 UserDirected) and UserDirected flag
+    static int Site(bool unknown, bool selected, bool member, bool readable, int level, bool flag, double h)
+    {
+        bool household = PlayerScopeCore.PlayerSim(false, unknown, selected, member, false);
+        return NpcStallEndCore.Decide(household, NpcStallEndCore.Ordered(readable, level, 3, flag), h, 3, null, false, false, false);
     }
 
     static void Main()
@@ -55,19 +62,51 @@ static class NpcStallEndTest
             Check(NpcStallEndCore.Kind(k[0]) == k[1], "kind " + k[1] + ": " + k[0] + " (got " + NpcStallEndCore.Kind(k[0]) + ")");
             Check(D(false, 20, k[0], false, false, false) == NpcStallEndCore.kSkipKind, "allowed kind skipped: " + k[0]);
         }
-        // joint rule (review 12-11 H1): a household Sim as target, linked actor or co-user, or a priority above Autonomous
-        Check(!NpcStallEndCore.Joint(false, false, false, 1, 1), "autonomous, nobody exempt involved: not joint");
-        Check(!NpcStallEndCore.Joint(false, false, false, 0, 1), "priority Zero: not joint");
-        Check(NpcStallEndCore.Joint(true, false, false, 1, 1), "exempt target: joint");
-        Check(NpcStallEndCore.Joint(false, true, false, 1, 1), "exempt linked actor: joint");
-        Check(NpcStallEndCore.Joint(false, false, true, 1, 1), "exempt co-user: joint");
-        Check(NpcStallEndCore.Joint(false, false, false, 3, 1), "user-directed priority: joint");
-        Check(D(NpcStallEndCore.Joint(false, true, false, 1, 1), 20, stalls[0], false, false, false) == NpcStallEndCore.kExempt, "joint stall is exempt, not ended");
         string catchDef = stalls[0];
-        // household rule: exempt always wins, at any age of the stall
-        Check(D(true, 20, catchDef, false, false, false) == NpcStallEndCore.kExempt, "household / selected / unknown scope: exempt");
-        Check(D(true, 20, catchDef, true, true, true) == NpcStallEndCore.kExempt, "exempt wins over every other state");
-        Check(D(true, 1, catchDef, false, false, false) == Wait, "exempt below the mark: nothing counted");
+        // household rule (Rodney 2026-12-19) through the call site's inputs: member, selected Sim, unknown scope
+        for (int who = 0; who < 3; who++)
+        {
+            bool unknown = who == 2, selected = who == 1, member = who == 0;
+            string n = who == 0 ? "household" : who == 1 ? "selected" : "unknown scope";
+            Check(Site(unknown, selected, member, true, 1, false, 3.2) == Wait, n + " autonomous 3.2 h: waits");
+            Check(Site(unknown, selected, member, true, 1, false, 11.9) == Wait, n + " autonomous 11.9 h: waits");
+            Check(Site(unknown, selected, member, true, 1, false, 12.1) == End, n + " autonomous 12.1 h: ends");
+            Check(Site(unknown, selected, member, true, 2, false, 12.1) == End, n + " partner of an autonomous social 12.1 h: ends");
+            Check(Site(unknown, selected, member, true, 2, false, 11.9) == Wait, n + " partner of an autonomous social 11.9 h: waits");
+            foreach (double h in new double[] { 3.2, 12.1, 500 })
+            {
+                Check(Site(unknown, selected, member, true, 3, true, h) != End, n + " ordered " + h + " h: never ends");
+                Check(Site(unknown, selected, member, true, 3, false, h) != End, n + " child of an order (level only) " + h + " h: never ends");
+                Check(Site(unknown, selected, member, true, 1, true, h) != End, n + " order at a lower level (flag only) " + h + " h: never ends");
+                Check(Site(unknown, selected, member, false, 0, true, h) != End, n + " unreadable priority " + h + " h: never ends");
+            }
+        }
+        Check(Site(false, false, false, true, 1, false, 2.9) == Wait, "NPC 2.9 h: waits");
+        Check(Site(false, false, false, true, 1, false, 3.2) == End, "NPC autonomous 3.2 h: ends");
+        Check(Site(false, false, false, true, 3, true, 3.2) == End, "NPC higher priority 3.2 h: ends as before");
+        Check(Site(false, false, false, false, 0, false, 3.2) == End, "NPC unreadable priority 3.2 h: ends as before");
+        Check(NpcStallEndCore.LimitFor(true, 24) == 24 && NpcStallEndCore.LimitFor(true, 3) == 12 && NpcStallEndCore.LimitFor(false, 3) == 3, "limits");
+        Check(D(true, 20, catchDef, true, true, true, true) == NpcStallEndCore.kExempt, "ordered household wins over every other state");
+        Check(D(true, 5, catchDef, false, false, true) == Wait, "household between 3 and 12 h: nothing counted");
+        Check(D(true, 20, catchDef, false, false, true) == NpcStallEndCore.kTried, "household second time: no retry");
+        Check(D(true, 20, kept[0][0], false, false, false) == NpcStallEndCore.kSkipKind, "household allowed kind: skipped");
+        // linked partner (EA copies the exit reason to it): an NPC stalled 20 h with an ordered household partner is kept, with an NPC partner cut, with an unreadable link kept
+        {
+            Func<bool, bool, int, bool, int> L = (selfHh, selfOrd, link, linkOrd) =>
+            {
+                bool hh = selfHh, o = selfOrd;
+                NpcStallEndCore.WithLink(link, linkOrd, ref hh, ref o);
+                return NpcStallEndCore.Decide(hh, o, 20, 3, null, false, false, false);
+            };
+            Check(L(false, false, NpcStallEndCore.kLinkPlayer, true) == NpcStallEndCore.kExempt, "NPC with ordered household partner: kept");
+            Check(L(false, true, NpcStallEndCore.kLinkPlayer, false) == End, "NPC with autonomous household partner: ends (NPC's own order is not the player's)");
+            Check(L(false, false, NpcStallEndCore.kLinkNpc, true) == End, "NPC with NPC partner: still cut");
+            Check(L(false, true, NpcStallEndCore.kLinkNone, false) == End, "NPC without link: still cut");
+            Check(L(false, false, NpcStallEndCore.kLinkUnreadable, false) == NpcStallEndCore.kExempt, "NPC with unreadable link: kept");
+            Check(L(true, true, NpcStallEndCore.kLinkPlayer, false) == NpcStallEndCore.kExempt, "household own order with household partner: kept");
+            Check(L(true, false, NpcStallEndCore.kLinkPlayer, true) == NpcStallEndCore.kExempt, "household partner's order keeps a household Sim's autonomous half");
+            Check(L(false, false, NpcStallEndCore.kLinkPlayer, true) != End && NpcStallEndCore.Decide(true, false, 5, 3, null, false, false, false) == Wait, "household partner: 12 h limit, not 3 h");
+        }
         // busy (routing, rabbit hole, parented, role, baby or toddler) and outfit waits are left alone
         Check(D(false, 20, catchDef, true, false, false) == NpcStallEndCore.kSkipKind, "mid-route or busy: skipped");
         Check(D(false, 20, catchDef, false, true, false) == NpcStallEndCore.kSkipOutfit, "outfit wait: left to outfitwaitend");
@@ -76,7 +115,7 @@ static class NpcStallEndTest
         // tuning bounds
         Check(NpcStallEndCore.Limit(0) == 3 && NpcStallEndCore.Limit(-1) == 3 && NpcStallEndCore.Limit(double.NaN) == 3 && NpcStallEndCore.Limit(5000) == 3, "bad tuning: 3 h");
         Check(NpcStallEndCore.Limit(0.2) == 1 && NpcStallEndCore.Limit(6) == 6, "tuning floor 1 h, else as set");
-        Check(NpcStallEndCore.Decide(false, 5.9, 6, null, false, false, false) == Wait && NpcStallEndCore.Decide(false, 6.1, 6, null, false, false, false) == End, "custom 6 h mark");
+        Check(NpcStallEndCore.Decide(false, false, 5.9, 6, null, false, false, false) == Wait && NpcStallEndCore.Decide(false, false, 6.1, 6, null, false, false, false) == End, "custom 6 h mark");
         // progress
         Check(!NpcStallEndCore.Progress(true, 0.5f), "same head, within 1 m: no progress");
         Check(NpcStallEndCore.Progress(true, 1.5f), "moved: progress");
@@ -91,33 +130,11 @@ static class NpcStallEndTest
         Check(!NpcStallEndCore.EndClearedWait(true, 100, 50, true, true, kCleared, kCleared, false), "on screen: kept");
         Check(!NpcStallEndCore.EndClearedWait(true, 100, 50, true, false, kOwn, kCleared, false), "own cause: outfitwaitend's, not this one");
         Check(!NpcStallEndCore.EndClearedWait(true, 100, 50, true, false, kCleared, kCleared, true), "inside ChangeOutfit: kept");
-        // exhaustive: an exempt Sim is never ended, whatever the other inputs
+        // exhaustive: an ordered household interaction is never ended, whatever the other inputs
         int ends = 0;
         for (int m = 0; m < 64; m++)
-            if (NpcStallEndCore.Decide(true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0) == End) ends++;
-        Check(ends == 0, "exempt never ended (" + ends + ")");
-        // docs/2002 §3: exempt split and npcstallendorphan
-        Check(NpcStallEndCore.ExemptKind(true, true, true, false) == NpcStallEndCore.kExHousehold, "household wins the split");
-        Check(NpcStallEndCore.ExemptKind(false, true, true, false) == NpcStallEndCore.kExPlayerJoint, "player joint before priority");
-        Check(NpcStallEndCore.ExemptKind(false, false, false, false) == NpcStallEndCore.kExPlayerJoint, "not above autonomous: doubt, player joint");
-        Check(NpcStallEndCore.ExemptKind(false, false, true, true) == NpcStallEndCore.kExPushed, "pushed in a situation");
-        Check(NpcStallEndCore.ExemptKind(false, false, true, false) == NpcStallEndCore.kExOrphan, "pushed, no situation: orphan");
-        int O = NpcStallEndCore.kExOrphan;
-        Check(NpcStallEndCore.DecideOrphan(true, O, 20, 3, null, false, false, false) == End, "orphan past the mark ends (switch on)");
-        Check(NpcStallEndCore.DecideOrphan(false, O, 20, 3, null, false, false, false) == NpcStallEndCore.kExempt, "switch off: stays exempt");
-        Check(NpcStallEndCore.DecideOrphan(true, NpcStallEndCore.kExPushed, 20, 3, null, false, false, false) == NpcStallEndCore.kExempt, "a live situation's push stays exempt");
-        Check(NpcStallEndCore.DecideOrphan(true, NpcStallEndCore.kExHousehold, 20, 3, null, false, false, false) == NpcStallEndCore.kExempt, "household stays exempt");
-        Check(NpcStallEndCore.DecideOrphan(true, NpcStallEndCore.kExPlayerJoint, 20, 3, null, false, false, false) == NpcStallEndCore.kExempt, "player joint stays exempt");
-        Check(NpcStallEndCore.DecideOrphan(true, O, 2, 3, null, false, false, false) == Wait, "orphan below the mark waits");
-        Check(NpcStallEndCore.DecideOrphan(true, O, 20, 3, "sleep", false, false, false) == NpcStallEndCore.kSkipKind, "orphan of an allowed kind kept");
-        Check(NpcStallEndCore.DecideOrphan(true, O, 20, 3, null, true, false, false) == NpcStallEndCore.kSkipKind, "busy orphan kept");
-        Check(NpcStallEndCore.DecideOrphan(true, O, 20, 3, null, false, true, false) == NpcStallEndCore.kSkipOutfit, "orphan in an outfit wait kept");
-        Check(NpcStallEndCore.DecideOrphan(true, O, 20, 3, null, false, false, true) == NpcStallEndCore.kTried, "orphan never cancelled twice");
-        int orphanEnds = 0;
-        for (int m = 0; m < 32; m++)
-            for (int ek = 0; ek < 4; ek++)
-                if (ek != O && NpcStallEndCore.DecideOrphan((m & 1) != 0, ek, 20, 3, null, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0) == End) orphanEnds++;
-        Check(orphanEnds == 0, "only an orphan is ever ended by npcstallendorphan (" + orphanEnds + ")");
+            if (NpcStallEndCore.Decide(true, true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0) == End) ends++;
+        Check(ends == 0, "ordered household never ended (" + ends + ")");
         Check(NpcStallEndCore.Name(End) == "ended" && NpcStallEndCore.Name(NpcStallEndCore.kTried) == "cancel did not take", "names");
         Console.WriteLine(sFails == 0 ? "npcstallend selftest: ok" : "npcstallend selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);

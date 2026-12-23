@@ -16,8 +16,8 @@ namespace Ts3Fixes
     // Fix: when the room has no rug (so EA's body makes no random draw and goes straight to the search) and the same search
     // for the same lot, room and pet kind failed less than kCfmMinutes sim-minutes ago, answer false at once (EA's answer
     // then). A success forgets the key. Staleness: a carpet spot freed inside the window is found up to kCfmMinutes later.
-    // Household and selected pets keep EA's search unless carpetfailmemohh is on (their autonomy timing could differ).
-    // Counters [5736] answered from the memo / [5737] failures stored / [5738] household exempt / [5739] errors.
+    // Household and selected pets get the memo too (docs/1024 §1: a memo, no teleport, fake or save); carpetfailmemohh is dead.
+    // Counters [5736] answered from the memo / [5737] failures stored / [5738] unused since docs/1024 / [5739] errors.
     public static partial class Fixes
     {
         const float kCfmMinutes = 10f;
@@ -36,11 +36,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 try
                 {
-                    if (actor != null && ShortcutOn("carpetfailmemo"))
-                    {
-                        if (HouseholdExempt(actor) && !ShortcutOn("carpetfailmemohh")) c[5738]++;
-                        else key = CfmKey(actor);
-                    }
+                    if (actor != null && ShortcutOn("carpetfailmemo")) key = CfmKey(actor);  // docs/1024 §1: household pets too
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[5739]++; key = null; }
