@@ -1693,6 +1693,11 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kVenueRentPrice = true;  // ON by default; venuerentprice (docs/12332): the map for a party venue shows and checks the price that is taken when "exclusive" is still ticked
+        [Tunable] public static bool kRoundFunds = false;  // OFF by default; roundfunds (docs/12332): "Buy A Round" at a show venue needs the money for the Sims who can be served
+        [Tunable] public static bool kToyOvenFunds = true;  // ON by default; toyovenfunds (docs/12332): a plate from the toy oven needs the money its row shows
+        [Tunable] public static bool kBribeExact = true;  // ON by default; bribeexact (docs/12332): a private eye can bribe with exactly the money
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
