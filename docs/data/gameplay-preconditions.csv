@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+fleawash_force,ForceMoodlets4Handlers,Live,none: a flea moodlet is given and EA's wash step of the sonic shower and the routine machine is called (docs/12251 repro),stress,,handler,none
+singedtwin_force,ForceMoodlets4Handlers,Live,none: the electric Singed moodlet is given and EA's change of clothes is called (docs/12251 repro),stress,,handler,none
+magnetroof_force,ForceMoodlets4Handlers,Live,none: EA's lightning order is run for a Sim who is no longer outside (docs/12251 repro),stress,,handler,none
