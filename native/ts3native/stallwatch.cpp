@@ -8,6 +8,7 @@
 // this build's .map). Only a stack that holds a return address inside MonoScriptHost_Simulate 0xD81840-0xD82110 counts as a
 // stuck iteration: a world load or travel runs outside the Simulate loop (no stamp, no Simulate frame) and logs nothing.
 // One line now, then every EveryS up to Lines per stall; `stall watch: ... finished after N s` when the iteration ends.
+// [HangStack] (docs/885) is the player preset of this watch for freezes: 30 s, every 60 s, 5 per freeze, deep and named.
 // ssOpenMs is the open iteration's age at the last check, so a reader of /native (stutter profiler, (d)) sees a stuck
 // iteration as such instead of a gap. Logging only: the game's code is not changed (one rel32 of simloop.cpp's hook).
 // shortcut: (b) of the proposal (route follower id from the frame when 0x8538B0 / 0x84B590 is on the stack) is not built:
@@ -79,7 +80,8 @@ static bool SsCapture(DWORD tid, char* out, size_t cap, bool* inSim) {
 // ---- docs/666 §5: deep capture ----
 static volatile LONG g_ssNoSimLines, g_ssMainLines;  // lines kept without a Simulate frame / main-thread samples
 static bool (*g_ssCapture)(DWORD, char*, size_t, bool*) = SsCapture;  // SsCaptureDeep with a deep key
-static LONG g_ssDeep, g_ssFrames = 24, g_ssKeepNoSim, g_ssMain, g_ssNames, g_ssManaged;
+static LONG g_ssDeep, g_ssFrames = 24, g_ssKeepNoSim, g_ssMain, g_ssNames, g_ssManaged, g_ssCaller;
+static LONG g_ssHang;  // 1 = [HangStack] set this watch up (docs/885)
 static DWORD g_ssExe, g_ssExeSize;  // the game image (Names)
 enum { SS_HITS = 256, SS_MORE = 8 };
 struct SsHit { DWORD a; int n, fp; };  // n = times on the stack, fp = the frame-pointer chain holds one of them
@@ -299,14 +301,40 @@ static void SsText(const char* who, DWORD tid, const SsCap& c, char* out, size_t
     }
 }
 static void SsManagedLine(const char* who, DWORD tid, const SsCap& c) {
-    if (c.nMeth <= 0 || g_ssMoreN >= SS_MORE) return;
+    if (c.nMeth <= 0 || g_ssManaged <= 0 || g_ssMoreN >= SS_MORE) return;
     char* const d = g_ssMore[g_ssMoreN++];
     const int room = (int)sizeof(g_ssMore[0]);
     int n = SFmt(d, sizeof(g_ssMore[0]), "stall watch: %s thread %lu script stack (innermost first): ", who, tid);
-    for (int i = 0; i < c.nMeth && n < room - 260; i++) {
+    for (int i = 0; i < c.nMeth && i < g_ssManaged && n < room - 260; i++) {
         if (i) { memcpy(d + n, " < ", 4); n += 3; }
         n += FbName(d + n, room - n, c.meth[i]);
     }
+}
+// docs/712 §2 [StallWatch] Caller=N: the managed caller of a stall whose innermost script frames are engine or BCL
+// methods (Object.GetType, Query_GetObjects, Query_CountObjectsOnLot: docs/698 §1.1 had no caller for them with
+// Managed=1). The first N frames outside System / Mono / ScriptCore / Sims3.SimIFace, outermost-bound from the leaf, on one
+// short line. The walk reads up to 16 frames while the thread is suspended (a few memory reads per frame).
+static bool SsEngineFrame(const char* name) {
+    static const char* const kPre[] = {"System.", "Mono.", "ScriptCore.", "Sims3.SimIFace.", "?"};
+    for (const char* p : kPre)
+        if (!strncmp(name, p, strlen(p))) return true;
+    return false;
+}
+static void SsCallerLine(const char* who, DWORD tid, const SsCap& c) {
+    if (g_ssCaller <= 0 || c.nMeth <= 0 || g_ssMoreN >= SS_MORE) return;
+    char leaf[200], fr[200];
+    FbName(leaf, sizeof(leaf), c.meth[0]);
+    char* const d = g_ssMore[g_ssMoreN];
+    const int room = (int)sizeof(g_ssMore[0]);
+    int n = SFmt(d, (size_t)room, "stall watch: %s thread %lu caller of %s:", who, tid, leaf), got = 0, skipped = 0;
+    for (int i = 1; i < c.nMeth && got < g_ssCaller && n < room - 220; i++) {
+        FbName(fr, sizeof(fr), c.meth[i]);
+        if (!got && SsEngineFrame(fr)) { skipped++; continue; }  // engine frames between the leaf and the first gameplay one
+        n += SFmt(d + n, (size_t)(room - n), "%s%s", got++ ? " < " : " ", fr);
+    }
+    if (!got) return;  // none in the walk: the Managed line (if on) has what there is
+    SFmt(d + n, (size_t)(room - n), " (%d engine frames skipped)", skipped);
+    g_ssMoreN++;
 }
 static SsCap g_ssCap;
 // the deep sample of `tid` as SsCapture's text; its further lines wait in g_ssMore
@@ -315,11 +343,12 @@ static bool SsCaptureDeep(DWORD tid, char* out, size_t cap, bool* inSim) {
     g_ssMoreN = 0;
     memset(g_ssReg, 0, sizeof(g_ssReg));
     SsCap& c = g_ssCap;
-    if (!SsGrab(tid, &c, (int)g_ssManaged, out, cap)) return false;
+    if (!SsGrab(tid, &c, g_ssCaller ? 16 : (int)g_ssManaged, out, cap)) return false;
     SsScan(g_ssStk, c.words, c.esp, c.ebp, SsIsRet, &c);
     *inSim = c.simAt >= 0;
     SsText("sim", tid, c, out, cap > 1240 ? 1240 : cap);  // the caller's prefix shares Log's 1536
     SsManagedLine("sim", tid, c);
+    SsCallerLine("sim", tid, c);
     return true;
 }
 // [StallWatch] MainThread=1: the main thread right after a logged sim sample (not the same instant: two suspensions)
@@ -336,8 +365,24 @@ static void SsMainSample(DWORD age) {
     InterlockedIncrement(&g_ssMainLines);
 }
 
+// [HangStack] first line of a freeze: the last first-chance exception of the sim and main threads (ts3native.cpp XcptNote;
+// [Crash] Log=1, the default), e.g. a handled AV in another module a moment before the freeze ([Crash] Log=0: none kept)
+static void SsXcptLines(DWORD now) {
+    const DWORD tids[2] = {g_ssSimTid, g_mainTid};
+    const char* const who[2] = {"sim", "main"};
+    for (int i = 0; i < 2; i++) {
+        const XcptLast* const x = XcptLastOf(tids[i]);
+        if (!x) { Log("stall watch: %s thread %lu: no exception seen this session", who[i], tids[i]); continue; }
+        char at[200];
+        SsFrameText(x->eip, at, sizeof(at));
+        Log("stall watch: %s thread %lu last exception %08lX at %s (address %08lX), %lu s before this line, %ld on this thread", who[i],
+            tids[i], x->code, at, x->addr, (now - x->tick) / 1000, x->n);
+    }
+}
+
 // one check (watchdog thread, also the selftest): now = GetTickCount
-struct SsState { bool in; LONG lines; DWORD next, logged; };
+// ep = the open iteration is past StallMs (an episode, logged or not); age = its age at the last check
+struct SsState { bool in, ep; LONG lines; DWORD next, logged, age; };
 static SsState g_ssSt;
 static void SsCheck(DWORD now, bool (*capture)(DWORD, char*, size_t, bool*)) {
     Ts3nCounters& k = ts3native_counters;
@@ -347,11 +392,16 @@ static void SsCheck(DWORD now, bool (*capture)(DWORD, char*, size_t, bool*)) {
     const DWORD age = now - last;
     k.ssOpenMs = (LONG)age;
     if (age < g_ssStallMs) {
-        if (s.in) Log("stall watch: sim iteration finished after a stall of at least %lu s (%ld lines)", s.logged / 1000, s.lines);
-        s.in = false;
+        // the stall's length: its age at the last check (the line count stops at Lines, a freeze can go on for minutes)
+        if (s.in) Log("stall watch: sim iteration finished after a stall of at least %lu s (%ld lines)%s", s.age / 1000, s.lines,
+                      g_ssHang ? ", recovered" : "");
+        s.in = s.ep = false;
         return;
     }
-    if (!s.in) s.lines = 0, s.next = now;
+    // a new episode starts its schedule once: a sample without a Simulate frame (load, travel) waits EveryMs like a logged
+    // one instead of suspending the sim thread again at every poll
+    if (!s.ep) s.ep = true, s.lines = 0, s.next = now;
+    s.age = age;
     if (s.lines >= g_ssLines || (LONG)(now - s.next) < 0) return;
     static char line[1400];
     bool inSim = false;
@@ -366,11 +416,12 @@ static void SsCheck(DWORD now, bool (*capture)(DWORD, char*, size_t, bool*)) {
     k.ssLines++;
     Max(&k.ssMaxMs, (LONG)age);
     const char* ph = g_udPhase;
-    Log("stall watch: sim thread %lu: no Simulate iteration finished for %lu ms (%ld/%ld)%s%s%s: %s", g_ssSimTid, age, s.lines, g_ssLines,
-        got && !inSim ? ", no Simulate frame" : "", ph ? ", save phase " : "", ph ? ph : "", line);
+    Log("stall watch: sim thread %lu: no Simulate iteration finished for %lu ms (%ld/%ld)%s%s%s%s: %s", g_ssSimTid, age, s.lines, g_ssLines,
+        g_ssHang ? ", hang stack" : "", got && !inSim ? ", no Simulate frame" : "", ph ? ", save phase " : "", ph ? ph : "", line);
     for (int i = 0; i < g_ssMoreN; i++) Log("%s", g_ssMore[i]);
     g_ssMoreN = 0;
     if (g_ssMain && got && g_mainTid && g_mainTid != g_ssSimTid && capture == SsCaptureDeep) SsMainSample(age);
+    if (g_ssHang && s.lines == 1) SsXcptLines(now);
 }
 
 static DWORD WINAPI SsMain(LPVOID) {
@@ -381,33 +432,53 @@ static DWORD WINAPI SsMain(LPVOID) {
 }
 
 // [StallWatch] Enabled=1 (default 0 until a correctness run; the design wants it in every run)
+// [HangStack] Enabled=1 (docs/885, default 0): the freeze preset for players. With [StallWatch] off it sets this watch up for
+// a frozen game: AfterSec (30) without a finished Simulate iteration, then every RepeatSec (60) up to MaxDumps (5) per
+// freeze, a 1 MB stack copy (a script freeze is deeper than 8 KB, so the Simulate frame that tells a freeze from a load
+// screen is in it), names for TS3W and [MonoJit] frames, the innermost 16 script frames, a main-thread sample, and
+// "recovered" on the end line. [StallWatch] Enabled=1 wins with its own keys.
+static void SsHangPreset(const wchar_t* ini) {
+    g_ssHang = 1;
+    g_ssStallMs = (DWORD)Clamp(GetPrivateProfileIntW(L"HangStack", L"AfterSec", 30, ini), 10, 600) * 1000;
+    g_ssEveryMs = (DWORD)Clamp(GetPrivateProfileIntW(L"HangStack", L"RepeatSec", 60, ini), 10, 600) * 1000;
+    g_ssLines = Clamp(GetPrivateProfileIntW(L"HangStack", L"MaxDumps", 5, ini), 1, 30);
+    g_ssFrames = 48, g_ssKeepNoSim = 0, g_ssMain = 1, g_ssNames = 1, g_ssManaged = 16;
+}
 static bool ApplyStallWatch(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"StallWatch", L"Enabled", 0, ini)) return false;
+    const bool watch = GetPrivateProfileIntW(L"StallWatch", L"Enabled", 0, ini) != 0;
+    const bool hang = GetPrivateProfileIntW(L"HangStack", L"Enabled", 0, ini) != 0;
+    if (!watch && !hang) return false;
 #ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP stall watch ([StallWatch]): no EA 1.69 address, docs/232 §8"); return false; }
+    if (ts3a_noaddr) { Log("SKIP stall watch (%s): no EA 1.69 address, docs/232 §8", watch ? "[StallWatch]" : "[HangStack]"); return false; }
 #endif
-    const int stallS = (int)GetPrivateProfileIntW(L"StallWatch", L"StallS", 5, ini);
-    const int everyS = (int)GetPrivateProfileIntW(L"StallWatch", L"EveryS", 10, ini);
-    const int lines = (int)GetPrivateProfileIntW(L"StallWatch", L"Lines", 6, ini);
-    g_ssStallMs = (DWORD)(stallS < 2 ? 2 : stallS > 120 ? 120 : stallS) * 1000;
-    g_ssEveryMs = (DWORD)(everyS < 2 ? 2 : everyS > 300 ? 300 : everyS) * 1000;
-    g_ssLines = lines < 1 ? 1 : lines > 30 ? 30 : lines;
-    const int stallMs = (int)GetPrivateProfileIntW(L"StallWatch", L"StallMs", 0, ini);  // sub-second sampling (0 = use StallS)
-    const int everyMs = (int)GetPrivateProfileIntW(L"StallWatch", L"EveryMs", 0, ini);
-    if (stallMs > 0) {
-        g_ssStallMs = (DWORD)(stallMs < 150 ? 150 : stallMs > 120000 ? 120000 : stallMs);
-        g_ssPollMs = g_ssStallMs / 3 < 1000 ? (g_ssStallMs / 3 < 25 ? 25 : g_ssStallMs / 3) : 1000;
+    if (watch && hang) Log("note: [HangStack] Enabled=1 with [StallWatch] Enabled=1: [StallWatch] keys are used");
+    int stackKB = 1024;
+    if (!watch) SsHangPreset(ini);
+    else {
+        const int stallS = (int)GetPrivateProfileIntW(L"StallWatch", L"StallS", 5, ini);
+        const int everyS = (int)GetPrivateProfileIntW(L"StallWatch", L"EveryS", 10, ini);
+        const int lines = (int)GetPrivateProfileIntW(L"StallWatch", L"Lines", 6, ini);
+        g_ssStallMs = (DWORD)(stallS < 2 ? 2 : stallS > 120 ? 120 : stallS) * 1000;
+        g_ssEveryMs = (DWORD)(everyS < 2 ? 2 : everyS > 300 ? 300 : everyS) * 1000;
+        g_ssLines = lines < 1 ? 1 : lines > 30 ? 30 : lines;
+        const int stallMs = (int)GetPrivateProfileIntW(L"StallWatch", L"StallMs", 0, ini);  // sub-second sampling (0 = use StallS)
+        const int everyMs = (int)GetPrivateProfileIntW(L"StallWatch", L"EveryMs", 0, ini);
+        if (stallMs > 0) {
+            g_ssStallMs = (DWORD)(stallMs < 150 ? 150 : stallMs > 120000 ? 120000 : stallMs);
+            g_ssPollMs = g_ssStallMs / 3 < 1000 ? (g_ssStallMs / 3 < 25 ? 25 : g_ssStallMs / 3) : 1000;
+        }
+        if (everyMs > 0) g_ssEveryMs = (DWORD)(everyMs < 50 ? 50 : everyMs > 300000 ? 300000 : everyMs);
+        // docs/666 §5: deep stacks (every default gives the old line)
+        stackKB = Clamp(GetPrivateProfileIntW(L"StallWatch", L"StackKB", 8, ini), 8, 1024);
+        g_ssFrames = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Frames", 24, ini), 8, 96);
+        g_ssKeepNoSim = GetPrivateProfileIntW(L"StallWatch", L"KeepNoSim", 0, ini) ? 1 : 0;
+        g_ssMain = GetPrivateProfileIntW(L"StallWatch", L"MainThread", 0, ini) ? 1 : 0;
+        g_ssNames = GetPrivateProfileIntW(L"StallWatch", L"Names", 0, ini) ? 1 : 0;
+        g_ssManaged = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Managed", 0, ini), 0, 16);
+        g_ssCaller = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Caller", 0, ini), 0, 8);
     }
-    if (everyMs > 0) g_ssEveryMs = (DWORD)(everyMs < 50 ? 50 : everyMs > 300000 ? 300000 : everyMs);
-    // docs/666 §5: deep stacks (every default gives the old line)
-    const int stackKB = Clamp(GetPrivateProfileIntW(L"StallWatch", L"StackKB", 8, ini), 8, 1024);
-    g_ssFrames = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Frames", 24, ini), 8, 96);
-    g_ssKeepNoSim = GetPrivateProfileIntW(L"StallWatch", L"KeepNoSim", 0, ini) ? 1 : 0;
-    g_ssMain = GetPrivateProfileIntW(L"StallWatch", L"MainThread", 0, ini) ? 1 : 0;
-    g_ssNames = GetPrivateProfileIntW(L"StallWatch", L"Names", 0, ini) ? 1 : 0;
-    g_ssManaged = Clamp(GetPrivateProfileIntW(L"StallWatch", L"Managed", 0, ini), 0, 16);
-    if (g_ssManaged && !Readable(g_lgTlsIdx, 4)) g_ssManaged = 0;
-    g_ssDeep = g_ssFrames != 24 || g_ssMain || g_ssNames || g_ssManaged;
+    if ((g_ssManaged || g_ssCaller) && !Readable(g_lgTlsIdx, 4)) g_ssManaged = 0, g_ssCaller = 0;
+    g_ssDeep = g_ssFrames != 24 || g_ssMain || g_ssNames || g_ssManaged || g_ssCaller;
     if (stackKB > 8) {
         DWORD* const big = (DWORD*)VirtualAlloc(NULL, (SIZE_T)stackKB * 1024, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         if (big) g_ssStk = big, g_ssStkWords = (DWORD)stackKB * 256;
@@ -422,11 +493,17 @@ static bool ApplyStallWatch(const wchar_t* ini) {
     if (!t) { Log("FAIL stall watch: thread (err %lu)", GetLastError()); return false; }
     CloseHandle(t);
     ts3native_counters.ssReady = 1;
-    Log("OK   stall watch (docs/67 §25): sim thread stack logged after %lu ms without a finished Simulate iteration, every %lu ms, poll %lu ms, up to %ld lines",
-        g_ssStallMs, g_ssEveryMs, g_ssPollMs, g_ssLines);
+    if (g_ssHang)
+        Log("OK   hang stack ([HangStack], docs/885): sim thread stack logged after %lu s without a finished Simulate iteration "
+            "(not on load screens), every %lu s, up to %ld per freeze",
+            g_ssStallMs / 1000, g_ssEveryMs / 1000, g_ssLines);
+    else
+        Log("OK   stall watch (docs/67 §25): sim thread stack logged after %lu ms without a finished Simulate iteration, every %lu ms, poll %lu ms, up to %ld lines",
+            g_ssStallMs, g_ssEveryMs, g_ssPollMs, g_ssLines);
     if (g_ssDeep || g_ssKeepNoSim || g_ssStkWords != 2048)
         Log("OK   stall watch deep stacks (docs/666): StackKB=%lu Frames=%ld KeepNoSim=%ld MainThread=%ld Names=%ld (%d names) Managed=%ld, %s line",
             g_ssStkWords / 256, g_ssFrames, g_ssKeepNoSim, g_ssMain, g_ssNames, (int)(sizeof(kSsSyms) / sizeof(kSsSyms[0])), g_ssManaged,
             g_ssDeep ? "deep" : "old");
+    if (g_ssCaller) Log("OK   stall watch caller line (docs/712 §2): Caller=%ld", g_ssCaller);
     return true;
 }

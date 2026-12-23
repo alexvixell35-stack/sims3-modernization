@@ -129,7 +129,7 @@ async function stress(doneMs: number) {
   writeFileSync(outFile, '');
   closeSync(openSync(startFile, 'a'));
   const t = (Date.now() - doneMs) / 1000; utimesSync(startFile, t, t); // schedule continues from earlier phases
-  const py = spawn('python', ['-I', join(ROOT, 'tools', 'harness', 'leak-stress-drip.py'), startFile, outFile, '--start', '0', '--seed', values.seed!, '--max', values.max!, ...(HOLLOW_ON === undefined ? [] : ['--only', DRIP_ALL_HOLD])], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const py = spawn('python', ['-I', join(ROOT, 'tools', 'harness', 'leak-stress-drip.py'), startFile, outFile, '--start', '0', '--seed', values.seed!, '--max', values.max!, ...(HOLLOW_ON === undefined ? [] : ['--only', DRIP_ALL_HOLD])], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   py.stdout.on('data', d => process.stdout.write(`  drip: ${d}`)); py.stderr.on('data', d => process.stdout.write(`  drip ERR: ${d}`));
   await ag('autopilot', { enabled: true, speed: 'none', dialogs: true });
   await ag('set_speed', { speed: 'normal' });
@@ -137,7 +137,7 @@ async function stress(doneMs: number) {
   appendFileSync(outFile, `${tag} done\n`);
   const t0 = Date.now();
   while (py.exitCode === null && Date.now() - t0 < 60000) await sleep(1000);
-  if (py.exitCode === null) { log('drip did not stop within 60 s: killed'); spawnSync('taskkill', ['/T', '/F', '/PID', String(py.pid)]); }
+  if (py.exitCode === null) { log('drip did not stop within 60 s: killed'); spawnSync('taskkill', ['/T', '/F', '/PID', String(py.pid)], { windowsHide: true }); }
   await ag('set_speed', { speed: 'pause' });
 }
 
@@ -150,7 +150,7 @@ let last = s0;
 for (let t = 1; t <= TRIPS; t++) {
   log(`deadsim: trip ${t}/${TRIPS}: stress ${values['stress-min']} min`);
   await stress((t - 1) * STRESS_MS);
-  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--travel', '--cases', 'travel', '--to', 'france', '--trips', '1', ...(t >= 2 ? ['--clear-recovery'] : []), '--mem-marks', '--port', values.port!], { stdio: 'inherit', timeout: 30 * 60000 });
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--travel', '--cases', 'travel', '--to', 'france', '--trips', '1', ...(t >= 2 ? ['--clear-recovery'] : []), '--mem-marks', '--port', values.port!], { windowsHide: true, stdio: 'inherit', timeout: 30 * 60000 });
   if (r.status !== 0) { fails.push(`trip ${t}: save-matrix travel exit ${r.status ?? r.signal}`); break; }
   last = await snap(`trip ${t}`);
   const f = [...judge(ON, last, s0.hh, t === TRIPS), ...(t === TRIPS ? judgeHollow(HOLLOW_ON, last.patches) : [])];

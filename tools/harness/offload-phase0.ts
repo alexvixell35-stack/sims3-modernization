@@ -32,7 +32,7 @@ assert.deepEqual(parse('store-200-s3pp'), { cc: true, store: true, s3pp: true, m
 const node = (script: string, ...args: string[]) => {
   const cmd = [join(ROOT, script), ...args];
   if (values['dry-run']) { log(`would run: node ${cmd.join(' ')}`); return ''; }
-  return execFileSync(process.execPath, cmd, { encoding: 'utf8' }).trim();
+  return execFileSync(process.execPath, cmd, { windowsHide: true, encoding: 'utf8' }).trim();
 };
 async function get(path: string, timeoutMs = 30000): Promise<any> {
   const r = await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(timeoutMs) });
@@ -70,7 +70,7 @@ for (const variant of variants) {
   // the probe server must outlive this step, as with cycle.ts: its own detached process
   const probeLog = openSync(join(out, `${v}-probe.log`), 'a');
   spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch', '--port', values.port],
-    { detached: true, stdio: ['ignore', probeLog, probeLog], cwd: ROOT }).unref();
+    { windowsHide: true, detached: true, stdio: ['ignore', probeLog, probeLog], cwd: ROOT }).unref();
   const tLoad = Date.now();
   try {
     // cycle.ts's own timing lines split the load: launch -> agent answering (menu), Mod Scripts dialog wait, menu -> world loaded

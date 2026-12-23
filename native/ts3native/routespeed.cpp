@@ -27,10 +27,8 @@
 // replay writes included. So NeighbourMemo needs [RouteSnap]'s counting (routesnap.cpp turns it on for this key) with no
 // skipped writer row.
 //
-// Household rule: the answer is the game's own list, so it is exact for every router; still, until a shadow run shows 0
-// mismatches, a served answer goes only to routers of known NPC scope (unseen 2, seen NPC 3; NmScopeNow), unless
-// [RouteSpeed] NeighbourMemoAll=1 or [Experimental] HouseholdToo=1 (realistic-only: a cached exact answer). Other routers
-// run the game's function (their calls still fill the memo).
+// Household rule (Rodney 2026-12-17, docs/1024): the answer is the game's own list, exact for every router, so every router
+// (household, selected and unknown included) takes it; NeighbourMemoAll is dead (no teleport, fake or save change here).
 //
 // Modes (ts3native_routespeed.nmMode, runtime switch, native_set neighbourmemo): 0 off (one compare), 1 serve, 2 shadow (the
 // game's function always runs; a kept list that differs from its answer counts in nmMismatch and logs, 10 lines).
@@ -70,7 +68,6 @@ static void* g_nmClearNext;
 static NmRelFn g_nmRel = (NmRelFn)(uintptr_t)NM_RELEASE;  // the selftest points it at its own
 static volatile LONG g_nmClearSeq;
 static volatile LONG g_nmThreads;
-static bool g_nmAll;  // NeighbourMemoAll=1 (or HouseholdToo): every router takes served answers
 static __declspec(thread) NmMemo* t_nm;
 static __declspec(thread) bool t_nmNone;  // this thread got no memo (cap reached or no memory)
 static __declspec(thread) LONG t_nmTick;
@@ -84,19 +81,6 @@ static NmMemo* NmThreadMemo() {
     return t_nm;
 }
 
-// the router scope of the plan running on this thread: the sim session's (plandeadline.cpp t_pd.scope, read at its open) or
-// the worker job's (t_hcScope, set by ServeAsync for every job); anything else = 0 (unknown, treated as household)
-static LONG NmScopeNow() {
-    const DWORD tid = GetCurrentThreadId();
-    if (t_pd.open && tid == g_pdTid) return t_pd.scope;
-    if (tid == g_pdWkTid) return t_hcScope;
-    return t_jobT0 != 0 ? t_hcScope : 0;
-}
-static bool NmScopeOk() {
-    if (g_nmAll) return true;
-    const LONG s = NmScopeNow();
-    return s == 2 || s == 3;
-}
 
 static void NmMismatchLog(const void* cell, const void* q, uint32_t want, uint32_t got) {
     RouteSpeedCounters& c = ts3native_routespeed;
@@ -119,9 +103,8 @@ static void __fastcall NmNbHook(void* cell, void* edx, void* q, DWORD* out, void
     const uintptr_t qk = (uintptr_t)q, ck = (uintptr_t)cell;
     const NmSlot* s = NmFind(m, qk, ck, k0, k1);
     if (s && mode == 1) {
-        const bool scope = NmScopeOk();
         const uint32_t cap = (out[2] - out[0]) / 4;
-        if (NmServeRule(mode, true, scope, cap, s->n)) {
+        if (NmServeRule(mode, true, true, cap, s->n)) {
             g_nmRel(out[0], out[1]);  // as the game's first act: release what out holds, then empty it
             out[1] = out[0];
             DWORD* w = (DWORD*)(uintptr_t)out[0];
@@ -135,7 +118,7 @@ static void __fastcall NmNbHook(void* cell, void* edx, void* q, DWORD* out, void
             c.nmServed += (LONG)s->n;
             return;
         }
-        if (!scope) c.nmScopeMiss++; else c.nmCapMiss++;
+        c.nmCapMiss++;
     }
     LARGE_INTEGER t0 = {}, t1;
     const bool timed = !s && (++t_nmTick & 63) == 0;
@@ -195,7 +178,6 @@ static void InstallRouteSpeed(const wchar_t* ini) {
         return;
     }
     c.nmReady |= 4;
-    g_nmAll = GetPrivateProfileIntW(L"RouteSpeed", L"NeighbourMemoAll", 0, ini) != 0 || g_hhToo == 1;
     // the clear hook first: the memo never serves without it
     if (RsInstallClear()) c.nmReady |= 2;
     if (!(c.nmReady & 2)) { Log("FAIL route speed neighbour memo: 0x%08lX differs and no known owner", NM_CLEAR); return; }
@@ -203,8 +185,8 @@ static void InstallRouteSpeed(const wchar_t* ini) {
     if (!g_nmNbNext) return;  // the clear stub stays: it only counts
     c.nmReady |= 1;
     c.nmMode = nm;
-    Log("OK   route speed neighbour memo: 0x%08lX, clear 0x%08lX, NeighbourMemo=%d (%s), served to %s; %d threads x %lu KB",
-        NM_NB, NM_CLEAR, nm, nm == 2 ? "shadow: the game's function always runs" : "serve", g_nmAll ? "every router" : "NPC routers only",
+    Log("OK   route speed neighbour memo: 0x%08lX, clear 0x%08lX, NeighbourMemo=%d (%s), served to every router; %d threads x %lu KB",
+        NM_NB, NM_CLEAR, nm, nm == 2 ? "shadow: the game's function always runs" : "serve",
         (int)NM_THREADS, (DWORD)(sizeof(NmMemo) / 1024));
 }
 

@@ -1,0 +1,33 @@
+{
+ "note": "queue pins m2, the row ran m1 (older run of the same queue name/date)",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a",
+    "asi": "game-copy/ts3native.asi.m2"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "asi": "game-copy/ts3native.asi.m1"
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a": "VOID"
+  },
+  "agent": true
+ }
+}

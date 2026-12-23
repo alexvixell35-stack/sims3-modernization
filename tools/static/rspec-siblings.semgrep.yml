@@ -1,0 +1,29 @@
+# docs/987 siblings (rspec, 2026-12-04). Run over the decompiled gameplay code and over mods/:
+#   semgrep --config tools/static/rspec-siblings.semgrep.yml game-copy/decompiled mods --metrics=off
+rules:
+  # A portal owner that refuses some Sims in IsAllowedThrough (EA's room flood and the planner callback use it). The route
+  # planner only asks it when Sim.OnPortalPathPlan names the type (Door, FirefighterPole, IBoxStall, IHorseJump,
+  # ElevatorDoors in 1.67); every other hit is a planner/flood mismatch: the plan crosses a portal the flood and the
+  # portal's own OnPortalStart refuse (docs/987 §2). Check each hit against that list.
+  - id: rspec-portal-refusal-not-asked-by-planner
+    languages: [csharp]
+    severity: INFO
+    message: "IsAllowedThrough refuses Sims here; is this type asked in Sim.OnPortalPathPlan? (docs/987 §2)"
+    patterns:
+      - pattern-inside: |
+          PortalRestriction IsAllowedThrough(int $A, int $B, Sim $S) { ... }
+      - pattern: return PortalRestriction.DoorRestriction;
+  # OnPortalStart refuses a Sim by age, species or posture (route fails at the portal after the walk there). The planner
+  # must refuse the same Sims, else the Sim walks to the portal and fails there.
+  - id: rspec-portal-start-refuses-sim
+    languages: [csharp]
+    severity: INFO
+    message: "OnPortalStart refuses this Sim class; does the planner refuse it too? (docs/987 §2)"
+    patterns:
+      - pattern-inside: |
+          bool OnPortalStart(Sim $S) { ... }
+      - pattern-either:
+          - pattern: if ($S.SimDescription.Age == $AGE) { ... return false; }
+          - pattern: if ($S.SimDescription.ToddlerOrBelow) { ... return false; }
+          - pattern: if ($S.CarryingChildPosture != null) { ... return false; }
+          - pattern: if (<... $S.IsPuppy ...>) { ... return false; }
