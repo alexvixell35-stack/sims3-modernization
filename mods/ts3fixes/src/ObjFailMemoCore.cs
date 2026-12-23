@@ -109,6 +109,14 @@ namespace Ts3Fixes
             if (mMemo.Count >= kMax) Clear();
         }
 
+        // the object's surroundings changed (docs/12249): counts and blocks of every Sim about it are out of date
+        public void ForgetObject(ulong obj)
+        {
+            List<Key> old = new List<Key>();
+            foreach (KeyValuePair<Key, Entry> kv in mMemo) if (kv.Key.Obj == obj) old.Add(kv.Key);
+            for (int i = 0; i < old.Count; i++) { Unblock(mMemo[old[i]]); mMemo.Remove(old[i]); }
+        }
+
         public void Clear() { mMemo.Clear(); mBlocked = 0; }
 
         // objfailmemohh (docs/939 §3): a household Sim's failure counts only when it is structural: no path at all and no

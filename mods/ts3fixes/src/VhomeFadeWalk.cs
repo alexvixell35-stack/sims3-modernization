@@ -290,6 +290,15 @@ namespace Ts3Fixes
             public void CleanOrig() { } // receives ServiceSituation.CleanUp (or serviceshowalarm's hook over it)
         }
 
+        // Workers whose NORMAL way out ends in EA's fade (docs/12249): the Grim Reaper and the Time Traveler have already faded in
+        // place when CleanUp runs (LeaveLot.Run, TeleportAway), a walk-by of the fake meta autonomy goes to a lot or tower "to
+        // disappear into". EA has no way to read an object's opacity, so it goes by situation. A Reaper who has not faded
+        // (FadeDeathIn) gets EA's own fade from CleanUp as well.
+        static bool SfwOwnFade(ServiceSituation ss)
+        {
+            return ss is GrimReaperSituation || ss is TimeTravelerSituation || ss is FakeMetaAutonomySituation;
+        }
+
         // The worker to walk off first, or null = EA's CleanUp as is.
         static Sim SfwDecide(ServiceSituation ss)
         {
@@ -304,7 +313,7 @@ namespace Ts3Fixes
                 bool live = GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown;
                 bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 bool onLot = w.LotCurrent != null && !w.LotCurrent.IsWorldLot;
-                bool special = (ServiceSituation.ServiceCleanupBehavior)sSfwCleanup.GetValue(ss) != ServiceSituation.ServiceCleanupBehavior.None;
+                bool special = (ServiceSituation.ServiceCleanupBehavior)sSfwCleanup.GetValue(ss) != ServiceSituation.ServiceCleanupBehavior.None || SfwOwnFade(ss);
                 // standing: not in a car, and still in the world. EA's DriveAwayInServiceCar.Run fades and removes the worker
                 // from the world in its finally when its drive and walk-off both fail, before OnRouteFailed -> Exit reaches
                 // CleanUp [verified, decompiled]: that worker is already out of sight, so EA's CleanUp stays as is.

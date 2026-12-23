@@ -20,6 +20,7 @@ namespace Ts3Fixes
             Patch(typeof(ScriptCore.Route), "Replan", typeof(RouteBackoffHook), "ReplanHook", "ReplanOrig");
             Patch(typeof(ScriptCore.Route), "PlanFromPoint", typeof(RouteBackoffHook), "PlanFromPointHook", "PlanFromPointOrig");
             Patch(typeof(ScriptCore.Route), "ReplanFromPoint", typeof(RouteBackoffHook), "ReplanFromPointHook", "ReplanFromPointOrig");
+            World.OnWorldQuitEventHandler += delegate { RouteMemoForgetAll(); };  // docs/12249
             ApplyJobYieldRoad();  // step-asides at five more plan sites (JobYieldRoad.cs, docs/800)
         }
 
@@ -958,7 +959,8 @@ namespace Ts3Fixes
         // Unseen townie on foot, not a pet or horse (their routes carry their own follower/owner logic).
         static bool BackoffEligible(Sims3.Gameplay.Actors.Sim sim)
         {
-            return sim.SimDescription != null && !sim.SimDescription.IsPet && TownieUnseen(sim, null);
+            RouteMemoSync();  // docs/12249: asked before every answer and every store; false in build/buy mode
+            return !LotManager.sIsBuildBuyModeOn && sim.SimDescription != null && !sim.SimDescription.IsPet && TownieUnseen(sim, null);
         }
 
         // Drops expired entries; if all are live (a burst of distinct failures), starts over rather than grow.

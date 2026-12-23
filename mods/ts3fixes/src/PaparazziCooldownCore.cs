@@ -40,6 +40,10 @@ namespace Ts3Fixes
             return life >= last && life - last < stretchMinutes;
         }
 
+        // did this follow begin? loopTime: EA's mLoopTime, drawn when the paparazzo stands at the celebrity, 0 before that
+        // mutant: ["failed route starts a cooldown", "return loopTime > 0f;", "return true;"]
+        public static bool Began(float loopTime) { return loopTime > 0f; }
+
         // one loop callback; firstStretch is true on the first skip of this follow (for the log)
         public int Callback(ulong pap, int token, float life, bool eligible, bool exitDue, float stretchMinutes, out bool firstStretch)
         {
@@ -99,6 +103,8 @@ namespace Ts3Fixes
             for (int i = 0; i < all.Count / 2; i++) mEnded.Remove(all[i].Key);
             foreach (KeyValuePair<Pair, long> kv in all) if (kv.Value > now) mEnded.Remove(kv.Key);
         }
+
+        public void Forget(ulong pap, ulong celeb) { mEnded.Remove(new Pair(pap, celeb)); }
 
         public void Clear() { mFollows.Clear(); mEnded.Clear(); }
     }

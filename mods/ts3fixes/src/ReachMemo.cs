@@ -105,6 +105,7 @@ namespace Ts3Fixes
         static bool RmLookup(string key, Vector3 pos, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
         {
             type = RoutePlanResultType.Unknown;
+            RouteMemoSync();
             RmEntry e;
             if (!sRm.TryGetValue(key, out e)) return false;
             if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - pos).LengthSqr() < 0.01f,
