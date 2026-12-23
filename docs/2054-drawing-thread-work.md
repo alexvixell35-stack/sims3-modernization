@@ -1,4 +1,4 @@
-# 520. Work of the drawing thread, spread over frames
+# 2054. Work of the drawing thread, spread over frames
 
 Status: seven modules of `ts3native`, all on by default, each with a runtime switch for `--ab`. Every one was measured in game.
 
