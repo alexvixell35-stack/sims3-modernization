@@ -270679,6 +270679,558 @@
     ]
   },
   {
+    "id": "ceventstale-check",
+    "switches": [
+      "ceventstale"
+    ],
+    "bug": "Career.LeaveJobNow removes neither CareerEventManager event alarm and nulls CareerLoc; when one fires, IsValidToTriggerCareerEvent reads Career.CareerLoc.Owner as soon as IsAtWork is still true (a school left in class): NullReferenceException in the alarm callback, and the callback of a career the Sim left stays armed (docs/969)",
+    "fix": "ts3fixes CEventStale.cs: ceventstale (default off), docs/969",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. CEventStaleCheck 'run' evaluates the rule with controls; 'census' counts event managers of careers not held or without a place of work, and those with an alarm handle still set (read-only); 'result' shows the counters. The hooks are installed only when the package has kCEventStale True.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "note": "read-only world census"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "schooloppkeep-check",
+    "switches": [
+      "schooloppkeep"
+    ],
+    "bug": "School and job opportunities share the one Career opportunity slot; Career.LeaveJobNow cancels the slot for whichever career is left, so a teen who leaves the part-time job loses the running school opportunity (docs/972)",
+    "fix": "ts3fixes SchoolOppKeep.cs: schooloppkeep (default off), docs/972",
+    "save": "any world (pure check)",
+    "note": "BUILT from code + shipped opportunity data, not yet run in game. SchoolOppKeepCheck 'run' evaluates the rule with controls; 'census' counts Sims with a school and a job and the school opportunities a job leave would cancel (read-only); 'result' shows the counters. The hook is installed only when the package has kSchoolOppKeep True.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "note": "read-only world census"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "ceventstale-force",
+    "bug": "Career.LeaveJobNow removes neither CareerEventManager event alarm and nulls CareerLoc: an alarm of a career the Sim left still fires (IsValidToTriggerCareerEvent can throw a NullReferenceException on CareerLoc.Owner when IsAtWork is still true), and the left career's other event alarm stays armed (docs/969)",
+    "fix": "ts3fixes CEventStale.cs: ceventstale (default on since 2026-12-21), docs/969: before EA's RunEventDelegate / SureShotEventDelegate, an alarm of a career no longer held or without a place of work is dropped together with the manager's other event alarm",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled CareerEventManager.cs / Career.cs): RollForEvent arms mAlarmHandle (RunEventDelegate) and SureShotEventAlarmHandle (SureShotEventDelegate) on the Sim; only ClearEventManagerAtEndOfDay, a level change and CancelAllActiveEvents remove them. Career.LeaveJob -> LeaveJobNow (quit) nulls CareerLoc and removes neither, so the left career's alarms stay on the Sim and fire later. The force step arms both alarms as RollForEvent does (Sim.AddAlarm, 20 h out), runs EA's LeaveJob(false, kQuit) (setup gate: \"alarms_armed_after_leave\":true shows EA left both), then runs RunEventDelegate as the alarm would (the hooked method). Off: EA's body runs for the left career and its sure-shot alarm stays armed (BROKEN, would 7041). On: the stale alarm is dropped with the other one (FIXED, fixed 7040, cleared 7043). The IsAtWork NullReferenceException branch (school left in class) is not forced. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. ceventstale_would >= 1 (off), ceventstale_fixed >= 1 (on)",
+    "switches": [
+      "ceventstale"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": false
+        },
+        "mustMatch": "\"ceventstale\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"alarms_armed_after_leave\":true",
+        "setup": true
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        },
+        "mustMatch": "\"ceventstale\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"alarms_armed_after_leave\":true"
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "ceventstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        },
+        "mustMatch": "\"ceventstale\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"ceventstale\":false": {
+        "match": [
+          "{\"applied\":1,\"ceventstale\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"ceventstale\":true}"
+        ]
+      },
+      "\"ceventstale\":true": {
+        "match": [
+          "{\"applied\":1,\"ceventstale\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"ceventstale\":false}"
+        ]
+      },
+      "\"alarms_armed_after_leave\":true": {
+        "match": [
+          "{\"sim\":\"Bella Goth\",\"career\":\"Business\",\"how\":\"had the career\",\"alarms_armed_after_leave\":true}"
+        ],
+        "noMatch": [
+          "{\"alarms_armed_after_leave\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +1 fixed +0 cleared +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) dropped, day alarm handle cleared, counters would +0 fixed +1 cleared +2 errors +0; verdict: FIXED",
+          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +0 fixed +0 cleared +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) dropped, day alarm handle cleared, counters would +0 fixed +1 cleared +2 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +1 fixed +0 cleared +0 errors +0; verdict: BROKEN",
+          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +0 fixed +0 cleared +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ceventstale result (switch off): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2"
+        ],
+        "noMatch": [
+          "ceventstale result (switch off): would 7041=0, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2",
+          "ceventstale result (switch on): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ceventstale result (switch on): would 7041=1, fixed 7040=1, errors 7042=0, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2"
+        ],
+        "noMatch": [
+          "ceventstale result (switch on): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2",
+          "ceventstale result (switch on): would 7041=1, fixed 7040=1, errors 7042=1, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2",
+          "ceventstale result (switch off): would 7041=1, fixed 7040=1, errors 7042=0, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schooloppkeep-force",
+    "bug": "School and job opportunities share the one Career opportunity slot; Career.LeaveJobNow cancels it for whichever career is left, so a teen who quits or is fired from the part-time job loses the running school opportunity (docs/972)",
+    "fix": "ts3fixes SchoolOppKeep.cs: schooloppkeep (default on since 2026-12-21), docs/972: during a LeaveJobNow of one of two held careers, the Career opportunity is kept when the remaining career's event table offers it and the leaving career's does not",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled Career.cs / OpportunityManager.cs): Career.LeaveJob(showTNS, reason) runs LeaveJobNow at once unless the Sim is in WorkInRabbitHole; LeaveJobNow nulls CareerLoc and ends with OpportunityManager.CancelOpportunityByCategory(Career) whatever career the running opportunity came from, and nothing offers it again that day (part-time careers have no event table). The repro makes a household with a teen (make_household + switch_household, so the teen is selectable and has an OpportunityManager); the force step joins a part-time job with EA AcquireOccupation, starts one of the school's event opportunities with EA AddOpportunityNow, then runs EA LeaveJob(false, kQuit). Off: the school opportunity is cancelled (BROKEN, would 7051). On: it keeps running (FIXED, fixed 7050). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. schooloppkeep_would >= 1 (off), schooloppkeep_fixed >= 1 (on)",
+    "switches": [
+      "schooloppkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "setup": true,
+        "waitS": 5,
+        "note": "a parent and a teen on a vacant lot (EA enrols the teen in high school)",
+        "args": {
+          "name": "Oppkeep",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Pat",
+              "last": "Oppkeep",
+              "age": "Adult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "t",
+              "first": "Tia",
+              "last": "Oppkeep",
+              "age": "Teen",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "a": "a",
+              "b": "t",
+              "type": "parent"
+            }
+          ]
+        }
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Oppkeep"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household (opportunity managers exist for selectable Sims)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": false
+        },
+        "mustMatch": "\"schooloppkeep\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"opportunity\":\"[A-Za-z]"
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        },
+        "mustMatch": "\"schooloppkeep\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"opportunity\":\"[A-Za-z]"
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "schooloppkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        },
+        "mustMatch": "\"schooloppkeep\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"schooloppkeep\":false": {
+        "match": [
+          "{\"applied\":1,\"schooloppkeep\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"schooloppkeep\":true}"
+        ]
+      },
+      "\"schooloppkeep\":true": {
+        "match": [
+          "{\"applied\":1,\"schooloppkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"schooloppkeep\":false}"
+        ]
+      },
+      "\"opportunity\":\"[A-Za-z]": {
+        "match": [
+          "{\"sim\":\"Tia Oppkeep\",\"job\":\"GroceryStore\",\"how\":\"joined GroceryStore\",\"opportunity\":\"SchoolGrade_HonorRoll\"}"
+        ],
+        "noMatch": [
+          "{\"opportunity\":\"\"}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll still running, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll still running, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schooloppkeep result (switch off): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1"
+        ],
+        "noMatch": [
+          "schooloppkeep result (switch off): would 7051=0, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1",
+          "schooloppkeep result (switch on): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "schooloppkeep result (switch on): would 7051=1, fixed 7050=1, errors 7052=0; schooloppkeep hook: swaps 1/1"
+        ],
+        "noMatch": [
+          "schooloppkeep result (switch on): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1",
+          "schooloppkeep result (switch on): would 7051=1, fixed 7050=1, errors 7052=1; schooloppkeep hook: swaps 1/1",
+          "schooloppkeep result (switch off): would 7051=1, fixed 7050=1, errors 7052=0; schooloppkeep hook: swaps 1/1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,557 +274415,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ceventstale-check",
-    "switches": [
-      "ceventstale"
-    ],
-    "bug": "Career.LeaveJobNow removes neither CareerEventManager event alarm and nulls CareerLoc; when one fires, IsValidToTriggerCareerEvent reads Career.CareerLoc.Owner as soon as IsAtWork is still true (a school left in class): NullReferenceException in the alarm callback, and the callback of a career the Sim left stays armed (docs/969)",
-    "fix": "ts3fixes CEventStale.cs: ceventstale (default off), docs/969",
-    "save": "any world (pure check)",
-    "note": "BUILT from code, not yet run in game. CEventStaleCheck 'run' evaluates the rule with controls; 'census' counts event managers of careers not held or without a place of work, and those with an alarm handle still set (read-only); 'result' shows the counters. The hooks are installed only when the package has kCEventStale True.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "note": "off: EA's rule"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "census"
-          ]
-        },
-        "note": "read-only world census"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "note": "on: the fix's rule"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        }
-      }
-    ]
-  },
-  {
-    "id": "schooloppkeep-check",
-    "switches": [
-      "schooloppkeep"
-    ],
-    "bug": "School and job opportunities share the one Career opportunity slot; Career.LeaveJobNow cancels the slot for whichever career is left, so a teen who leaves the part-time job loses the running school opportunity (docs/972)",
-    "fix": "ts3fixes SchoolOppKeep.cs: schooloppkeep (default off), docs/972",
-    "save": "any world (pure check)",
-    "note": "BUILT from code + shipped opportunity data, not yet run in game. SchoolOppKeepCheck 'run' evaluates the rule with controls; 'census' counts Sims with a school and a job and the school opportunities a job leave would cancel (read-only); 'result' shows the counters. The hook is installed only when the package has kSchoolOppKeep True.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "note": "off: EA's rule"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "census"
-          ]
-        },
-        "note": "read-only world census"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "note": "on: the fix's rule"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        }
-      }
-    ]
-  },
-  {
-    "id": "ceventstale-force",
-    "bug": "Career.LeaveJobNow removes neither CareerEventManager event alarm and nulls CareerLoc: an alarm of a career the Sim left still fires (IsValidToTriggerCareerEvent can throw a NullReferenceException on CareerLoc.Owner when IsAtWork is still true), and the left career's other event alarm stays armed (docs/969)",
-    "fix": "ts3fixes CEventStale.cs: ceventstale (default on since 2026-12-21), docs/969: before EA's RunEventDelegate / SureShotEventDelegate, an alarm of a career no longer held or without a place of work is dropped together with the manager's other event alarm",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled CareerEventManager.cs / Career.cs): RollForEvent arms mAlarmHandle (RunEventDelegate) and SureShotEventAlarmHandle (SureShotEventDelegate) on the Sim; only ClearEventManagerAtEndOfDay, a level change and CancelAllActiveEvents remove them. Career.LeaveJob -> LeaveJobNow (quit) nulls CareerLoc and removes neither, so the left career's alarms stay on the Sim and fire later. The force step arms both alarms as RollForEvent does (Sim.AddAlarm, 20 h out), runs EA's LeaveJob(false, kQuit) (setup gate: \"alarms_armed_after_leave\":true shows EA left both), then runs RunEventDelegate as the alarm would (the hooked method). Off: EA's body runs for the left career and its sure-shot alarm stays armed (BROKEN, would 7041). On: the stale alarm is dropped with the other one (FIXED, fixed 7040, cleared 7043). The IsAtWork NullReferenceException branch (school left in class) is not forced. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. ceventstale_would >= 1 (off), ceventstale_fixed >= 1 (on)",
-    "switches": [
-      "ceventstale"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": false
-        },
-        "mustMatch": "\"ceventstale\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"alarms_armed_after_leave\":true",
-        "setup": true
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        },
-        "mustMatch": "\"ceventstale\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"alarms_armed_after_leave\":true"
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "ceventstale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        },
-        "mustMatch": "\"ceventstale\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ceventstale": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"ceventstale\":false": {
-        "match": [
-          "{\"applied\":1,\"ceventstale\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"ceventstale\":true}"
-        ]
-      },
-      "\"ceventstale\":true": {
-        "match": [
-          "{\"applied\":1,\"ceventstale\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"ceventstale\":false}"
-        ]
-      },
-      "\"alarms_armed_after_leave\":true": {
-        "match": [
-          "{\"sim\":\"Bella Goth\",\"career\":\"Business\",\"how\":\"had the career\",\"alarms_armed_after_leave\":true}"
-        ],
-        "noMatch": [
-          "{\"alarms_armed_after_leave\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +1 fixed +0 cleared +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) dropped, day alarm handle cleared, counters would +0 fixed +1 cleared +2 errors +0; verdict: FIXED",
-          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +0 fixed +0 cleared +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) dropped, day alarm handle cleared, counters would +0 fixed +1 cleared +2 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "ceventstale force (switch off): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +1 fixed +0 cleared +0 errors +0; verdict: BROKEN",
-          "ceventstale force (switch on): Bella Goth (household) left Business, its event alarm fired: ran, the other event alarm (sure-shot) still armed, day alarm handle still set, counters would +0 fixed +0 cleared +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ceventstale result (switch off): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2"
-        ],
-        "noMatch": [
-          "ceventstale result (switch off): would 7041=0, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2",
-          "ceventstale result (switch on): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2"
-        ]
-      },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "ceventstale result (switch on): would 7041=1, fixed 7040=1, errors 7042=0, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2"
-        ],
-        "noMatch": [
-          "ceventstale result (switch on): would 7041=1, fixed 7040=0, errors 7042=0, alarm handles cleared 7043=0; ceventstale hooks: swaps 2/2",
-          "ceventstale result (switch on): would 7041=1, fixed 7040=1, errors 7042=1, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2",
-          "ceventstale result (switch off): would 7041=1, fixed 7040=1, errors 7042=0, alarm handles cleared 7043=2; ceventstale hooks: swaps 2/2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "schooloppkeep-force",
-    "bug": "School and job opportunities share the one Career opportunity slot; Career.LeaveJobNow cancels it for whichever career is left, so a teen who quits or is fired from the part-time job loses the running school opportunity (docs/972)",
-    "fix": "ts3fixes SchoolOppKeep.cs: schooloppkeep (default on since 2026-12-21), docs/972: during a LeaveJobNow of one of two held careers, the Career opportunity is kept when the remaining career's event table offers it and the leaving career's does not",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled Career.cs / OpportunityManager.cs): Career.LeaveJob(showTNS, reason) runs LeaveJobNow at once unless the Sim is in WorkInRabbitHole; LeaveJobNow nulls CareerLoc and ends with OpportunityManager.CancelOpportunityByCategory(Career) whatever career the running opportunity came from, and nothing offers it again that day (part-time careers have no event table). The repro makes a household with a teen (make_household + switch_household, so the teen is selectable and has an OpportunityManager); the force step joins a part-time job with EA AcquireOccupation, starts one of the school's event opportunities with EA AddOpportunityNow, then runs EA LeaveJob(false, kQuit). Off: the school opportunity is cancelled (BROKEN, would 7051). On: it keeps running (FIXED, fixed 7050). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. schooloppkeep_would >= 1 (off), schooloppkeep_fixed >= 1 (on)",
-    "switches": [
-      "schooloppkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "make_household",
-        "setup": true,
-        "waitS": 5,
-        "note": "a parent and a teen on a vacant lot (EA enrols the teen in high school)",
-        "args": {
-          "name": "Oppkeep",
-          "empty_lot": true,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Pat",
-              "last": "Oppkeep",
-              "age": "Adult",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            },
-            {
-              "key": "t",
-              "first": "Tia",
-              "last": "Oppkeep",
-              "age": "Teen",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            }
-          ],
-          "relations": [
-            {
-              "a": "a",
-              "b": "t",
-              "type": "parent"
-            }
-          ]
-        }
-      },
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "Oppkeep"
-        },
-        "waitS": 30,
-        "note": "Edit Town: Change Active Household (opportunity managers exist for selectable Sims)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": false
-        },
-        "mustMatch": "\"schooloppkeep\":false",
-        "note": "off arm: EA path"
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"opportunity\":\"[A-Za-z]"
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        },
-        "mustMatch": "\"schooloppkeep\":true",
-        "note": "on arm"
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"opportunity\":\"[A-Za-z]"
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "schooloppkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        },
-        "mustMatch": "\"schooloppkeep\":true",
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "schooloppkeep": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"schooloppkeep\":false": {
-        "match": [
-          "{\"applied\":1,\"schooloppkeep\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"schooloppkeep\":true}"
-        ]
-      },
-      "\"schooloppkeep\":true": {
-        "match": [
-          "{\"applied\":1,\"schooloppkeep\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"schooloppkeep\":false}"
-        ]
-      },
-      "\"opportunity\":\"[A-Za-z]": {
-        "match": [
-          "{\"sim\":\"Tia Oppkeep\",\"job\":\"GroceryStore\",\"how\":\"joined GroceryStore\",\"opportunity\":\"SchoolGrade_HonorRoll\"}"
-        ],
-        "noMatch": [
-          "{\"opportunity\":\"\"}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +1 fixed +0 errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll still running, counters would +0 fixed +1 errors +0; verdict: FIXED",
-          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll still running, counters would +0 fixed +1 errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "schooloppkeep force (switch off): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "schooloppkeep force (switch on): Tia Teen (household teen) quit GroceryStore: school opportunity SchoolGrade_HonorRoll cancelled, counters would +0 fixed +0 errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "schooloppkeep result (switch off): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1"
-        ],
-        "noMatch": [
-          "schooloppkeep result (switch off): would 7051=0, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1",
-          "schooloppkeep result (switch on): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1"
-        ]
-      },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "schooloppkeep result (switch on): would 7051=1, fixed 7050=1, errors 7052=0; schooloppkeep hook: swaps 1/1"
-        ],
-        "noMatch": [
-          "schooloppkeep result (switch on): would 7051=1, fixed 7050=0, errors 7052=0; schooloppkeep hook: swaps 1/1",
-          "schooloppkeep result (switch on): would 7051=1, fixed 7050=1, errors 7052=1; schooloppkeep hook: swaps 1/1",
-          "schooloppkeep result (switch off): would 7051=1, fixed 7050=1, errors 7052=0; schooloppkeep hook: swaps 1/1"
-        ]
-      }
-    }
   }
 ]
