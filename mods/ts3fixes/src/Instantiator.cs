@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMinifridgeline = true;  // ON (EA bug fix); minifridgeline (docs/12312): a snack at the mini fridge that ends early gives the place in line back
+        [Tunable] public static bool kDeskline = true;  // ON (EA bug fix); deskline (docs/12312): a customer of the kissing booth or the resort front desk whose attendant left gives the place in line back
+        [Tunable] public static bool kTicketdouble = false;  // OFF (option: takes tickets away compared with EA); ticketdouble (docs/12312): the Festival Frequenter bonus counts for won tickets only, not for every stack that enters the pocket
+        [Tunable] public static bool kFacepainttrip = true;  // ON (EA bug fix); facepainttrip (docs/12312): face paint keeps its timer, with the time that was left, over a trip
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
