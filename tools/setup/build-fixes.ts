@@ -506,6 +506,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoatkidshome value="True" />
     <kShorehouseboat value="True" />
     <kNpcboatowner value="True" />
+    <kFloortocrib value="True" />
+    <kInfantexitfair value="True" />
+    <kLetthemsleep value="True" />
+    <kServefoodhungry value="True" />
+    <kCribchoice value="True" />
+    <kToddlerbookgone value="True" />
+    <kNokidsfast value="True" />
     <kBabyneedfirst value="True" />
     <kBabyoneclaim value="True" />
     <kBabywalkone value="True" />

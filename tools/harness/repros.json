@@ -407334,5 +407334,2176 @@
         ]
       }
     }
+  },
+  {
+    "id": "infantexitfair-force",
+    "bug": "EA ends a self-chosen activity from Hygiene -60 on so that the Sim goes and helps, but its own score for a diaper change stays 0 until Hygiene is below -98 (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: infantexitfair (default on, EA bug fix), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A potty-trained toddler is between the two marks for about eight hours. While it is awake, everybody who turns on the TV or takes a book by free will stops at once, picks something else and stops again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91000 up). on: 'verdict: FIXED' (fixed 91001 up). errors 91002 = 0.",
+    "switches": [
+      "infantexitfair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": false
+        },
+        "mustMatch": "\"infantexitfair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an awake toddler and a grown Sim"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's rule about a toddler at Hygiene -75, then about a hungry one"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfantexitfairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "mustMatch": "\"infantexitfair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an awake toddler and a grown Sim"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's rule about a toddler at Hygiene -75, then about a hungry one"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfantexitfairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "infantexitfair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"infantexitfair force (switch off): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitfair force (switch on): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"infantexitfair force (switch off): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"infantexitfair force (switch on): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitfair force (switch off): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"infantexitfair force (switch on): a toddler who needs a wash later ends what the adult does, and nobody may wash it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"infantexitfair\":false": {
+        "match": [
+          "{\"infantexitfair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"infantexitfair\":true}"
+        ]
+      },
+      "\"infantexitfair\":true": {
+        "match": [
+          "{\"infantexitfair\":true}"
+        ],
+        "noMatch": [
+          "{\"infantexitfair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "infantexitfair result (switch off): would 91000=1, fixed 91001=0, errors 91002=0"
+        ],
+        "noMatch": [
+          "infantexitfair result (switch on): would 91000=1, fixed 91001=1, errors 91002=0",
+          "infantexitfair result (switch off): would 91000=0, fixed 91001=0, errors 91002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "infantexitfair result (switch on): would 91000=1, fixed 91001=1, errors 91002=0"
+        ],
+        "noMatch": [
+          "infantexitfair result (switch off): would 91000=1, fixed 91001=0, errors 91002=0",
+          "infantexitfair result (switch on): would 91000=1, fixed 91001=1, errors 91002=2",
+          "infantexitfair result (switch on): would 91000=1, fixed 91001=0, errors 91002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "letthemsleep-force",
+    "bug": "EA refuses a social with a sleeping child by free will, but only when the two already stand together; picking the child up or taking it out of the crib comes before that and does not ask (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: letthemsleep (default on, EA bug fix), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Family-Oriented parent takes the sleeping toddler out of the crib to teach it to talk. When the sleep ranks higher the parent stands at the crib for half an hour and gives up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91003 up). on: 'verdict: FIXED' (fixed 91004 up). errors 91005 = 0.",
+    "switches": [
+      "letthemsleep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letthemsleep": false
+        },
+        "mustMatch": "\"letthemsleep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: a sleeping toddler and a grown Sim"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's test whether the Sim may cuddle or teach the toddler"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetthemsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letthemsleep": true
+        },
+        "mustMatch": "\"letthemsleep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: a sleeping toddler and a grown Sim"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's test whether the Sim may cuddle or teach the toddler"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetthemsleepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letthemsleep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "letthemsleep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "letthemsleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"letthemsleep force (switch off): an adult may cuddle or teach a sleeping toddler by free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"letthemsleep force (switch on): an adult may cuddle or teach a sleeping toddler by free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"letthemsleep force (switch off): an adult may cuddle or teach a sleeping toddler by free will True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"letthemsleep force (switch on): an adult may cuddle or teach a sleeping toddler by free will True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"letthemsleep force (switch off): an adult may cuddle or teach a sleeping toddler by free will True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"letthemsleep force (switch on): an adult may cuddle or teach a sleeping toddler by free will True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"letthemsleep\":false": {
+        "match": [
+          "{\"letthemsleep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"letthemsleep\":true}"
+        ]
+      },
+      "\"letthemsleep\":true": {
+        "match": [
+          "{\"letthemsleep\":true}"
+        ],
+        "noMatch": [
+          "{\"letthemsleep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0"
+        ],
+        "noMatch": [
+          "letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0",
+          "letthemsleep result (switch off): would 91003=0, fixed 91004=0, errors 91005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0"
+        ],
+        "noMatch": [
+          "letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0",
+          "letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=2",
+          "letthemsleep result (switch on): would 91003=1, fixed 91004=0, errors 91005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "servefoodhungry-force",
+    "bug": "the score of \"Serve Food\" takes its target for a Sim; it is the high chair, so the answer is always 1 (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: servefoodhungry (default on, EA bug fix), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With a food processor and a finished meal in the house a full toddler is served again and again, throws the food and dirties the chair; a very hungry one scores no higher than a full one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91006 up). on: 'verdict: FIXED' (fixed 91007 up). errors 91008 = 0.",
+    "switches": [
+      "servefoodhungry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HighChair",
+          "name": "high chair",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a high chair on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servefoodhungry": false
+        },
+        "mustMatch": "\"servefoodhungry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a toddler in the high chair and a grown Sim"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks how much the Sim wants to serve a full and a hungry toddler"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServefoodhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servefoodhungry": true
+        },
+        "mustMatch": "\"servefoodhungry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a toddler in the high chair and a grown Sim"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks how much the Sim wants to serve a full and a hungry toddler"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServefoodhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servefoodhungry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servefoodhungry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "servefoodhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"servefoodhungry force (switch off): a full toddler in the high chair is served again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"servefoodhungry force (switch on): a full toddler in the high chair is served again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"servefoodhungry force (switch off): a full toddler in the high chair is served again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"servefoodhungry force (switch on): a full toddler in the high chair is served again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"servefoodhungry force (switch off): a full toddler in the high chair is served again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"servefoodhungry force (switch on): a full toddler in the high chair is served again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"servefoodhungry\":false": {
+        "match": [
+          "{\"servefoodhungry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"servefoodhungry\":true}"
+        ]
+      },
+      "\"servefoodhungry\":true": {
+        "match": [
+          "{\"servefoodhungry\":true}"
+        ],
+        "noMatch": [
+          "{\"servefoodhungry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "servefoodhungry result (switch off): would 91006=1, fixed 91007=0, errors 91008=0"
+        ],
+        "noMatch": [
+          "servefoodhungry result (switch on): would 91006=1, fixed 91007=1, errors 91008=0",
+          "servefoodhungry result (switch off): would 91006=0, fixed 91007=0, errors 91008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "servefoodhungry result (switch on): would 91006=1, fixed 91007=1, errors 91008=0"
+        ],
+        "noMatch": [
+          "servefoodhungry result (switch off): would 91006=1, fixed 91007=0, errors 91008=0",
+          "servefoodhungry result (switch on): would 91006=1, fixed 91007=1, errors 91008=2",
+          "servefoodhungry result (switch on): would 91006=1, fixed 91007=0, errors 91008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cribchoice-force",
+    "bug": "the nearest free crib or chair in a straight line is taken; floors, locked doors and other Sims on their way do not count, and one failed walk ends the action (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: cribchoice (default on, EA bug fix), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two parents with twins go to the same crib, and the second one stands there with the baby in the arms. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91009 up). on: 'verdict: FIXED' (fixed 91010 up). errors 91011 = 0.",
+    "switches": [
+      "cribchoice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "second crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a second crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": false
+        },
+        "mustMatch": "\"cribchoice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a baby, two grown Sims and two free cribs"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets one Sim go to the nearest crib and the other one pick a crib"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "mustMatch": "\"cribchoice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a baby, two grown Sims and two free cribs"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets one Sim go to the nearest crib and the other one pick a crib"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cribchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cribchoice force (switch off): two Sims head for the same crib while another one is free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribchoice force (switch on): two Sims head for the same crib while another one is free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cribchoice force (switch off): two Sims head for the same crib while another one is free True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cribchoice force (switch on): two Sims head for the same crib while another one is free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribchoice force (switch off): two Sims head for the same crib while another one is free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cribchoice force (switch on): two Sims head for the same crib while another one is free True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cribchoice\":false": {
+        "match": [
+          "{\"cribchoice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cribchoice\":true}"
+        ]
+      },
+      "\"cribchoice\":true": {
+        "match": [
+          "{\"cribchoice\":true}"
+        ],
+        "noMatch": [
+          "{\"cribchoice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cribchoice result (switch off): would 91009=1, fixed 91010=0, errors 91011=0"
+        ],
+        "noMatch": [
+          "cribchoice result (switch on): would 91009=1, fixed 91010=1, errors 91011=0",
+          "cribchoice result (switch off): would 91009=0, fixed 91010=0, errors 91011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cribchoice result (switch on): would 91009=1, fixed 91010=1, errors 91011=0"
+        ],
+        "noMatch": [
+          "cribchoice result (switch off): would 91009=1, fixed 91010=0, errors 91011=0",
+          "cribchoice result (switch on): would 91009=1, fixed 91010=1, errors 91011=2",
+          "cribchoice result (switch on): would 91009=1, fixed 91010=0, errors 91011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toddlerbookgone-force",
+    "bug": "when the book cannot be taken out EA ends the action but goes on with the next line (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: toddlerbookgone (default on, EA bug fix), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims are told to read the same book: the second one pulls it out of the hands of the first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91012 up). on: 'verdict: FIXED' (fixed 91013 up). errors 91014 = 0.",
+    "switches": [
+      "toddlerbookgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Bookshelf",
+          "name": "bookcase",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bookcase on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerbookgone": false
+        },
+        "mustMatch": "\"toddlerbookgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bookcase, a toddler and a book that is not in the bookcase"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: orders to read that book"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerbookgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerbookgone": true
+        },
+        "mustMatch": "\"toddlerbookgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bookcase, a toddler and a book that is not in the bookcase"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: orders to read that book"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerbookgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerbookgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlerbookgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toddlerbookgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toddlerbookgone force (switch off): the Sim reads a book that is not in the bookcase any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toddlerbookgone force (switch on): the Sim reads a book that is not in the bookcase any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toddlerbookgone force (switch off): the Sim reads a book that is not in the bookcase any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toddlerbookgone force (switch on): the Sim reads a book that is not in the bookcase any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toddlerbookgone force (switch off): the Sim reads a book that is not in the bookcase any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toddlerbookgone force (switch on): the Sim reads a book that is not in the bookcase any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toddlerbookgone\":false": {
+        "match": [
+          "{\"toddlerbookgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toddlerbookgone\":true}"
+        ]
+      },
+      "\"toddlerbookgone\":true": {
+        "match": [
+          "{\"toddlerbookgone\":true}"
+        ],
+        "noMatch": [
+          "{\"toddlerbookgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0"
+        ],
+        "noMatch": [
+          "toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0",
+          "toddlerbookgone result (switch off): would 91012=0, fixed 91013=0, errors 91014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=0"
+        ],
+        "noMatch": [
+          "toddlerbookgone result (switch off): would 91012=1, fixed 91013=0, errors 91014=0",
+          "toddlerbookgone result (switch on): would 91012=1, fixed 91013=1, errors 91014=2",
+          "toddlerbookgone result (switch on): would 91012=1, fixed 91013=0, errors 91014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nokidsfast-force",
+    "bug": "at every step of every self-chosen activity EA builds a list of the small children a Sim is responsible for, for townies without children too (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: nokidsfast (default on, same answers, less work), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All Sims who do something for fun, all the time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91015 up). on: 'verdict: FIXED' (fixed 91016 up). errors 91017 = 0.",
+    "switches": [
+      "nokidsfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nokidsfast": false
+        },
+        "mustMatch": "\"nokidsfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the town as it is"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: asks for every Sim in town, compares each quick answer with EA's and lets the town play on"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NokidsfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nokidsfast": true
+        },
+        "mustMatch": "\"nokidsfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the town as it is"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: asks for every Sim in town, compares each quick answer with EA's and lets the town play on"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NokidsfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nokidsfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nokidsfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nokidsfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nokidsfast force (switch off): no quick answer was compared with EA's True, compared and equal 0, different 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nokidsfast force (switch on): no quick answer was compared with EA's True, compared and equal 0, different 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nokidsfast force (switch off): no quick answer was compared with EA's True, compared and equal 0, different 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nokidsfast force (switch on): no quick answer was compared with EA's True, compared and equal 0, different 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nokidsfast force (switch off): no quick answer was compared with EA's True, compared and equal 0, different 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nokidsfast force (switch on): no quick answer was compared with EA's True, compared and equal 0, different 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nokidsfast\":false": {
+        "match": [
+          "{\"nokidsfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nokidsfast\":true}"
+        ]
+      },
+      "\"nokidsfast\":true": {
+        "match": [
+          "{\"nokidsfast\":true}"
+        ],
+        "noMatch": [
+          "{\"nokidsfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nokidsfast result (switch off): would 91015=1, fixed 91016=0, errors 91017=0"
+        ],
+        "noMatch": [
+          "nokidsfast result (switch on): would 91015=1, fixed 91016=1, errors 91017=0",
+          "nokidsfast result (switch off): would 91015=0, fixed 91016=0, errors 91017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nokidsfast result (switch on): would 91015=1, fixed 91016=1, errors 91017=0"
+        ],
+        "noMatch": [
+          "nokidsfast result (switch off): would 91015=1, fixed 91016=0, errors 91017=0",
+          "nokidsfast result (switch on): would 91015=1, fixed 91016=1, errors 91017=2",
+          "nokidsfast result (switch on): would 91015=1, fixed 91016=0, errors 91017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "infantexitpair-force",
+    "bug": "a child ends what an adult chose himself although that adult cannot help: too early for a wash, or somebody else is on the way (docs/10400)",
+    "fix": "ts3fixes BabyNights.cs babyoneclaim and ChildCare.cs infantexitfair (both default on), on the same method",
+    "save": "Baseline-BP-Spring",
+    "note": "Both fixes hook Motives.IsSimLeavingInfantUnattended. The four combinations of the switches are asked the same three questions. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "each switch changes its own answer only; a hungry child with nobody on the way always calls.",
+    "switches": [
+      "babyoneclaim",
+      "infantexitfair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": false
+        },
+        "mustMatch": "\"babyoneclaim\":false",
+        "waitS": 1,
+        "note": "babyoneclaim off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": false
+        },
+        "mustMatch": "\"infantexitfair\":false",
+        "waitS": 1,
+        "note": "infantexitfair off"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "an awake toddler and two grown Sims"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "infantexitpair \\(babyoneclaim off, infantexitfair off\\): a wash later True, hungry and somebody comes True, hungry and alone True",
+        "waitS": 1,
+        "note": "a wash later: only infantexitfair answers no; hungry and somebody comes: only babyoneclaim answers no; hungry and alone: always yes"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": false
+        },
+        "mustMatch": "\"babyoneclaim\":false",
+        "waitS": 1,
+        "note": "babyoneclaim off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "mustMatch": "\"infantexitfair\":true",
+        "waitS": 1,
+        "note": "infantexitfair on"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "an awake toddler and two grown Sims"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "infantexitpair \\(babyoneclaim off, infantexitfair on\\): a wash later False, hungry and somebody comes True, hungry and alone True",
+        "waitS": 1,
+        "note": "a wash later: only infantexitfair answers no; hungry and somebody comes: only babyoneclaim answers no; hungry and alone: always yes"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "mustMatch": "\"babyoneclaim\":true",
+        "waitS": 1,
+        "note": "babyoneclaim on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": false
+        },
+        "mustMatch": "\"infantexitfair\":false",
+        "waitS": 1,
+        "note": "infantexitfair off"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "an awake toddler and two grown Sims"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "infantexitpair \\(babyoneclaim on, infantexitfair off\\): a wash later True, hungry and somebody comes False, hungry and alone True",
+        "waitS": 1,
+        "note": "a wash later: only infantexitfair answers no; hungry and somebody comes: only babyoneclaim answers no; hungry and alone: always yes"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "mustMatch": "\"babyoneclaim\":true",
+        "waitS": 1,
+        "note": "babyoneclaim on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "mustMatch": "\"infantexitfair\":true",
+        "waitS": 1,
+        "note": "infantexitfair on"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "an awake toddler and two grown Sims"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "infantexitpair \\(babyoneclaim on, infantexitfair on\\): a wash later False, hungry and somebody comes False, hungry and alone True",
+        "waitS": 1,
+        "note": "a wash later: only infantexitfair answers no; hungry and somebody comes: only babyoneclaim answers no; hungry and alone: always yes"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "infantexitfair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "infantexitpair",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"babyoneclaim\":false": {
+        "match": [
+          "{\"babyoneclaim\":false}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":true}"
+        ]
+      },
+      "\"infantexitfair\":false": {
+        "match": [
+          "{\"infantexitfair\":false}"
+        ],
+        "noMatch": [
+          "{\"infantexitfair\":true}"
+        ]
+      },
+      "infantexitpair \\(babyoneclaim off, infantexitfair off\\): a wash later True, hungry and somebody comes True, hungry and alone True": {
+        "match": [
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair off): a wash later True, hungry and somebody comes True, hungry and alone True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair off): a wash later False, hungry and somebody comes True, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair off): a wash later True, hungry and somebody comes False, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair off): a wash later True, hungry and somebody comes True, hungry and alone False\"}"
+        ]
+      },
+      "\"infantexitfair\":true": {
+        "match": [
+          "{\"infantexitfair\":true}"
+        ],
+        "noMatch": [
+          "{\"infantexitfair\":false}"
+        ]
+      },
+      "infantexitpair \\(babyoneclaim off, infantexitfair on\\): a wash later False, hungry and somebody comes True, hungry and alone True": {
+        "match": [
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair on): a wash later False, hungry and somebody comes True, hungry and alone True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair on): a wash later True, hungry and somebody comes True, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair on): a wash later False, hungry and somebody comes False, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim off, infantexitfair on): a wash later False, hungry and somebody comes True, hungry and alone False\"}"
+        ]
+      },
+      "\"babyoneclaim\":true": {
+        "match": [
+          "{\"babyoneclaim\":true}"
+        ],
+        "noMatch": [
+          "{\"babyoneclaim\":false}"
+        ]
+      },
+      "infantexitpair \\(babyoneclaim on, infantexitfair off\\): a wash later True, hungry and somebody comes False, hungry and alone True": {
+        "match": [
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair off): a wash later True, hungry and somebody comes False, hungry and alone True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair off): a wash later False, hungry and somebody comes False, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair off): a wash later True, hungry and somebody comes True, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair off): a wash later True, hungry and somebody comes False, hungry and alone False\"}"
+        ]
+      },
+      "infantexitpair \\(babyoneclaim on, infantexitfair on\\): a wash later False, hungry and somebody comes False, hungry and alone True": {
+        "match": [
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair on): a wash later False, hungry and somebody comes False, hungry and alone True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair on): a wash later True, hungry and somebody comes False, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair on): a wash later False, hungry and somebody comes True, hungry and alone True\"}",
+          "{\"line\": \"infantexitpair (babyoneclaim on, infantexitfair on): a wash later False, hungry and somebody comes False, hungry and alone False\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cribnext-force",
+    "bug": "one failed walk to the crib ends the action, though another crib is free (docs/10400)",
+    "fix": "ts3fixes ChildCare.cs: cribchoice (default on)",
+    "save": "Baseline-BP-Spring",
+    "note": "The nearest crib is blocked as soon as the Sim has picked it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: the baby is not in a crib. on: the baby lies in the other crib.",
+    "switches": [
+      "cribchoice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "second crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a second crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": false
+        },
+        "mustMatch": "\"cribchoice\":false",
+        "waitS": 1,
+        "note": "cribchoice off"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a baby, a Sim at the edge of the lot, two free cribs"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 90,
+        "note": "the order \"put in crib\"; the picked crib is in use when the Sim gets there"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False",
+        "waitS": 1,
+        "note": "on: the other crib is taken; off: the Sim stands there with the baby"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "mustMatch": "\"cribchoice\":true",
+        "waitS": 1,
+        "note": "cribchoice on"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a baby, a Sim at the edge of the lot, two free cribs"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 90,
+        "note": "the order \"put in crib\"; the picked crib is in use when the Sim gets there"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True",
+        "waitS": 1,
+        "note": "on: the other crib is taken; off: the Sim stands there with the baby"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cribchoice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cribnext",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cribchoice\":false": {
+        "match": [
+          "{\"cribchoice\":false}"
+        ],
+        "noMatch": [
+          "{\"cribchoice\":true}"
+        ]
+      },
+      "cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False": {
+        "match": [
+          "{\"line\": \"cribnext (switch off): the crib was blocked True, the baby lies in the other crib False\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribnext (switch off): the crib was blocked True, the baby lies in the other crib True\"}",
+          "{\"line\": \"cribnext (switch off): the crib was blocked False, the baby lies in the other crib False\"}"
+        ]
+      },
+      "\"cribchoice\":true": {
+        "match": [
+          "{\"cribchoice\":true}"
+        ],
+        "noMatch": [
+          "{\"cribchoice\":false}"
+        ]
+      },
+      "cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True": {
+        "match": [
+          "{\"line\": \"cribnext (switch on): the crib was blocked True, the baby lies in the other crib True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cribnext (switch on): the crib was blocked True, the baby lies in the other crib False\"}",
+          "{\"line\": \"cribnext (switch on): the crib was blocked False, the baby lies in the other crib True\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "floortocrib-force",
+    "bug": "EA lets adults carry a sleeping baby to a free crib, but its score for a sleeping toddler is 0, and the code that picks a toddler up refuses to touch a sleeping one unless the player orders it (docs/10400)",
+    "fix": "ts3fixes ToddlerBed.cs: floortocrib (default on, logic improvement), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A toddler that is completely exhausted lies down where it stands and sleeps there all night, next to an empty crib. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91020 up). on: 'verdict: FIXED' (fixed 91021 up). errors 91022 = 0.",
+    "switches": [
+      "floortocrib"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": false
+        },
+        "mustMatch": "\"floortocrib\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: a toddler asleep on the floor, a grown Sim at the edge of the lot and a free crib"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: lets the Sim choose to put the toddler into the crib"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FloortocribCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "mustMatch": "\"floortocrib\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: a toddler asleep on the floor, a grown Sim at the edge of the lot and a free crib"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: lets the Sim choose to put the toddler into the crib"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FloortocribCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "floortocrib_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"floortocrib\":false": {
+        "match": [
+          "{\"floortocrib\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"floortocrib\":true}"
+        ]
+      },
+      "\"floortocrib\":true": {
+        "match": [
+          "{\"floortocrib\":true}"
+        ],
+        "noMatch": [
+          "{\"floortocrib\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0"
+        ],
+        "noMatch": [
+          "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=0",
+          "floortocrib result (switch off): would 91020=0, fixed 91021=0, errors 91022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=0"
+        ],
+        "noMatch": [
+          "floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0",
+          "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=2",
+          "floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "floorstay-force",
+    "bug": "a toddler must not be woken when there is no crib to carry it to (docs/10400)",
+    "fix": "ts3fixes ToddlerBed.cs: floortocrib (default on), docs/10400",
+    "save": "Baseline-BP-Spring",
+    "note": "On arm only: the off arm never touches a sleeping toddler. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "both times the toddler is still in the same sleep on the floor.",
+    "switches": [
+      "floortocrib"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "name": "crib",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crib on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "mustMatch": "\"floortocrib\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "setup",
+          "how": "full"
+        },
+        "waitS": 8,
+        "note": "all cribs are in use"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 45,
+        "note": "may the Sim choose it? if so he does"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "floorstay \\(switch on, full\\): offered False, still in the same sleep on the floor True",
+        "waitS": 1,
+        "note": "the toddler was not woken"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "setup",
+          "how": "noway"
+        },
+        "waitS": 8,
+        "note": "the cribs are free, but there is no way to them"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 45,
+        "note": "may the Sim choose it? if so he does"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "floorstay \\(switch on, noway\\): offered True, still in the same sleep on the floor True",
+        "waitS": 1,
+        "note": "the toddler was not woken"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "floortocrib": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "floorstay",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "floorstay \\(switch on, full\\): offered False, still in the same sleep on the floor True": {
+        "match": [
+          "{\"line\": \"floorstay (switch on, full): offered False, still in the same sleep on the floor True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floorstay (switch on, full): offered True, still in the same sleep on the floor True\"}",
+          "{\"line\": \"floorstay (switch on, full): offered False, still in the same sleep on the floor False\"}",
+          "{\"line\": \"floorstay (switch on, noway): offered True, still in the same sleep on the floor True\"}"
+        ]
+      },
+      "floorstay \\(switch on, noway\\): offered True, still in the same sleep on the floor True": {
+        "match": [
+          "{\"line\": \"floorstay (switch on, noway): offered True, still in the same sleep on the floor True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floorstay (switch on, noway): offered False, still in the same sleep on the floor True\"}",
+          "{\"line\": \"floorstay (switch on, noway): offered True, still in the same sleep on the floor False\"}",
+          "{\"line\": \"floorstay (switch on, full): offered False, still in the same sleep on the floor True\"}"
+        ]
+      },
+      "\"floortocrib\":true": {
+        "match": [
+          "{\"floortocrib\":true}"
+        ],
+        "noMatch": [
+          "{\"floortocrib\":false}"
+        ]
+      }
+    }
   }
 ]

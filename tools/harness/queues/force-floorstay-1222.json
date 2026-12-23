@@ -1,0 +1,59 @@
+{
+  "note": "Forced repro floorstay-force (2026-12-22, docs/10400). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-floorstay",
+      "note": "[est 6 min] On arm only: the off arm never touches a sleeping toddler. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "floorstay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^.*floorstay \\(switch on, full\\): offered False, still in the same sleep on the floor True": 1,
+        "^.*floorstay \\(switch on, noway\\): offered True, still in the same sleep on the floor True": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^.*floorstay \\(switch on, full\\): offered False, still in the same sleep on the floor True": {
+          "match": [
+            "floorstay (switch on, full): offered False, still in the same sleep on the floor True"
+          ],
+          "noMatch": [
+            "floorstay (switch on, full): offered True, still in the same sleep on the floor True",
+            "floorstay (switch on, full): offered False, still in the same sleep on the floor False",
+            "floorstay (switch on, noway): offered True, still in the same sleep on the floor True"
+          ]
+        },
+        "^.*floorstay \\(switch on, noway\\): offered True, still in the same sleep on the floor True": {
+          "match": [
+            "floorstay (switch on, noway): offered True, still in the same sleep on the floor True"
+          ],
+          "noMatch": [
+            "floorstay (switch on, noway): offered False, still in the same sleep on the floor True",
+            "floorstay (switch on, noway): offered True, still in the same sleep on the floor False",
+            "floorstay (switch on, full): offered False, still in the same sleep on the floor True"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -463,9 +463,11 @@ namespace Ts3Fixes
             ApplyLifeEventIdFirst();   // docs/622 §5 (Hitch622.cs)
             ApplyBuffPausedTimeout();   // docs/622 §7 (Hitch622.cs)
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
+            ApplyServeFoodScore();  // ChildCare.cs (docs/10400): the serve-food score of servefoodhungry, before EA binds the scoring functions
             ApplyBabyCribScore();  // BabyNights.cs (docs/9600): the crib score of babyneedfirst, before EA binds the scoring functions
             ApplyOwnBedScore();  // OwnBed.cs (docs/9901): the bed score of otherownerbed / lastnightbed, before EA binds the scoring functions
             ApplyBookInterest();  // BookHabits.cs (docs/10103): the book score of readwritten, before EA binds the scoring functions
+            ApplyToddlerCribScore();  // ToddlerBed.cs (docs/10400): the crib score of floortocrib, on top of the one above
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -863,6 +865,8 @@ namespace Ts3Fixes
             ApplyBabyNights();         // BabyNights.cs (docs/9600): babyneedfirst, babyoneclaim, babywalkone, backtobed; hooks only when on at load
             ApplyOwnBed();             // OwnBed.cs (docs/9901): ownbedside, otherownerbed, borrowbed, lastnightbed; hooks only when on at load
             ApplyBookHabits();         // BookHabits.cs (docs/10103): booksputaway, bookreturn, readstarted, readwritten; hooks only when on at load
+            ApplyChildCare();          // ChildCare.cs (docs/10400): infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast; hooks only when on at load
+            ApplyToddlerBed();         // ToddlerBed.cs (docs/10400): floortocrib; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2299,6 +2303,8 @@ namespace Ts3Fixes
         // [83000-83011] babyneedfirst / babyoneclaim / babywalkone / backtobed (BabyNights.cs, docs/9600; block 83000-83059): would / fixed / errors each, in that order.
         // [86020-86031] ownbedside / otherownerbed / borrowbed / lastnightbed (OwnBed.cs, docs/9901; block 86020-86039): would / fixed / errors each, in that order.
         // [88060-88071] booksputaway / bookreturn / readstarted / readwritten (BookHabits.cs, docs/10103; block 88060-88079): would / fixed / errors each, in that order.
+        // [91000-91017] infantexitfair / letthemsleep / servefoodhungry / cribchoice / toddlerbookgone / nokidsfast (ChildCare.cs, docs/10400; block 91000-91059): would / fixed / errors each, in that order.
+        // [91020-91022] floortocrib (ToddlerBed.cs, docs/10400; block 91020-91059): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3539,6 +3545,13 @@ namespace Ts3Fixes
                 case "bookreturn": return Instantiator.kBookreturn;  // BookHabits.cs (docs/10103): a book from the shelf at home that has been read to the end goes back to its shelf, ON (better logic)
                 case "readstarted": return Instantiator.kReadstarted;  // BookHabits.cs (docs/10103): "Read Something" goes on with the book the Sim has begun and carries, ON (EA bug fix)
                 case "readwritten": return Instantiator.kReadwritten;  // BookHabits.cs (docs/10103): novels by Sims and comics take part when a Sim picks a book by himself, ON (EA bug fix)
+                case "infantexitfair": return Instantiator.kInfantexitfair;  // ChildCare.cs (docs/10400): a baby or toddler ends what an adult chose himself only when that adult can do something for it now, ON (EA bug fix)
+                case "letthemsleep": return Instantiator.kLetthemsleep;  // ChildCare.cs (docs/10400): nobody plays with, teaches or reads to a sleeping baby or toddler by free will, ON (EA bug fix)
+                case "servefoodhungry": return Instantiator.kServefoodhungry;  // ChildCare.cs (docs/10400): food is served at the high chair by how hungry the toddler is, ON (EA bug fix)
+                case "cribchoice": return Instantiator.kCribchoice;  // ChildCare.cs (docs/10400): the crib or high chair: a free one nobody is heading for first, the same floor first, and the next one when the way fails, ON (EA bug fix)
+                case "toddlerbookgone": return Instantiator.kToddlerbookgone;  // ChildCare.cs (docs/10400): reading to a toddler ends when somebody else took the book, ON (EA bug fix)
+                case "nokidsfast": return Instantiator.kNokidsfast;  // ChildCare.cs (docs/10400): a Sim without small children is told so without building a list, ON (same answers, less work)
+                case "floortocrib": return Instantiator.kFloortocrib;  // ToddlerBed.cs (docs/10400): a toddler asleep on the floor at home is carried to a free crib and sleeps on there, ON (logic improvement)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

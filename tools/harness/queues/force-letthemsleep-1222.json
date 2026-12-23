@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro letthemsleep-force (2026-12-22): letthemsleep off then on (runtime switch, default on): asks EA's test whether the Sim may cuddle or teach the toddler; off = BROKEN (would 91003), on = FIXED (fixed 91004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-letthemsleep",
+      "note": "[est 8 min] letthemsleep off then on (runtime switch, default on): asks EA's test whether the Sim may cuddle or teach the toddler; off = BROKEN (would 91003), on = FIXED (fixed 91004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "letthemsleep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLetthemsleep(, |$)": 1,
+        "^ts3fixes: letthemsleep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: letthemsleep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: letthemsleep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLetthemsleep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLetthemsleep, kZzz",
+            "ts3fixes: settings on: kLetthemsleep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLetthemsleepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: letthemsleep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: letthemsleep result (switch off): would 91003=0, fixed 91004=0, errors 91005=0",
+            "ts3fixes: letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0",
+            "letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0"
+          ]
+        },
+        "^ts3fixes: letthemsleep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: letthemsleep result (switch on): would 91003=1, fixed 91004=0, errors 91005=0",
+            "ts3fixes: letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0",
+            "letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0"
+          ]
+        },
+        "^ts3fixes: letthemsleep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: letthemsleep result (switch on): would 91003=1, fixed 91004=1, errors 91005=0",
+            "ts3fixes: letthemsleep result (switch off): would 91003=1, fixed 91004=0, errors 91005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

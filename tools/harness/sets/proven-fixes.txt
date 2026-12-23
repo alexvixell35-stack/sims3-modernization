@@ -231,6 +231,8 @@ reachmemofirehh
 # hugkeepsgroup (docs/10000), built 2026-12-22, default off, not yet run in game:
 #   hugkeepsgroup
 # gohomeboat, boathomereturn, boathomepark, boatreboard, diveboatwait, boatkidshome, shorehouseboat, npcboatowner (docs/11100), built 2026-12-22: default ON, so not listed.
+# floortocrib (docs/10400), built 2026-12-22: default ON, so not listed.
+# infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast (docs/10400), built 2026-12-22: default ON, so not listed.
 # babyneedfirst, babyoneclaim, babywalkone, backtobed (docs/9600), built 2026-12-22: default ON, so not listed.
 # ownbedside, otherownerbed, borrowbed, lastnightbed (docs/9901), built 2026-12-22: default ON, so not listed.
 # booksputaway, bookreturn, readstarted, readwritten (docs/10103), built 2026-12-22: default ON, so not listed.

@@ -881,3 +881,14 @@ bookreturn_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up):
 booksputaway_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an idle NPC and a bookshelf of the town as the model; makes a new bookshelf and looks for the order",stress,,handler,none
 readstarted_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC at home with a begun novel in the pocket; gives the order 'Read Something",stress,,handler,none
 readwritten_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC with a shelf that offers one novel by a Sim; lets the NPC pick a book",stress,,handler,none
+cribchoice_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): a baby, two grown Sims and two free cribs; lets one Sim go to the nearest crib and the other one pick a crib",stress,,handler,none
+cribnext,ForceChildCareHandlers,Live,"none: a baby and two cribs set up, the picked crib put in use when the Sim gets there (test set-up)",stress,,handler,live
+floorstay,ForceToddlerBedHandlers,Live,none: a sleeping toddler with every crib in use or out of reach (test set-up),stress,,handler,live
+floortocrib_force,ForceToddlerBedHandlers,Live,"none (forced repro, test set-up): a toddler asleep on the floor, a grown Sim at the edge of the lot and a free crib; lets the Sim choose to put the toddler into the crib",stress,,handler,none
+infantexitfair_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): an awake toddler and a grown Sim; asks EA's rule about a toddler at Hygiene -75, then about a hungry one",stress,,handler,none
+infantexitpair,ForceChildCareHandlers,Live,"none: an awake toddler and two grown Sims set up, EA's exit rule asked for each case (test set-up)",stress,,handler,live
+letthemsleep_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): a sleeping toddler and a grown Sim; asks EA's test whether the Sim may cuddle or teach the toddler",stress,,handler,none
+nokidsfast_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): the town as it is; asks for every Sim in town, compares each quick answer with EA's and lets the town play on",stress,,handler,none
+servefoodhungry_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): a toddler in the high chair and a grown Sim; asks how much the Sim wants to serve a full and a hungry toddler",stress,,handler,none
+toddlerbookgone_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): a bookcase, a toddler and a book that is not in the bookcase; orders to read that book",stress,,handler,none
+
