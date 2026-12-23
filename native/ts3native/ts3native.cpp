@@ -3598,8 +3598,8 @@ extern "C" __declspec(dllexport) ReadyDrainCounters ts3native_readydrain = {0, 2
 struct TaskServeCounters { volatile LONG mode, ready, checks, served, skipped, queueUs; LONG maxQueueUs; };
 extern "C" __declspec(dllexport) TaskServeCounters ts3native_taskserve = {0, 0, 0, 0, 0, 0, 0};
 // [RouteAsync] ClosestWpsCut (plandeadline.cpp CowFindSkip): mode 1 = cut, 0 = count only (set at install); cuts; would (count only)
-struct ClosestWpsCounters { volatile LONG mode, cuts, would; };
-extern "C" __declspec(dllexport) ClosestWpsCounters ts3native_closestwps = {0, 0, 0};
+struct ClosestWpsCounters { volatile LONG mode, cuts, would, syncMode, syncCuts, wpCuts, wpCutsWk; };  // syncMode.. docs/657 §3 (appended)
+extern "C" __declspec(dllexport) ClosestWpsCounters ts3native_closestwps = {0, 0, 0, 0, 0, 0, 0};
 extern "C" __declspec(dllexport) Ts3nCounters ts3native_counters = {912,0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -3818,6 +3818,10 @@ static void MaybeLogCounters(ULONGLONG now) {
     if (ts3native_closestwps.cuts || ts3native_closestwps.would)  // [RouteAsync] ClosestWpsCut
         Log("closest waypoint cut: mode %ld, ClosestWaypoints_Find calls answered none %ld, would have been (count only) %ld",
             ts3native_closestwps.mode, ts3native_closestwps.cuts, ts3native_closestwps.would);
+    if (ts3native_closestwps.syncMode)  // [RouteAsync] ClosestWpsSyncCut (docs/657 §3)
+        Log("closest waypoint sync cut: ready %ld, sync plans past their deadline: searches answered none %ld, waypoints answered "
+            "not clear %ld; worker jobs past their deadline: waypoints answered not clear %ld", ts3native_closestwps.syncMode,
+            ts3native_closestwps.syncCuts, ts3native_closestwps.wpCuts, ts3native_closestwps.wpCutsWk);
     if (ts3native_taskserve.ready)  // docs/637
         Log("route task serve: mode %ld, task runs with a call posted %ld, served %ld (queue %ld ms, max %ld us), not servable there %ld",
             ts3native_taskserve.mode, ts3native_taskserve.checks, ts3native_taskserve.served, ts3native_taskserve.queueUs / 1000,
@@ -5552,6 +5556,7 @@ static void SwNote(int site, LONG us, bool yieldable, DWORD handle, bool own) {
 // once that route's job is done, unless READY would force a footprint drain).
 static const DWORD kJobBusyHi = 0x85000000;
 static u8 JyBusy(DWORD handle, DWORD op);
+static u8 RouteLockBusy();  // jobyield.cpp, docs/657 §2: ROUTEBUSY (op 5), read only
 static void JyDrop(DWORD handle);
 
 // Owner side: runs the running job's managed calls until no job runs (2 s watchdog: log and keep waiting, as RunPlan does).
@@ -6293,6 +6298,7 @@ static bool ArOwnGateOk(DWORD handle) {
 static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD options2) {
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
     if ((u8)options2 && optHi == kJobBusyHi && optLo <= 3) return JyBusy(handle, optLo);  // docs/183; op 3 = docs/664 readyowndone
+    if ((u8)options2 && optHi == kJobBusyHi && optLo == 5) return RouteLockBusy();  // docs/657 §2 (ts3fixes safespotdefer); op 5: 3 is readyowndone's
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1

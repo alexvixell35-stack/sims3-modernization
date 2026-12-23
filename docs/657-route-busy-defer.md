@@ -9,7 +9,7 @@ Tags: [verified] = disassembly or a run's log; [inferred] = reasoning, not probe
 
 | Change | Switch | Where | What it does |
 |---|---|---|---|
-| ROUTEBUSY query | none (read only) | `jobyield.cpp` `RouteLockBusy`, `GetOptionHook` | GetOption2 `0x8500000000000003`: 1 = the route worker holds +0x918 now |
+| ROUTEBUSY query | none (read only) | `jobyield.cpp` `RouteLockBusy`, `GetOptionHook` | GetOption2 `0x8500000000000005`: 1 = the route worker holds +0x918 now |
 | SafeSpot defer | ts3fixes `safespotdefer` (`kSafeSpotDefer`, off) | `Fixes.cs` `SafeSpotDefer` | the first search of a SafeSpot call sleeps up to 8 ticks while ROUTEBUSY says busy |
 | Sync closest-waypoint cut | `[RouteAsync] ClosestWpsSyncCut` (0) | `plandeadline.cpp` `CwSkip`, `CwWpStub` | past a sim-thread sync plan's deadline, `ClosestWaypoints_Find` answers none and its per-waypoint test answers "not clear" |
 
@@ -24,10 +24,10 @@ what is left is the first search of a call.
 **Why native help is needed:** managed code could not tell whether the worker holds +0x918. JOBBUSY (docs/183) answers "a job
 of this thread runs", but it parks the route's records, counts into the jobyield counters and needs `[RouteAsync] JobYield`.
 
-**ROUTEBUSY** (`RouteLockBusy`, op 3 on the JOBBUSY option word): on the owner (sim) thread at the task's root state
+**ROUTEBUSY** (`RouteLockBusy`, op 5 on the JOBBUSY option word): on the owner (sim) thread at the task's root state
 (`CanYield`, as JOBBUSY), 1 when the owner of `g_rgLock` (world+0x918) is the route worker (`RgIsWorker(LockOwnerTid)`). When
 busy it serves one pending managed call of the job (`ServeInvoke(HC_READY)`, as JOBBUSY), so the job keeps moving while the
-asking task sleeps. No parking, no records, no counters. The game and an older ts3native answer false for op 3, so ts3fixes
+asking task sleeps. No parking, no records, no counters. The game and an older ts3native answer false for op 5, so ts3fixes
 then searches at once, as before.
 
 **`safespotdefer`** (`SafeSpotBody`, before the first `GlobalFunctions.FindGoodLocation` of the call):
@@ -100,7 +100,7 @@ own snapshot (ini 0 / 1), 8 copies each.
 - must: `safespotdefer_asked` > 0 (the path is reached); report `safespotdefer_deferred`, `_ticks`, `_capped`, `_gaveup`.
 - must not: a crash, a script error, a household Sim in a `safespotdefer` count (spot check with the counter lines).
 
-**Forced repro: none (exempt, 2026-12-21).** `safespotdefer` acts only when ts3native's ROUTEBUSY (op 3, this PR's
+**Forced repro: none (exempt, 2026-12-21).** `safespotdefer` acts only when ts3native's ROUTEBUSY (op 5; op 3 is readyowndone, docs/664; this PR's
 CI-built native) says the route worker holds +0x918 at that tick. The harness's `tested` asi has no ROUTEBUSY, and no step
 can make the worker hold the lock at a chosen tick. Read the counters instead: `SafeSpotDeferCheck("result")` writes
 `ts3fixes: safespotdefer result (switch on|off): would 8795=.., fixed 8790=.., errors 8796=..`; `safespotdefer_would` counts

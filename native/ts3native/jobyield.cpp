@@ -111,7 +111,7 @@ static u8 JyBusy(DWORD handle, DWORD op) {
     return 1;
 }
 
-// docs/657 §2 ROUTEBUSY (GetOption2 0x8500000000000003, ts3fixes safespotdefer): 1 = the route worker holds the routing lock
+// docs/657 §2 ROUTEBUSY (GetOption2 0x8500000000000005, ts3fixes safespotdefer): 1 = the route worker holds the routing lock
 // world+0x918 right now, so a sim-thread search that takes that lock (FindGoodLocation -> LotRouting_FootprintsNearPoint)
 // would wait for the worker. Read only: no park, no records, no counters, independent of [RouteAsync] JobYield. Answered on
 // the owner thread at the task's root state only (CanYield, as JOBBUSY); anywhere else 0, since that caller cannot sleep.

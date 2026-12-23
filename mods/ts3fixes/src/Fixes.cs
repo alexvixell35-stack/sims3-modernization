@@ -4482,7 +4482,7 @@ namespace Ts3Fixes
         // it serves a pending managed call of the job, a side effect the off path must not have; so 8795 counts the cases the
         // fix would have asked about, not the busy ones) / [8796] errors (the defer threw; the search then runs at once).
         const int kSafeSpotDeferTicks = 8;
-        static readonly Sims3.SimIFace.Route.RouteOption2 kRouteBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000003UL);
+        static readonly Sims3.SimIFace.Route.RouteOption2 kRouteBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000005UL);
         static bool SafeSpotDefer(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 near)
         {
             int[] c = PatchCounters();
