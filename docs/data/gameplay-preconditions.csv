@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 woohoopartnernext_force,ForceSaunaTubHandlers,Live,none: one Sim asks another whose queue is full for WooHoo in the all-in-one bathroom or a leaf pile; the place of the partner's half is read (docs/12306 repro),stress,,handler,none
+tubboombox_force,ForceSaunaTubHandlers,Live,"none: a new hot tub on a community lot with a boom box of others, the selected Sim gets in and out; where the box is afterwards is read (docs/12306 repro)",stress,,handler,none
