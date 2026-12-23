@@ -76,7 +76,17 @@ namespace Ts3Agent
         delegate void FpwVoidFn();
         static object FpwGet(object o, Type t, string f) { return t.GetField(f, kFpwAll).GetValue(o); }
         static void FpwSet(object o, Type t, string f, object v) { t.GetField(f, kFpwAll).SetValue(o, v); }
-        static Delegate FpwFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFpwAll)); }  // bind-ok: EA's concrete methods
+        // By the parameters of the delegate: a Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        static Delegate FpwFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
+            Type[] want = new Type[p.Length];
+            for (int i = 0; i < p.Length; i++) want[i] = p[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFpwAll | BindingFlags.DeclaredOnly, null, want, null);
+            if (f == null) f = t.GetMethod(m, kFpwAll, null, want, null);
+            if (f == null) throw new McpException("setup: method not found: " + t.FullName + "." + m);
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FpwMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFpwAll | BindingFlags.DeclaredOnly).GetValue(null);
