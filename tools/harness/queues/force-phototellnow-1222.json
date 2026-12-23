@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro phototellnow-force (2026-12-22): phototellnow off then on (runtime switch, default on): takes the photo that finishes the first challenge; off = BROKEN (would 64058), on = FIXED (fixed 64059). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-phototellnow",
+      "note": "[est 8 min] phototellnow off then on (runtime switch, default on): takes the photo that finishes the first challenge; off = BROKEN (would 64058), on = FIXED (fixed 64059).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "phototellnow-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhotoTellNow(, |$)": 1,
+        "^ts3fixes: phototellnow result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: phototellnow result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: phototellnow result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhotoTellNow(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhotoTellNow, kZzz",
+            "ts3fixes: settings on: kPhotoTellNow"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhotoTellNowX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: phototellnow result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phototellnow result (switch off): would 64058=0, fixed 64059=0, errors 64060=0",
+            "ts3fixes: phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0",
+            "phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0"
+          ]
+        },
+        "^ts3fixes: phototellnow result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phototellnow result (switch on): would 64058=1, fixed 64059=0, errors 64060=0",
+            "ts3fixes: phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0",
+            "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0"
+          ]
+        },
+        "^ts3fixes: phototellnow result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=2"
+          ],
+          "noMatch": [
+            "ts3fixes: phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0",
+            "ts3fixes: phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

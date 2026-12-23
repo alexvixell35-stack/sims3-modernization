@@ -470,6 +470,7 @@ namespace Ts3Fixes
             ApplyToddlerCribScore();  // ToddlerBed.cs (docs/10400): the crib score of floortocrib, on top of the one above
             ApplySculptureReward();  // Sculpture.cs (docs/8200): the hand-in pay of sculptopppay, before EA binds the variable rewards
             ApplyEvRemoveHooks();  // EvRemove.cs (docs/3100): both RemoveListener overloads, before EA's start-up calls them
+            ApplyPhotoNames();  // PhotoFixes.cs (docs/7501): the misspelt subject names of photocollections, before EA asks for a subject
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -870,6 +871,7 @@ namespace Ts3Fixes
             ApplyChildCare();          // ChildCare.cs (docs/10400): infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast; hooks only when on at load
             ApplyToddlerBed();         // ToddlerBed.cs (docs/10400): floortocrib; hooks only when on at load
             ApplySculpture();          // Sculpture.cs (docs/8200): sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell; hooks only when on at load
+            ApplyPhotoFixes();         // PhotoFixes.cs (docs/7501): photocollections, phototripcount, photoworldname, photosubjectgone, photoscorestuck, photorawscore, phototellnow, photoand, photofastscore; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2312,6 +2314,7 @@ namespace Ts3Fixes
         // [69000-69017] sculptopppay / sculptfinishedkeep / icemeltkeep / sculptstuckdone / sculptclockreset / npcsculptsell (Sculpture.cs, docs/8200; block 69000-69029): would / fixed / errors each, in that order.
         // [32200-32204] evremoveskip (EvRemove.cs, docs/3100): would (removed by other code during a walk, switch off) / the same, place held by the no-op listener (on) / calls EA would have made to a removed listener / errors / removals by the walk itself tombed.
         // [32208-32211] evthrowkeep (EvRemove.cs, docs/3100): would (listener dropped after a throw, switch off) / kept after a throw (on) / dropped at the third throw / errors.
+        // [64040-64066] photocollections / phototripcount / photoworldname / photosubjectgone / photoscorestuck / photorawscore / phototellnow / photoand / photofastscore (PhotoFixes.cs, docs/7501; block 64040-64079): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3565,6 +3568,15 @@ namespace Ts3Fixes
                 case "sculptstuckdone": return Instantiator.kSculptstuckdone;  // Sculpture.cs (docs/8200): a sculpture whose Sim was reset in the last seconds is finished, and the station is free again, ON (EA bug fix)
                 case "sculptclockreset": return Instantiator.kSculptclockreset;  // Sculpture.cs (docs/8200): a new sculpture starts with a full first stage of its own material, ON (EA bug fix)
                 case "npcsculptsell": return Instantiator.kNpcsculptsell;  // Sculpture.cs (docs/8200): an NPC who finishes a sculpture on a community station sells it, as NPC painters do at an easel, ON (logic improvement)
+                case "photocollections": return Instantiator.kPhotoCollections;  // PhotoFixes.cs (docs/7501): photo collections no longer need hidden subjects, and misspelt names in EA's subject list are put right, ON (EA bug fix)
+                case "phototripcount": return Instantiator.kPhotoTripCount;  // PhotoFixes.cs (docs/7501): photo collections finished on a trip count toward Shutternut at home, ON (EA bug fix)
+                case "photoworldname": return Instantiator.kPhotoWorldName;  // PhotoFixes.cs (docs/7501): a photo taken abroad names the world it was taken in, ON (EA bug fix)
+                case "photosubjectgone": return Instantiator.kPhotoSubjectGone;  // PhotoFixes.cs (docs/7501): a photo of a Sim who no longer exists lists only the others, ON (EA bug fix)
+                case "photoscorestuck": return Instantiator.kPhotoScoreStuck;  // PhotoFixes.cs (docs/7501): a photo rating or screen grab that fails does not block all later photos, ON (EA bug fix)
+                case "photorawscore": return Instantiator.kPhotoRawScore;  // PhotoFixes.cs (docs/7501): photo subjects made of other subjects use the plain scores of their parts, ON (EA bug fix)
+                case "phototellnow": return Instantiator.kPhotoTellNow;  // PhotoFixes.cs (docs/7501): a finished photography challenge is announced with the photo that finished it, ON (EA bug fix)
+                case "photoand": return Instantiator.kPhotoAnd;  // PhotoFixes.cs (docs/7501): photo subjects of the kind A and B accept a picture with more in it, ON (better logic)
+                case "photofastscore": return Instantiator.kPhotoFastScore;  // PhotoFixes.cs (docs/7501): the viewfinder rates its subjects without reflection and repeated text search, with the same result, ON (exact speedup)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

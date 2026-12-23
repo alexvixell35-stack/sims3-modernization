@@ -531,6 +531,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSculptstuckdone value="True" />
     <kSculptclockreset value="True" />
     <kNpcsculptsell value="True" />
+    <kPhotoCollections value="True" />
+    <kPhotoTripCount value="True" />
+    <kPhotoWorldName value="True" />
+    <kPhotoSubjectGone value="True" />
+    <kPhotoScoreStuck value="True" />
+    <kPhotoRawScore value="True" />
+    <kPhotoTellNow value="True" />
+    <kPhotoAnd value="True" />
+    <kPhotoFastScore value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

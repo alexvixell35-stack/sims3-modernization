@@ -525,6 +525,15 @@ namespace Ts3Fixes
         [Tunable] public static bool kSculptstuckdone = true;  // ON by default (EA bug fix); sculptstuckdone (docs/8200): a sculpture whose Sim was reset in the last seconds is finished, and the station is free again
         [Tunable] public static bool kSculptclockreset = true;  // ON by default (EA bug fix); sculptclockreset (docs/8200): a new sculpture starts with a full first stage of its own material
         [Tunable] public static bool kNpcsculptsell = true;  // ON by default (logic improvement); npcsculptsell (docs/8200): an NPC who finishes a sculpture on a community station sells it, as NPC painters do at an easel
+        [Tunable] public static bool kPhotoCollections = true;  // ON by default (EA bug fix); photocollections (docs/7501): photo collections no longer need hidden subjects, and misspelt names in EA's subject list are put right
+        [Tunable] public static bool kPhotoTripCount = true;  // ON by default (EA bug fix); phototripcount (docs/7501): photo collections finished on a trip count toward Shutternut at home
+        [Tunable] public static bool kPhotoWorldName = true;  // ON by default (EA bug fix); photoworldname (docs/7501): a photo taken abroad names the world it was taken in
+        [Tunable] public static bool kPhotoSubjectGone = true;  // ON by default (EA bug fix); photosubjectgone (docs/7501): a photo of a Sim who no longer exists lists only the others
+        [Tunable] public static bool kPhotoScoreStuck = true;  // ON by default (EA bug fix); photoscorestuck (docs/7501): a photo rating or screen grab that fails does not block all later photos
+        [Tunable] public static bool kPhotoRawScore = true;  // ON by default (EA bug fix); photorawscore (docs/7501): photo subjects made of other subjects use the plain scores of their parts
+        [Tunable] public static bool kPhotoTellNow = true;  // ON by default (EA bug fix); phototellnow (docs/7501): a finished photography challenge is announced with the photo that finished it
+        [Tunable] public static bool kPhotoAnd = true;  // ON by default (better logic); photoand (docs/7501): photo subjects of the kind A and B accept a picture with more in it
+        [Tunable] public static bool kPhotoFastScore = true;  // ON by default (exact speedup); photofastscore (docs/7501): the viewfinder rates its subjects without reflection and repeated text search, with the same result
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro phototripcount-force (2026-12-22): phototripcount off then on (runtime switch, default on): brings a skill home with one more finished collection; off = BROKEN (would 64043), on = FIXED (fixed 64044). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-phototripcount",
+      "note": "[est 8 min] phototripcount off then on (runtime switch, default on): brings a skill home with one more finished collection; off = BROKEN (would 64043), on = FIXED (fixed 64044).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "phototripcount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhotoTripCount(, |$)": 1,
+        "^ts3fixes: phototripcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: phototripcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: phototripcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhotoTripCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhotoTripCount, kZzz",
+            "ts3fixes: settings on: kPhotoTripCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhotoTripCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: phototripcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phototripcount result (switch off): would 64043=0, fixed 64044=0, errors 64045=0",
+            "ts3fixes: phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0",
+            "phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0"
+          ]
+        },
+        "^ts3fixes: phototripcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phototripcount result (switch on): would 64043=1, fixed 64044=0, errors 64045=0",
+            "ts3fixes: phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0",
+            "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0"
+          ]
+        },
+        "^ts3fixes: phototripcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=2"
+          ],
+          "noMatch": [
+            "ts3fixes: phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0",
+            "ts3fixes: phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
