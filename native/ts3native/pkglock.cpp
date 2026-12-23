@@ -199,7 +199,7 @@ static u8 __fastcall PkBeginHook(u8* d, void*) {
 // slot: vtable entry that must name `orig`; on a match the entry names `hook`.
 static bool PkSwapSlot(DWORD* slot, DWORD orig, void* hook, const char* what) {
     if (!Readable(slot, 4) || *slot != orig) {
-        Log("SKIP pkglock: %s not installed: slot 0x%08X holds 0x%08X (want 0x%08X with EA's bytes)", what,
+        Log("SKIP %s not installed: slot 0x%08X holds 0x%08X (want 0x%08X with EA's bytes)", what,
             (DWORD)(uintptr_t)slot, Readable(slot, 4) ? *slot : 0, orig);
         return false;
     }
@@ -211,11 +211,11 @@ static bool PkInstall(LONG mode, LONG detect, DWORD widenMs, DWORD* closeSlot, D
     g_pkMode = mode, g_pkDetect = detect, g_pkWidenMs = widenMs;
     ts3native_counters.pkMode = mode;
     if (!mode && !detect && !widenMs) return false;
-    if (!PkSwapSlot(closeSlot, (DWORD)(uintptr_t)g_pkClose, (void*)PkCloseHook, "idle close (O slot 0x18)")) {
+    if (!PkSwapSlot(closeSlot, (DWORD)(uintptr_t)g_pkClose, (void*)PkCloseHook, "pkglock: idle close (O slot 0x18)")) {
         ts3native_counters.pkMode = -1;
         return false;
     }
-    if ((detect || mode == 2 || widenMs) && !PkSwapSlot(beginSlot, (DWORD)(uintptr_t)g_pkBegin, (void*)PkBeginHook, "begin access (D slot 0x50)") && mode == 2)
+    if ((detect || mode == 2 || widenMs) && !PkSwapSlot(beginSlot, (DWORD)(uintptr_t)g_pkBegin, (void*)PkBeginHook, "pkglock: begin access (D slot 0x50)") && mode == 2)
         g_pkMode = 1, ts3native_counters.pkMode = 1;  // Mode 2 without its second hook runs as Mode 1
     return true;
 }

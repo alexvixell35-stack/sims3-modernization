@@ -22,6 +22,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004A850F, 0x004A845F},
     {0x004AA1B0, 0x004AA080},
     {0x004AFFC0, 0x004AFD40},
+    {0x004AFFF4, 0x00000000},
+    {0x004B004A, 0x00000000},
     {0x004B009E, 0x004AFE1E},
     {0x004B1AE0, 0x004B1950},
     {0x004B2D00, 0x004B2B70},
@@ -483,13 +485,16 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00728DD4, 0x00729BA4},
     {0x007294F0, 0x0072A2C0},
     {0x00729E80, 0x0072AC50},
+    {0x0072CD50, 0x00000000},
     {0x0072DB80, 0x0072E9A0},
     {0x0072DBD0, 0x0072E9F0},
     {0x00731D00, 0x00732A50},
     {0x00731D40, 0x00732A90},
     {0x007324E0, 0x00733150},
     {0x00733E70, 0x00734B60},
+    {0x007343C0, 0x00000000},
     {0x00734710, 0x00735400},
+    {0x00734820, 0x00000000},
     {0x007355A0, 0x00736240},
     {0x00736718, 0x007373C8},
     {0x007377F0, 0x007384A0},
@@ -1412,6 +1417,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F98A58, 0x00FE2B70},
     {0x00F9A5AC, 0x00FE46FC},
     {0x00FB24F8, 0x00FFC6A0},
+    {0x00FB2840, 0x00000000},
     {0x00FB2DA0, 0x00FFCF18},
     {0x00FB901C, 0x01003160},
     {0x00FBA5CC, 0x010046BC},
@@ -1454,8 +1460,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00FFC854, 0x01047D64},
     {0x00FFDD94, 0x010492F4},
     {0x00FFE078, 0x010495F8},
+    {0x00FFE0A4, 0x00000000},
     {0x00FFE0C8, 0x01049648},
     {0x00FFE0D0, 0x01049650},
+    {0x00FFE0DC, 0x00000000},
     {0x00FFE0E8, 0x01049668},
     {0x00FFE250, 0x010497C8},
     {0x00FFE2F0, 0x00000000},
@@ -1823,4 +1831,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+constexpr int ts3addr_count = 1719;

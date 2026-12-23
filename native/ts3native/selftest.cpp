@@ -13499,6 +13499,7 @@ static void TestP5() {
 #include "mintpairs-test.h"  // TestMintPairs ([MonoFast] PairCount, docs/139 §3)
 #include "s3sscompat-test.h"  // TestS3ssCompat ([S3SSCompat] StaleWriteGuard, docs/539 §22)
 #include "pkglock-test.h"  // TestPkgLock ([PkgLock], docs/539 §13.9)
+#include "pkgindex-test.h"  // TestPackageIndex ([PackageIndex], docs/2061)
 #include "pkgprobe-test.h"  // TestPkgProbe ([PkgProbe], docs/549 §4)
 #include "audiodup-test.h"  // TestAudioStateDup ([AudioStateDup], docs/549 §5)
 #include "cullrace-test.h"  // TestCullRace ([CrashForensics] CullRaceWatch + [EaCrashFixes] CullDrainWait, docs/338)
@@ -15118,6 +15119,7 @@ int main(int argc, char** argv) {
     TestImageGuard();
     TestUolCalls();
     TestPkgLock();
+    TestPackageIndex();
     TestPkgProbe();  // docs/549 §4
     TestAudioStateDup();  // docs/549 §5
     TestCullRace();  // docs/338
