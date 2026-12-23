@@ -20,7 +20,7 @@ using Sims3.UI.Controller;
 namespace Ts3Agent
 {
     // Forced repros for docs/12379 (ops run | undo; run prints "<switch> force (switch off|on): ...; control ...; would N, fixed N,
-    // errors N; verdict: BROKEN|FIXED|NOBUG"). Everything is made, asked, read and taken away in one call; only Sims made here are changed.
+    // errors N; verdict: BROKEN|FIXED|NOBUG"). Everything is made, asked, read and taken away in one call (purgeurnhome: op setup makes it one step before); only Sims made here are changed.
     public static partial class Handlers
     {
         const BindingFlags kFfkAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -43,6 +43,15 @@ namespace Ts3Agent
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
             if (a.Str("op", "run") == "undo") { FfkUndo(); r["undone"] = true; return r; }
+            // a new object can be missing from the game's search until the next moment: the grave is made one step before
+            if (a.Str("op", "run") == "setup")
+            {
+                if (body != FfkGraves) throw new McpException(sw + "_force: op run|undo");
+                FfkUndo();
+                try { FfkGraveSetup(); } catch (Exception) { FfkUndo(); throw; }
+                r["ready"] = true;
+                return r;
+            }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             int would = c[w], fix = c[w + 1], err = c[w + 2];
@@ -58,6 +67,7 @@ namespace Ts3Agent
         {
             foreach (GameObject g in sFfkMade) try { if (g != null && !g.HasBeenDestroyed) g.Destroy(); } catch (Exception) { }
             sFfkMade.Clear();
+            sFfkLine = null;
             foreach (SimDescription d in sFfkSims)
             {
                 try { if (d.CreatedSim != null) d.CreatedSim.Destroy(); } catch (Exception) { }
@@ -161,7 +171,9 @@ namespace Ts3Agent
 
         static bool FfkLinked(SimDescription child, SimDescription parent) { return child.Genealogy.Parents.Contains(parent.Genealogy) && parent.Genealogy.Children.Contains(child.Genealogy); }
 
-        static void FfkGraves()
+        static SimDescription[] sFfkLine;  // the generations of the running test, dropped by the undo
+
+        static void FfkGraveSetup()
         {
             Household h = FfkHome("Ffk");
             SimDescription[] g = new SimDescription[8];
@@ -179,9 +191,17 @@ namespace Ts3Agent
             // the search finds only what is in the world
             TstgPlace(u, Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome);
             u.AddToWorld();
+            sFfkLine = g;
+        }
+
+        static void FfkGraves()
+        {
+            SimDescription[] g = sFfkLine;
+            Urnstone u = g == null || sFfkMade.Count == 0 ? null : sFfkMade[sFfkMade.Count - 1] as Urnstone;
+            if (u == null) throw new McpException("purgeurnhome_force: run op setup first");
             bool seen = false;
             foreach (Urnstone x in Sims3.Gameplay.Queries.GetObjects<Urnstone>()) if (x == u) seen = true;
-            if (!seen) throw new McpException("setup: the game does not find the test grave (in the world " + u.InWorld + ")");
+            if (!seen) throw new McpException("setup: the game does not find the test grave (in the world " + u.InWorld + ", destroyed " + u.HasBeenDestroyed + ", graves found " + Sims3.Gameplay.Queries.GetObjects<Urnstone>().Length + ")");
             if (u.DeadSimsDescription != g[5]) throw new McpException("setup: the grave does not hold the test Sim");
             SimDescription.PurgeDistantGenealogyRelations();
             bool down = FfkLinked(g[4], g[5]), up = FfkLinked(g[5], g[6]), far = FfkLinked(g[6], g[7]), near = FfkLinked(g[0], g[1]) && FfkLinked(g[1], g[2]) && FfkLinked(g[2], g[3]);

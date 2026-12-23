@@ -271065,6 +271065,14 @@
       {
         "cmd": "purgeurnhome_force",
         "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the graves"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
           "op": "run"
         },
         "waitS": 1,
@@ -271092,6 +271100,14 @@
         "waitS": 1,
         "note": "arm on",
         "mustMatch": "\"purgeurnhome\":true"
+      },
+      {
+        "cmd": "purgeurnhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the graves"
       },
       {
         "cmd": "purgeurnhome_force",
