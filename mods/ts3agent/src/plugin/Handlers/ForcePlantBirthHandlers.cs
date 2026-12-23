@@ -72,6 +72,7 @@ namespace Ts3Agent
             Type t = typeof(Sims3.Gameplay.Objects.Appliances.Fridge).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.EatingContestStand+ParticipateInContest", true);  // EA's class is internal
             object i = Activator.CreateInstance(t, true);
             FpbqSet(i, t.BaseType, "Actor", sFpbqSim);
+            ((InteractionInstance)i).InstanceActor = sFpbqSim;  // EA sets both when it makes an order; the fix reads this one
             FpbqBool pie = (FpbqBool)Delegate.CreateDelegate(typeof(FpbqBool), i, t.GetMethod("CreatePieFace", kFpbqAll));  // bind-ok: EA's concrete method
             if (!pie()) throw new McpException("this Sim gets no pie on the face");
             SimOutfit o = sFpbqSim.SimDescription.GetSpecialOutfit(ResourceUtils.HashString32("PieFace"));
