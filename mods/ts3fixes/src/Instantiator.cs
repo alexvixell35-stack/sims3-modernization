@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kIgloohelper = true;  // ON by default (EA bug fix); igloohelper (docs/12242): a finished igloo also counts for the Sims who helped to build it
+        [Tunable] public static bool kPartyfriendodds = true;  // ON by default (EA bug fix); partyfriendodds (docs/12242): a guest brings a friend with the chance of the party that is planned, not with the one of the house party
+        [Tunable] public static bool kGiftturnkeep = true;  // ON by default (EA bug fix); giftturnkeep (docs/12242): at a gift party the order goes on with the next Sim when somebody breaks off in his turn
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
