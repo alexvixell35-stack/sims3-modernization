@@ -1,5 +1,5 @@
 {
-  "note": "Forced repros of the wish formation switches (docs/2906, 2026-12-22): each switch off then on (runtime switch, default on) on an NPC with a detached test manager; off = EA's behaviour (would), on = fixed. wishltwpicker and wishkeepswitchhh have no forced case (household Sims only; exempt in fix-repro-check). Built from code, not yet run in game.",
+  "note": "Forced repros of the wish formation switches (docs/2906, 2026-12-22): each switch off then on (runtime switch, default on) on an NPC with a detached test manager; off = EA's behaviour (would), on = fixed. wishltwpicker has no forced case (household Sims only; exempt in fix-repro-check). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

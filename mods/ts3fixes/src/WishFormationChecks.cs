@@ -19,8 +19,8 @@ namespace Ts3Fixes
     //   WishFormationForce("all", "rows")       the pure decisions, "wishformation rows=True|False"
     // Cases 1-5 run on an NPC in the world (never a household, selectable or unknown-scope Sim) with a detached test manager (EA's
     // private parameterless ctor: no listeners, never the active manager, so no UI event); the display pass treats it as the active
-    // manager while the case runs. wishltwpicker and wishkeepswitchhh have no forced case: both act only on Sims of the active
-    // household (a move-in, a household switch), which test tooling does not touch; their pure decisions are in the rows.
+    // manager while the case runs. wishltwpicker has no forced case: it acts only on Sims of the active
+    // household (a move-in), which test tooling does not touch; its pure decisions are in the rows.
     public static partial class Fixes
     {
         static readonly FieldInfo sWfTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", kStaticAll);
@@ -42,7 +42,6 @@ namespace Ts3Fixes
                 case "wishretestaway": return new int[] { kWfAwayFixed, kWfAwayWould, kWfAwayErr };
                 case "wishrelevance": return new int[] { kWfRelFixed, kWfRelWould, kWfRelErr };
                 case "wishltwpicker": return new int[] { kWfLtwFixed, kWfLtwWould, kWfLtwErr };
-                case "wishkeepswitchhh": return new int[] { kWfKeepFixed, kWfKeepWould, kWfKeepErr };
             }
             return null;
         }
@@ -283,9 +282,6 @@ namespace Ts3Fixes
                 && WfLtwWants(true, true, true, false) && !WfLtwWants(false, true, true, false) && !WfLtwWants(true, false, true, false)
                 && !WfLtwWants(true, true, false, false) && !WfLtwWants(true, true, true, true)
                 && WfLtwBatchOk(1) && !WfLtwBatchOk(2) && !WfLtwBatchOk(0)
-                && WfKeepWants(true, true, true, true, false, false, 1) && !WfKeepWants(true, true, true, true, false, false, 0)
-                && !WfKeepWants(true, true, true, false, false, false, 1) && !WfKeepWants(true, true, true, true, true, false, 1)
-                && !WfKeepWants(true, true, true, true, false, true, 1) && !WfKeepWants(false, true, true, true, false, false, 1)
                 && WfSubjectKey(null) == null && WfSubjectKey(ActiveNodeBase.NodeSubject.Create()) == "-";
         }
     }

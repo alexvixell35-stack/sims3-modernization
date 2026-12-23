@@ -1,7 +1,7 @@
-# 2906: wish formation, seven switches (wishes/traits wave 12-22)
+# 2906: wish formation, six switches (wishes/traits wave 12-22)
 
 Status: built from code 2026-12-22, **not yet run in game**. Code: `mods/ts3fixes/src/WishFormation.cs`, forced cases
-`WishFormationChecks.cs`. Counter slots 30530-30609 (30530-30563 used). Queue `tools/harness/queues/force-wishformation-1222.json`.
+`WishFormationChecks.cs`. Counter slots 30530-30609 (30530-30558 used). Queue `tools/harness/queues/force-wishformation-1222.json`.
 
 Builds on docs/619 and docs/623 (wish listener fixes on upstream) and on the wish engine census docs/924 (PR #1080, not merged):
 this doc is its M4 "history" item plus the display-time dedup gap of §5.5 and the travel retest gap of §5.9. It does not touch
@@ -21,9 +21,6 @@ Docs 2900-2929 and counter slots 30400-30799 are this build wave's (wishes/trait
 - `RetestNode` answers: AutoSatisfy completes, NonVisible cancels (`CancelDream`), ThrowAway / NotSupported time the node out.
 - Right-click dismissal is `DreamsAndPromisesModel.DreamRemoved` -> `RemoveActiveNode`; nothing remembers it.
 - `SetupForNewSim` gives a young adult+ Sim without a lifetime wish `ChooseRandomLifetimeWish` silently.
-- `Sim.NullSelectableSimManagers` drops the wish manager at a household switch; `SetupSelectableSimManagers` builds a fresh
-  one (`CreateAndIntitForSim`), so promised wishes are gone. EA's travel path keeps them with `DnPExportData` +
-  `CreateFromExportData`.
 
 ## The switches
 
@@ -38,10 +35,8 @@ when one of their switches is on at load. Household Sims get all of them (no tel
 | `wishretestaway` | EA-plausible | ON | in a travel world the 2-hour retest runs EA's `RetestNode` over offered, unpromised wishes; promised wishes are left alone (EA keeps them for home) | 30545 fixed, 30546 would, 30547 errors, 30548 dropped |
 | `wishrelevance` | beyond EA | ON | a candidate that EA's own LinkedWishes table ties to the Sim's open lifetime wish (`IsHelperDream`, today used only for the fulfilment bonus) weighs 1.5 times at the pick; constant in our code, no EA tuning changed | 30550 fixed, 30551 would, 30552 errors |
 | `wishltwpicker` | beyond EA | off | risk: a modal dialog. A young adult+ Sim that joins the active household without a lifetime wish gets EA's picker (`HudModel.ShowLifetimeWishDialog`, cancel keeps EA's random pick) from a later one-shot, only in live mode, only when no modal is open (`UIUtils.IsOkayToStartModalDialog`, `UIManager.mIsModal`), at most 12 tries; skipped when two or more Sims of one household get a random lifetime wish in one batch (a household switch or a new household, not a move-in) | 30555 fixed, 30556 would, 30557 errors, 30558 skipped |
-| `wishkeepswitchhh` | beyond EA | off | risk: household-visible state kept across a switch. Promised wishes of an active-household Sim are exported with EA's `DnPExportData` when EA drops the manager and restored with EA's `CreateFromExportData` when the Sim is selectable again in the home world; the export lives in memory only (64 Sims), never on `SimDescription.DnPExportData` (saved), so no save change | 30560 fixed, 30561 would, 30562 errors, 30563 stored |
 
-Overlap: `wishkeepswitchhh` covers ground NRaas DreamCatcher also covers (keeping wishes across a household switch). Nothing
-was copied; with DreamCatcher installed leave it off.
+Overlap: promised wishes kept across a household switch are not part of this branch, `wishswitchpromises` (#1895) does that.
 
 No player order is touched: every pass runs on the wish panel's own refresh, pick or retest; nothing queues or cancels an
 interaction.
@@ -57,7 +52,7 @@ Forced repros `wishpossiblenow-force`, `wishdedupmeaning-force`, `wishrecentmemo
 `wishretestaway-force` (`tools/harness/repros.json`): `WishFormationForce(<switch>, "run")` builds the case on an NPC (never a
 household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; off =
 verdict BROKEN + would > 0, on = FIXED + fixed > 0. `WishFormationForce("all", "rows")` checks the pure decisions (memory factor,
-picker and keep rules). `wishltwpicker` and `wishkeepswitchhh` are exempt in `fix-repro-check.ts` (they act only on active-household
+picker rules). `wishltwpicker` is exempt in `fix-repro-check.ts` (it acts only on active-household
 Sims, which test tooling does not touch; the picker is a modal).
 
 Not yet run in game.

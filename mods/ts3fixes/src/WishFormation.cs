@@ -15,7 +15,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Wish formation (docs/2906): seven improvements to how wishes are picked and shown, each behind its own switch.
+    // Wish formation (docs/2906): six improvements to how wishes are picked and shown, each behind its own switch.
     // [verified, decompiled DreamsAndPromisesManager / ActiveDreamNode / DreamsAndPromisesModel / Sim, patch 1.67]
     //
     // 1. wishpossiblenow (ON, EA-plausible): EA runs a wish's check (ActiveDreamNode.Test -> RunCheckFunction, which tests the
@@ -44,15 +44,10 @@ namespace Ts3Fixes
     //    or a new household: two or more in one batch are skipped), EA's HudModel.ShowLifetimeWishDialog (cancel allowed: the
     //    random wish stays) is offered once, from a one-shot task, only when UIUtils.IsOkayToStartModalDialog says so and no
     //    modal is up (retried for a few sim-hours, then dropped).
-    // 7. wishkeepswitchhh (OFF, beyond EA, household-visible): Sim.NullSelectableSimManagers drops a Sim's wish manager when it
-    //    stops being selectable (household switch); the next SetupSelectableSimManagers in the home world builds a new one.
-    //    With the switch on, a Sim with promised wishes is exported first with EA's DnPExportData(SimDescription), kept in
-    //    memory only (never on the SimDescription, so nothing is saved), and when it becomes selectable again in the same world
-    //    and session EA's own travel restore (DreamsAndPromisesManager.CreateFromExportData) builds the manager from it.
-    //    Overlap: NRaas DreamCatcher keeps wishes across switches too; nothing of it was read or copied.
+    // Promised wishes kept across a household switch: wishswitchpromises (PR #1895), not here.
     //
     // Counters (docs/2906): 30530-30533 possiblenow, 30535-30539 recentmemory, 30540-30542 dedupmeaning, 30545-30548
-    // retestaway, 30550-30552 relevance, 30555-30558 ltwpicker, 30560-30563 keepswitchhh. Checks: WishFormationChecks.cs.
+    // retestaway, 30550-30552 relevance, 30555-30558 ltwpicker. Checks: WishFormationChecks.cs.
     public static partial class Fixes
     {
         const int kWfPossFixed = 30530, kWfPossWould = 30531, kWfPossErr = 30532, kWfPossTested = 30533;
@@ -61,14 +56,12 @@ namespace Ts3Fixes
         const int kWfAwayFixed = 30545, kWfAwayWould = 30546, kWfAwayErr = 30547, kWfAwayDropped = 30548;
         const int kWfRelFixed = 30550, kWfRelWould = 30551, kWfRelErr = 30552;
         const int kWfLtwFixed = 30555, kWfLtwWould = 30556, kWfLtwErr = 30557, kWfLtwSkipped = 30558;
-        const int kWfKeepFixed = 30560, kWfKeepWould = 30561, kWfKeepErr = 30562, kWfKeepStored = 30563;
 
         const int kWfMemMax = 12;                 // shown wishes remembered per Sim
         const int kWfMemSims = 200;               // Sims remembered at most (oldest Sim dropped)
         const float kWfMemMinutes = 24f * 60f;    // one sim-day
         const float kWfMemShownFactor = 0.5f, kWfMemDismissedFactor = 0.25f;
         const float kWfRelevanceBoost = 1.5f;
-        const int kWfKeepMax = 64;                // exported managers kept at most
         const int kWfLtwTries = 12;               // picker retries, 30 sim-minutes apart
 
         static readonly FieldInfo sWfDreamNodes = typeof(DreamsAndPromisesManager).GetField("mDreamNodes", kInstAll);
@@ -87,9 +80,9 @@ namespace Ts3Fixes
         static void ApplyWishFormation()
         {
             bool poss = ShortcutOn("wishpossiblenow"), dedup = ShortcutOn("wishdedupmeaning"), mem = ShortcutOn("wishrecentmemory"),
-                rel = ShortcutOn("wishrelevance"), away = ShortcutOn("wishretestaway"), ltw = ShortcutOn("wishltwpicker"), keep = ShortcutOn("wishkeepswitchhh");
+                rel = ShortcutOn("wishrelevance"), away = ShortcutOn("wishretestaway"), ltw = ShortcutOn("wishltwpicker");
             World.OnWorldQuitEventHandler += delegate { WfLtwWorldQuit(); };
-            if (!(poss || dedup || mem || rel || away || ltw || keep)) return;
+            if (!(poss || dedup || mem || rel || away || ltw)) return;
             if (sWfDreamNodes == null || sWfDisplayed == null || sWfPromise == null || sWfRetestFlag == null || sWfMgrActor == null || sWfRetestNode == null)
             { AppliedLog().Add("wishformation: DreamsAndPromisesManager members not found, not patched"); return; }
             Type m = typeof(DreamsAndPromisesManager);
@@ -106,12 +99,6 @@ namespace Ts3Fixes
                 Patch(m, "RetestVisibleNodes", new Type[] { typeof(List<ActiveNodeBase>), typeof(List<ActiveNodeBase>) }, typeof(WfMgrHook), "RetestHook", "RetestOrig");
             if (ltw)
                 Patch(m, "SetupForNewSim", Type.EmptyTypes, typeof(WfMgrHook), "NewSimHook", "NewSimOrig");
-            if (keep)
-            {
-                Patch(m, "CreateAndIntitForSim", new Type[] { typeof(Sim) }, typeof(WfInitHook), "InitHook", "InitOrig");
-                Patch(typeof(Sim), "NullSelectableSimManagers", Type.EmptyTypes, typeof(WfSimHook), "NullHook", "NullOrig");
-                Patch(typeof(Sim), "SetupSelectableSimManagers", Type.EmptyTypes, typeof(WfSimHook), "SetupHook", "SetupOrig");
-            }
         }
 
         // ---- shared ---------------------------------------------------------------------------------------------------------
@@ -468,90 +455,6 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kWfLtwErr]++; }
         }
 
-        // ---- 7: wishes kept across a household switch ------------------------------------------------------------------------
-        static readonly Dictionary<ulong, DnPExportData> sWfKeep = new Dictionary<ulong, DnPExportData>();
-        static readonly List<ulong> sWfKeepOrder = new List<ulong>();
-        static string sWfKeepWorld;
-        static Sim sWfSetupSim;  // the Sim inside Sim.SetupSelectableSimManagers (sim thread only)
-
-        // Pure: export this Sim's wishes when it stops being selectable?
-        internal static bool WfKeepWants(bool alive, bool childOrAbove, bool hasManager, bool homeWorld, bool travel, bool eaExportPending, int promised)
-        {
-            return alive && childOrAbove && hasManager && homeWorld && !travel && !eaExportPending && promised > 0;
-        }
-
-        static int WfPromisedCount(DreamsAndPromisesManager m)
-        {
-            ActiveDreamNode[] p = WfPromised(m);
-            int n = 0;
-            if (p != null) for (int i = 1; i < p.Length; i++) if (p[i] != null) n++;  // slot 0 is the lifetime wish
-            return n;
-        }
-
-        static void WfKeepWorldCheck()
-        {
-            string w = GameUtils.GetCurrentWorld().ToString();
-            if (sWfKeepWorld == w) return;
-            sWfKeepWorld = w; sWfKeep.Clear(); sWfKeepOrder.Clear();
-        }
-
-        static void WfKeepBeforeNull(Sim s)
-        {
-            int[] c = PatchCounters();
-            try
-            {
-                SimDescription d = s == null ? null : s.SimDescription;
-                DreamsAndPromisesManager m = s == null ? null : s.DreamsAndPromisesManager;
-                if (d == null || m == null) return;
-                WfKeepWorldCheck();
-                bool want = WfKeepWants(!s.HasBeenDestroyed && !d.IsDead, d.ChildOrAbove, true, GameUtils.GetCurrentWorld() == d.HomeWorld,
-                    GameUtils.IsAnyTravelBasedWorld(), d.DnPExportData != null, WfPromisedCount(m));
-                if (!want) return;
-                if (!ShortcutOn("wishkeepswitchhh")) { c[kWfKeepWould]++; return; }
-                DnPExportData data = new DnPExportData(d);  // EA's export of the live manager
-                if (!sWfKeep.ContainsKey(d.SimDescriptionId))
-                {
-                    if (sWfKeepOrder.Count >= kWfKeepMax) { sWfKeep.Remove(sWfKeepOrder[0]); sWfKeepOrder.RemoveAt(0); }
-                    sWfKeepOrder.Add(d.SimDescriptionId);
-                }
-                sWfKeep[d.SimDescriptionId] = data;
-                c[kWfKeepStored]++;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { c[kWfKeepErr]++; }
-        }
-
-        // true: the manager was built from the kept export (EA's CreateFromExportData); false: EA's CreateAndIntitForSim runs
-        static bool WfKeepRestore(Sim actor)
-        {
-            if (actor == null || sWfSetupSim != actor || actor.SimDescription == null) return false;
-            int[] c = PatchCounters();
-            try
-            {
-                WfKeepWorldCheck();
-                ulong id = actor.SimDescription.SimDescriptionId;
-                DnPExportData data;
-                if (!sWfKeep.TryGetValue(id, out data)) return false;
-                if (!ShortcutOn("wishkeepswitchhh")) return false;  // runtime off: EA's fresh manager, the export stays unused
-                sWfKeep.Remove(id); sWfKeepOrder.Remove(id);
-                if (data == null || GameUtils.GetCurrentWorld() != actor.SimDescription.HomeWorld) return false;
-                DreamsAndPromisesManager.CreateFromExportData(actor, data);
-                if (actor.DreamsAndPromisesManager == null) return false;
-                c[kWfKeepFixed]++;
-                return true;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception)
-            {
-                c[kWfKeepErr]++;
-                try { actor.NullDnPManager(); } catch (Exception) { }  // a half-built manager drops its listeners; EA's fresh one follows
-                return false;
-            }
-        }
-
-        internal static bool WfKeepHas(ulong id) { return sWfKeep.ContainsKey(id); }
-        internal static void WfKeepDrop(ulong id) { sWfKeep.Remove(id); sWfKeepOrder.Remove(id); }
-
         // ---- hooks -----------------------------------------------------------------------------------------------------------
         public class WfMgrHook
         {
@@ -618,35 +521,6 @@ namespace Ts3Fixes
                 RemovedOrig(dream);
             }
             public void RemovedOrig(IDreamAndPromise dream) { } // receives DreamsAndPromisesModel.DreamRemoved
-        }
-
-        public static class WfInitHook
-        {
-            public static void InitHook(Sim actor)
-            {
-                if (WfKeepRestore(actor)) return;
-                InitOrig(actor);
-            }
-            public static void InitOrig(Sim actor) { } // receives DreamsAndPromisesManager.CreateAndIntitForSim
-        }
-
-        public class WfSimHook
-        {
-            public void NullHook()
-            {
-                WfKeepBeforeNull((Sim)(object)this);
-                NullOrig();
-            }
-            public void NullOrig() { } // receives Sim.NullSelectableSimManagers
-
-            public void SetupHook()
-            {
-                Sim prev = sWfSetupSim;
-                sWfSetupSim = (Sim)(object)this;
-                try { SetupOrig(); }
-                finally { sWfSetupSim = prev; }
-            }
-            public void SetupOrig() { } // receives Sim.SetupSelectableSimManagers
         }
     }
 }
