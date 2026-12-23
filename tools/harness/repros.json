@@ -270679,6 +270679,155 @@
     ]
   },
   {
+    "id": "photosold-force",
+    "bug": "GameObject.SendObjectSoldEvent sends a plain Event for kSoldObject; the wish \"make $n simoleons from photos\" counts only an IncrementalEvent with a Photograph target, so it can never be fulfilled (docs/3104)",
+    "fix": "ts3fixes PhotoSold.cs: photosold (default on, restores EA intent), docs/3104",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: MakeNSimoleonsFromPhotosFeedbackFunction needs `e is IncrementalEvent` with a Photograph target; the only kSoldObject sender is SendObjectSoldEvent(Sim, float), which sends new Event(id, seller, this). No fallback in the feedback function. The step calls SendObjectSoldEvent(activeSim, 25) on a bare Photograph object (never in the world; nothing is sold) and a Sim-keyed listener of its own reports the event type it got.",
+    "expect": "off: 'verdict: BROKEN' (a plain Event, would 32232 +1). on: 'verdict: FIXED' (an IncrementalEvent with Increment 25, sent 32233 +1). errors 32234 = 0.",
+    "switches": [
+      "photosold"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosold": false
+        },
+        "mustMatch": "\"photosold\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photosold_force",
+        "args": {
+          "op": "sell"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: SendObjectSoldEvent(activeSim, 25) on a bare Photograph, own listener reports the event type"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoSoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "photosold result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosold": true
+        },
+        "mustMatch": "\"photosold\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photosold_force",
+        "args": {
+          "op": "sell"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: SendObjectSoldEvent(activeSim, 25) on a bare Photograph, own listener reports the event type"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoSoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "photosold result \\(switch on\\): .*sent \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosold": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photosold": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"photosold\":false": {
+        "match": [
+          "{\"photosold\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"photosold\":true,\"counters\":{}}",
+          "{\"photosoldhh\":false}"
+        ]
+      },
+      "\"photosold\":true": {
+        "match": [
+          "{\"photosold\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"photosold\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "photosold result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photosold result (switch off): would 32232=1, sent 32233=0, errors 32234=0"
+        ],
+        "noMatch": [
+          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=0",
+          "photosold result (switch off): would 32232=0, sent 32233=0, errors 32234=0"
+        ]
+      },
+      "photosold result \\(switch on\\): .*sent \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=0"
+        ],
+        "noMatch": [
+          "photosold result (switch off): would 32232=1, sent 32233=0, errors 32234=0",
+          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,154 +274012,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "photosold-force",
-    "bug": "GameObject.SendObjectSoldEvent sends a plain Event for kSoldObject; the wish \"make $n simoleons from photos\" counts only an IncrementalEvent with a Photograph target, so it can never be fulfilled (docs/3104)",
-    "fix": "ts3fixes PhotoSold.cs: photosold (default on, restores EA intent), docs/3104",
-    "save": "Baseline-BP-Spring (any save)",
-    "note": "Case trace: MakeNSimoleonsFromPhotosFeedbackFunction needs `e is IncrementalEvent` with a Photograph target; the only kSoldObject sender is SendObjectSoldEvent(Sim, float), which sends new Event(id, seller, this). No fallback in the feedback function. The step calls SendObjectSoldEvent(activeSim, 25) on a bare Photograph object (never in the world; nothing is sold) and a Sim-keyed listener of its own reports the event type it got.",
-    "expect": "off: 'verdict: BROKEN' (a plain Event, would 32232 +1). on: 'verdict: FIXED' (an IncrementalEvent with Increment 25, sent 32233 +1). errors 32234 = 0.",
-    "switches": [
-      "photosold"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world live"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosold": false
-        },
-        "mustMatch": "\"photosold\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photosold_force",
-        "args": {
-          "op": "sell"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: SendObjectSoldEvent(activeSim, 25) on a bare Photograph, own listener reports the event type"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoSoldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "photosold result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosold": true
-        },
-        "mustMatch": "\"photosold\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photosold_force",
-        "args": {
-          "op": "sell"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: SendObjectSoldEvent(activeSim, 25) on a bare Photograph, own listener reports the event type"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoSoldCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "photosold result \\(switch on\\): .*sent \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosold": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photosold": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"photosold\":false": {
-        "match": [
-          "{\"photosold\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"photosold\":true,\"counters\":{}}",
-          "{\"photosoldhh\":false}"
-        ]
-      },
-      "\"photosold\":true": {
-        "match": [
-          "{\"photosold\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"photosold\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"photosold force (switch off): event Event, increment -1; would 1, sent 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"photosold force (switch on): event IncrementalEvent, increment 25; would 0, sent 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "photosold result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photosold result (switch off): would 32232=1, sent 32233=0, errors 32234=0"
-        ],
-        "noMatch": [
-          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=0",
-          "photosold result (switch off): would 32232=0, sent 32233=0, errors 32234=0"
-        ]
-      },
-      "photosold result \\(switch on\\): .*sent \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=0"
-        ],
-        "noMatch": [
-          "photosold result (switch off): would 32232=1, sent 32233=0, errors 32234=0",
-          "photosold result (switch on): would 32232=1, sent 32233=1, errors 32234=1"
-        ]
-      }
-    }
   }
 ]
