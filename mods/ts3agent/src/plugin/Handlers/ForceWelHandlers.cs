@@ -33,7 +33,7 @@ namespace Ts3Agent
     // Bridgeport has the elevators and high-rises. undo takes riders out, sends the butler away and removes the dog and the resident.
     public static partial class Handlers
     {
-        static void RegisterForceElev()
+        static void RegisterForceWel()
         {
             Dispatcher.Register("elevatorslots_force", delegate (Args a) { return WelRun(a, 0); });
             Dispatcher.Register("elevatordelete_force", delegate (Args a) { return WelRun(a, 1); });
