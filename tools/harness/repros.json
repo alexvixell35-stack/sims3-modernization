@@ -270679,6 +270679,477 @@
     ]
   },
   {
+    "id": "oppdeadlinetrip-force",
+    "bug": "a deadline is an hour of one world's clock. The game notes it at the departure and forgets to hand it over; in the new world every opportunity gets its full time again and it runs there, while the clock at home stands still (docs/10703)",
+    "fix": "ts3fixes OppDeadline.cs: oppdeadlinetrip (default on, EA bug fix), docs/10703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim takes an opportunity with a deadline, without a fixed place, and goes on a trip that is longer than the deadline. It runs out abroad and counts as failed, and at home it is gone as well, although there no hour has passed. The other way round an opportunity from the trip starts with its full time again at home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 94090 up). on: 'verdict: FIXED' (fixed 94091 up). errors 94092 = 0.",
+    "switches": [
+      "oppdeadlinetrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdeadlinetrip": false
+        },
+        "mustMatch": "\"oppdeadlinetrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim takes an opportunity with a deadline and no place"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the hours that are left, then a real trip to France and back"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "do",
+          "what": "away"
+        },
+        "waitS": 2,
+        "note": "how long is it on the trip?"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdeadlinetrip": true
+        },
+        "mustMatch": "\"oppdeadlinetrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim takes an opportunity with a deadline and no place"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the hours that are left, then a real trip to France and back"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "do",
+          "what": "away"
+        },
+        "waitS": 2,
+        "note": "how long is it on the trip?"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdeadlinetrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppdeadlinetrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppdeadlinetrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppdeadlinetrip\":false": {
+        "match": [
+          "{\"oppdeadlinetrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppdeadlinetrip\":true}"
+        ]
+      },
+      "\"oppdeadlinetrip\":true": {
+        "match": [
+          "{\"oppdeadlinetrip\":true}"
+        ],
+        "noMatch": [
+          "{\"oppdeadlinetrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0"
+        ],
+        "noMatch": [
+          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0",
+          "oppdeadlinetrip result (switch off): would 94090=0, fixed 94091=0, errors 94092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0"
+        ],
+        "noMatch": [
+          "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0",
+          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=2",
+          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=0, errors 94092=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,476 +274334,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "oppdeadlinetrip-force",
-    "bug": "a deadline is an hour of one world's clock. The game notes it at the departure and forgets to hand it over; in the new world every opportunity gets its full time again and it runs there, while the clock at home stands still (docs/10703)",
-    "fix": "ts3fixes OppDeadline.cs: oppdeadlinetrip (default on, EA bug fix), docs/10703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim takes an opportunity with a deadline, without a fixed place, and goes on a trip that is longer than the deadline. It runs out abroad and counts as failed, and at home it is gone as well, although there no hour has passed. The other way round an opportunity from the trip starts with its full time again at home. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 94090 up). on: 'verdict: FIXED' (fixed 94091 up). errors 94092 = 0.",
-    "switches": [
-      "oppdeadlinetrip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "messages are answered"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppdeadlinetrip": false
-        },
-        "mustMatch": "\"oppdeadlinetrip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the played Sim takes an opportunity with a deadline and no place"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: takes the hours that are left, then a real trip to France and back"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "out to France"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "do",
-          "what": "away"
-        },
-        "waitS": 2,
-        "note": "how long is it on the trip?"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "no world switch is running"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a moment at home"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppdeadlinetrip": true
-        },
-        "mustMatch": "\"oppdeadlinetrip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the played Sim takes an opportunity with a deadline and no place"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: takes the hours that are left, then a real trip to France and back"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "out to France"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "do",
-          "what": "away"
-        },
-        "waitS": 2,
-        "note": "how long is it on the trip?"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "no world switch is running"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a moment at home"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oppdeadlinetrip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oppdeadlinetrip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oppdeadlinetrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oppdeadlinetrip force (switch off): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oppdeadlinetrip force (switch on): an opportunity from home had 40 hours left at home, 48 on the trip and 40 after it; it runs out on the trip's clock True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oppdeadlinetrip\":false": {
-        "match": [
-          "{\"oppdeadlinetrip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oppdeadlinetrip\":true}"
-        ]
-      },
-      "\"oppdeadlinetrip\":true": {
-        "match": [
-          "{\"oppdeadlinetrip\":true}"
-        ],
-        "noMatch": [
-          "{\"oppdeadlinetrip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0"
-        ],
-        "noMatch": [
-          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0",
-          "oppdeadlinetrip result (switch off): would 94090=0, fixed 94091=0, errors 94092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0"
-        ],
-        "noMatch": [
-          "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0",
-          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=2",
-          "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=0, errors 94092=0"
-        ]
-      }
-    }
   }
 ]
