@@ -149,6 +149,7 @@ namespace Ts3Fixes
                 case "rockkeep": return a != null && a.BuffManager != null && a.BuffManager.HasElement(BuffNames.RockingOut);
                 case "doorpetkeep": return WcnAtWork(i, a, null);
                 case "flirtykeep": return i.Target is KissingBooth && ((KissingBooth)i.Target).IsFlirty;
+                case "poolkeep": case "sparkeep": case "pingpongkeep": case "boardkeep": case "djsocialkeep": case "icecreamkeep": return Wc2Harm(sw, i);  // WaitCancelTwo.cs
                 default: return true;
             }
         }

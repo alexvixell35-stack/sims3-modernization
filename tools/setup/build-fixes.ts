@@ -36,6 +36,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDoorpetkeep value="True" />
     <kFlirtykeep value="True" />
     <kQueuekeep value="True" />
+    <kPoolkeep value="True" />
+    <kSparkeep value="True" />
+    <kPingpongkeep value="True" />
+    <kBoardkeep value="True" />
+    <kDjsocialkeep value="True" />
+    <kIcecreamkeep value="True" />
+    <kFortuneodds value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

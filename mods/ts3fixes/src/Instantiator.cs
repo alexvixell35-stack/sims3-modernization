@@ -19,6 +19,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorpetkeep = true;  // ON by default (EA bug fix); doorpetkeep (docs/12323): cancelling a waiting order to go through a door no longer takes the pass from the pet or Sim on the way
         [Tunable] public static bool kFlirtykeep = true;  // ON by default (EA bug fix); flirtykeep (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
         [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
+        [Tunable] public static bool kPoolkeep = true;  // ON by default (EA bug fix); poolkeep (docs/12324): cancelling a player's second pool order no longer takes him out of the running game, a waiting one no longer takes the props of trick shots
+        [Tunable] public static bool kSparkeep = true;  // ON by default (EA bug fix); sparkeep (docs/12324): cancelling a waiting spar order no longer stops the Athletic and Martial Arts gain of either Sim
+        [Tunable] public static bool kPingpongkeep = true;  // ON by default (EA bug fix); pingpongkeep (docs/12324): cancelling a waiting ping pong order no longer frees the place of a player or ends the score display
+        [Tunable] public static bool kBoardkeep = true;  // ON by default (EA bug fix); boardkeep (docs/12324): cancelling a waiting board breaking order no longer destroys the boards in use
+        [Tunable] public static bool kDjsocialkeep = true;  // ON by default (EA bug fix); djsocialkeep (docs/12324): a DJ social cancelled while it waited no longer starts the wait time for the next one
+        [Tunable] public static bool kIcecreamkeep = true;  // ON by default (EA bug fix); icecreamkeep (docs/12324): cancelling a waiting ice cream order no longer destroys the ice cream already bought
+        [Tunable] public static bool kFortuneodds = true;  // ON by default (EA bug fix); fortuneodds (docs/12324): the always good fortune upgrade no longer gives an unlucky Sim only bad fortunes
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
