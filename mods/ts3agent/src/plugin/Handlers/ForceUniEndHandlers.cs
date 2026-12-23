@@ -25,6 +25,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("examcheatfreeze_force", delegate (Args a) { return FueRun(a, 0); });
             Dispatcher.Register("termdonefee_force", delegate (Args a) { return FueRun(a, 1); });
+            Dispatcher.Register("dropoutfail_force", FueVanRun);
         }
 
         static readonly string[] kFueSwitch = { "examcheatfreeze", "termdonefee" };
