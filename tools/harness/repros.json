@@ -270679,6 +270679,1638 @@
     ]
   },
   {
+    "id": "lecturequeue-force",
+    "bug": "GivingLecture.CleanUp cancels every action of every student, and five minutes later EverybodyLeave.GoHomeAndQuit sends every student home, household Sims too; the lab does the second part (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lecturequeue (default on, EA bug fix: orders of the player are never cleared; NPC students unchanged), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queue something for the Sim during the lecture: at the end hour it is gone, and he goes home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72030 up). on: 'verdict: FIXED' (fixed 72031 up). errors 72032 = 0.",
+    "switches": [
+      "lecturequeue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturequeue": false
+        },
+        "mustMatch": "\"lecturequeue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC away from home and a lecture made for the test"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturequeue": true
+        },
+        "mustMatch": "\"lecturequeue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC away from home and a lecture made for the test"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturequeue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturequeue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lecturequeue\":false": {
+        "match": [
+          "{\"lecturequeue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturequeue\":true}"
+        ]
+      },
+      "\"lecturequeue\":true": {
+        "match": [
+          "{\"lecturequeue\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturequeue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0"
+        ],
+        "noMatch": [
+          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0",
+          "lecturequeue result (switch off): would 72030=0, fixed 72031=0, errors 72032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0"
+        ],
+        "noMatch": [
+          "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0",
+          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=2",
+          "lecturequeue result (switch on): would 72030=1, fixed 72031=0, errors 72032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "professorwait-force",
+    "bug": "AnswerQuestion waits for a flag that only the AskQuestion of the student sets; the two actions are not linked and the wait has no limit (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: professorwait (default on, EA bug fix), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The student is cancelled, or his half hour ends while the professor still turns and points: the professor stands there until the lecture ends. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72033 up). on: 'verdict: FIXED' (fixed 72034 up). errors 72035 = 0.",
+    "switches": [
+      "professorwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "professorwait": false
+        },
+        "mustMatch": "\"professorwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the wait of the professor for a student who has given up asking"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProfessorwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "professorwait": true
+        },
+        "mustMatch": "\"professorwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the wait of the professor for a student who has given up asking"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProfessorwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "professorwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "professorwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "professorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"professorwait\":false": {
+        "match": [
+          "{\"professorwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"professorwait\":true}"
+        ]
+      },
+      "\"professorwait\":true": {
+        "match": [
+          "{\"professorwait\":true}"
+        ],
+        "noMatch": [
+          "{\"professorwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0"
+        ],
+        "noMatch": [
+          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0",
+          "professorwait result (switch off): would 72033=0, fixed 72034=0, errors 72035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0"
+        ],
+        "noMatch": [
+          "professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0",
+          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=2",
+          "professorwait result (switch on): would 72033=1, fixed 72034=0, errors 72035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lectureload-force",
+    "bug": "the two handlers for Sims who leave the lot or are destroyed are added in the constructor, which does not run on a load; RemoveSim and the clean-up do not ask whether the Sim is still there (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lectureload (default on, EA bug fix), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Save during a lecture and load: a student who leaves keeps his motives frozen until the end hour. If one of them is destroyed, the end throws before the saved instance is cleared, and no lecture ever starts again in that world. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72036 up). on: 'verdict: FIXED' (fixed 72037 up). errors 72038 = 0.",
+    "switches": [
+      "lectureload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureload": false
+        },
+        "mustMatch": "\"lectureload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a lecture made for the test"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the look after a load, then takes a student who is gone out of the lecture"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LectureloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureload": true
+        },
+        "mustMatch": "\"lectureload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a lecture made for the test"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the look after a load, then takes a student who is gone out of the lecture"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LectureloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lectureload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lectureload\":false": {
+        "match": [
+          "{\"lectureload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lectureload\":true}"
+        ]
+      },
+      "\"lectureload\":true": {
+        "match": [
+          "{\"lectureload\":true}"
+        ],
+        "noMatch": [
+          "{\"lectureload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0"
+        ],
+        "noMatch": [
+          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0",
+          "lectureload result (switch off): would 72036=0, fixed 72037=0, errors 72038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0"
+        ],
+        "noMatch": [
+          "lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0",
+          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=2",
+          "lectureload result (switch on): would 72036=1, fixed 72037=0, errors 72038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "staleclassmate-force",
+    "bug": "FindStudentSims, SetNewProfessor and the Socialize tone read the academic career of everyone on sAcademicSims without asking whether there is one (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: staleclassmate (default on, crash guard for saves that have such a name), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who left the list half (see `studentleave` for the known source) stays on it in the save: every lecture and lab of the world throws before it begins. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72039 up). on: 'verdict: FIXED' (fixed 72040 up). errors 72041 = 0.",
+    "switches": [
+      "staleclassmate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staleclassmate": false
+        },
+        "mustMatch": "\"staleclassmate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a lecture made for the test"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: lists an NPC as a student who is none, and lets the lecture look for its students"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaleclassmateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staleclassmate": true
+        },
+        "mustMatch": "\"staleclassmate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a lecture made for the test"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: lists an NPC as a student who is none, and lets the lecture look for its students"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaleclassmateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staleclassmate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "staleclassmate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "staleclassmate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"staleclassmate\":false": {
+        "match": [
+          "{\"staleclassmate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"staleclassmate\":true}"
+        ]
+      },
+      "\"staleclassmate\":true": {
+        "match": [
+          "{\"staleclassmate\":true}"
+        ],
+        "noMatch": [
+          "{\"staleclassmate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0"
+        ],
+        "noMatch": [
+          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0",
+          "staleclassmate result (switch off): would 72039=0, fixed 72040=0, errors 72041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0"
+        ],
+        "noMatch": [
+          "staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0",
+          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=2",
+          "staleclassmate result (switch on): would 72039=1, fixed 72040=0, errors 72041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lectureretry-force",
+    "bug": "StudentInteractionFailed and LabSituationFailed give nothing new to a Sim who is still on the lot; the professor has three tries (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lectureretry (default on, improvement: EA's own three tries of the professor, NPC students only), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A student who did not reach his chair once stands around until the end hour with frozen motives. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72042 up). on: 'verdict: FIXED' (fixed 72043 up). errors 72044 = 0.",
+    "switches": [
+      "lectureretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureretry": false
+        },
+        "mustMatch": "\"lectureretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot with a free chair and a lecture made for the test"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: reports a failed action of the student"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LectureretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureretry": true
+        },
+        "mustMatch": "\"lectureretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot with a free chair and a lecture made for the test"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: reports a failed action of the student"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LectureretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lectureretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lectureretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lectureretry\":false": {
+        "match": [
+          "{\"lectureretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lectureretry\":true}"
+        ]
+      },
+      "\"lectureretry\":true": {
+        "match": [
+          "{\"lectureretry\":true}"
+        ],
+        "noMatch": [
+          "{\"lectureretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lectureretry result (switch off): would 72042=1, fixed 72043=0, errors 72044=0"
+        ],
+        "noMatch": [
+          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=0",
+          "lectureretry result (switch off): would 72042=0, fixed 72043=0, errors 72044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=0"
+        ],
+        "noMatch": [
+          "lectureretry result (switch off): would 72042=1, fixed 72043=0, errors 72044=0",
+          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=2",
+          "lectureretry result (switch on): would 72042=1, fixed 72043=0, errors 72044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lecturenoboard-force",
+    "bug": "PushRandomProfessorInteraction asks for a podium and a whiteboard before it takes one of the two (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lecturenoboard (default on, improvement for lots built by players), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A lecture hall of the player with a podium and chairs only: the professor walks in and does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72045 up). on: 'verdict: FIXED' (fixed 72046 up). errors 72047 = 0.",
+    "switches": [
+      "lecturenoboard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturenoboard": false
+        },
+        "mustMatch": "\"lecturenoboard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC as the professor and a podium made for the test"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: asks for the next action of a professor in a room without a whiteboard"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturenoboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturenoboard": true
+        },
+        "mustMatch": "\"lecturenoboard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC as the professor and a podium made for the test"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: asks for the next action of a professor in a room without a whiteboard"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturenoboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturenoboard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturenoboard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturenoboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lecturenoboard\":false": {
+        "match": [
+          "{\"lecturenoboard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturenoboard\":true}"
+        ]
+      },
+      "\"lecturenoboard\":true": {
+        "match": [
+          "{\"lecturenoboard\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturenoboard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lecturenoboard result (switch off): would 72045=1, fixed 72046=0, errors 72047=0"
+        ],
+        "noMatch": [
+          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=0",
+          "lecturenoboard result (switch off): would 72045=0, fixed 72046=0, errors 72047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=0"
+        ],
+        "noMatch": [
+          "lecturenoboard result (switch off): would 72045=1, fixed 72046=0, errors 72047=0",
+          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=2",
+          "lecturenoboard result (switch on): would 72045=1, fixed 72046=0, errors 72047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lecturechairs-force",
+    "bug": "each student gets a chair number up to the number of students, and the chair list is read with it unchecked (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lecturechairs (default on, crash guard for lots built by players), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Eight students and five chairs: three of them end in a script error as soon as they arrive and stand around. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72048 up). on: 'verdict: FIXED' (fixed 72049 up). errors 72050 = 0.",
+    "switches": [
+      "lecturechairs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturechairs": false
+        },
+        "mustMatch": "\"lecturechairs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a lot with a free chair and a lecture made for the test"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: sends the sixth student into a hall with one chair"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturechairsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturechairs": true
+        },
+        "mustMatch": "\"lecturechairs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a lot with a free chair and a lecture made for the test"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: sends the sixth student into a hall with one chair"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturechairsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturechairs": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturechairs": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturechairs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lecturechairs\":false": {
+        "match": [
+          "{\"lecturechairs\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturechairs\":true}"
+        ]
+      },
+      "\"lecturechairs\":true": {
+        "match": [
+          "{\"lecturechairs\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturechairs\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lecturechairs result (switch off): would 72048=1, fixed 72049=0, errors 72050=0"
+        ],
+        "noMatch": [
+          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=0",
+          "lecturechairs result (switch off): would 72048=0, fixed 72049=0, errors 72050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=0"
+        ],
+        "noMatch": [
+          "lecturechairs result (switch off): would 72048=1, fixed 72049=0, errors 72050=0",
+          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=2",
+          "lecturechairs result (switch on): would 72048=1, fixed 72049=0, errors 72050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lecturestart-force",
+    "bug": "the job, and with it the lecture, is made at kHoursBeforeCourseStartToDisplayMapTag (1.5), a value that names the map tag; every student is sent off in the same moment (docs/8501)",
+    "fix": "ts3fixes LectureFixes.cs: lecturestart (default off), docs/8501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Players see their Sim leave, and the lecture begin, long before the time on the schedule. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72051 up). on: 'verdict: FIXED' (fixed 72052 up). errors 72053 = 0.",
+    "switches": [
+      "lecturestart"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturestart": false
+        },
+        "mustMatch": "\"lecturestart\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC as the student and a lecture on another lot that begins in an hour and a half"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: sends the student, counted as a Sim of the player, to the lecture"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturestartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturestart": true
+        },
+        "mustMatch": "\"lecturestart\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC as the student and a lecture on another lot that begins in an hour and a half"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: sends the student, counted as a Sim of the player, to the lecture"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturestartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturestart": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturestart": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturestart_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lecturestart\":false": {
+        "match": [
+          "{\"lecturestart\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturestart\":true}"
+        ]
+      },
+      "\"lecturestart\":true": {
+        "match": [
+          "{\"lecturestart\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturestart\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lecturestart result (switch off): would 72051=1, fixed 72052=0, errors 72053=0"
+        ],
+        "noMatch": [
+          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=0",
+          "lecturestart result (switch off): would 72051=0, fixed 72052=0, errors 72053=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=0"
+        ],
+        "noMatch": [
+          "lecturestart result (switch off): would 72051=1, fixed 72052=0, errors 72053=0",
+          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=2",
+          "lecturestart result (switch on): would 72051=1, fixed 72052=0, errors 72053=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1637 +275495,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lecturequeue-force",
-    "bug": "GivingLecture.CleanUp cancels every action of every student, and five minutes later EverybodyLeave.GoHomeAndQuit sends every student home, household Sims too; the lab does the second part (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lecturequeue (default on, EA bug fix: orders of the player are never cleared; NPC students unchanged), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Queue something for the Sim during the lecture: at the end hour it is gone, and he goes home. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72030 up). on: 'verdict: FIXED' (fixed 72031 up). errors 72032 = 0.",
-    "switches": [
-      "lecturequeue"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturequeue": false
-        },
-        "mustMatch": "\"lecturequeue\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC away from home and a lecture made for the test"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturequeueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturequeue": true
-        },
-        "mustMatch": "\"lecturequeue\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC away from home and a lecture made for the test"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturequeueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturequeue": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturequeue": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lecturequeue_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturequeue force (switch off): the order given during the lecture is still there after its end False, sent home on top True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lecturequeue force (switch on): the order given during the lecture is still there after its end False, sent home on top True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lecturequeue\":false": {
-        "match": [
-          "{\"lecturequeue\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturequeue\":true}"
-        ]
-      },
-      "\"lecturequeue\":true": {
-        "match": [
-          "{\"lecturequeue\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturequeue\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0"
-        ],
-        "noMatch": [
-          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0",
-          "lecturequeue result (switch off): would 72030=0, fixed 72031=0, errors 72032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0"
-        ],
-        "noMatch": [
-          "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0",
-          "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=2",
-          "lecturequeue result (switch on): would 72030=1, fixed 72031=0, errors 72032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "professorwait-force",
-    "bug": "AnswerQuestion waits for a flag that only the AskQuestion of the student sets; the two actions are not linked and the wait has no limit (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: professorwait (default on, EA bug fix), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The student is cancelled, or his half hour ends while the professor still turns and points: the professor stands there until the lecture ends. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72033 up). on: 'verdict: FIXED' (fixed 72034 up). errors 72035 = 0.",
-    "switches": [
-      "professorwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "professorwait": false
-        },
-        "mustMatch": "\"professorwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the wait of the professor for a student who has given up asking"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ProfessorwaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "professorwait": true
-        },
-        "mustMatch": "\"professorwait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the wait of the professor for a student who has given up asking"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ProfessorwaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "professorwait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "professorwait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "professorwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"professorwait force (switch off): the professor still waits for a student who no longer asks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"professorwait force (switch on): the professor still waits for a student who no longer asks True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"professorwait\":false": {
-        "match": [
-          "{\"professorwait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"professorwait\":true}"
-        ]
-      },
-      "\"professorwait\":true": {
-        "match": [
-          "{\"professorwait\":true}"
-        ],
-        "noMatch": [
-          "{\"professorwait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0"
-        ],
-        "noMatch": [
-          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0",
-          "professorwait result (switch off): would 72033=0, fixed 72034=0, errors 72035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0"
-        ],
-        "noMatch": [
-          "professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0",
-          "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=2",
-          "professorwait result (switch on): would 72033=1, fixed 72034=0, errors 72035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lectureload-force",
-    "bug": "the two handlers for Sims who leave the lot or are destroyed are added in the constructor, which does not run on a load; RemoveSim and the clean-up do not ask whether the Sim is still there (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lectureload (default on, EA bug fix), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Save during a lecture and load: a student who leaves keeps his motives frozen until the end hour. If one of them is destroyed, the end throws before the saved instance is cleared, and no lecture ever starts again in that world. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72036 up). on: 'verdict: FIXED' (fixed 72037 up). errors 72038 = 0.",
-    "switches": [
-      "lectureload"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureload": false
-        },
-        "mustMatch": "\"lectureload\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a lecture made for the test"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the look after a load, then takes a student who is gone out of the lecture"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LectureloadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureload": true
-        },
-        "mustMatch": "\"lectureload\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a lecture made for the test"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the look after a load, then takes a student who is gone out of the lecture"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LectureloadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureload": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureload": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lectureload_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lectureload force (switch off): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lectureload force (switch on): after a load the lecture notices who leaves False, its end stops at a student who is gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lectureload\":false": {
-        "match": [
-          "{\"lectureload\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lectureload\":true}"
-        ]
-      },
-      "\"lectureload\":true": {
-        "match": [
-          "{\"lectureload\":true}"
-        ],
-        "noMatch": [
-          "{\"lectureload\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0"
-        ],
-        "noMatch": [
-          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0",
-          "lectureload result (switch off): would 72036=0, fixed 72037=0, errors 72038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0"
-        ],
-        "noMatch": [
-          "lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0",
-          "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=2",
-          "lectureload result (switch on): would 72036=1, fixed 72037=0, errors 72038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "staleclassmate-force",
-    "bug": "FindStudentSims, SetNewProfessor and the Socialize tone read the academic career of everyone on sAcademicSims without asking whether there is one (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: staleclassmate (default on, crash guard for saves that have such a name), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim who left the list half (see `studentleave` for the known source) stays on it in the save: every lecture and lab of the world throws before it begins. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72039 up). on: 'verdict: FIXED' (fixed 72040 up). errors 72041 = 0.",
-    "switches": [
-      "staleclassmate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "staleclassmate": false
-        },
-        "mustMatch": "\"staleclassmate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a lecture made for the test"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: lists an NPC as a student who is none, and lets the lecture look for its students"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StaleclassmateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "staleclassmate": true
-        },
-        "mustMatch": "\"staleclassmate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a lecture made for the test"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: lists an NPC as a student who is none, and lets the lecture look for its students"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StaleclassmateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "staleclassmate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "staleclassmate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "staleclassmate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"staleclassmate force (switch off): stopped with NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"staleclassmate force (switch on): stopped with NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"staleclassmate\":false": {
-        "match": [
-          "{\"staleclassmate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"staleclassmate\":true}"
-        ]
-      },
-      "\"staleclassmate\":true": {
-        "match": [
-          "{\"staleclassmate\":true}"
-        ],
-        "noMatch": [
-          "{\"staleclassmate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0"
-        ],
-        "noMatch": [
-          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0",
-          "staleclassmate result (switch off): would 72039=0, fixed 72040=0, errors 72041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0"
-        ],
-        "noMatch": [
-          "staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0",
-          "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=2",
-          "staleclassmate result (switch on): would 72039=1, fixed 72040=0, errors 72041=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lectureretry-force",
-    "bug": "StudentInteractionFailed and LabSituationFailed give nothing new to a Sim who is still on the lot; the professor has three tries (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lectureretry (default on, improvement: EA's own three tries of the professor, NPC students only), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A student who did not reach his chair once stands around until the end hour with frozen motives. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72042 up). on: 'verdict: FIXED' (fixed 72043 up). errors 72044 = 0.",
-    "switches": [
-      "lectureretry"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureretry": false
-        },
-        "mustMatch": "\"lectureretry\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC on a lot with a free chair and a lecture made for the test"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: reports a failed action of the student"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LectureretryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureretry": true
-        },
-        "mustMatch": "\"lectureretry\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC on a lot with a free chair and a lecture made for the test"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: reports a failed action of the student"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LectureretryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureretry": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lectureretry": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lectureretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lectureretry force (switch off): after a failed action the student is told what to do next False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lectureretry force (switch on): after a failed action the student is told what to do next False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lectureretry\":false": {
-        "match": [
-          "{\"lectureretry\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lectureretry\":true}"
-        ]
-      },
-      "\"lectureretry\":true": {
-        "match": [
-          "{\"lectureretry\":true}"
-        ],
-        "noMatch": [
-          "{\"lectureretry\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lectureretry result (switch off): would 72042=1, fixed 72043=0, errors 72044=0"
-        ],
-        "noMatch": [
-          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=0",
-          "lectureretry result (switch off): would 72042=0, fixed 72043=0, errors 72044=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=0"
-        ],
-        "noMatch": [
-          "lectureretry result (switch off): would 72042=1, fixed 72043=0, errors 72044=0",
-          "lectureretry result (switch on): would 72042=1, fixed 72043=1, errors 72044=2",
-          "lectureretry result (switch on): would 72042=1, fixed 72043=0, errors 72044=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lecturenoboard-force",
-    "bug": "PushRandomProfessorInteraction asks for a podium and a whiteboard before it takes one of the two (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lecturenoboard (default on, improvement for lots built by players), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A lecture hall of the player with a podium and chairs only: the professor walks in and does nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72045 up). on: 'verdict: FIXED' (fixed 72046 up). errors 72047 = 0.",
-    "switches": [
-      "lecturenoboard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturenoboard": false
-        },
-        "mustMatch": "\"lecturenoboard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC as the professor and a podium made for the test"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: asks for the next action of a professor in a room without a whiteboard"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturenoboardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturenoboard": true
-        },
-        "mustMatch": "\"lecturenoboard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC as the professor and a podium made for the test"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: asks for the next action of a professor in a room without a whiteboard"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturenoboardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturenoboard": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturenoboard": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lecturenoboard_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturenoboard force (switch off): a professor without a whiteboard goes to the podium False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lecturenoboard force (switch on): a professor without a whiteboard goes to the podium False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lecturenoboard\":false": {
-        "match": [
-          "{\"lecturenoboard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturenoboard\":true}"
-        ]
-      },
-      "\"lecturenoboard\":true": {
-        "match": [
-          "{\"lecturenoboard\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturenoboard\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lecturenoboard result (switch off): would 72045=1, fixed 72046=0, errors 72047=0"
-        ],
-        "noMatch": [
-          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=0",
-          "lecturenoboard result (switch off): would 72045=0, fixed 72046=0, errors 72047=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=0"
-        ],
-        "noMatch": [
-          "lecturenoboard result (switch off): would 72045=1, fixed 72046=0, errors 72047=0",
-          "lecturenoboard result (switch on): would 72045=1, fixed 72046=1, errors 72047=2",
-          "lecturenoboard result (switch on): would 72045=1, fixed 72046=0, errors 72047=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lecturechairs-force",
-    "bug": "each student gets a chair number up to the number of students, and the chair list is read with it unchecked (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lecturechairs (default on, crash guard for lots built by players), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Eight students and five chairs: three of them end in a script error as soon as they arrive and stand around. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72048 up). on: 'verdict: FIXED' (fixed 72049 up). errors 72050 = 0.",
-    "switches": [
-      "lecturechairs"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturechairs": false
-        },
-        "mustMatch": "\"lecturechairs\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC on a lot with a free chair and a lecture made for the test"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: sends the sixth student into a hall with one chair"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturechairsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturechairs": true
-        },
-        "mustMatch": "\"lecturechairs\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC on a lot with a free chair and a lecture made for the test"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: sends the sixth student into a hall with one chair"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturechairsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturechairs": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturechairs": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lecturechairs_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturechairs force (switch off): stopped with ArgumentOutOfRangeException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lecturechairs force (switch on): stopped with ArgumentOutOfRangeException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lecturechairs\":false": {
-        "match": [
-          "{\"lecturechairs\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturechairs\":true}"
-        ]
-      },
-      "\"lecturechairs\":true": {
-        "match": [
-          "{\"lecturechairs\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturechairs\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lecturechairs result (switch off): would 72048=1, fixed 72049=0, errors 72050=0"
-        ],
-        "noMatch": [
-          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=0",
-          "lecturechairs result (switch off): would 72048=0, fixed 72049=0, errors 72050=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=0"
-        ],
-        "noMatch": [
-          "lecturechairs result (switch off): would 72048=1, fixed 72049=0, errors 72050=0",
-          "lecturechairs result (switch on): would 72048=1, fixed 72049=1, errors 72050=2",
-          "lecturechairs result (switch on): would 72048=1, fixed 72049=0, errors 72050=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lecturestart-force",
-    "bug": "the job, and with it the lecture, is made at kHoursBeforeCourseStartToDisplayMapTag (1.5), a value that names the map tag; every student is sent off in the same moment (docs/8501)",
-    "fix": "ts3fixes LectureFixes.cs: lecturestart (default off), docs/8501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Players see their Sim leave, and the lecture begin, long before the time on the schedule. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72051 up). on: 'verdict: FIXED' (fixed 72052 up). errors 72053 = 0.",
-    "switches": [
-      "lecturestart"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturestart": false
-        },
-        "mustMatch": "\"lecturestart\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC as the student and a lecture on another lot that begins in an hour and a half"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: sends the student, counted as a Sim of the player, to the lecture"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturestartCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturestart": true
-        },
-        "mustMatch": "\"lecturestart\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC as the student and a lecture on another lot that begins in an hour and a half"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: sends the student, counted as a Sim of the player, to the lecture"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LecturestartCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturestart": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lecturestart": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lecturestart_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lecturestart force (switch off): sent off an hour and a half before the lecture begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lecturestart force (switch on): sent off an hour and a half before the lecture begins True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lecturestart\":false": {
-        "match": [
-          "{\"lecturestart\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturestart\":true}"
-        ]
-      },
-      "\"lecturestart\":true": {
-        "match": [
-          "{\"lecturestart\":true}"
-        ],
-        "noMatch": [
-          "{\"lecturestart\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lecturestart result (switch off): would 72051=1, fixed 72052=0, errors 72053=0"
-        ],
-        "noMatch": [
-          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=0",
-          "lecturestart result (switch off): would 72051=0, fixed 72052=0, errors 72053=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=0"
-        ],
-        "noMatch": [
-          "lecturestart result (switch off): would 72051=1, fixed 72052=0, errors 72053=0",
-          "lecturestart result (switch on): would 72051=1, fixed 72052=1, errors 72053=2",
-          "lecturestart result (switch on): would 72051=1, fixed 72052=0, errors 72053=0"
-        ]
-      }
-    }
   }
 ]
