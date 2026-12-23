@@ -270,13 +270,20 @@ namespace Ts3Agent
                 // he may have walked off since the set-up: back beside the object first, and nothing he had planned
                 a.InteractionQueue.CancelAllInteractions();
                 if (a.LotCurrent != sWsfThing.LotCurrent && !GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(sWsfThing.Position), false)) throw new McpException("unbreakablespell_force: could not place the NPC beside the object");
-                if (a.LotCurrent != sWsfThing.LotCurrent) throw new McpException("unbreakablespell_force: the NPC is not on the object's lot yet");
+                GameObject at = sWsfThing;
                 InteractionInstance cast = MagicWand.CastRestoration.Singleton.CreateInstance(Terrain.Singleton, a, p, false, true);
                 WsfVoid bad = (WsfVoid)WsfBind(typeof(WsfVoid), cast, typeof(MagicWand.CastRestoration), "OnSpellEpicFailure");
                 // looked at in every tick of the spell: the object breaks at its start, and a Sim may repair it before op read
                 sWsfBroke = false;
                 GameObject thing = sWsfThing;
-                WsfTask(bad);
+                WsfTask(delegate
+                {
+                    // the game sets his lot some ticks after he was placed
+                    for (int i = 0; i < 600 && a.LotCurrent != at.LotCurrent; i++) Simulator.Sleep(0u);
+                    if (a.LotCurrent != at.LotCurrent) throw new McpException("the NPC did not get to the object's lot");
+                    a.InteractionQueue.CancelAllInteractions();
+                    bad();
+                });
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
                     while (!sWsfDone && !thing.HasBeenDestroyed && !sWsfBroke) { sWsfBroke = thing.Repairable.Broken; Simulator.Sleep(0u); }
