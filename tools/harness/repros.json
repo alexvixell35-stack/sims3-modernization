@@ -270679,6 +270679,2454 @@
     ]
   },
   {
+    "id": "jobtagoffhours-force",
+    "bug": "the data has a column \"show map tag in off hours\" for 27 jobs; EA reads it and never looks at it, and the end of the shift hides every job (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobtagoffhours (default on, restores EA's intent), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A doctor books a house call for two days, a film star has a movie to promote, a lifeguard a beach to survey: at the end of the shift the job disappears from the map, and a job that is not on the map cannot be done. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79000 up). on: 'verdict: FIXED' (fixed 79001 up). errors 79002 = 0.",
+    "switches": [
+      "jobtagoffhours"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtagoffhours": false
+        },
+        "mustMatch": "\"jobtagoffhours\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a doctor for the test and has a house call"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the shift end"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobtagoffhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtagoffhours": true
+        },
+        "mustMatch": "\"jobtagoffhours\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a doctor for the test and has a house call"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the shift end"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobtagoffhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtagoffhours": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtagoffhours": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobtagoffhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobtagoffhours\":false": {
+        "match": [
+          "{\"jobtagoffhours\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobtagoffhours\":true}"
+        ]
+      },
+      "\"jobtagoffhours\":true": {
+        "match": [
+          "{\"jobtagoffhours\":true}"
+        ],
+        "noMatch": [
+          "{\"jobtagoffhours\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobtagoffhours result (switch off): would 79000=1, fixed 79001=0, errors 79002=0"
+        ],
+        "noMatch": [
+          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=0",
+          "jobtagoffhours result (switch off): would 79000=0, fixed 79001=0, errors 79002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=0"
+        ],
+        "noMatch": [
+          "jobtagoffhours result (switch off): would 79000=1, fixed 79001=0, errors 79002=0",
+          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=2",
+          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=0, errors 79002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobshiftend-force",
+    "bug": "EA keeps the current job of a Sim who works late (the panel says \"Working overtime\"), but hides its map tag, and a hidden job cannot be finished (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobshiftend (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At 18:00 the client of a stylist walks home in the middle of the makeover, and an architect who presses Turn In gets no answer. The job was accepted and is nearly done. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79003 up). on: 'verdict: FIXED' (fixed 79004 up). errors 79005 = 0.",
+    "switches": [
+      "jobshiftend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobshiftend": false
+        },
+        "mustMatch": "\"jobshiftend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a doctor for the test, at work on a job lot"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the shift end"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobshiftendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobshiftend": true
+        },
+        "mustMatch": "\"jobshiftend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a doctor for the test, at work on a job lot"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the shift end"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobshiftendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobshiftend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobshiftend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobshiftend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobshiftend\":false": {
+        "match": [
+          "{\"jobshiftend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobshiftend\":true}"
+        ]
+      },
+      "\"jobshiftend\":true": {
+        "match": [
+          "{\"jobshiftend\":true}"
+        ],
+        "noMatch": [
+          "{\"jobshiftend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobshiftend result (switch off): would 79003=1, fixed 79004=0, errors 79005=0"
+        ],
+        "noMatch": [
+          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=0",
+          "jobshiftend result (switch off): would 79003=0, fixed 79004=0, errors 79005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=0"
+        ],
+        "noMatch": [
+          "jobshiftend result (switch off): would 79003=1, fixed 79004=0, errors 79005=0",
+          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=2",
+          "jobshiftend result (switch on): would 79003=1, fixed 79004=0, errors 79005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobreselect-force",
+    "bug": "leaving a household runs the whole end of the day for its Sims, coming back sets only the alarms again (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobreselect (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Switch to another household for a minute at noon: the jobs of the day are gone until the next shift, while their time runs on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79006 up). on: 'verdict: FIXED' (fixed 79007 up). errors 79008 = 0.",
+    "switches": [
+      "jobreselect"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobreselect": false
+        },
+        "mustMatch": "\"jobreselect\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a stylist for the test and has a hidden job"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the household the played one again"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobreselectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobreselect": true
+        },
+        "mustMatch": "\"jobreselect\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a stylist for the test and has a hidden job"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the household the played one again"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobreselectCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobreselect": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobreselect": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobreselect_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobreselect\":false": {
+        "match": [
+          "{\"jobreselect\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobreselect\":true}"
+        ]
+      },
+      "\"jobreselect\":true": {
+        "match": [
+          "{\"jobreselect\":true}"
+        ],
+        "noMatch": [
+          "{\"jobreselect\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobreselect result (switch off): would 79006=1, fixed 79007=0, errors 79008=0"
+        ],
+        "noMatch": [
+          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=0",
+          "jobreselect result (switch off): would 79006=0, fixed 79007=0, errors 79008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=0"
+        ],
+        "noMatch": [
+          "jobreselect result (switch off): would 79006=1, fixed 79007=0, errors 79008=0",
+          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=2",
+          "jobreselect result (switch on): would 79006=1, fixed 79007=0, errors 79008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobontheway-force",
+    "bug": "the time limit is extended only while the Sim is on the lot of the job (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobontheway (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim drives to the job, and at the door the job disappears. EA gives a Sim who is there two more hours; now this holds for the trip, too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79009 up). on: 'verdict: FIXED' (fixed 79010 up). errors 79011 = 0.",
+    "switches": [
+      "jobontheway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobontheway": false
+        },
+        "mustMatch": "\"jobontheway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: an NPC who becomes a stylist and is on the way to a job"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the time of the job run out"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobonthewayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobontheway": true
+        },
+        "mustMatch": "\"jobontheway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: an NPC who becomes a stylist and is on the way to a job"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the time of the job run out"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobonthewayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobontheway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobontheway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobontheway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobontheway\":false": {
+        "match": [
+          "{\"jobontheway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobontheway\":true}"
+        ]
+      },
+      "\"jobontheway\":true": {
+        "match": [
+          "{\"jobontheway\":true}"
+        ],
+        "noMatch": [
+          "{\"jobontheway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobontheway result (switch off): would 79009=1, fixed 79010=0, errors 79011=0"
+        ],
+        "noMatch": [
+          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=0",
+          "jobontheway result (switch off): would 79009=0, fixed 79010=0, errors 79011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=0"
+        ],
+        "noMatch": [
+          "jobontheway result (switch off): would 79009=1, fixed 79010=0, errors 79011=0",
+          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=2",
+          "jobontheway result (switch on): would 79009=1, fixed 79010=0, errors 79011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobendnote-force",
+    "bug": "the method that should report a job that ran out is empty for all careers but the gigs and the firefighters; a job whose set-up finds nobody to work for is removed in the same silent way (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobendnote (default on, improvement: a missing message), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A half furnished renovation is gone after 36 hours, a house call finds no patient any more: the map tag disappears, and that is all the player sees. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79012 up). on: 'verdict: FIXED' (fixed 79013 up). errors 79014 = 0.",
+    "switches": [
+      "jobendnote"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobendnote": false
+        },
+        "mustMatch": "\"jobendnote\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a doctor for the test and has begun a job"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the time of the job run out"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobendnoteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobendnote": true
+        },
+        "mustMatch": "\"jobendnote\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a doctor for the test and has begun a job"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the time of the job run out"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobendnoteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobendnote": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobendnote": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobendnote_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobendnote\":false": {
+        "match": [
+          "{\"jobendnote\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobendnote\":true}"
+        ]
+      },
+      "\"jobendnote\":true": {
+        "match": [
+          "{\"jobendnote\":true}"
+        ],
+        "noMatch": [
+          "{\"jobendnote\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobendnote result (switch off): would 79012=1, fixed 79013=0, errors 79014=0"
+        ],
+        "noMatch": [
+          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=0",
+          "jobendnote result (switch off): would 79012=0, fixed 79013=0, errors 79014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=0"
+        ],
+        "noMatch": [
+          "jobendnote result (switch off): would 79012=1, fixed 79013=0, errors 79014=0",
+          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=2",
+          "jobendnote result (switch on): would 79012=1, fixed 79013=0, errors 79014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobtaskpay-force",
+    "bug": "when the Sim who did a task has no job, the career of the played Sim answers \"keep listening\" but throws the handle of its listener away (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobtaskpay (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Anybody without a job mops a puddle or puts out a fire. After the next change of household every task of the worker is paid twice and counts for two; after quitting, the old career goes on paying. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79015 up). on: 'verdict: FIXED' (fixed 79016 up). errors 79017 = 0.",
+    "switches": [
+      "jobtaskpay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtaskpay": false
+        },
+        "mustMatch": "\"jobtaskpay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a stylist for the test"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a Sim without a job put out a fire"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobtaskpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtaskpay": true
+        },
+        "mustMatch": "\"jobtaskpay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a stylist for the test"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a Sim without a job put out a fire"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobtaskpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtaskpay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobtaskpay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobtaskpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobtaskpay\":false": {
+        "match": [
+          "{\"jobtaskpay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobtaskpay\":true}"
+        ]
+      },
+      "\"jobtaskpay\":true": {
+        "match": [
+          "{\"jobtaskpay\":true}"
+        ],
+        "noMatch": [
+          "{\"jobtaskpay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobtaskpay result (switch off): would 79015=1, fixed 79016=0, errors 79017=0"
+        ],
+        "noMatch": [
+          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=0",
+          "jobtaskpay result (switch off): would 79015=0, fixed 79016=0, errors 79017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=0"
+        ],
+        "noMatch": [
+          "jobtaskpay result (switch off): would 79015=1, fixed 79016=0, errors 79017=0",
+          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=2",
+          "jobtaskpay result (switch on): would 79015=1, fixed 79016=0, errors 79017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobcooldown-force",
+    "bug": "to find a job at all, EA ignores the waiting times more often with every try, and resets this chance only after a failed try (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobcooldown (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An offer that needed five tries leaves the waiting times switched off for every career: the same client and the same job come again at once. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79018 up). on: 'verdict: FIXED' (fixed 79019 up). errors 79020 = 0.",
+    "switches": [
+      "jobcooldown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobcooldown": false
+        },
+        "mustMatch": "\"jobcooldown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a stylist, after offers that needed several tries"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: makes the offers of the day"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobcooldown": true
+        },
+        "mustMatch": "\"jobcooldown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a stylist, after offers that needed several tries"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: makes the offers of the day"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobcooldown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobcooldown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobcooldown\":false": {
+        "match": [
+          "{\"jobcooldown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobcooldown\":true}"
+        ]
+      },
+      "\"jobcooldown\":true": {
+        "match": [
+          "{\"jobcooldown\":true}"
+        ],
+        "noMatch": [
+          "{\"jobcooldown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobcooldown result (switch off): would 79018=1, fixed 79019=0, errors 79020=0"
+        ],
+        "noMatch": [
+          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=0",
+          "jobcooldown result (switch off): would 79018=0, fixed 79019=0, errors 79020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=0"
+        ],
+        "noMatch": [
+          "jobcooldown result (switch off): would 79018=1, fixed 79019=0, errors 79020=0",
+          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=2",
+          "jobcooldown result (switch on): would 79018=1, fixed 79019=0, errors 79020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobxpzero-force",
+    "bug": "the method leaves before the step that draws the bar when experience reaches zero (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobxpzero (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A firefighter fails an emergency early in a level: the career panel shows the old experience until something else changes it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79024 up). on: 'verdict: FIXED' (fixed 79025 up). errors 79026 = 0.",
+    "switches": [
+      "jobxpzero"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobxpzero": false
+        },
+        "mustMatch": "\"jobxpzero\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a stylist, with little experience"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes away more experience than there is"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobxpzeroCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobxpzero": true
+        },
+        "mustMatch": "\"jobxpzero\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a stylist, with little experience"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes away more experience than there is"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobxpzeroCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobxpzero": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobxpzero": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobxpzero_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobxpzero\":false": {
+        "match": [
+          "{\"jobxpzero\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobxpzero\":true}"
+        ]
+      },
+      "\"jobxpzero\":true": {
+        "match": [
+          "{\"jobxpzero\":true}"
+        ],
+        "noMatch": [
+          "{\"jobxpzero\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0"
+        ],
+        "noMatch": [
+          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0",
+          "jobxpzero result (switch off): would 79024=0, fixed 79025=0, errors 79026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0"
+        ],
+        "noMatch": [
+          "jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0",
+          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=2",
+          "jobxpzero result (switch on): would 79024=1, fixed 79025=0, errors 79026=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobpension-force",
+    "bug": "a Sim who returns to an active career gets a new hire date, but keeps the earnings of the first time and the old leaving date (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobpension (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The question \"should this Sim retire?\" offers a pension below zero. After retiring, the money of both times is divided by the days of the second one alone, so the pension is far too high. Now the days of both times count. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79027 up). on: 'verdict: FIXED' (fixed 79028 up). errors 79029 = 0.",
+    "switches": [
+      "jobpension"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpension": false
+        },
+        "mustMatch": "\"jobpension\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist who left the career and came back an hour ago"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the pension"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobpensionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpension": true
+        },
+        "mustMatch": "\"jobpension\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist who left the career and came back an hour ago"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the pension"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobpensionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpension": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobpension": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobpension_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobpension\":false": {
+        "match": [
+          "{\"jobpension\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpension\":true}"
+        ]
+      },
+      "\"jobpension\":true": {
+        "match": [
+          "{\"jobpension\":true}"
+        ],
+        "noMatch": [
+          "{\"jobpension\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobpension result (switch off): would 79027=1, fixed 79028=0, errors 79029=0"
+        ],
+        "noMatch": [
+          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=0",
+          "jobpension result (switch off): would 79027=0, fixed 79028=0, errors 79029=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=0"
+        ],
+        "noMatch": [
+          "jobpension result (switch off): would 79027=1, fixed 79028=0, errors 79029=0",
+          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=2",
+          "jobpension result (switch on): would 79027=1, fixed 79028=0, errors 79029=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobnoticeall-force",
+    "bug": "careers that are not active careers get the message for a new job only when it is the only one (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobnoticeall (default on, improvement: a missing message), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A doctor of level 4 or higher gets up to three jobs at once: only the first one is announced. The active careers have a setting for this; doctor and film have none. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79030 up). on: 'verdict: FIXED' (fixed 79031 up). errors 79032 = 0.",
+    "switches": [
+      "jobnoticeall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobnoticeall": false
+        },
+        "mustMatch": "\"jobnoticeall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a housemate who is a doctor for the test, with a job on the map"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a second job come in"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobnoticeallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobnoticeall": true
+        },
+        "mustMatch": "\"jobnoticeall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a housemate who is a doctor for the test, with a job on the map"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a second job come in"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobnoticeallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobnoticeall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobnoticeall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobnoticeall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobnoticeall\":false": {
+        "match": [
+          "{\"jobnoticeall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobnoticeall\":true}"
+        ]
+      },
+      "\"jobnoticeall\":true": {
+        "match": [
+          "{\"jobnoticeall\":true}"
+        ],
+        "noMatch": [
+          "{\"jobnoticeall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobnoticeall result (switch off): would 79030=1, fixed 79031=0, errors 79032=0"
+        ],
+        "noMatch": [
+          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=0",
+          "jobnoticeall result (switch off): would 79030=0, fixed 79031=0, errors 79032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=0"
+        ],
+        "noMatch": [
+          "jobnoticeall result (switch off): would 79030=1, fixed 79031=0, errors 79032=0",
+          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=2",
+          "jobnoticeall result (switch on): would 79030=1, fixed 79031=0, errors 79032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobmusic-force",
+    "bug": "a job stops its music in map view through an event that is not in the save, and nothing connects it again after a load; at the end of the game nothing takes it away either (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobmusic (default on, EA bug fix), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Load a game with a begun job: the music goes on in map view. Quit to the menu and load another game: leaving the map view starts the music of a job of the old game. Shells of buildings stay connected in the same way. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79033 up). on: 'verdict: FIXED' (fixed 79034 up). errors 79035 = 0.",
+    "switches": [
+      "jobmusic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobmusic": false
+        },
+        "mustMatch": "\"jobmusic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a stylist and has begun a job"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step of a load for this job"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobmusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobmusic": true
+        },
+        "mustMatch": "\"jobmusic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a stylist and has begun a job"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step of a load for this job"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobmusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobmusic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobmusic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobmusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobmusic\":false": {
+        "match": [
+          "{\"jobmusic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobmusic\":true}"
+        ]
+      },
+      "\"jobmusic\":true": {
+        "match": [
+          "{\"jobmusic\":true}"
+        ],
+        "noMatch": [
+          "{\"jobmusic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobmusic result (switch off): would 79033=1, fixed 79034=0, errors 79035=0"
+        ],
+        "noMatch": [
+          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=0",
+          "jobmusic result (switch off): would 79033=0, fixed 79034=0, errors 79035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=0"
+        ],
+        "noMatch": [
+          "jobmusic result (switch off): would 79033=1, fixed 79034=0, errors 79035=0",
+          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=2",
+          "jobmusic result (switch on): would 79033=1, fixed 79034=0, errors 79035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jobbutton-force",
+    "bug": "the button puts the trip to the job into the queue without a look whether EA made one (docs/9200)",
+    "fix": "ts3fixes JobBase.cs: jobbutton (default on, crash guard), docs/9200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The message for a makeover stays open while the client is at school, in a towel or pregnant: its button ends with a script error. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79036 up). on: 'verdict: FIXED' (fixed 79037 up). errors 79038 = 0.",
+    "switches": [
+      "jobbutton"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobbutton": false
+        },
+        "mustMatch": "\"jobbutton\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a stylist and has an offer that is not on the map"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: presses the button of the message"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobbuttonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobbutton": true
+        },
+        "mustMatch": "\"jobbutton\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a stylist and has an offer that is not on the map"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: presses the button of the message"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobbuttonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobbutton": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobbutton": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jobbutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jobbutton\":false": {
+        "match": [
+          "{\"jobbutton\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jobbutton\":true}"
+        ]
+      },
+      "\"jobbutton\":true": {
+        "match": [
+          "{\"jobbutton\":true}"
+        ],
+        "noMatch": [
+          "{\"jobbutton\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobbutton result (switch off): would 79036=1, fixed 79037=0, errors 79038=0"
+        ],
+        "noMatch": [
+          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=0",
+          "jobbutton result (switch off): would 79036=0, fixed 79037=0, errors 79038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=0"
+        ],
+        "noMatch": [
+          "jobbutton result (switch off): would 79036=1, fixed 79037=0, errors 79038=0",
+          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=2",
+          "jobbutton result (switch on): would 79036=1, fixed 79037=0, errors 79038=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,2453 +276311,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "jobtagoffhours-force",
-    "bug": "the data has a column \"show map tag in off hours\" for 27 jobs; EA reads it and never looks at it, and the end of the shift hides every job (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobtagoffhours (default on, restores EA's intent), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A doctor books a house call for two days, a film star has a movie to promote, a lifeguard a beach to survey: at the end of the shift the job disappears from the map, and a job that is not on the map cannot be done. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79000 up). on: 'verdict: FIXED' (fixed 79001 up). errors 79002 = 0.",
-    "switches": [
-      "jobtagoffhours"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtagoffhours": false
-        },
-        "mustMatch": "\"jobtagoffhours\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a doctor for the test and has a house call"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the shift end"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobtagoffhoursCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtagoffhours": true
-        },
-        "mustMatch": "\"jobtagoffhours\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a doctor for the test and has a house call"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the shift end"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobtagoffhoursCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtagoffhours": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtagoffhours": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobtagoffhours_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobtagoffhours force (switch off): the house call is gone from the map at the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobtagoffhours force (switch on): the house call is gone from the map at the end of the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobtagoffhours\":false": {
-        "match": [
-          "{\"jobtagoffhours\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobtagoffhours\":true}"
-        ]
-      },
-      "\"jobtagoffhours\":true": {
-        "match": [
-          "{\"jobtagoffhours\":true}"
-        ],
-        "noMatch": [
-          "{\"jobtagoffhours\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobtagoffhours result (switch off): would 79000=1, fixed 79001=0, errors 79002=0"
-        ],
-        "noMatch": [
-          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=0",
-          "jobtagoffhours result (switch off): would 79000=0, fixed 79001=0, errors 79002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=0"
-        ],
-        "noMatch": [
-          "jobtagoffhours result (switch off): would 79000=1, fixed 79001=0, errors 79002=0",
-          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=1, errors 79002=2",
-          "jobtagoffhours result (switch on): would 79000=1, fixed 79001=0, errors 79002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobshiftend-force",
-    "bug": "EA keeps the current job of a Sim who works late (the panel says \"Working overtime\"), but hides its map tag, and a hidden job cannot be finished (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobshiftend (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: At 18:00 the client of a stylist walks home in the middle of the makeover, and an architect who presses Turn In gets no answer. The job was accepted and is nearly done. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79003 up). on: 'verdict: FIXED' (fixed 79004 up). errors 79005 = 0.",
-    "switches": [
-      "jobshiftend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobshiftend": false
-        },
-        "mustMatch": "\"jobshiftend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a doctor for the test, at work on a job lot"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the shift end"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobshiftendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobshiftend": true
-        },
-        "mustMatch": "\"jobshiftend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a doctor for the test, at work on a job lot"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the shift end"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobshiftendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobshiftend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobshiftend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobshiftend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobshiftend force (switch off): the job was taken away while the Sim is at work there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobshiftend force (switch on): the job was taken away while the Sim is at work there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobshiftend\":false": {
-        "match": [
-          "{\"jobshiftend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobshiftend\":true}"
-        ]
-      },
-      "\"jobshiftend\":true": {
-        "match": [
-          "{\"jobshiftend\":true}"
-        ],
-        "noMatch": [
-          "{\"jobshiftend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobshiftend result (switch off): would 79003=1, fixed 79004=0, errors 79005=0"
-        ],
-        "noMatch": [
-          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=0",
-          "jobshiftend result (switch off): would 79003=0, fixed 79004=0, errors 79005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=0"
-        ],
-        "noMatch": [
-          "jobshiftend result (switch off): would 79003=1, fixed 79004=0, errors 79005=0",
-          "jobshiftend result (switch on): would 79003=1, fixed 79004=1, errors 79005=2",
-          "jobshiftend result (switch on): would 79003=1, fixed 79004=0, errors 79005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobreselect-force",
-    "bug": "leaving a household runs the whole end of the day for its Sims, coming back sets only the alarms again (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobreselect (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Switch to another household for a minute at noon: the jobs of the day are gone until the next shift, while their time runs on. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79006 up). on: 'verdict: FIXED' (fixed 79007 up). errors 79008 = 0.",
-    "switches": [
-      "jobreselect"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobreselect": false
-        },
-        "mustMatch": "\"jobreselect\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a stylist for the test and has a hidden job"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes the household the played one again"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobreselectCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobreselect": true
-        },
-        "mustMatch": "\"jobreselect\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a stylist for the test and has a hidden job"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes the household the played one again"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobreselectCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobreselect": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobreselect": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobreselect_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobreselect force (switch off): the job is still hidden after the return to the household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobreselect force (switch on): the job is still hidden after the return to the household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobreselect\":false": {
-        "match": [
-          "{\"jobreselect\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobreselect\":true}"
-        ]
-      },
-      "\"jobreselect\":true": {
-        "match": [
-          "{\"jobreselect\":true}"
-        ],
-        "noMatch": [
-          "{\"jobreselect\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobreselect result (switch off): would 79006=1, fixed 79007=0, errors 79008=0"
-        ],
-        "noMatch": [
-          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=0",
-          "jobreselect result (switch off): would 79006=0, fixed 79007=0, errors 79008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=0"
-        ],
-        "noMatch": [
-          "jobreselect result (switch off): would 79006=1, fixed 79007=0, errors 79008=0",
-          "jobreselect result (switch on): would 79006=1, fixed 79007=1, errors 79008=2",
-          "jobreselect result (switch on): would 79006=1, fixed 79007=0, errors 79008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobontheway-force",
-    "bug": "the time limit is extended only while the Sim is on the lot of the job (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobontheway (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim drives to the job, and at the door the job disappears. EA gives a Sim who is there two more hours; now this holds for the trip, too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79009 up). on: 'verdict: FIXED' (fixed 79010 up). errors 79011 = 0.",
-    "switches": [
-      "jobontheway"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobontheway": false
-        },
-        "mustMatch": "\"jobontheway\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: an NPC who becomes a stylist and is on the way to a job"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the time of the job run out"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobonthewayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobontheway": true
-        },
-        "mustMatch": "\"jobontheway\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: an NPC who becomes a stylist and is on the way to a job"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the time of the job run out"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobonthewayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobontheway": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobontheway": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobontheway_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobontheway force (switch off): the job ran out during the trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobontheway force (switch on): the job ran out during the trip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobontheway\":false": {
-        "match": [
-          "{\"jobontheway\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobontheway\":true}"
-        ]
-      },
-      "\"jobontheway\":true": {
-        "match": [
-          "{\"jobontheway\":true}"
-        ],
-        "noMatch": [
-          "{\"jobontheway\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobontheway result (switch off): would 79009=1, fixed 79010=0, errors 79011=0"
-        ],
-        "noMatch": [
-          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=0",
-          "jobontheway result (switch off): would 79009=0, fixed 79010=0, errors 79011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=0"
-        ],
-        "noMatch": [
-          "jobontheway result (switch off): would 79009=1, fixed 79010=0, errors 79011=0",
-          "jobontheway result (switch on): would 79009=1, fixed 79010=1, errors 79011=2",
-          "jobontheway result (switch on): would 79009=1, fixed 79010=0, errors 79011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobendnote-force",
-    "bug": "the method that should report a job that ran out is empty for all careers but the gigs and the firefighters; a job whose set-up finds nobody to work for is removed in the same silent way (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobendnote (default on, improvement: a missing message), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A half furnished renovation is gone after 36 hours, a house call finds no patient any more: the map tag disappears, and that is all the player sees. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79012 up). on: 'verdict: FIXED' (fixed 79013 up). errors 79014 = 0.",
-    "switches": [
-      "jobendnote"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobendnote": false
-        },
-        "mustMatch": "\"jobendnote\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a doctor for the test and has begun a job"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the time of the job run out"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobendnoteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobendnote": true
-        },
-        "mustMatch": "\"jobendnote\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a doctor for the test and has begun a job"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the time of the job run out"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobendnoteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobendnote": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobendnote": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobendnote_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobendnote force (switch off): the started job ended without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobendnote force (switch on): the started job ended without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobendnote\":false": {
-        "match": [
-          "{\"jobendnote\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobendnote\":true}"
-        ]
-      },
-      "\"jobendnote\":true": {
-        "match": [
-          "{\"jobendnote\":true}"
-        ],
-        "noMatch": [
-          "{\"jobendnote\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobendnote result (switch off): would 79012=1, fixed 79013=0, errors 79014=0"
-        ],
-        "noMatch": [
-          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=0",
-          "jobendnote result (switch off): would 79012=0, fixed 79013=0, errors 79014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=0"
-        ],
-        "noMatch": [
-          "jobendnote result (switch off): would 79012=1, fixed 79013=0, errors 79014=0",
-          "jobendnote result (switch on): would 79012=1, fixed 79013=1, errors 79014=2",
-          "jobendnote result (switch on): would 79012=1, fixed 79013=0, errors 79014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobtaskpay-force",
-    "bug": "when the Sim who did a task has no job, the career of the played Sim answers \"keep listening\" but throws the handle of its listener away (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobtaskpay (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Anybody without a job mops a puddle or puts out a fire. After the next change of household every task of the worker is paid twice and counts for two; after quitting, the old career goes on paying. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79015 up). on: 'verdict: FIXED' (fixed 79016 up). errors 79017 = 0.",
-    "switches": [
-      "jobtaskpay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtaskpay": false
-        },
-        "mustMatch": "\"jobtaskpay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a stylist for the test"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a Sim without a job put out a fire"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobtaskpayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtaskpay": true
-        },
-        "mustMatch": "\"jobtaskpay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a stylist for the test"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a Sim without a job put out a fire"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobtaskpayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtaskpay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobtaskpay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobtaskpay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobtaskpay force (switch off): the career has lost its listener for tasks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobtaskpay force (switch on): the career has lost its listener for tasks True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobtaskpay\":false": {
-        "match": [
-          "{\"jobtaskpay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobtaskpay\":true}"
-        ]
-      },
-      "\"jobtaskpay\":true": {
-        "match": [
-          "{\"jobtaskpay\":true}"
-        ],
-        "noMatch": [
-          "{\"jobtaskpay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobtaskpay result (switch off): would 79015=1, fixed 79016=0, errors 79017=0"
-        ],
-        "noMatch": [
-          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=0",
-          "jobtaskpay result (switch off): would 79015=0, fixed 79016=0, errors 79017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=0"
-        ],
-        "noMatch": [
-          "jobtaskpay result (switch off): would 79015=1, fixed 79016=0, errors 79017=0",
-          "jobtaskpay result (switch on): would 79015=1, fixed 79016=1, errors 79017=2",
-          "jobtaskpay result (switch on): would 79015=1, fixed 79016=0, errors 79017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobcooldown-force",
-    "bug": "to find a job at all, EA ignores the waiting times more often with every try, and resets this chance only after a failed try (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobcooldown (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: An offer that needed five tries leaves the waiting times switched off for every career: the same client and the same job come again at once. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79018 up). on: 'verdict: FIXED' (fixed 79019 up). errors 79020 = 0.",
-    "switches": [
-      "jobcooldown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobcooldown": false
-        },
-        "mustMatch": "\"jobcooldown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a stylist, after offers that needed several tries"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: makes the offers of the day"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobcooldownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobcooldown": true
-        },
-        "mustMatch": "\"jobcooldown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a stylist, after offers that needed several tries"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "on arm: makes the offers of the day"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobcooldownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobcooldown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobcooldown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobcooldown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobcooldown force (switch off): waiting times between jobs are still ignored True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobcooldown force (switch on): waiting times between jobs are still ignored True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobcooldown\":false": {
-        "match": [
-          "{\"jobcooldown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobcooldown\":true}"
-        ]
-      },
-      "\"jobcooldown\":true": {
-        "match": [
-          "{\"jobcooldown\":true}"
-        ],
-        "noMatch": [
-          "{\"jobcooldown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobcooldown result (switch off): would 79018=1, fixed 79019=0, errors 79020=0"
-        ],
-        "noMatch": [
-          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=0",
-          "jobcooldown result (switch off): would 79018=0, fixed 79019=0, errors 79020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=0"
-        ],
-        "noMatch": [
-          "jobcooldown result (switch off): would 79018=1, fixed 79019=0, errors 79020=0",
-          "jobcooldown result (switch on): would 79018=1, fixed 79019=1, errors 79020=2",
-          "jobcooldown result (switch on): would 79018=1, fixed 79019=0, errors 79020=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobxpzero-force",
-    "bug": "the method leaves before the step that draws the bar when experience reaches zero (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobxpzero (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A firefighter fails an emergency early in a level: the career panel shows the old experience until something else changes it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79024 up). on: 'verdict: FIXED' (fixed 79025 up). errors 79026 = 0.",
-    "switches": [
-      "jobxpzero"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobxpzero": false
-        },
-        "mustMatch": "\"jobxpzero\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a stylist, with little experience"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: takes away more experience than there is"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobxpzeroCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobxpzero": true
-        },
-        "mustMatch": "\"jobxpzero\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a stylist, with little experience"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: takes away more experience than there is"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobxpzeroCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobxpzero": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobxpzero": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobxpzero_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobxpzero force (switch off): the bar still shows the old experience True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobxpzero force (switch on): the bar still shows the old experience True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobxpzero\":false": {
-        "match": [
-          "{\"jobxpzero\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobxpzero\":true}"
-        ]
-      },
-      "\"jobxpzero\":true": {
-        "match": [
-          "{\"jobxpzero\":true}"
-        ],
-        "noMatch": [
-          "{\"jobxpzero\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0"
-        ],
-        "noMatch": [
-          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0",
-          "jobxpzero result (switch off): would 79024=0, fixed 79025=0, errors 79026=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=0"
-        ],
-        "noMatch": [
-          "jobxpzero result (switch off): would 79024=1, fixed 79025=0, errors 79026=0",
-          "jobxpzero result (switch on): would 79024=1, fixed 79025=1, errors 79026=2",
-          "jobxpzero result (switch on): would 79024=1, fixed 79025=0, errors 79026=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobpension-force",
-    "bug": "a Sim who returns to an active career gets a new hire date, but keeps the earnings of the first time and the old leaving date (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobpension (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The question \"should this Sim retire?\" offers a pension below zero. After retiring, the money of both times is divided by the days of the second one alone, so the pension is far too high. Now the days of both times count. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79027 up). on: 'verdict: FIXED' (fixed 79028 up). errors 79029 = 0.",
-    "switches": [
-      "jobpension"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpension": false
-        },
-        "mustMatch": "\"jobpension\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC stylist who left the career and came back an hour ago"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the pension"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobpensionCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpension": true
-        },
-        "mustMatch": "\"jobpension\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC stylist who left the career and came back an hour ago"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the pension"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobpensionCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpension": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobpension": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobpension_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobpension force (switch off): the pension on offer is below zero True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobpension force (switch on): the pension on offer is below zero True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobpension\":false": {
-        "match": [
-          "{\"jobpension\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobpension\":true}"
-        ]
-      },
-      "\"jobpension\":true": {
-        "match": [
-          "{\"jobpension\":true}"
-        ],
-        "noMatch": [
-          "{\"jobpension\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobpension result (switch off): would 79027=1, fixed 79028=0, errors 79029=0"
-        ],
-        "noMatch": [
-          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=0",
-          "jobpension result (switch off): would 79027=0, fixed 79028=0, errors 79029=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=0"
-        ],
-        "noMatch": [
-          "jobpension result (switch off): would 79027=1, fixed 79028=0, errors 79029=0",
-          "jobpension result (switch on): would 79027=1, fixed 79028=1, errors 79029=2",
-          "jobpension result (switch on): would 79027=1, fixed 79028=0, errors 79029=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobnoticeall-force",
-    "bug": "careers that are not active careers get the message for a new job only when it is the only one (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobnoticeall (default on, improvement: a missing message), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A doctor of level 4 or higher gets up to three jobs at once: only the first one is announced. The active careers have a setting for this; doctor and film have none. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79030 up). on: 'verdict: FIXED' (fixed 79031 up). errors 79032 = 0.",
-    "switches": [
-      "jobnoticeall"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobnoticeall": false
-        },
-        "mustMatch": "\"jobnoticeall\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a housemate who is a doctor for the test, with a job on the map"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a second job come in"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobnoticeallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobnoticeall": true
-        },
-        "mustMatch": "\"jobnoticeall\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a housemate who is a doctor for the test, with a job on the map"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a second job come in"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobnoticeallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobnoticeall": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobnoticeall": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobnoticeall_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobnoticeall force (switch off): the second job of the day came without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobnoticeall force (switch on): the second job of the day came without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobnoticeall\":false": {
-        "match": [
-          "{\"jobnoticeall\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobnoticeall\":true}"
-        ]
-      },
-      "\"jobnoticeall\":true": {
-        "match": [
-          "{\"jobnoticeall\":true}"
-        ],
-        "noMatch": [
-          "{\"jobnoticeall\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobnoticeall result (switch off): would 79030=1, fixed 79031=0, errors 79032=0"
-        ],
-        "noMatch": [
-          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=0",
-          "jobnoticeall result (switch off): would 79030=0, fixed 79031=0, errors 79032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=0"
-        ],
-        "noMatch": [
-          "jobnoticeall result (switch off): would 79030=1, fixed 79031=0, errors 79032=0",
-          "jobnoticeall result (switch on): would 79030=1, fixed 79031=1, errors 79032=2",
-          "jobnoticeall result (switch on): would 79030=1, fixed 79031=0, errors 79032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobmusic-force",
-    "bug": "a job stops its music in map view through an event that is not in the save, and nothing connects it again after a load; at the end of the game nothing takes it away either (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobmusic (default on, EA bug fix), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Load a game with a begun job: the music goes on in map view. Quit to the menu and load another game: leaving the map view starts the music of a job of the old game. Shells of buildings stay connected in the same way. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79033 up). on: 'verdict: FIXED' (fixed 79034 up). errors 79035 = 0.",
-    "switches": [
-      "jobmusic"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobmusic": false
-        },
-        "mustMatch": "\"jobmusic\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a stylist and has begun a job"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the step of a load for this job"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobmusicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobmusic": true
-        },
-        "mustMatch": "\"jobmusic\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a stylist and has begun a job"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the step of a load for this job"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobmusicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobmusic": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobmusic": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobmusic_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobmusic force (switch off): the job does not hear the map view any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobmusic force (switch on): the job does not hear the map view any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobmusic\":false": {
-        "match": [
-          "{\"jobmusic\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobmusic\":true}"
-        ]
-      },
-      "\"jobmusic\":true": {
-        "match": [
-          "{\"jobmusic\":true}"
-        ],
-        "noMatch": [
-          "{\"jobmusic\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobmusic result (switch off): would 79033=1, fixed 79034=0, errors 79035=0"
-        ],
-        "noMatch": [
-          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=0",
-          "jobmusic result (switch off): would 79033=0, fixed 79034=0, errors 79035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=0"
-        ],
-        "noMatch": [
-          "jobmusic result (switch off): would 79033=1, fixed 79034=0, errors 79035=0",
-          "jobmusic result (switch on): would 79033=1, fixed 79034=1, errors 79035=2",
-          "jobmusic result (switch on): would 79033=1, fixed 79034=0, errors 79035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "jobbutton-force",
-    "bug": "the button puts the trip to the job into the queue without a look whether EA made one (docs/9200)",
-    "fix": "ts3fixes JobBase.cs: jobbutton (default on, crash guard), docs/9200",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The message for a makeover stays open while the client is at school, in a towel or pregnant: its button ends with a script error. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79036 up). on: 'verdict: FIXED' (fixed 79037 up). errors 79038 = 0.",
-    "switches": [
-      "jobbutton"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobbutton": false
-        },
-        "mustMatch": "\"jobbutton\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a stylist and has an offer that is not on the map"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: presses the button of the message"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobbuttonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobbutton": true
-        },
-        "mustMatch": "\"jobbutton\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a stylist and has an offer that is not on the map"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: presses the button of the message"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.JobbuttonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "jobbutton": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "jobbutton": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "jobbutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"jobbutton force (switch off): the button ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jobbutton force (switch on): the button ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"jobbutton\":false": {
-        "match": [
-          "{\"jobbutton\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"jobbutton\":true}"
-        ]
-      },
-      "\"jobbutton\":true": {
-        "match": [
-          "{\"jobbutton\":true}"
-        ],
-        "noMatch": [
-          "{\"jobbutton\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "jobbutton result (switch off): would 79036=1, fixed 79037=0, errors 79038=0"
-        ],
-        "noMatch": [
-          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=0",
-          "jobbutton result (switch off): would 79036=0, fixed 79037=0, errors 79038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=0"
-        ],
-        "noMatch": [
-          "jobbutton result (switch off): would 79036=1, fixed 79037=0, errors 79038=0",
-          "jobbutton result (switch on): would 79036=1, fixed 79037=1, errors 79038=2",
-          "jobbutton result (switch on): would 79036=1, fixed 79037=0, errors 79038=0"
-        ]
-      }
-    }
   }
 ]
