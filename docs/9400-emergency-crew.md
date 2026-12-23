@@ -1,4 +1,4 @@
-# 9400. Emergency calls: the crew, the burglar and the fine (2026-12-22)
+# 9400. Emergency calls: the crew and the burglar (2026-12-22)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EmergencyCrew.cs`, checks in `EmergencyCrewChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
@@ -10,9 +10,8 @@ otherwise.
 | `firecrew` | on | 81003 / 81004 / 81005 | every firefighter the fire needs is sent at once, up to four in one engine |
 | `burglarwaitcop` | on | 81006 / 81007 / 81008 | a beaten burglar waits for the officer who is on the way |
 | `firefighterwalk` | on | 81009 / 81010 / 81011 | a firefighter stops running when the fire is out, and does not run off duty |
-| `firefinetwice` | on | 81012 / 81013 / 81014 | the fine for a false call is one step, not two |
 
-81015-81029 are spare.
+81012-81029 are spare.
 
 ## emergencyfirst
 
@@ -38,16 +37,11 @@ otherwise.
 - When: After a fire the firefighter sprints from one chat to the next. A firefighter who visits a park or shop on his day off sprints there too.
 - Fix: the request is given back when the fire is out or the firefighter leaves, and at once for a firefighter who comes to town on his day off. During a fire EA's own fire states ask for the run themselves, so nothing changes there.
 
-## firefinetwice
-
-- Cause: the last firefighter of a false call charges the fine, which reports "done", and then reports "done" a second time.
-- When: Order the fire department from the services list with no fire. When the family cannot pay, he is told to take an object and to drive away at the same moment.
-- Fix: for the last firefighter of a false call EA's own steps are done once: the call is closed, and the charge reports "done" by itself, also after an object was taken.
-
 ## Overlap
 
 - `firefightercount` (docs/593, on) limits the number to the size of the pool; `firecrew` keeps to the same limit.
 - `burglarstuck` (#1308) helps an officer who already knows his burglar; here he does not know him yet. No method is swapped by both.
+- The fine for a false call that reports "done" twice is fixed by `firefightercharge1` (#1115); this branch does not change it.
 - docs/data/mod-method-diff.csv: simler90's core mod does not replace any of these methods.
 
 ## Looked at and left alone

@@ -32,11 +32,10 @@ namespace Ts3Agent
             Dispatcher.Register("firecrew_force", delegate (Args a) { return FecqRun(a, 1); });
             Dispatcher.Register("burglarwaitcop_force", delegate (Args a) { return FecqRun(a, 2); });
             Dispatcher.Register("firefighterwalk_force", delegate (Args a) { return FecqRun(a, 3); });
-            Dispatcher.Register("firefinetwice_force", delegate (Args a) { return FecqRun(a, 4); });
         }
 
-        static readonly string[] kFecqSwitch = { "emergencyfirst", "firecrew", "burglarwaitcop", "firefighterwalk", "firefinetwice" };
-        static readonly int[] kFecqWould = { 81000, 81003, 81006, 81009, 81012 };
+        static readonly string[] kFecqSwitch = { "emergencyfirst", "firecrew", "burglarwaitcop", "firefighterwalk" };
+        static readonly int[] kFecqWould = { 81000, 81003, 81006, 81009 };
         const BindingFlags kFecqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFecqBase;
         static bool sFecqSet;
@@ -139,7 +138,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFecqSet; FecqUndo(); return r; }
             if (!sFecqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 81014) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 81011) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFecqBase = (int[])c.Clone(); FecqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFecqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -186,13 +185,6 @@ namespace Ts3Agent
                     sFecqMan.SimDescription.CreatedByService = Firefighter.Instance;
                     sFecqFired = sFecqMan.CanBeFired;
                     if (FecqOf(ServiceType.FakeMetaAutonomy) == null || Firefighter.Instance == null) throw new McpException("firefighterwalk_force: the services are missing here");
-                    break;
-                }
-                case "firefinetwice":
-                {
-                    sFecqLot = FecqLot();
-                    if (Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecqLot.LotId);
-                    sFecqMan = FecqSend(Firefighter.Instance, sFecqLot);
                     break;
                 }
             }
@@ -259,15 +251,6 @@ namespace Ts3Agent
                     FecqOf(ServiceType.FakeMetaAutonomy).UpdateCreatedSim(sFecqMan);  // what happens to a firefighter who comes to town on his day off
                     sFecqBug = sFecqMan.SimRoutingComponent.IsWalkStyleRequested(Sim.WalkStyle.FastRun);
                     sFecqWhat = "a firefighter off duty in town runs at full speed " + sFecqBug;
-                    break;
-                }
-                case "firefinetwice":
-                {
-                    int n = 0;
-                    Firefighter.sFirefighterDictionary[sFecqLot.LotId].ValidFirefighterRequest = false;  // nothing burned
-                    ServiceSituation.FindServiceSituationInvolving(sFecqMan).ChargeForService(delegate(Sim s, float x) { n++; });
-                    sFecqBug = n > 1;
-                    sFecqWhat = "a false call: the firefighter is sent home " + n + " times, too often " + sFecqBug;
                     break;
                 }
             }

@@ -14168,7 +14168,7 @@
       "from": 9400,
       "to": 9400,
       "by": "basesvc-build-1222",
-      "what": "emergencyfirst, firecrew, burglarwaitcop, firefighterwalk, firefinetwice",
+      "what": "emergencyfirst, firecrew, burglarwaitcop, firefighterwalk",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 81000,
       "to": 81029,
       "by": "basesvc-build-1222",
-      "what": "emergencyfirst 81000-81002, firecrew 81003-81005, burglarwaitcop 81006-81008, firefighterwalk 81009-81011, firefinetwice 81012-81014, the rest spare",
+      "what": "emergencyfirst 81000-81002, firecrew 81003-81005, burglarwaitcop 81006-81008, firefighterwalk 81009-81011, the rest spare (81012-81014 too)",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

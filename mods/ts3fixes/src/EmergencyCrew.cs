@@ -15,17 +15,16 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Fire department, police and burglar (docs/9400). Five switches, all ON by default. No tuning value changes.
+    // Fire department, police and burglar (docs/9400). Four switches, all ON by default. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   emergencyfirst    [81000-81002] a call to the fire department or the police is the next service in the round
     //   firecrew          [81003-81005] every firefighter the fire needs is sent at once, up to four in one engine
     //   burglarwaitcop    [81006-81008] a beaten burglar waits for the officer who is on the way
     //   firefighterwalk   [81009-81011] a firefighter stops running when the fire is out, and does not run off duty
-    //   firefinetwice     [81012-81014] the fine for a false call is one step, not two
     public static partial class Fixes
     {
-        const int kEcrFirst = 81000, kEcrCrew = 81003, kEcrWait = 81006, kEcrWalk = 81009, kEcrFine = 81012;
+        const int kEcrFirst = 81000, kEcrCrew = 81003, kEcrWait = 81006, kEcrWalk = 81009;
         const BindingFlags kEcrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). EcrDone counts fixed, or an error when the changed state
@@ -48,11 +47,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sEcrRound = typeof(Services).GetField("mServiceIndex", kEcrAll), sEcrRoundOf = typeof(Services).GetField("sInstance", kEcrAll),
             sEcrTiles = typeof(Firefighter).GetField("kNumTilesPerFirefighter", kEcrAll);
         static readonly Type sEcrMeta = typeof(Firefighter).Assembly.GetType("Sims3.Gameplay.Services.FakeMetaAutonomy");
-        static readonly MethodInfo sEcrMax = typeof(Service).GetMethod("GetMaxNumNPCsInPool", kEcrAll, null, Type.EmptyTypes, null),
-            sEcrOut = typeof(Lot).GetMethod("RemoveAllFires", kEcrAll, null, Type.EmptyTypes, null), sEcrCharge = typeof(ServiceSituation).GetMethod("ChargeForService", kEcrAll, null, new Type[] { typeof(Callback) }, null);
+        static readonly MethodInfo sEcrMax = typeof(Service).GetMethod("GetMaxNumNPCsInPool", kEcrAll, null, Type.EmptyTypes, null);
         delegate int EcrIntFn();
-        delegate void EcrVoidFn();
-        delegate void EcrChargeFn(Callback done);
         static Sim sEcrDriver;       // the firefighter who drives the engine that is being manned
         static long sEcrTick;        // when he got the order; the others join only in that same tick, before he starts
         static bool sEcrWorld;
@@ -88,8 +84,6 @@ namespace Ts3Fixes
                 Patch(typeof(FirefighterSituation.HangAroundBeforeLeaving), "Init", new Type[] { typeof(FirefighterSituation) }, typeof(EcrDoneHook), "InitHook", "InitOrig");
                 Patch(typeof(FirefighterSituation), "SetToLeave", Type.EmptyTypes, typeof(EcrLeaveHook), "LeaveHook", "LeaveOrig");
             }
-            if (ShortcutOn("firefinetwice") && EcrHave("firefinetwice", sEcrCharge, "ServiceSituation.ChargeForService") && EcrHave("firefinetwice", sEcrOut, "Lot.RemoveAllFires"))
-                Patch(typeof(FirefighterSituation), "ChargeForService", new Type[] { typeof(Callback) }, typeof(EcrFineHook), "ChargeHook", "ChargeOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -348,38 +342,6 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kEcrWalk + 2]++; }
             }
             public void LeaveOrig() { }
-        }
-
-        // ---- firefinetwice ---------------------------------------------------------------------------------------------------
-
-        public class EcrFineHook
-        {
-            public void ChargeHook(Callback callbackOnCompletion)
-            {
-                FirefighterSituation f = (FirefighterSituation)(object)this;
-                Firefighter.FirefighterInformation v = null;
-                bool fine = false;
-                try
-                {
-                    // EA's own test for "the last firefighter of a false call"
-                    fine = callbackOnCompletion != null && f.Lot != null && Firefighter.sFirefighterDictionary != null && Firefighter.sFirefighterDictionary.TryGetValue(f.Lot.LotId, out v)
-                        && !v.ValidFirefighterRequest && v.FirefightersActiveOnLot.Count == 1 && v.FirefightersActiveOnLot.Contains(f.Worker)
-                        && (v.KnownUnreachableFiresLeftOnLot || !FirefighterSituation.DoesFireExistOnLot(f.Lot)) && EcrTry("firefinetwice", kEcrFine);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kEcrFine + 2]++; }
-                if (!fine) { ChargeOrig(callbackOnCompletion); return; }
-                v.FirefightersActiveOnLot.Remove(f.Worker);
-                v.HasBeenRequestedOnce = false;
-                if (v.KnownUnreachableFiresLeftOnLot)
-                {
-                    ((EcrVoidFn)Bind(typeof(EcrVoidFn), f.Lot, sEcrOut))();
-                    v.KnownUnreachableFiresLeftOnLot = false;
-                }
-                EcrDone(v.FirefightersActiveOnLot.Count == 0, kEcrFine);
-                ((EcrChargeFn)Bind(typeof(EcrChargeFn), f, sEcrCharge))(callbackOnCompletion);  // the base step reports "done" once, also after taking an object
-            }
-            public void ChargeOrig(Callback callbackOnCompletion) { }
         }
     }
 }

@@ -9,7 +9,6 @@ namespace Ts3Fixes
         public static object FirecrewCheck(string what) { return EcrCheck("firecrew", what, kEcrCrew); }
         public static object BurglarwaitcopCheck(string what) { return EcrCheck("burglarwaitcop", what, kEcrWait); }
         public static object FirefighterwalkCheck(string what) { return EcrCheck("firefighterwalk", what, kEcrWalk); }
-        public static object FirefinetwiceCheck(string what) { return EcrCheck("firefinetwice", what, kEcrFine); }
 
         // would / fixed / errors are three slots in a row
         static object EcrCheck(string sw, string what, int would)
