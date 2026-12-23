@@ -25,21 +25,21 @@ namespace Ts3Agent
     {
         static void RegisterForceContainerGiveBack() { Dispatcher.Register("containergiveback_force", ForceContainerGiveBack); }
 
-        static GameObject sCgfChest;
-        static List<IGameObject> sCgfToys = new List<IGameObject>();
-        static int[] sCgfBase;
-        static int sCgfFamBefore = -1;
-        static bool sCgfTriggered;
-        const int kCgfWould = 28824, kCgfFixed = 28825, kCgfItems = 28826, kCgfErr = 28827, kCgfToys = 2;
+        static GameObject sCgfwChest;
+        static List<IGameObject> sCgfwToys = new List<IGameObject>();
+        static int[] sCgfwBase;
+        static int sCgfwFamBefore = -1;
+        static bool sCgfwTriggered;
+        const int kCgfwWould = 28824, kCgfwFixed = 28825, kCgfwItems = 28826, kCgfwErr = 28827, kCgfwToys = 2;
 
-        static int[] CgfCounters()
+        static int[] CgfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kCgfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kCgfwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static Sims3.Gameplay.Inventory CgfFamily()
+        static Sims3.Gameplay.Inventory CgfwFamily()
         {
             Household h = Household.ActiveHousehold;
             if (h == null || h.LotHome == null || h.SharedFamilyInventory == null || h.SharedFamilyInventory.Inventory == null)
@@ -47,7 +47,7 @@ namespace Ts3Agent
             return h.SharedFamilyInventory.Inventory;
         }
 
-        static GameObject CgfMakeChest()
+        static GameObject CgfwMakeChest()
         {
             string pk;
             if (sProductOfType.TryGetValue("treasurechest", out pk))
@@ -74,72 +74,72 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sCgfChest != null || sCgfToys.Count > 0; CgfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (op == "undo") { bool had = sCgfwChest != null || sCgfwToys.Count > 0; CgfwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
             if (op == "setup")
             {
-                CgfUndo();
-                CgfFamily();
+                CgfwUndo();
+                CgfwFamily();
                 try
                 {
-                    sCgfChest = CgfMakeChest();
-                    if (sCgfChest.Inventory == null) throw new McpException("containergiveback_force: the chest has no inventory");
-                    sCgfChest.SetOwnerLot(Household.ActiveHousehold.LotHome);
-                    for (int i = 0; i < kCgfToys; i++)
+                    sCgfwChest = CgfwMakeChest();
+                    if (sCgfwChest.Inventory == null) throw new McpException("containergiveback_force: the chest has no inventory");
+                    sCgfwChest.SetOwnerLot(Household.ActiveHousehold.LotHome);
+                    for (int i = 0; i < kCgfwToys; i++)
                     {
                         IGameObject toy = GlobalFunctions.CreateObjectOutOfWorld("ToyBoat");
                         if (toy == null) continue;
-                        if (sCgfChest.Inventory.TryToAdd(toy)) sCgfToys.Add(toy); else toy.Destroy();
+                        if (sCgfwChest.Inventory.TryToAdd(toy)) sCgfwToys.Add(toy); else toy.Destroy();
                     }
-                    if (sCgfToys.Count != kCgfToys) throw new McpException("containergiveback_force: only " + sCgfToys.Count + " of " + kCgfToys + " toy boats went into the chest");
+                    if (sCgfwToys.Count != kCgfwToys) throw new McpException("containergiveback_force: only " + sCgfwToys.Count + " of " + kCgfwToys + " toy boats went into the chest");
                 }
-                catch (Exception) { CgfUndo(); throw; }
-                sCgfBase = null; sCgfTriggered = false;
+                catch (Exception) { CgfwUndo(); throw; }
+                sCgfwBase = null; sCgfwTriggered = false;
                 Dictionary<string, object> r = Util.Obj();
-                r["chest"] = sCgfChest.GetType().Name; r["stored"] = sCgfChest.Inventory.NumItemsStored;
+                r["chest"] = sCgfwChest.GetType().Name; r["stored"] = sCgfwChest.Inventory.NumItemsStored;
                 return r;
             }
-            if (sCgfChest == null) throw new McpException("containergiveback_force: run op setup first");
+            if (sCgfwChest == null) throw new McpException("containergiveback_force: run op setup first");
             if (op == "trigger")
             {
-                if (sCgfTriggered) throw new McpException("containergiveback_force: already triggered, run op setup again");
-                sCgfFamBefore = CgfFamily().NumItemsStored;
-                sCgfBase = (int[])CgfCounters().Clone();
+                if (sCgfwTriggered) throw new McpException("containergiveback_force: already triggered, run op setup again");
+                sCgfwFamBefore = CgfwFamily().NumItemsStored;
+                sCgfwBase = (int[])CgfwCounters().Clone();
                 bool was = LotManager.sIsBuildBuyModeOn;
                 LotManager.sIsBuildBuyModeOn = true;
-                try { sCgfChest.Destroy(); }
+                try { sCgfwChest.Destroy(); }
                 finally { LotManager.sIsBuildBuyModeOn = was; }
-                sCgfTriggered = true;
+                sCgfwTriggered = true;
                 Dictionary<string, object> t = Util.Obj();
-                t["family_items"] = CgfFamily().NumItemsStored;
+                t["family_items"] = CgfwFamily().NumItemsStored;
                 return t;
             }
             if (op != "read") throw new McpException("containergiveback_force: op setup|trigger|read|undo");
-            if (!sCgfTriggered || sCgfBase == null) throw new McpException("containergiveback_force: run op trigger before read");
-            int[] c = CgfCounters();
-            int would = c[kCgfWould] - sCgfBase[kCgfWould], fix = c[kCgfFixed] - sCgfBase[kCgfFixed], items = c[kCgfItems] - sCgfBase[kCgfItems], err = c[kCgfErr] - sCgfBase[kCgfErr];
-            Sims3.Gameplay.Inventory fam = CgfFamily();
+            if (!sCgfwTriggered || sCgfwBase == null) throw new McpException("containergiveback_force: run op trigger before read");
+            int[] c = CgfwCounters();
+            int would = c[kCgfwWould] - sCgfwBase[kCgfwWould], fix = c[kCgfwFixed] - sCgfwBase[kCgfwFixed], items = c[kCgfwItems] - sCgfwBase[kCgfwItems], err = c[kCgfwErr] - sCgfwBase[kCgfwErr];
+            Sims3.Gameplay.Inventory fam = CgfwFamily();
             int inFamily = 0, destroyed = 0;
-            foreach (IGameObject toy in sCgfToys) { if (toy.HasBeenDestroyed) destroyed++; else if (fam.Contains(toy)) inFamily++; }
-            int arrived = fam.NumItemsStored - sCgfFamBefore;
+            foreach (IGameObject toy in sCgfwToys) { if (toy.HasBeenDestroyed) destroyed++; else if (fam.Contains(toy)) inFamily++; }
+            int arrived = fam.NumItemsStored - sCgfwFamBefore;
             bool? on = ModOn("containergiveback");
             string verdict = err > 0 ? "NOBUG"
-                : would > 0 && fix == 0 && inFamily == 0 && destroyed == kCgfToys ? "BROKEN"
-                : fix > 0 && would == 0 && inFamily == kCgfToys && items == kCgfToys ? "FIXED" : "NOBUG";
+                : would > 0 && fix == 0 && inFamily == 0 && destroyed == kCgfwToys ? "BROKEN"
+                : fix > 0 && would == 0 && inFamily == kCgfwToys && items == kCgfwToys ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "containergiveback force (switch " + (on == true ? "on" : "off") + "): buy-mode delete of a " + sCgfChest.GetType().Name + " holding " + kCgfToys
-                + " toys; toys destroyed " + destroyed + ", in the family inventory " + inFamily + " (family inventory " + sCgfFamBefore + " -> " + (sCgfFamBefore + arrived)
+            res["line"] = "containergiveback force (switch " + (on == true ? "on" : "off") + "): buy-mode delete of a " + sCgfwChest.GetType().Name + " holding " + kCgfwToys
+                + " toys; toys destroyed " + destroyed + ", in the family inventory " + inFamily + " (family inventory " + sCgfwFamBefore + " -> " + (sCgfwFamBefore + arrived)
                 + "); would " + would + ", given back " + fix + ", items " + items + ", errors " + err + "; verdict: " + verdict;
             res["would_28824"] = would; res["fixed_28825"] = fix; res["items_28826"] = items; res["errors_28827"] = err;
             return res;
         }
 
-        static void CgfUndo()
+        static void CgfwUndo()
         {
-            GameObject chest = sCgfChest;
-            List<IGameObject> toys = new List<IGameObject>(sCgfToys);
-            sCgfChest = null; sCgfToys.Clear(); sCgfTriggered = false; sCgfBase = null;
+            GameObject chest = sCgfwChest;
+            List<IGameObject> toys = new List<IGameObject>(sCgfwToys);
+            sCgfwChest = null; sCgfwToys.Clear(); sCgfwTriggered = false; sCgfwBase = null;
             Sims3.Gameplay.Inventory fam = null;
-            try { fam = CgfFamily(); } catch (Exception) { }
+            try { fam = CgfwFamily(); } catch (Exception) { }
             foreach (IGameObject toy in toys)
             {
                 try
