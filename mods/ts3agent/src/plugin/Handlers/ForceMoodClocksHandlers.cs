@@ -318,10 +318,31 @@ namespace Ts3Agent
             foreach (string w in MdcfUntil("the reset", 20f, delegate { return object.ReferenceEquals(s.Posture, s.Standing); })) yield return w;
         }
 
+        // A hover bed on the Sim's own lot. EA looks for the way into the bed as for a free choice, and that is not allowed on every strange lot.
+        static Bed MdcfBedAtHome(out Sim who)
+        {
+            string why = null;
+            for (int i = 0; i < 5; i++)  // our number: families tried
+            {
+                Sim s = who = MdcfPick(delegate (Sim x) { return BedSleep.CanSleep(x, false); });
+                try
+                {
+                    FrspStand(s, s.LotHome.EntryPoint());
+                    Bed bed = (Bed)MdcfReal(typeof(BedDoubleHover), "bed", s);
+                    if (bed.LotCurrent == s.LotHome) return bed;
+                    MdcfDestroy(bed);
+                    why = "it went to another lot";
+                }
+                catch (McpException e) { why = e.Message; }
+            }
+            throw new McpException("setup: no hover bed at a Sim's home: " + why);
+        }
+
         static IEnumerable<string> MdcfBedRun()
         {
-            Sim s = MdcfPick(null);
-            Bed bed = (Bed)MdcfReal(typeof(BedDoubleHover), "bed", s);
+            sMdcfBack.Add(FrspBack);
+            Sim s;
+            Bed bed = MdcfBedAtHome(out s);
             sMdcfBack.Insert(sMdcfBack.Count - 1, delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(BuffNames.GentlyFloating); });
             FrspStand(s, bed.Position);
             sMdcfBack.Add(delegate { FrspBack(); });
@@ -338,8 +359,9 @@ namespace Ts3Agent
 
             // the case: asleep. Until the reset he keeps it
             s.Motives.SetValue(CommodityKind.Energy, -60f);
-            MdcfOrder(MdcfBedOrder("BedSleep"), bed, s);
-            foreach (string w in MdcfUntil("falling asleep", 120f, delegate { return MdcfAsleep(s); })) yield return w;
+            InteractionInstance sleep = MdcfOrder(MdcfBedOrder("BedSleep"), bed, s);
+            foreach (string w in MdcfUntil("falling asleep", 120f, delegate { return MdcfAsleep(s) || !MdcfQueued(s, sleep); })) yield return w;
+            if (!MdcfAsleep(s)) throw new McpException("setup: he gave the sleep up" + FrspWhy(sleep, s));
             foreach (string w in MdcfRest("asleep", 3)) yield return w;
             if (!(MdcfAsleep(s))) throw new McpException("setup: he is awake again");
             MdcfControl("asleep in the bed he keeps the moodlet", MdcfFloats(s));
