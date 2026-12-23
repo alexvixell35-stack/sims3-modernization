@@ -24,27 +24,27 @@ namespace Ts3Agent
     {
         static void RegisterForceSchoolDaysOff()
         {
-            Dispatcher.Register("snownobus_force", delegate (Args a) { return FsdRun(a, 0); });
-            Dispatcher.Register("clubdayoff_force", delegate (Args a) { return FsdRun(a, 1); });
-            Dispatcher.Register("latejobcurfew_force", delegate (Args a) { return FsdRun(a, 2); });
+            Dispatcher.Register("snownobus_force", delegate (Args a) { return FsdqRun(a, 0); });
+            Dispatcher.Register("clubdayoff_force", delegate (Args a) { return FsdqRun(a, 1); });
+            Dispatcher.Register("latejobcurfew_force", delegate (Args a) { return FsdqRun(a, 2); });
         }
 
-        static readonly string[] kFsdSwitch = { "snownobus", "clubdayoff", "latejobcurfew" };
-        static readonly int[] kFsdWould = { 99050, 99053, 99056 };
-        const BindingFlags kFsdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFsdBase;
-        static bool sFsdSet;
-        delegate bool FsdTestFn();
-        static Sim sFsdSim;
-        static School sFsdSchool;
-        static bool sFsdClub, sFsdMoved, sFsdBug;
-        static Vector3 sFsdAt;
-        static string sFsdText;
-        static float sFsdSnowWas;
-        static DateAndTime sFsdSnowAt;
+        static readonly string[] kFsdqSwitch = { "snownobus", "clubdayoff", "latejobcurfew" };
+        static readonly int[] kFsdqWould = { 99050, 99053, 99056 };
+        const BindingFlags kFsdqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFsdqBase;
+        static bool sFsdqSet;
+        delegate bool FsdqTestFn();
+        static Sim sFsdqSim;
+        static School sFsdqSchool;
+        static bool sFsdqClub, sFsdqMoved, sFsdqBug;
+        static Vector3 sFsdqAt;
+        static string sFsdqText;
+        static float sFsdqSnowWas;
+        static DateAndTime sFsdqSnowAt;
 
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FsdPick(params Sim[] not)
+        static Sim FsdqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -58,79 +58,79 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FsdObj<T>(params string[] names) where T : GameObject
+        static T FsdqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFsdMade.Add(t); return t; }
+                if (t != null) { sFsdqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFsdMade = new List<GameObject>();
-        delegate void FsdVoidFn();
-        static object FsdGet(object o, Type t, string f) { return t.GetField(f, kFsdAll).GetValue(o); }
-        static void FsdSet(object o, Type t, string f, object v) { t.GetField(f, kFsdAll).SetValue(o, v); }
-        static Delegate FsdFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsdAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FsdMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFsdqMade = new List<GameObject>();
+        delegate void FsdqVoidFn();
+        static object FsdqGet(object o, Type t, string f) { return t.GetField(f, kFsdqAll).GetValue(o); }
+        static void FsdqSet(object o, Type t, string f, object v) { t.GetField(f, kFsdqAll).SetValue(o, v); }
+        static Delegate FsdqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFsdqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FsdqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsdAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsdqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
-        static void FsdPupil()
+        static void FsdqPupil()
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsNPC && s.SimDescription.Child && s.School != null && s.LotHome != null && s.LotCurrent == s.LotHome) { sFsdSim = s; sFsdSchool = s.School; return; }
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsNPC && s.SimDescription.Child && s.School != null && s.LotHome != null && s.LotCurrent == s.LotHome) { sFsdqSim = s; sFsdqSchool = s.School; return; }
             throw new McpException("no NPC child at home with a school in this town");
         }
 
         // EA's own clock step, up to a week ahead
-        static void FsdClock(int hour, FsdTestFn day)
+        static void FsdqClock(int hour, FsdqTestFn day)
         {
             for (int i = 0; i < 24 * 7; i++) { if (SimClock.Hours24 == hour && day()) return; SimClock.AddOneHour(); }
             throw new McpException("no such day this week");
         }
 
         // Heavy snow on the ground, an hour old, while EA decides
-        static void FsdSnow(bool on)
+        static void FsdqSnow(bool on)
         {
-            object m = typeof(Sims3.Gameplay.Seasons.SeasonsManager).GetField("sInstance", kFsdAll).GetValue(null);
+            object m = typeof(Sims3.Gameplay.Seasons.SeasonsManager).GetField("sInstance", kFsdqAll).GetValue(null);
             if (m == null) throw new McpException("snownobus_force: Seasons is not installed");
-            object ground = FsdGet(m, m.GetType(), "mTerrainCoverManager"), sky = FsdGet(m, m.GetType(), "mWeatherManager");
+            object ground = FsdqGet(m, m.GetType(), "mTerrainCoverManager"), sky = FsdqGet(m, m.GetType(), "mWeatherManager");
             if (on)
             {
-                sFsdSnowWas = (float)FsdGet(ground, ground.GetType(), "mSnowLevelValue");
-                sFsdSnowAt = (DateAndTime)FsdGet(sky, sky.GetType(), "mLastHeavySnowTime");
-                FsdSet(ground, ground.GetType(), "mSnowLevelValue", 1000f);
-                FsdSet(sky, sky.GetType(), "mLastHeavySnowTime", SimClock.CurrentTime());
+                sFsdqSnowWas = (float)FsdqGet(ground, ground.GetType(), "mSnowLevelValue");
+                sFsdqSnowAt = (DateAndTime)FsdqGet(sky, sky.GetType(), "mLastHeavySnowTime");
+                FsdqSet(ground, ground.GetType(), "mSnowLevelValue", 1000f);
+                FsdqSet(sky, sky.GetType(), "mLastHeavySnowTime", SimClock.CurrentTime());
                 return;
             }
-            FsdSet(ground, ground.GetType(), "mSnowLevelValue", sFsdSnowWas);
-            FsdSet(sky, sky.GetType(), "mLastHeavySnowTime", sFsdSnowAt);
+            FsdqSet(ground, ground.GetType(), "mSnowLevelValue", sFsdqSnowWas);
+            FsdqSet(sky, sky.GetType(), "mLastHeavySnowTime", sFsdqSnowAt);
         }
 
-        static object FsdRun(Args a, int part)
+        static object FsdqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFsdSwitch[part], op = a.Str("op", "read");
+            string sw = kFsdqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FsdUndo(); sFsdSet = true; FsdSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFsdSet; FsdUndo(); return r; }
-            if (!sFsdSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FsdqUndo(); sFsdqSet = true; FsdqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFsdqSet; FsdqUndo(); return r; }
+            if (!sFsdqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 99058) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFsdBase = (int[])c.Clone(); FsdTrigger(part, r); return r; }
+            if (op == "trigger") { sFsdqBase = (int[])c.Clone(); FsdqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFsdBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFsdWould[part];
-            int would = c[ws] - sFsdBase[ws], fixd = c[ws + 1] - sFsdBase[ws + 1], err = c[ws + 2] - sFsdBase[ws + 2];
+            if (sFsdqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFsdqWould[part];
+            int would = c[ws] - sFsdqBase[ws], fixd = c[ws + 1] - sFsdqBase[ws + 1], err = c[ws + 2] - sFsdqBase[ws + 2];
             bool bug;
-            string detail = FsdRead(part, out bug);
+            string detail = FsdqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -138,113 +138,113 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FsdSetup(int part, Dictionary<string, object> r)
+        static void FsdqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFsdSwitch[part];
+            string sw = kFsdqSwitch[part];
             switch (sw)
             {
                 case "snownobus":
                 {
-                    FsdPupil();
-                    FsdClock(7, delegate { return (sFsdSchool.DaysOfWeekToWork & SimClock.CurrentDayOfWeek) != 0; });
-                    if (sFsdSchool.PickUpCarpool != null) throw new McpException("snownobus_force: this child has a school bus");
+                    FsdqPupil();
+                    FsdqClock(7, delegate { return (sFsdqSchool.DaysOfWeekToWork & SimClock.CurrentDayOfWeek) != 0; });
+                    if (sFsdqSchool.PickUpCarpool != null) throw new McpException("snownobus_force: this child has a school bus");
                     break;
                 }
                 case "clubdayoff":
                 {
-                    FsdPupil();
-                    if (sFsdSim.LotCurrent != sFsdSim.LotHome) throw new McpException("clubdayoff_force: the child is not at home");
-                    if (sFsdSchool.AfterschoolActivities == null || sFsdSchool.AfterschoolActivities.Count == 0) { AfterschoolActivity.AddNewActivity(sFsdSim, AfterschoolActivityType.Scouts); sFsdClub = true; }
-                    FsdClock(15, delegate { return AfterschoolActivity.HasAfterschoolActivityOnDays(sFsdSim, SimClock.CurrentDayOfWeek); });
+                    FsdqPupil();
+                    if (sFsdqSim.LotCurrent != sFsdqSim.LotHome) throw new McpException("clubdayoff_force: the child is not at home");
+                    if (sFsdqSchool.AfterschoolActivities == null || sFsdqSchool.AfterschoolActivities.Count == 0) { AfterschoolActivity.AddNewActivity(sFsdqSim, AfterschoolActivityType.Scouts); sFsdqClub = true; }
+                    FsdqClock(15, delegate { return AfterschoolActivity.HasAfterschoolActivityOnDays(sFsdqSim, SimClock.CurrentDayOfWeek); });
                     break;
                 }
                 case "latejobcurfew":
                 {
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsNPC && s.SimDescription.Teen && s.LotHome != null && s.CareerManager != null && s.CareerManager.Occupation == null && s.Parent == null) { sFsdSim = s; break; }
-                    if (sFsdSim == null) throw new McpException("latejobcurfew_force: no NPC teen without a job in this town");
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsNPC && s.SimDescription.Teen && s.LotHome != null && s.CareerManager != null && s.CareerManager.Occupation == null && s.Parent == null) { sFsdqSim = s; break; }
+                    if (sFsdqSim == null) throw new McpException("latejobcurfew_force: no NPC teen without a job in this town");
                     Lot park = null;
                     foreach (Lot l in LotManager.AllLots)
                         if (l != null && !l.IsWorldLot && !l.IsResidentialLot && !l.IsHouseboatLot())
                         {
                             bool family = false;
-                            foreach (Sim o in l.GetSims()) if (o.LotHome == sFsdSim.LotHome) family = true;
+                            foreach (Sim o in l.GetSims()) if (o.LotHome == sFsdqSim.LotHome) family = true;
                             if (!family) { park = l; break; }
                         }
                     if (park == null) throw new McpException("latejobcurfew_force: no community lot");
-                    FsdClock(1, delegate { return true; });
-                    sFsdSim.InteractionQueue.CancelAllInteractions();
-                    sFsdAt = sFsdSim.Position; sFsdMoved = true;
+                    FsdqClock(1, delegate { return true; });
+                    sFsdqSim.InteractionQueue.CancelAllInteractions();
+                    sFsdqAt = sFsdqSim.Position; sFsdqMoved = true;
                     Vector3 spot = park.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
                     if (spot == Vector3.Invalid) throw new McpException("latejobcurfew_force: no free place on " + park.Name + "; run setup again");
-                    sFsdSim.SetPosition(spot);
+                    sFsdqSim.SetPosition(spot);
                     break;
                 }
             }
         }
 
-        static void FsdTrigger(int part, Dictionary<string, object> r)
+        static void FsdqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFsdSwitch[part];
+            string sw = kFsdqSwitch[part];
             switch (sw)
             {
                 case "snownobus":
                 {
-                    FsdSnow(true);
-                    try { ((FsdVoidFn)FsdFn(typeof(FsdVoidFn), sFsdSchool, typeof(School), "RegularWorkDayTwoHourBeforeStartAlarmHandler"))(); }
-                    finally { FsdSnow(false); }
-                    sFsdText = sFsdSchool.IsSnowDay ? "" : "NO SNOW DAY";
-                    AlarmHandle go = (AlarmHandle)FsdGet(sFsdSchool, typeof(Occupation), "mRegularWorkDayGoToWorkHandle");
-                    sFsdBug = go != AlarmHandle.kInvalidHandle;
+                    FsdqSnow(true);
+                    try { ((FsdqVoidFn)FsdqFn(typeof(FsdqVoidFn), sFsdqSchool, typeof(School), "RegularWorkDayTwoHourBeforeStartAlarmHandler"))(); }
+                    finally { FsdqSnow(false); }
+                    sFsdqText = sFsdqSchool.IsSnowDay ? "" : "NO SNOW DAY";
+                    AlarmHandle go = (AlarmHandle)FsdqGet(sFsdqSchool, typeof(Occupation), "mRegularWorkDayGoToWorkHandle");
+                    sFsdqBug = go != AlarmHandle.kInvalidHandle;
                     AlarmManager.Global.RemoveAlarm(go);
-                    FsdSet(sFsdSchool, typeof(Occupation), "mRegularWorkDayGoToWorkHandle", AlarmHandle.kInvalidHandle);
+                    FsdqSet(sFsdqSchool, typeof(Occupation), "mRegularWorkDayGoToWorkHandle", AlarmHandle.kInvalidHandle);
                     break;
                 }
                 case "clubdayoff":
                 {
-                    FsdSet(sFsdSchool, typeof(Occupation), "mTookDayOff", true);  // as on a day of vacation
-                    ((FsdVoidFn)FsdFn(typeof(FsdVoidFn), sFsdSchool, typeof(School), "RegularWorkDayEndAlarmHandler"))();
-                    sFsdText = sFsdSchool.GetHoursUntilWorkString();
-                    sFsdBug = sFsdText == Career.LocalizeCareerString(sFsdSim.IsFemale, "MissingAfterschoolActivity");
+                    FsdqSet(sFsdqSchool, typeof(Occupation), "mTookDayOff", true);  // as on a day of vacation
+                    ((FsdqVoidFn)FsdqFn(typeof(FsdqVoidFn), sFsdqSchool, typeof(School), "RegularWorkDayEndAlarmHandler"))();
+                    sFsdqText = sFsdqSchool.GetHoursUntilWorkString();
+                    sFsdqBug = sFsdqText == Career.LocalizeCareerString(sFsdqSim.IsFemale, "MissingAfterschoolActivity");
                     break;
                 }
                 case "latejobcurfew":
                 {
-                    if (sFsdSim.LotCurrent == null || sFsdSim.LotCurrent.IsWorldLot || sFsdSim.IsSupervised()) throw new McpException("latejobcurfew_force: EA counts the teen as supervised without a job (a friend, a parent or home); run setup again");
+                    if (sFsdqSim.LotCurrent == null || sFsdqSim.LotCurrent.IsWorldLot || sFsdqSim.IsSupervised()) throw new McpException("latejobcurfew_force: EA counts the teen as supervised without a job (a friend, a parent or home); run setup again");
                     // a job that ended at 23:00 last night, only for this one question
                     Career job = (Career)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Sims3.Gameplay.Careers.Business));
                     CareerLevel level = (CareerLevel)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(CareerLevel));
-                    FsdSet(level, typeof(CareerLevel), "mIsSupervised", true);
-                    FsdSet(level, typeof(CareerLevel), "mIsSupervisedDowntown", true);
-                    foreach (string n in new string[] { "StartTime", "DowntownStartTime" }) FsdSet(level, typeof(CareerLevel), n, 17f);
-                    foreach (string n in new string[] { "DayLength", "DowntownDayLength" }) FsdSet(level, typeof(CareerLevel), n, 6f);
-                    job.OwnerDescription = sFsdSim.SimDescription;
-                    FsdSet(job, typeof(Career), "mCurLevel", level);
-                    FsdSet(job, typeof(Career), "mHoursToReachWork", new float[] { 0.5f });
-                    FieldInfo f = typeof(CareerManager).GetField("mJob", kFsdAll);
-                    f.SetValue(sFsdSim.CareerManager, job);
-                    try { sFsdBug = sFsdSim.IsSupervised(); }
-                    finally { f.SetValue(sFsdSim.CareerManager, null); }
+                    FsdqSet(level, typeof(CareerLevel), "mIsSupervised", true);
+                    FsdqSet(level, typeof(CareerLevel), "mIsSupervisedDowntown", true);
+                    foreach (string n in new string[] { "StartTime", "DowntownStartTime" }) FsdqSet(level, typeof(CareerLevel), n, 17f);
+                    foreach (string n in new string[] { "DayLength", "DowntownDayLength" }) FsdqSet(level, typeof(CareerLevel), n, 6f);
+                    job.OwnerDescription = sFsdqSim.SimDescription;
+                    FsdqSet(job, typeof(Career), "mCurLevel", level);
+                    FsdqSet(job, typeof(Career), "mHoursToReachWork", new float[] { 0.5f });
+                    FieldInfo f = typeof(CareerManager).GetField("mJob", kFsdqAll);
+                    f.SetValue(sFsdqSim.CareerManager, job);
+                    try { sFsdqBug = sFsdqSim.IsSupervised(); }
+                    finally { f.SetValue(sFsdqSim.CareerManager, null); }
                     break;
                 }
             }
         }
 
-        static string FsdRead(int part, out bool bug)
+        static string FsdqRead(int part, out bool bug)
         {
-            bug = sFsdBug;
-            if (part == 0) return "a snow day for a child without a bus: the trip to school is planned anyway " + bug + " " + sFsdText;
-            if (part == 1) return "a child with a club after a day off, 15:00: the panel says '" + sFsdText.Replace("\"", "") + "'";
+            bug = sFsdqBug;
+            if (part == 0) return "a snow day for a child without a bus: the trip to school is planned anyway " + bug + " " + sFsdqText;
+            if (part == 1) return "a child with a club after a day off, 15:00: the panel says '" + sFsdqText.Replace("\"", "") + "'";
             return "a teen at a park at 1:00, his job ended at 23:00: free from the curfew " + bug;
         }
 
-        static void FsdUndo()
+        static void FsdqUndo()
         {
-            if (sFsdClub && sFsdSchool != null) sFsdSchool.ClearAllAfterschoolActivities();
-            if (sFsdSchool != null) sFsdSchool.IsSnowDay = false;
-            if (sFsdMoved && sFsdSim != null && !sFsdSim.HasBeenDestroyed) sFsdSim.SetPosition(sFsdAt);
-            sFsdClub = sFsdMoved = sFsdBug = false; sFsdSim = null; sFsdSchool = null; sFsdText = "";
-            sFsdSet = false; sFsdBase = null;
+            if (sFsdqClub && sFsdqSchool != null) sFsdqSchool.ClearAllAfterschoolActivities();
+            if (sFsdqSchool != null) sFsdqSchool.IsSnowDay = false;
+            if (sFsdqMoved && sFsdqSim != null && !sFsdqSim.HasBeenDestroyed) sFsdqSim.SetPosition(sFsdqAt);
+            sFsdqClub = sFsdqMoved = sFsdqBug = false; sFsdqSim = null; sFsdqSchool = null; sFsdqText = "";
+            sFsdqSet = false; sFsdqBase = null;
         }
     }
 }
