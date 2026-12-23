@@ -270887,7 +270887,7 @@
     "bug": "EA draws a voice for aliens and imaginary friends only. All other Sims the game makes keep the start values: first voice, pitch in the middle (docs/12235)",
     "fix": "ts3fixes Complaints3.cs: newsimvoice (default off), docs/12235",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every child born in the game and every townie, service Sim and role Sim it makes: all of one age and gender sound the same. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Every child born in the game and every townie, service Sim and role Sim it makes: all of one age and gender sound the same. Built 2026-12-23 from code, not yet run in game. Needs the load without simler90's core mod: his body of the method has the change already.",
     "expect": "off: 'verdict: BROKEN' (would 114763 up). on: 'verdict: FIXED' (fixed 114764 up). errors 114765 = 0.",
     "switches": [
       "newsimvoice"
@@ -270900,7 +270900,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -270909,7 +270910,8 @@
         },
         "mustMatch": "\"newsimvoice\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "newsimvoice_force",
@@ -270961,7 +270963,8 @@
         },
         "mustMatch": "\"newsimvoice\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "newsimvoice_force",
@@ -271011,7 +271014,8 @@
         "args": {
           "newsimvoice": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [

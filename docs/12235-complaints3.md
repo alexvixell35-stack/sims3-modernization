@@ -30,7 +30,7 @@ otherwise.
 ## Overlap
 
 - `adoptpetarrive`: `petpoolorphan` and `petpoolghost` (in main) hook `PetPool.RandomRemovePet` / `ClearAllPets`, one level below `RefreshPool`; no method in common. #1855 `stallionrefresh` adds the pool of the studs to the nightly change; a stud cannot be promised for adoption. simler90 changes the two lower methods, not `RefreshPool`.
-- `newsimvoice`: simler90's core changes `Genetics.MakeSim`. If its body gives a voice, the Sim no longer has the start values and is left alone; its text for this was not read in full.
+- `newsimvoice`: simler90's core changes `Genetics.MakeSim`. Its body draws a voice type and a pitch for new Sims, so they no longer have the start values and are left alone. With his core this switch has nothing to do for them, and its repro needs the load without his core.
 
 ## Looked at and left alone
 
