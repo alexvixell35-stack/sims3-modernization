@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+protestspawncount_force,ForceProtestPrizeHandlers,Live,"none (forced repro, test set-up): one gem, metal or insect place that lets itself be filled; sets EA's prize numbers and runs the place's own next step",stress,,handler,none
+protestcancelstart_force,ForceProtestPrizeHandlers,Live,"none (forced repro, test set-up): an NPC and a community lot far away (University Life); starts EA's protest and stops the walk",stress,,handler,none

@@ -1,0 +1,87 @@
+{
+ "note": "docs/12369 protestspawncount and protestcancelstart, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "protestspawncount",
+   "note": "[est 5 min] protestspawncount off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "protestspawncount-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: protestspawncount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: protestspawncount result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: protestspawncount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=0"
+     ],
+     "noMatch": [
+      "ts3fixes: protestspawncount result (switch off): would 118581=1, fixed 118582=0, errors 118583=0",
+      "ts3fixes: protestspawncount result (switch on): would 118581=1, fixed 118582=0, errors 118583=0"
+     ]
+    },
+    "^ts3fixes: protestspawncount result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=2"
+     ],
+     "noMatch": [
+      "ts3fixes: protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "protestcancelstart",
+   "note": "[est 5 min] protestcancelstart off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "protestcancelstart-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: protestcancelstart result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: protestcancelstart result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: protestcancelstart result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=0"
+     ],
+     "noMatch": [
+      "ts3fixes: protestcancelstart result (switch off): would 118584=1, fixed 118585=0, errors 118586=0",
+      "ts3fixes: protestcancelstart result (switch on): would 118584=1, fixed 118585=0, errors 118586=0"
+     ]
+    },
+    "^ts3fixes: protestcancelstart result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=2"
+     ],
+     "noMatch": [
+      "ts3fixes: protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=0"
+     ]
+    }
+   }
+  }
+ ]
+}

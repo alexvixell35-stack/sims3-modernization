@@ -270679,6 +270679,450 @@
     ]
   },
   {
+    "id": "protestspawncount-force",
+    "bug": "the prize for a won protest never gives one more gem, metal or insect per place, and a second win ends with the first (docs/12369)",
+    "fix": "ts3fixes ProtestPrize.cs: protestspawncount (default on, EA bug fix), docs/12369",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12369, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118581 up). on: 'verdict: FIXED' (fixed 118582 up). errors 118583 = 0.",
+    "switches": [
+      "protestspawncount"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestspawncountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestspawncount": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"protestspawncount\":false"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestspawncountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestspawncount": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"protestspawncount\":true"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestspawncountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestspawncount": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestspawncount": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protestspawncount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protestspawncount force (switch off): holds 2 of 2, end alarms after a second win 2; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestspawncount force (switch on): holds 3 of 2, end alarms after a second win 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"protestspawncount force (switch off): holds 3 of 2, end alarms after a second win 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protestspawncount force (switch on): holds 3 of 2, end alarms after a second win 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestspawncount force (switch off): holds 2 of 2, end alarms after a second win 2; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"protestspawncount force (switch off): holds 3 of 2, end alarms after a second win 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestspawncount result (switch off): would 118581=1, fixed 118582=0, errors 118583=0"
+        ],
+        "noMatch": [
+          "protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=0",
+          "protestspawncount result (switch off): would 118581=0, fixed 118582=0, errors 118583=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=0"
+        ],
+        "noMatch": [
+          "protestspawncount result (switch off): would 118581=1, fixed 118582=0, errors 118583=0",
+          "protestspawncount result (switch on): would 118581=1, fixed 118582=1, errors 118583=2",
+          "protestspawncount result (switch on): would 118581=1, fixed 118582=0, errors 118583=0"
+        ]
+      },
+      "\"protestspawncount\":false": {
+        "match": [
+          "{\"protestspawncount\":false}"
+        ],
+        "noMatch": [
+          "{\"protestspawncount\":true}"
+        ]
+      },
+      "\"protestspawncount\":true": {
+        "match": [
+          "{\"protestspawncount\":true}"
+        ],
+        "noMatch": [
+          "{\"protestspawncount\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "protestspawncount check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "protestspawncount check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protestcancelstart-force",
+    "bug": "a protest cancelled on the way there leaves its listener behind (docs/12369)",
+    "fix": "ts3fixes ProtestPrize.cs: protestcancelstart (default on, EA bug fix), docs/12369",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12369, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118584 up). on: 'verdict: FIXED' (fixed 118585 up). errors 118586 = 0.",
+    "switches": [
+      "protestcancelstart"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestcancelstartCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestcancelstart": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"protestcancelstart\":false"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestcancelstartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestcancelstart": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"protestcancelstart\":true"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestcancelstartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestcancelstart": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestcancelstart": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "protestcancelstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"protestcancelstart force (switch off): the listener is left True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestcancelstart force (switch on): the listener is left False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"protestcancelstart force (switch off): the listener is left False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"protestcancelstart force (switch on): the listener is left False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"protestcancelstart force (switch off): the listener is left True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"protestcancelstart force (switch off): the listener is left False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestcancelstart result (switch off): would 118584=1, fixed 118585=0, errors 118586=0"
+        ],
+        "noMatch": [
+          "protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=0",
+          "protestcancelstart result (switch off): would 118584=0, fixed 118585=0, errors 118586=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=0"
+        ],
+        "noMatch": [
+          "protestcancelstart result (switch off): would 118584=1, fixed 118585=0, errors 118586=0",
+          "protestcancelstart result (switch on): would 118584=1, fixed 118585=1, errors 118586=2",
+          "protestcancelstart result (switch on): would 118584=1, fixed 118585=0, errors 118586=0"
+        ]
+      },
+      "\"protestcancelstart\":false": {
+        "match": [
+          "{\"protestcancelstart\":false}"
+        ],
+        "noMatch": [
+          "{\"protestcancelstart\":true}"
+        ]
+      },
+      "\"protestcancelstart\":true": {
+        "match": [
+          "{\"protestcancelstart\":true}"
+        ],
+        "noMatch": [
+          "{\"protestcancelstart\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "protestcancelstart check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "protestcancelstart check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

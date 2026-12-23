@@ -684,6 +684,7 @@ namespace Ts3Fixes
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
+                case "protestspawncount": return EpJoin(EpLive(typeof(PzpSpawnHook), 0), EpLive(typeof(PzpStartHook), 0));
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
                 case "pushwaitskip": return EpLive(typeof(PwHook), 1);
                 case "putawaydestroy": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
