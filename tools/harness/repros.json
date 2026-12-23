@@ -273863,5 +273863,470 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "gradstuckbatch-force",
+    "bug": "the two alarms of a graduation (the message and the start) are armed only when the table of graduates is null, and the table goes back to null only when the last Sim in it is through. Nobody takes out a Sim who has died, moved away or lost his interaction on the way (docs/12301)",
+    "fix": "ts3fixes GradStuck.cs: gradstuckbatch (default on, EA bug fix), docs/12301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One such entry stays in the save for good. From then on no Sim who becomes a young adult gets the message, the ceremony, the diploma or the moodlet, unless the player finds \"Graduate\" at the city hall himself. The table also holds NPCs: all young adults of that day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 110030 up). on: 'verdict: FIXED' (fixed 110031 up). errors 110032 = 0.",
+    "switches": [
+      "gradstuckbatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": false
+        },
+        "mustMatch": "\"gradstuckbatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim without a household stands in the graduation table, and no alarm is pending"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a family Sim is entered as the next graduate"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradstuckbatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": true
+        },
+        "mustMatch": "\"gradstuckbatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim without a household stands in the graduation table, and no alarm is pending"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a family Sim is entered as the next graduate"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradstuckbatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradstuckbatch\":false": {
+        "match": [
+          "{\"gradstuckbatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradstuckbatch\":true}"
+        ]
+      },
+      "\"gradstuckbatch\":true": {
+        "match": [
+          "{\"gradstuckbatch\":true}"
+        ],
+        "noMatch": [
+          "{\"gradstuckbatch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradstuckbatch result (switch off): would 110030=1, fixed 110031=0, errors 110032=0"
+        ],
+        "noMatch": [
+          "gradstuckbatch result (switch on): would 110030=1, fixed 110031=1, errors 110032=0",
+          "gradstuckbatch result (switch off): would 110030=0, fixed 110031=0, errors 110032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradstuckbatch result (switch on): would 110030=1, fixed 110031=1, errors 110032=0"
+        ],
+        "noMatch": [
+          "gradstuckbatch result (switch off): would 110030=1, fixed 110031=0, errors 110032=0",
+          "gradstuckbatch result (switch on): would 110030=1, fixed 110031=1, errors 110032=2",
+          "gradstuckbatch result (switch on): would 110030=1, fixed 110031=0, errors 110032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "save-gradstuck",
+    "bug": "A stuck graduation table is saved and blocks every later graduation (docs/12301)",
+    "fix": "ts3fixes GradStuck.cs: gradstuckbatch (default on), docs/12301",
+    "save": "Baseline-BP-Spring",
+    "note": "A blocked save is made, saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships and urns must stay equal. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (all three still stuck, no alarm). on: 'verdict: FIXED' twice (dead Sim skipped, NPC graduated, family Sim waits, one alarm). 'CHANGED' = a number differs.",
+    "switches": [
+      "gradstuckbatch"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "stick"
+        },
+        "waitS": 5,
+        "note": "a dead Sim, an NPC and a family Sim are stuck in the table"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 5,
+        "note": "the numbers before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-gradstuck-off"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-gradstuck-off.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "a few minutes, so that the check after the load has run"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "off arm verdict after the load",
+        "mustMatch": "load \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradstuckbatch": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP-Spring.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "note": "fresh save"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "a few minutes, so that the check after the load has run"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "stick"
+        },
+        "waitS": 5,
+        "note": "a dead Sim, an NPC and a family Sim are stuck in the table"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "waitS": 5,
+        "note": "the numbers before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-gradstuck-on"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-gradstuck-on.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "a few minutes, so that the check after the load has run"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "on arm verdict after the load",
+        "mustMatch": "load \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LongSaves-gradstuck-on"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LongSaves-gradstuck-on.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "a few minutes, so that the check after the load has run"
+      },
+      {
+        "cmd": "gradstuckbatch_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "waitS": 5,
+        "note": "the same after a second save and load",
+        "mustMatch": "load \\(switch on\\).*verdict: FIXED"
+      }
+    ],
+    "regexCases": {
+      "load \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: FIXED\"}",
+          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: CHANGED\"}"
+        ]
+      },
+      "load \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradstuckbatch load (switch off): dead in the table False; verdict: BROKEN\"}",
+          "{\"line\": \"gradstuckbatch load (switch on): dead in the table False; verdict: CHANGED\"}"
+        ]
+      }
+    }
   }
 ]
