@@ -387,7 +387,8 @@
       "reuseSession": {
         "maxJobs": 5,
         "onFail": "restart"
-      }
+      },
+      "rewind": false
     }
   ]
 }

@@ -1787,3 +1787,4 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 SmkStreamHook.ExportHook,GameObject,ExportContent,MoveKeepsSmall.cs,ExportOrig,no,read from code: the copy of the state,MoveKeepsSmall,keep
 SmkStreamHook.ImportHook,GameObject,ImportContent,MoveKeepsSmall.cs,ImportOrig,no,read from code: the copy of the state,MoveKeepsSmall,keep
+GnrHook.CheckHook,GrimReaperSituation,DeathCheckForAbandonedChildren,GenieRoommate.cs,CheckOrig,no,read from code: once per death,GenieRoommate,keep

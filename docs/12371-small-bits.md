@@ -31,7 +31,7 @@ The three `keep` switches add what is missing to EA's export, under keys of our 
 
 ## `motorcyclekeep` (118660-118662)
 
-- **Player sees:** a motorcycle with a tuned exhaust (500 Simoleons) sounds normal again after a trip or in a library copy.
+- **Player sees:** a motorcycle with a tuned exhaust sounds normal again after a trip or in a library copy.
 - **Cause:** `Motorcycle` does not write `HasBeenTuned`. A move in town is fine: EA moves the motorcycle itself.
 - **Fix:** the mark is written, and the sound is set again as EA's tuning order does.
 
@@ -41,7 +41,7 @@ The three `keep` switches add what is missing to EA's export, under keys of our 
 - **Cause:** EA gives controlled Sims back when nobody else is left, but counts roommates as somebody. Its next test, a few lines on, takes them off.
 - **Fix:** right before that count the controlled Sims are released with EA's own step when only roommates are left. EA then goes on to its ending. Very rare.
 
-**Downside:** sheets now collect in the inventories of NPCs who draw, one more object in the save for each (a sheet takes 30 minutes to draw). A packed lab shows no flask although "Continue" is there. Everything else: none known.
+**Downside:** sheets now collect in the inventories of NPCs who draw, one more object in the save for each (by the shipped tuning a sheet takes 240 minutes to draw). A packed lab shows no flask although "Continue" is there. Everything else: none known.
 
 ## Repros
 
