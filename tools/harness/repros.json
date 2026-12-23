@@ -271165,7 +271165,7 @@
     "bug": "the trait Haggler does nothing at a shopping pedestal (docs/12353)",
     "fix": "ts3fixes BonusPacks.cs: hagglerpedestal (default on, EA's intent), docs/12353",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA's pedestal class on the body of an end table; menu price, money check and payment of one purchase without walk and animation. Controls: the same buyer without the trait, a Haggler nobody plays. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "note": "Case trace: EA's pedestal class on the body of an end table; menu price, money check, payment and resale value of one purchase without walk and animation; the price of a bot against what it sells for at most. Controls: the same buyer without the trait, a Haggler nobody plays. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118087 up). on: 'verdict: FIXED' (118088 up).",
     "switches": [
       "hagglerpedestal"
@@ -271365,20 +271365,20 @@
       },
       "hagglerpedestal force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000, the thing sells for 850; a bot of 4500 for 4500 (sells for at most 4140); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000, the thing sells for 850; a bot of 4500 for 4500 (sells for at most 4140); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850, the thing sells for 722; a bot of 4500 for 4140 (sells for at most 4140); controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ]
       },
       "hagglerpedestal force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850, the thing sells for 722; a bot of 4500 for 4140 (sells for at most 4140); controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"hagglerpedestal force (switch on): a Haggler at a pedestal: full price 1000, menu 850, may buy with 850 True, paid 850, the thing sells for 722; a bot of 4500 for 4140 (sells for at most 4140); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hagglerpedestal force (switch off): a Haggler at a pedestal: full price 1000, menu 1000, may buy with 850 False, paid 1000, the thing sells for 850; a bot of 4500 for 4500 (sells for at most 4140); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "hagglerpedestal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

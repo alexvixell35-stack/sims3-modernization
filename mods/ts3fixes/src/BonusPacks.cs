@@ -3,11 +3,13 @@ using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Fishing;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.TimeTravel;
 using Sims3.Gameplay.TuningValues;
 using Sims3.SimIFace;
 using Sims3.Store.Objects;
@@ -32,6 +34,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sBnpqShare = typeof(FishingData).GetField("kPercentTimeReductionFishermanCatchFish", kBnpqAll);
         static readonly Type sBnpqTrain = typeof(RockClimbingWall).GetNestedType("TrainOnWall", kBnpqAll);
         static readonly Type sBnpqInspect = typeof(ServoBotPedestal).GetNestedType("Inspect", kBnpqAll);
+        static readonly FieldInfo sBnpqMarkup = typeof(ServoBotPedestal).GetField("kBotShopMarkup", kBnpqAll);
+        static readonly FieldInfo sBnpqBonus = typeof(ServoBotPedestal).GetField("kBonusSimoleons", kBnpqAll);
         static readonly Type sBnpqGames = typeof(Sim.UseLaptopHere).GetNestedType("PlayGamesTone", kBnpqAll);
         static readonly FieldInfo sBnpqState = typeof(Sim.UseLaptopHere).GetField("mState", kBnpqAll);
 
@@ -155,11 +159,32 @@ namespace Ts3Fixes
             {
                 Sim s = sBnpqBuyer ?? BnpqInOrder(shop);
                 if (s == null || !s.IsSelectable || !s.HasTrait(TraitNames.Haggler) || !BnpqCase("hagglerpedestal", kBnpqPrice)) return price;  // EA lets nobody else pay here
-                return BnpqLowered(price, TraitTuning.HagglerSalePercentAdd);
+                int low = BnpqLowered(price, TraitTuning.HagglerSalePercentAdd);
+                return shop is ServoBotPedestal ? Math.Max(low, BnpqBotFloor(s, price)) : low;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { BnpqError("hagglerpedestal", kBnpqPrice, e); return price; }
         }
+
+        // Our own limit, made of EA's numbers: a bot is never cheaper than what the best seller gets back for it here (Suave Seller and Born Salesman,
+        // as at the bot shop; both always count, whoever sells). EA's own extras for a Bot Builder and an honored roboticist count when the household
+        // has such a Sim. Never above EA's price. Other goods need no limit: their resale value is a share of the price paid.
+        static int BnpqBotFloor(Sim buyer, int price)
+        {
+            if (sBnpqMarkup == null || sBnpqBonus == null) return price;
+            float back = TraitTuning.SuaveSellerSellMultiplierConsignment * TraitTuning.BornSalesmanSellMultiplierConsignment;
+            bool builder = false, honored = false;
+            foreach (Sim s in buyer.Household.Sims)
+            {
+                builder |= s.SimDescription.Occupation != null && s.SimDescription.Occupation.Guid == OccupationNames.BotBuilder;
+                honored |= s.BuffManager.HasElement(BuffNames.HonoredRoboticist);
+            }
+            if (honored) back *= ParentOfRoboticsRecordData.kSellPriceMultiplier;
+            if (builder) back *= 1f + (float)sBnpqBonus.GetValue(null);
+            return BnpqFloor(price, (float)sBnpqMarkup.GetValue(null), back);
+        }
+
+        internal static int BnpqFloor(int price, float markup, float back) { return Math.Min(price, (int)Math.Ceiling(Math.Round(price / markup) * back)); }
 
         static Sim BnpqInOrder(ShoppingPedestal shop)
         {

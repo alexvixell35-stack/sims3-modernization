@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `wellfishing` | 118081-118083 | a Commercial Fisherman waits 40 % less for a bite at the Store wishing well | none found |
 | `climbfitnessnut` | 118084-118086 | a Fitness Nut is not fatigued by the Store climbing wall and may climb again | he gets no sore moodlet from it either, as at the gym |
-| `hagglerpedestal` | 118087-118089 | a Haggler pays 15 % less at shopping pedestals | extends the trait (below); bots can be resold at a small profit in one case |
+| `hagglerpedestal` | 118087-118089 | a Haggler pays 15 % less at shopping pedestals | extends the trait (below); 8 % instead of 15 % on bots, none for a Bot Builder's household |
 | `laptopwhiz` | 118090-118092 | games on "Use laptop here" give a Computer Whiz half as much fun again, a Night Owl past bedtime 15 % more | none found |
 | `laptopwebstate` | 118093-118095 | going back to the web on that laptop starts it once, and games can be chosen again | none found |
 
@@ -27,7 +27,10 @@
 - Rounded down like EA's sale price. The bought thing is worth what follows from the price paid, as EA does it for its own sale.
 - Nobody owns a pedestal: EA's payment goes to nobody, before and after. Sims nobody plays pay nothing there and get no discount.
 - Clothes at home stay free. The fee for planning an outfit is a service and unchanged.
-- `botsellertraits` (fix/traitplaces1223) raises what a seller gets, by another method; the two never touch the same price. A bot costs 1.5 of its value (shipped), a Haggler pays 1.275. With that branch a seller who is both Suave Seller and Born Salesman gets 1.38, so such a household can gain about 0.1 of a bot's value per round.
+- **A bot has a floor price, our own limit, made of EA's numbers.** Without it a bot would cost 1.275 of its value (EA: 1.5) and sell for up to 1.38. The floor is value x Suave Seller (1.15) x Born Salesman (1.2) = 1.38, whoever sells and with or without `botsellertraits` (fix/traitplaces1223). So a Haggler saves 8 % on a bot, not 15 %.
+- EA pays a Bot Builder (+35 %) and a Sim with the moodlet "honored roboticist" (x 1.1) more. With such a Sim in the buyer's household the floor counts that too and reaches EA's full price: no discount on bots.
+- Not cured here: with `botsellertraits`, a Bot Builder who also has one of the two seller traits gets more (1.55 or more) than EA's own full price of 1.5.
+- Other goods need no floor. EA keeps the price paid in the thing (`InitialStoreDepreciation`), and buy mode gives 85 % of that, so the discount lowers the resale value by the same share. Exceptions in EA's code are finished sculptures and seashells, which have their own value; the shipped goods list was not found, so whether a pedestal offers one is not known. Clothes become an outfit and cannot be sold. Pedestals buy only bots.
 
 ## laptopwhiz, laptopwebstate
 
@@ -42,4 +45,4 @@ No new data. Nothing of ours is kept over a load.
 
 `wellfishing-force`, `climbfitnessnut-force`, `hagglerpedestal-force`, `laptopwhiz-force`, `laptopwebstate-force`, queue `bonuspacks-1223`. Each has off arm, on arm and a control.
 
-Not covered: whole fishing and climbing orders with the Store's animations; clothes and bots at pedestals (same code, not measured); the Night Owl; a merged build with docs/12346, #2034 or fix/traitplaces1223.
+Not covered: whole fishing and climbing orders with the Store's animations; clothes at pedestals and a whole bot purchase (same price code); the Night Owl; a merged build with docs/12346, #2034 or fix/traitplaces1223.

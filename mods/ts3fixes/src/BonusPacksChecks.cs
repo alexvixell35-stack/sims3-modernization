@@ -13,7 +13,7 @@ namespace Ts3Fixes
             string gone = "";
             foreach (System.Type t in new System.Type[] { typeof(BnpqWellHook), typeof(BnpqTiredHook), typeof(BnpqThingHook), typeof(BnpqClothesHook), typeof(BnpqBotHook), typeof(BnpqNameHook), typeof(BnpqClothesNameHook), typeof(BnpqBotNameHook), typeof(BnpqTestHook), typeof(BnpqLaptopHook) })
                 if (EpSwapCount(t) <= 0) gone += " " + t.Name;
-            bool rules = BnpqShorter(0f, 40f, 0.5f) == 20f && BnpqShorter(20f, 60f, 0.5f) == 40f && BnpqLowered(1000, 15f) == 850 && BnpqLowered(7, 15f) == 5
+            bool rules = BnpqShorter(0f, 40f, 0.5f) == 20f && BnpqShorter(20f, 60f, 0.5f) == 40f && BnpqLowered(1000, 15f) == 850 && BnpqLowered(7, 15f) == 5 && BnpqFloor(1500, 1.5f, 1.25f) == 1250 && BnpqFloor(1500, 1.5f, 2f) == 1500
                 && BnpqFactor(true, true, 1.5f, 0.25f) == 1.75f && BnpqFactor(false, true, 1.5f, 0.25f) == 1.25f;
             return "bonuspack check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "wrong") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }

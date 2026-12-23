@@ -501,6 +501,10 @@ namespace Ts3Agent
             List<GameObject> had = BnpfOwned(a);
             sBnpfBack.Add(delegate { foreach (GameObject o in BnpfOwned(a)) if (!had.Contains(o)) o.Destroy(); });
 
+            ServoBotPedestal bots = (ServoBotPedestal)BnpfBody(typeof(ServoBotPedestal), npc.LotHome);
+            if (BnpfGet(bots, typeof(ServoBotPedestal), "mCurrentRobotForSale") == null) BnpfSet(bots, typeof(ServoBotPedestal), "mCurrentRobotForSale", new ServoBotPedestal.RobotSaleData());
+            int botFull = bots.ObjectCost, botAsked = 0, worth = 0;
+            double back = Math.Round(botFull / (float)BnpfGet(null, typeof(ServoBotPedestal), "kBotShopMarkup")) * TraitTuning.SuaveSellerSellMultiplierConsignment * TraitTuning.BornSalesmanSellMultiplierConsignment;
             int[] paid = new int[2];
             int asked = 0;
             bool may = false;
@@ -510,17 +514,21 @@ namespace Ts3Agent
                 BnpfMark();
                 asked = BnpfAsked(shop, a);
                 may = BnpfMay(shop, a, low);
+                botAsked = BnpfAsked(bots, a);
+                List<GameObject> mine = BnpfOwned(a);
                 int before = a.FamilyFunds;
                 BnpfBuy buy = (BnpfBuy)BnpfOrder(new BnpfBuy.Definition2(), shop, a);
                 foreach (string w in BnpfUntil(arm == 0 ? "control: a buyer without the trait" : "a Haggler buys", 120f, delegate { return buy.Done; })) yield return w;
                 if (!buy.Bought) throw new McpException("setup: EA's purchase was refused");
                 paid[arm] = before - a.FamilyFunds;
-                if (arm == 0) BnpfControl("without the trait: the full price in the menu, the check and the payment; a Haggler nobody plays too", asked == full && !may && paid[0] == full && BnpfAsked(shop, npc) == full);
+                worth = -1;
+                foreach (GameObject o in BnpfOwned(a)) if (!mine.Contains(o)) worth = o.Value;
+                if (arm == 0) BnpfControl("without the trait: the full price in the menu, the check and the payment; a Haggler nobody plays too", asked == full && !may && paid[0] == full && botAsked == botFull && BnpfAsked(shop, npc) == full);
             }
             BnpfTake();
-            sBnpfWhat = "a Haggler at a pedestal: full price " + full + ", menu " + asked + ", may buy with " + low + " " + may + ", paid " + paid[1];
-            sBnpfBug = asked == full && !may && paid[1] == full;
-            sBnpfGood = asked == low && low < full && may && paid[1] == low;
+            sBnpfWhat = "a Haggler at a pedestal: full price " + full + ", menu " + asked + ", may buy with " + low + " " + may + ", paid " + paid[1] + ", the thing sells for " + worth + "; a bot of " + botFull + " for " + botAsked + " (sells for at most " + (int)back + ")";
+            sBnpfBug = asked == full && !may && paid[1] == full && botAsked == botFull;
+            sBnpfGood = asked == low && low < full && may && paid[1] == low && worth >= 0 && worth <= low && botAsked >= (int)back && botAsked <= botFull;
         }
 
         // ---- laptopwhiz: one step of EA's order with games chosen, then one with the web chosen; nothing is played
