@@ -270679,6 +270679,176 @@
     ]
   },
   {
+    "id": "houseboatsailor-forced",
+    "bug": "Pregnancy.ApplyInitialMutationFactors forces the Sailor trait on a baby conceived on a houseboat with RandomUtil.RandomChance(kSailorChanceOfForcedTraitOnHouseboat): a 0-100 roll of a 0-1 tuning (shipped 0.3), so the 30 % chance is 0.3 % (docs/2193)",
+    "fix": "ts3fixes HouseboatSailor.cs: houseboatsailor / houseboatsailorhh give a missed roll one more 0-1 roll that brings the total to the tuned chance (HouseboatSailorCore.ExtraChance)",
+    "save": "Baseline-IP (Island Paradise: houseboat lots; an active-household woman)",
+    "note": "Case trace: Pregnancy.Start(woman, man) -> StartInternal builds the human Pregnancy and calls ApplyInitialMutationFactors (swapped), which tests mMom.LotCurrent.IsHouseboatLot() and EA's 0-100 roll; the hook runs after EA's body and acts only when ForcedTrait is still Unknown (EA missed, 99.7 %). repro_houseboatsailor place moves an active-household woman onto a houseboat lot (EA's placement search, kept only on that lot); each arm calls EA's Pregnancy.Start (start) and then clears the pregnancy (clear). The mother is of the active household, so houseboatsailorhh decides (both flipped). Off: would 16255; on: the extra roll is made (rolls 11652; the Sailor hit itself is a 0.3 roll, forced 11650 not required). An EA hit (0.3 %) shows neither counter: rerun. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: houseboatsailor_would >= 1 (EA's behaviour kept, would-fix counted); on: houseboatsailor_rolls >= 1; houseboatsailor_errors 0",
+    "fixesRequire": "houseboatsailor_would>=1,houseboatsailor_rolls>=1,houseboatsailor_errors<1",
+    "switches": [
+      "houseboatsailor",
+      "houseboatsailorhh"
+    ],
+    "regexCases": {
+      "\"houseboatsailor\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_would\":0}"
+        ]
+      },
+      "\"houseboatsailor\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_rolls\":0}"
+        ]
+      },
+      "\"houseboatsailor_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":1,\"houseboatsailor_errors\":0}",
+          "{\"applied\":\"ok\",\"houseboatsailor_would\":12,\"houseboatsailor_rolls\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":0,\"houseboatsailor_errors\":0}"
+        ]
+      },
+      "\"houseboatsailor_rolls\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":0,\"houseboatsailor_errors\":0}",
+          "{\"applied\":\"ok\",\"houseboatsailor_rollsx\":3}"
+        ]
+      },
+      "\"houseboatsailor_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":0}",
+          "{\"applied\":\"ok\",\"houseboatsailor_errors\":0,\"houseboatsailor_rolls\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":1}",
+          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":10}"
+        ]
+      },
+      "\"on_houseboat\":true": {
+        "match": [
+          "{\"mom\":\"Ann Smith\",\"lot\":\"Houseboat 1\",\"on_houseboat\":true}",
+          "{\"forced_trait\":\"Unknown\",\"on_houseboat\":true}"
+        ],
+        "noMatch": [
+          "{\"forced_trait\":\"Unknown\",\"on_houseboat\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "mustMatch": "\"on_houseboat\":true",
+        "note": "an active-household woman on a houseboat lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "houseboatsailor": false,
+          "houseboatsailorhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"houseboatsailor\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "mustMatch": "\"on_houseboat\":true",
+        "note": "off: EA's Pregnancy.Start on the houseboat"
+      },
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "clear"
+        },
+        "waitS": 1,
+        "note": "off: pregnancy cleared for the next arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"houseboatsailor_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "houseboatsailor": true,
+          "houseboatsailorhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"houseboatsailor\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "mustMatch": "\"on_houseboat\":true",
+        "note": "on: EA's Pregnancy.Start on the houseboat"
+      },
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "clear"
+        },
+        "waitS": 1,
+        "note": "on: pregnancy cleared for the next arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"houseboatsailor_rolls\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"houseboatsailor_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "houseboatsailor": true,
+          "houseboatsailorhh": true
+        },
+        "note": "back to the default (on)"
+      },
+      {
+        "cmd": "repro_houseboatsailor",
+        "args": {
+          "op": "clear"
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,175 +274033,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "houseboatsailor-forced",
-    "bug": "Pregnancy.ApplyInitialMutationFactors forces the Sailor trait on a baby conceived on a houseboat with RandomUtil.RandomChance(kSailorChanceOfForcedTraitOnHouseboat): a 0-100 roll of a 0-1 tuning (shipped 0.3), so the 30 % chance is 0.3 % (docs/2193)",
-    "fix": "ts3fixes HouseboatSailor.cs: houseboatsailor / houseboatsailorhh give a missed roll one more 0-1 roll that brings the total to the tuned chance (HouseboatSailorCore.ExtraChance)",
-    "save": "Baseline-IP (Island Paradise: houseboat lots; an active-household woman)",
-    "note": "Case trace: Pregnancy.Start(woman, man) -> StartInternal builds the human Pregnancy and calls ApplyInitialMutationFactors (swapped), which tests mMom.LotCurrent.IsHouseboatLot() and EA's 0-100 roll; the hook runs after EA's body and acts only when ForcedTrait is still Unknown (EA missed, 99.7 %). repro_houseboatsailor place moves an active-household woman onto a houseboat lot (EA's placement search, kept only on that lot); each arm calls EA's Pregnancy.Start (start) and then clears the pregnancy (clear). The mother is of the active household, so houseboatsailorhh decides (both flipped). Off: would 16255; on: the extra roll is made (rolls 11652; the Sailor hit itself is a 0.3 roll, forced 11650 not required). An EA hit (0.3 %) shows neither counter: rerun. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: houseboatsailor_would >= 1 (EA's behaviour kept, would-fix counted); on: houseboatsailor_rolls >= 1; houseboatsailor_errors 0",
-    "fixesRequire": "houseboatsailor_would>=1,houseboatsailor_rolls>=1,houseboatsailor_errors<1",
-    "switches": [
-      "houseboatsailor",
-      "houseboatsailorhh"
-    ],
-    "regexCases": {
-      "\"houseboatsailor\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_would\":0}"
-        ]
-      },
-      "\"houseboatsailor\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_rolls\":0}"
-        ]
-      },
-      "\"houseboatsailor_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":1,\"houseboatsailor_errors\":0}",
-          "{\"applied\":\"ok\",\"houseboatsailor_would\":12,\"houseboatsailor_rolls\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":false,\"houseboatsailor_would\":0,\"houseboatsailor_errors\":0}"
-        ]
-      },
-      "\"houseboatsailor_rolls\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"houseboatsailor\":true,\"houseboatsailor_rolls\":0,\"houseboatsailor_errors\":0}",
-          "{\"applied\":\"ok\",\"houseboatsailor_rollsx\":3}"
-        ]
-      },
-      "\"houseboatsailor_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":0}",
-          "{\"applied\":\"ok\",\"houseboatsailor_errors\":0,\"houseboatsailor_rolls\":2}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":1}",
-          "{\"applied\":\"ok\",\"houseboatsailor_rolls\":2,\"houseboatsailor_errors\":10}"
-        ]
-      },
-      "\"on_houseboat\":true": {
-        "match": [
-          "{\"mom\":\"Ann Smith\",\"lot\":\"Houseboat 1\",\"on_houseboat\":true}",
-          "{\"forced_trait\":\"Unknown\",\"on_houseboat\":true}"
-        ],
-        "noMatch": [
-          "{\"forced_trait\":\"Unknown\",\"on_houseboat\":false}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "mustMatch": "\"on_houseboat\":true",
-        "note": "an active-household woman on a houseboat lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "houseboatsailor": false,
-          "houseboatsailorhh": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"houseboatsailor\":false",
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "start"
-        },
-        "waitS": 1,
-        "mustMatch": "\"on_houseboat\":true",
-        "note": "off: EA's Pregnancy.Start on the houseboat"
-      },
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "clear"
-        },
-        "waitS": 1,
-        "note": "off: pregnancy cleared for the next arm"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"houseboatsailor_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "houseboatsailor": true,
-          "houseboatsailorhh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"houseboatsailor\":true",
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "start"
-        },
-        "waitS": 1,
-        "mustMatch": "\"on_houseboat\":true",
-        "note": "on: EA's Pregnancy.Start on the houseboat"
-      },
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "clear"
-        },
-        "waitS": 1,
-        "note": "on: pregnancy cleared for the next arm"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"houseboatsailor_rolls\":[1-9]",
-        "note": "ON: fixed counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "mustMatch": "\"houseboatsailor_errors\":0[,}]",
-        "note": "errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "houseboatsailor": true,
-          "houseboatsailorhh": true
-        },
-        "note": "back to the default (on)"
-      },
-      {
-        "cmd": "repro_houseboatsailor",
-        "args": {
-          "op": "clear"
-        }
-      }
-    ]
   }
 ]
