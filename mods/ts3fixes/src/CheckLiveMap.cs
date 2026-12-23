@@ -463,6 +463,7 @@ namespace Ts3Fixes
                 case "leaveconvnull": return EpLive(typeof(B12LvHook), 1);
                 case "leavejobdispose": return EpLive(typeof(LeaveJobDisposeHook), 1, "sLeaveOnExit", sLeaveOnExit, null);
                 case "lecturebroadcaster": return EpLive(typeof(BLbHook), 1, "sLbParams", sLbParams, null, "sLbParams", sLbParams, "static");
+                case "lecturelisten": return EpJoin(EpJoin(EpLive(typeof(SpkgLectureHook), 0), EpLive(typeof(SpkgMenuHook), 0)), EpLive(typeof(SpkgProdHook), 1, "sSpkgCheer", sSpkgCheer, null));
                 case "legreplanskip": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);
                 case "lifefruitextend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
@@ -680,6 +681,8 @@ namespace Ts3Fixes
                 case "privateeyecase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PeBreakHook), 0, "sPeDoor", sPeDoor, null), EpLive(typeof(PeGarbageHook), 0, "sPeGarbageOk", sPeGarbageOk, typeof(bool))), EpLive(typeof(PeMailboxHook), 0)), EpLive(typeof(PeMailHook), 0)), EpLive(typeof(PeSnoopHook), 0)), EpLive(typeof(PeStakeoutHook), 0, "sPeResult", sPeResult, null));
                 case "privatelotcarpool": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "privatelotcarpoolhh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
+                case "proclaimaway": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SpkgLectureHook), 0), EpLive(typeof(SpkgListHook), 0)), EpLive(typeof(SpkgMenuHook), 0)), EpLive(typeof(SpkgProdHook), 1, "sSpkgCheer", sSpkgCheer, null)), EpLive(typeof(SpkgTestHook), 0));
+                case "proclaimwait": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SpkgLectureHook), 0), EpLive(typeof(SpkgMenuHook), 0)), EpLive(typeof(SpkgProdHook), 1, "sSpkgCheer", sSpkgCheer, null)), EpLive(typeof(SpkgWaitHook), 0, "sSpkgLinked", sSpkgLinked, null, "sSpkgLoved", sSpkgLoved, null, "sSpkgLimit", sSpkgLimit, typeof(int), "sSpkgLimit", sSpkgLimit, "static", "sSpkgAnswer", sSpkgAnswer, null));
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);

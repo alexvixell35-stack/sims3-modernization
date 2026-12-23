@@ -40,27 +40,20 @@ namespace Ts3Fixes
         static readonly FieldInfo sSpkgLimit = SpkgField(sSpkgProclaim, "kMaxSyncTime");
         static readonly FieldInfo sSpkgCheer = typeof(TrainingPosts).GetField("mWatchers", kSpkgAll);
 
-        // Every hook goes in always; the switches are read at each call.
-        // Nothing here may throw: it would keep every fix after this one from going in.
-        static void SpkgPatch(Type target, string method, Type[] args, Type hook, string replacement, string stub)
-        {
-            try
-            {
-                if (target == null) DiagLine("ProclaimFix: no class for " + hook.Name);
-                else Patch(target, method, args, hook, replacement, stub);
-            }
-            catch (Exception e) { DiagLine("ProclaimFix: " + hook.Name + ": " + e.GetType().Name + ": " + e.Message); }
-        }
-
+        // Every hook goes in always; the switches are read at each call. Nothing here may throw: it would keep every fix after this one from
+        // going in. Patch catches its own errors.
         static void ApplyProclaim()
         {
             Type def = sSpkgProclaim == null ? null : SpkgNested(sSpkgProclaim, "Definition");
-            SpkgPatch(sSpkgProclaim, "HandleJealousSimReactions", new Type[] { typeof(bool) }, typeof(SpkgWaitHook), "WaitHook", "WaitOrig");
-            SpkgPatch(def, "Test", null, typeof(SpkgTestHook), "TestHook", "TestOrig");
-            SpkgPatch(def, "PopulatePieMenuPicker", null, typeof(SpkgMenuHook), "MenuHook", "MenuOrig");
-            SpkgPatch(def, "GetSims", new Type[] { typeof(Sim) }, typeof(SpkgListHook), "ListHook", "ListOrig");
-            SpkgPatch(sSpkgLecture, "LectureLoop", null, typeof(SpkgLectureHook), "LectureHook", "LectureOrig");
-            SpkgPatch(typeof(TrainingPosts), "ProdWatchers", new Type[] { typeof(Sim) }, typeof(SpkgProdHook), "ProdHook", "ProdOrig");
+            if (sSpkgProclaim != null) Patch(sSpkgProclaim, "HandleJealousSimReactions", new Type[] { typeof(bool) }, typeof(SpkgWaitHook), "WaitHook", "WaitOrig");
+            if (def != null)
+            {
+                Patch(def, "Test", null, typeof(SpkgTestHook), "TestHook", "TestOrig");
+                Patch(def, "PopulatePieMenuPicker", null, typeof(SpkgMenuHook), "MenuHook", "MenuOrig");
+                Patch(def, "GetSims", new Type[] { typeof(Sim) }, typeof(SpkgListHook), "ListHook", "ListOrig");
+            }
+            if (sSpkgLecture != null) Patch(sSpkgLecture, "LectureLoop", null, typeof(SpkgLectureHook), "LectureHook", "LectureOrig");
+            Patch(typeof(TrainingPosts), "ProdWatchers", new Type[] { typeof(Sim) }, typeof(SpkgProdHook), "ProdHook", "ProdOrig");
         }
 
         static void SpkgError(string sw, int would, Exception e)
