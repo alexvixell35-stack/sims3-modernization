@@ -1693,6 +1693,9 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kChatMoodStay = true;  // ON by default; chatmoodstay (docs/12347): the moodlets of a chat (Upset, Bored, Creeped Out, Hilarious Conversation) run off when the Sim had left the chat before they were given, also old ones after a load
+        [Tunable] public static bool kHoverBedReset = true;  // ON by default; hoverbedreset (docs/12347): a Sim reset while asleep on the hover bed loses Gently Floating, as one lying awake does
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
