@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "neatcleanpacks-force",
+    "bug": "a Neat Sim has no fun cleaning the box stall, the beekeeping box, the fish bowl, a Plumbot oil puddle and the Store grill, fryer and ice cream maker (docs/12354)",
+    "fix": "ts3fixes BonusPacks2.cs: neatcleanpacks (default on, EA bug fix), docs/12354",
+    "save": "Baseline-BP-Spring",
+    "note": "Live state: EA's own cleaning orders, a Plumbot oil puddle to its end and the Store grill twice, once cancelled and once reset; the fun per hour of the running order is read, and that none is left afterwards. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone. The other five orders go through the same hook and are only looked up by the check. Control: a Sim without the trait gains nothing. A control that goes wrong ends the run; \"setup:\" is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118111 up). on: 'verdict: FIXED' (118112 up).",
+    "switches": [
+      "neatcleanpacks"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neatcleanpacks": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"neatcleanpacks\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "neatcleanpacks_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Neat Sim cleans an oil puddle and the grill"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "neatcleanpacks force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "neatcleanpacks result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "neatcleanpacks": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"neatcleanpacks\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "neatcleanpacks_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Neat Sim cleans an oil puddle and the grill"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "neatcleanpacks force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "neatcleanpacks result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "neatcleanpacks": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "neatcleanpacks_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK": {
+        "match": [
+          "bonuspacks2 check: hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspacks2 check: hooks missing: BpkCleanHook; cleaning orders 7 of 7; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"neatcleanpacks\":false": {
+        "match": [
+          "{\"neatcleanpacks\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"neatcleanpacks\":true}"
+        ]
+      },
+      "\"neatcleanpacks\":true": {
+        "match": [
+          "{\"neatcleanpacks\":true}"
+        ],
+        "noMatch": [
+          "{\"neatcleanpacks\":false}"
+        ]
+      },
+      "neatcleanpacks force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"neatcleanpacks force (switch off): fun per hour of a Neat Sim: oil puddle 0, grill (cancelled) -20, grill (reset) -20; without the trait at the grill -20; none left after the orders; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neatcleanpacks force (switch off): fun per hour of a Neat Sim: oil puddle 0, grill (cancelled) -20, grill (reset) -20; without the trait at the grill -20; none left after the orders; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"neatcleanpacks force (switch on): fun per hour of a Neat Sim: oil puddle 30, grill (cancelled) 30, grill (reset) 30; without the trait at the grill -20; none left after the orders; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ]
+      },
+      "neatcleanpacks force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"neatcleanpacks force (switch on): fun per hour of a Neat Sim: oil puddle 30, grill (cancelled) 30, grill (reset) 30; without the trait at the grill -20; none left after the orders; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"neatcleanpacks force (switch on): fun per hour of a Neat Sim: oil puddle 30, grill (cancelled) 30, grill (reset) 30; without the trait at the grill -20; none left after the orders; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"neatcleanpacks force (switch off): fun per hour of a Neat Sim: oil puddle 0, grill (cancelled) -20, grill (reset) -20; without the trait at the grill -20; none left after the orders; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "neatcleanpacks result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"neatcleanpacks result (switch off): would 118111=1, fixed 118112=0, errors 118113=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neatcleanpacks result (switch off): would 118111=0, fixed 118112=0, errors 118113=0\"}",
+          "{\"result\": \"neatcleanpacks result (switch on): would 118111=1, fixed 118112=0, errors 118113=0\"}"
+        ]
+      },
+      "neatcleanpacks result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"neatcleanpacks result (switch on): would 118111=0, fixed 118112=1, errors 118113=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"neatcleanpacks result (switch on): would 118111=0, fixed 118112=0, errors 118113=0\"}",
+          "{\"result\": \"neatcleanpacks result (switch off): would 118111=0, fixed 118112=1, errors 118113=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "routinerepairshock-force",
+    "bug": "the Store routine machine shocks everybody who stops its repair, Electricians too, and never a repair that fails (docs/12354)",
+    "fix": "ts3fixes BonusPacks2.cs: routinerepairshock (default on, EA bug fix), docs/12354",
+    "save": "Baseline-BP-Spring",
+    "note": "NEEDS THE STORE ROUTINE MACHINE'S ANIMATIONS: without them the run ends with \"setup: ... not installed\", which is no verdict. Live state: EA's repair order; an Electrician is stopped after 5 minutes, then a resident repairs with EA's chance of a shock set to 100 for the test. Control: with the chance at 0 a finished repair shocks nobody. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118114 up). on: 'verdict: FIXED' (118115 up).",
+    "switches": [
+      "routinerepairshock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routinerepairshock": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"routinerepairshock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "routinerepairshock_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an Electrician stops a repair, another repair fails"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "routinerepairshock force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "routinerepairshock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routinerepairshock": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"routinerepairshock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "routinerepairshock_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an Electrician stops a repair, another repair fails"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "routinerepairshock force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "routinerepairshock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routinerepairshock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "routinerepairshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK": {
+        "match": [
+          "bonuspacks2 check: hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspacks2 check: hooks missing: BpkCleanHook; cleaning orders 7 of 7; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"routinerepairshock\":false": {
+        "match": [
+          "{\"routinerepairshock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"routinerepairshock\":true}"
+        ]
+      },
+      "\"routinerepairshock\":true": {
+        "match": [
+          "{\"routinerepairshock\":true}"
+        ],
+        "noMatch": [
+          "{\"routinerepairshock\":false}"
+        ]
+      },
+      "routinerepairshock force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"routinerepairshock force (switch off): an Electrician who stops after 5 minutes is shocked, a repair EA's chance lets fail does not shock; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routinerepairshock force (switch off): an Electrician who stops after 5 minutes is shocked, a repair EA's chance lets fail does not shock; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"routinerepairshock force (switch on): an Electrician who stops after 5 minutes is not shocked, a repair EA's chance lets fail shocks; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "routinerepairshock force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"routinerepairshock force (switch on): an Electrician who stops after 5 minutes is not shocked, a repair EA's chance lets fail shocks; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routinerepairshock force (switch on): an Electrician who stops after 5 minutes is not shocked, a repair EA's chance lets fail shocks; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"routinerepairshock force (switch off): an Electrician who stops after 5 minutes is shocked, a repair EA's chance lets fail does not shock; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "routinerepairshock result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"routinerepairshock result (switch off): would 118114=1, fixed 118115=0, errors 118116=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"routinerepairshock result (switch off): would 118114=0, fixed 118115=0, errors 118116=0\"}",
+          "{\"result\": \"routinerepairshock result (switch on): would 118114=1, fixed 118115=0, errors 118116=0\"}"
+        ]
+      },
+      "routinerepairshock result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"routinerepairshock result (switch on): would 118114=0, fixed 118115=1, errors 118116=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"routinerepairshock result (switch on): would 118114=0, fixed 118115=0, errors 118116=0\"}",
+          "{\"result\": \"routinerepairshock result (switch off): would 118114=0, fixed 118115=1, errors 118116=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brushmasterdrawing-force",
+    "bug": "a Brushmaster is no faster at the sketch book and the drafting table (docs/12354)",
+    "fix": "ts3fixes BonusPacks2.cs: brushmasterdrawing (default on, EA bug fix), docs/12354",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's two functions that add the work done are called with a fifth of EA's time, for a Sim without and one with the title (title set for the test). Real sketch book (University) and draft (Ambitions); a missing pack is left out and named. The whole order and the career experience are not played. Control: the Sim without the title does a fifth. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118117 up). on: 'verdict: FIXED' (118118 up).",
+    "switches": [
+      "brushmasterdrawing"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brushmasterdrawing": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"brushmasterdrawing\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "brushmasterdrawing_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Brushmaster does a fifth of EA's time"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "brushmasterdrawing force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "brushmasterdrawing result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brushmasterdrawing": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"brushmasterdrawing\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "brushmasterdrawing_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Brushmaster does a fifth of EA's time"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "brushmasterdrawing force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonusPacks2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "brushmasterdrawing result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brushmasterdrawing": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "brushmasterdrawing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK": {
+        "match": [
+          "bonuspacks2 check: hooks missing: none; cleaning orders 7 of 7; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "bonuspacks2 check: hooks missing: BpkCleanHook; cleaning orders 7 of 7; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"brushmasterdrawing\":false": {
+        "match": [
+          "{\"brushmasterdrawing\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brushmasterdrawing\":true}"
+        ]
+      },
+      "\"brushmasterdrawing\":true": {
+        "match": [
+          "{\"brushmasterdrawing\":true}"
+        ],
+        "noMatch": [
+          "{\"brushmasterdrawing\":false}"
+        ]
+      },
+      "brushmasterdrawing force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"brushmasterdrawing force (switch off): done in a fifth of EA's time: sketch book 0.2 without the title, 0.2 with it; drafting table 0.2 without the title, 0.2 with it; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brushmasterdrawing force (switch off): done in a fifth of EA's time: sketch book 0.2 without the title, 0.2 with it; drafting table 0.2 without the title, 0.2 with it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"brushmasterdrawing force (switch on): done in a fifth of EA's time: sketch book 0.2 without the title, 0.4 with it; drafting table 0.2 without the title, 0.4 with it; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "brushmasterdrawing force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"brushmasterdrawing force (switch on): done in a fifth of EA's time: sketch book 0.2 without the title, 0.4 with it; drafting table 0.2 without the title, 0.4 with it; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brushmasterdrawing force (switch on): done in a fifth of EA's time: sketch book 0.2 without the title, 0.4 with it; drafting table 0.2 without the title, 0.4 with it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"brushmasterdrawing force (switch off): done in a fifth of EA's time: sketch book 0.2 without the title, 0.2 with it; drafting table 0.2 without the title, 0.2 with it; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "brushmasterdrawing result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"brushmasterdrawing result (switch off): would 118117=1, fixed 118118=0, errors 118119=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"brushmasterdrawing result (switch off): would 118117=0, fixed 118118=0, errors 118119=0\"}",
+          "{\"result\": \"brushmasterdrawing result (switch on): would 118117=1, fixed 118118=0, errors 118119=0\"}"
+        ]
+      },
+      "brushmasterdrawing result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"brushmasterdrawing result (switch on): would 118117=0, fixed 118118=1, errors 118119=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"brushmasterdrawing result (switch on): would 118117=0, fixed 118118=0, errors 118119=0\"}",
+          "{\"result\": \"brushmasterdrawing result (switch off): would 118117=0, fixed 118118=1, errors 118119=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
