@@ -68,6 +68,13 @@ namespace Ts3Agent
             return "count " + n.InternalCount + ", both still listed " + list;
         }
 
+        static object FwkSwitchTo(Household h)
+        {
+            Dictionary<string, object> v = Util.Obj();
+            v["household"] = Util.Id(h.HouseholdId);
+            return SwitchHousehold(new Args(v));
+        }
+
         static int FwkPromises(DreamsAndPromisesManager m)
         {
             int k = 0;
@@ -84,7 +91,7 @@ namespace Ts3Agent
         }
 
         // wishswitch_save: the steps of the save test. mark = the count is set; leave / back = another household is played, then this one
-        // again (EA's own selection); census = what is left of the count; cansave = EA would write a save without asking first.
+        // again (switch_household); census = what is left of the count; cansave = EA would write a save without asking first.
         static object FwkSave(Args a)
         {
             RequireLive();
@@ -117,9 +124,7 @@ namespace Ts3Agent
                     if (h.GetRandomNonRoommateSim() != null) { to = h; break; }
                 }
                 if (to == null) throw new McpException("no household to play");
-                RunAsync("wishswitch_save " + op, delegate { PlumbBob.ForceSelectActor(to.GetRandomNonRoommateSim()); });
-                r["asked"] = true;
-                return r;
+                return FwkSwitchTo(to);  // the agent's own household switch (switch_household), the way Edit Town does it
             }
             if (op == "where")
             {
