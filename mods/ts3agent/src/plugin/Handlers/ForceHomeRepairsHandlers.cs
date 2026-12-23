@@ -75,6 +75,7 @@ namespace Ts3Agent
         static bool sFhrqHadSkill, sFhrqHadBuff, sFhrqBug;
         static Sim sFhrqTraitSim;
         static TraitNames sFhrqTrait;
+        static readonly List<TraitNames> sFhrqOut = new List<TraitNames>();  // traits taken out for Handy, put back by undo
         static string sFhrqWhat;
 
         // An NPC without the Handy trait and without a moodlet that lets him repair; the trait is given to him when asked for.
@@ -89,7 +90,39 @@ namespace Ts3Agent
         {
             sFhrqTraitSim = s;
             sFhrqTrait = t;
-            if (!s.TraitManager.AddElement(t) || !s.HasTrait(t)) throw new McpException("the trait was refused: " + t);
+            FhrqRoom(s, t);
+            if (!s.TraitManager.AddElement(t) || !s.HasTrait(t)) throw new McpException("setup: the trait was refused: " + t + ": " + FhrqWhy(s, t));
+        }
+
+        // Makes room for this trait: traits that exclude it go, then one more when all places are taken. Undo puts them back.
+        static void FhrqRoom(Sim s, TraitNames n)
+        {
+            TraitManager t = s.TraitManager;
+            if (t.HasElement(n)) return;
+            Trait x;
+            while (t.IsConflictingTrait(n, out x) && FhrqOut(t, x)) { }
+            while (t.TraitsMaxed())
+            {
+                x = null;
+                foreach (Trait y in t.List) if (y.IsVisible && !y.IsReward) x = y;
+                if (x == null || !FhrqOut(t, x)) break;
+            }
+        }
+
+        static bool FhrqOut(TraitManager t, Trait x)
+        {
+            if (!x.IsVisible || x.IsReward) return false;  // the game's own, not to be given back like the others
+            TraitNames n = x.Guid;
+            t.RemoveElement(n);
+            if (t.HasElement(n)) return false;
+            sFhrqOut.Add(n);
+            return true;
+        }
+
+        static string FhrqWhy(Sim s, TraitNames n)
+        {
+            Trait x;
+            return "has it " + s.TraitManager.HasElement(n) + ", excluded by another trait " + s.TraitManager.IsConflictingTrait(n, out x) + ", all places taken " + s.TraitManager.TraitsMaxed() + ", taken out " + sFhrqOut.Count;
         }
 
         // A whole TV that nobody uses (the step before buys one).
@@ -194,6 +227,9 @@ namespace Ts3Agent
                         break;
                     }
                     if (sFhrqSim == null) throw new McpException("no Sim without the Handy trait who is at home and has a sink");
+                    sFhrqTraitSim = sFhrqSim;
+                    sFhrqTrait = TraitNames.Handy;
+                    FhrqRoom(sFhrqSim, TraitNames.Handy);  // before the control, so that only Handy differs
                     r["sims_at_home"] = 1;
                     break;
                 }
@@ -320,7 +356,12 @@ namespace Ts3Agent
                 if (!sFhrqHadSkill) sFhrqSim.SkillManager.RemoveElement(SkillNames.Handiness);
             }
             if (sFhrqTv != null) FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mRepairTime", -1f);
-            if (sFhrqTraitSim != null) sFhrqTraitSim.TraitManager.RemoveElement(sFhrqTrait);
+            if (sFhrqTraitSim != null)
+            {
+                sFhrqTraitSim.TraitManager.RemoveElement(sFhrqTrait);
+                foreach (TraitNames n in sFhrqOut) sFhrqTraitSim.TraitManager.AddElement(n);
+            }
+            sFhrqOut.Clear();
             if (sFhrqOldBreaks >= 0) FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mNumberOfBreaks", sFhrqOldBreaks);
             if (sFhrqTrough != null)
             {
