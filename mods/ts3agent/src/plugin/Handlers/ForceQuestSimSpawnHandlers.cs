@@ -322,7 +322,10 @@ namespace Ts3Agent
                 QsfPicked no = QsfPick(me, true);
                 OpportunityHistory hist = me.SimDescription.OpportunityHistory;
                 QtjStep("mark the finished steps");
-                hist.DEBUG_ForceCompleteOpportunity(p.Prev.Guid); hist.DEBUG_ForceCompleteOpportunity(no.Prev.Guid);
+                hist.DEBUG_ForceCompleteOpportunity(p.Prev.Guid);
+                QtjStep("mark the second quest's finished step");
+                hist.DEBUG_ForceCompleteOpportunity(no.Prev.Guid);
+                QtjStep("give the second quest's step");  // the last line when QsfChain itself can't be started
                 if (!QsfChain(me, no)) throw new McpException("setup: EA refuses the second quest's step with nothing missing");
                 QtjStep("CancelOpportunity " + no.Step.Guid);
                 me.OpportunityManager.CancelOpportunity(no.Step.Guid, true);
