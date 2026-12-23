@@ -204,6 +204,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kKelpplague = true;  // ON by default (EA bug fix); kelpplague (docs/12247): Good Mermadic Kelp cures Sick and Tired in place of turning it into the Pestilence Plague
         [Tunable] public static bool kPlaguehoneychili = true;  // ON by default (EA bug fix); plaguehoneychili (docs/12247): honey and spice cure the plague in either order
         [Tunable] public static bool kPlagueonecure = false;  // off by default; plagueonecure (docs/12247): honey or spice alone cures the plague, as the text of the moodlet says
+        [Tunable] public static bool kMassagebackache = true;  // ON by default (EA bug fix, as EA's day spa does); massagebackache (docs/12245): a Deep Tissue or Swedish massage on the massage table also cures Backache and Overworked when the Sim is not Sore
+        [Tunable] public static bool kVibrateamused = true;  // ON by default (EA bug fix, moodlet and duration EA's); vibrateamused (docs/12245): a Childish or Insane Sim keeps the Amused moodlet of the vibrating bed for EA's time
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -86,6 +86,7 @@ namespace Ts3Agent
             RegisterForceLongSaves(); // ForceLongSavesHandlers.cs, repros teddylimit-force, unicornfoalkeep-force, elderoffworld-force, elderservice-force, nomausoleumdead-force, minisimhome-force (docs/12302)
             RegisterForceSnowman2(); // ForceSnowman2Handlers.cs, repros snowtogether-force, snowhelper-force, partychairs-force (docs/12237)
             RegisterForceMoodlets3(); // ForceMoodlets3Handlers.cs, repros mosquitocount-force, kelpplague-force, plaguehoneychili-force, plagueonecure-force (docs/12247)
+            RegisterForceMoodlets2(); // ForceMoodlets2Handlers.cs, repros massagebackache-force, vibrateamused-force (docs/12245)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

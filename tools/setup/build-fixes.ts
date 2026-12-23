@@ -221,6 +221,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kKelpplague value="True" />
     <kPlaguehoneychili value="True" />
     <kPlagueonecure value="False" />
+    <kMassagebackache value="True" />
+    <kVibrateamused value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

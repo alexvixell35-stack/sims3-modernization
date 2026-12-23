@@ -321703,5 +321703,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "massagebackache-force",
+    "bug": "the massage table removes Sore, Overworked and Backache only when the Sim is Sore. A Sim with Backache or Overworked alone pays, gets the massage, and keeps the moodlet. The massage of the day spa removes all three without that question (docs/12245)",
+    "fix": "ts3fixes Moodlets2.cs: massagebackache (default on, EA bug fix, as EA's day spa does), docs/12245",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Deep Tissue or Swedish massage on the massage table (Store) for a Sim who has Backache (pregnancy, the college of science) or Overworked and is not Sore. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115050 up). on: 'verdict: FIXED' (fixed 115051 up). errors 115052 = 0.",
+    "switches": [
+      "massagebackache"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "massagebackache": false
+        },
+        "mustMatch": "\"massagebackache\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the last step of EA's massage loop runs for a townsperson with Backache and Overworked: a cancelled Swedish massage, Hot Stone, Swedish, Deep Tissue"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MassagebackacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "massagebackache": true
+        },
+        "mustMatch": "\"massagebackache\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the last step of EA's massage loop runs for a townsperson with Backache and Overworked: a cancelled Swedish massage, Hot Stone, Swedish, Deep Tissue"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MassagebackacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "massagebackache": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "massagebackache": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "massagebackache_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"massagebackache force (switch off): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"massagebackache force (switch on): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"massagebackache force (switch off): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"massagebackache force (switch on): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"massagebackache force (switch off): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"massagebackache force (switch on): Backache and Overworked still there: after a cancelled massage True, Hot Stone True, Swedish False, Deep Tissue False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"massagebackache\":false": {
+        "match": [
+          "{\"massagebackache\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"massagebackache\":true}"
+        ]
+      },
+      "\"massagebackache\":true": {
+        "match": [
+          "{\"massagebackache\":true}"
+        ],
+        "noMatch": [
+          "{\"massagebackache\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "massagebackache result (switch off): would 115050=1, fixed 115051=0, errors 115052=0"
+        ],
+        "noMatch": [
+          "massagebackache result (switch on): would 115050=1, fixed 115051=1, errors 115052=0",
+          "massagebackache result (switch off): would 115050=0, fixed 115051=0, errors 115052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "massagebackache result (switch on): would 115050=1, fixed 115051=1, errors 115052=0"
+        ],
+        "noMatch": [
+          "massagebackache result (switch off): would 115050=1, fixed 115051=0, errors 115052=0",
+          "massagebackache result (switch on): would 115050=1, fixed 115051=1, errors 115052=2",
+          "massagebackache result (switch on): would 115050=1, fixed 115051=0, errors 115052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vibrateamused-force",
+    "bug": "the vibrating bed gives the Amused moodlet that belongs to the Fun bar. It has no time limit, and the Fun bar takes it away at its next update when Fun is not between 10 and 49. Between 10 and 49 the Sim has it already. So the reward is never felt. EA has a second Amused with the same name, text and +25 that lasts 240 minutes, and uses it for other moments of fun (docs/12245)",
+    "fix": "ts3fixes Moodlets2.cs: vibrateamused (default on, EA bug fix, moodlet and duration EA's), docs/12245",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Childish or Insane Sim turns the vibration of the heart-shaped bed off, alone or while cuddling, and gets the good outcome. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115053 up). on: 'verdict: FIXED' (fixed 115054 up). errors 115055 = 0.",
+    "switches": [
+      "vibrateamused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vibrateamused": false
+        },
+        "mustMatch": "\"vibrateamused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own line gives the moodlet of the bed to a townsperson, once with the moodlets of Fun 80 and once with those of Fun 30"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VibrateamusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vibrateamused": true
+        },
+        "mustMatch": "\"vibrateamused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own line gives the moodlet of the bed to a townsperson, once with the moodlets of Fun 80 and once with those of Fun 30"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VibrateamusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vibrateamused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vibrateamused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vibrateamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vibrateamused force (switch off): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vibrateamused force (switch on): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vibrateamused force (switch off): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vibrateamused force (switch on): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vibrateamused force (switch off): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vibrateamused force (switch on): Fun 80: the bed's Amused stays True (the one of the Fun bar gone True); Fun 30: next to the Fun bar's one True, minutes 240; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vibrateamused\":false": {
+        "match": [
+          "{\"vibrateamused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vibrateamused\":true}"
+        ]
+      },
+      "\"vibrateamused\":true": {
+        "match": [
+          "{\"vibrateamused\":true}"
+        ],
+        "noMatch": [
+          "{\"vibrateamused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0"
+        ],
+        "noMatch": [
+          "vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0",
+          "vibrateamused result (switch off): would 115053=0, fixed 115054=0, errors 115055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0"
+        ],
+        "noMatch": [
+          "vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0",
+          "vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=2",
+          "vibrateamused result (switch on): would 115053=1, fixed 115054=0, errors 115055=0"
+        ]
+      }
+    }
   }
 ]

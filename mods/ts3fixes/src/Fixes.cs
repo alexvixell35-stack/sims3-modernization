@@ -777,6 +777,7 @@ namespace Ts3Fixes
             ApplyLongSaves();          // LongSaves.cs (docs/12302): teddylimit, unicornfoalkeep, elderoffworld, elderservice, nomausoleumdead, minisimhome; hooks only when on at load
             ApplySnowman2();           // Snowman2.cs (docs/12237): snowtogether, snowhelper, partychairs; hooks only when on at load
             ApplyMoodlets3();        // Moodlets3.cs (docs/12247): mosquitocount, kelpplague, plaguehoneychili, plagueonecure; hooks only when on at load
+            ApplyMoodlets2();          // Moodlets2.cs (docs/12245): massagebackache, vibrateamused; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2193,6 +2194,7 @@ namespace Ts3Fixes
         // [110060-110077] teddylimit / unicornfoalkeep / elderoffworld / elderservice / nomausoleumdead / minisimhome (LongSaves.cs, docs/12302; block 110060-110089): would / fixed / errors each, in that order.
         // [114830-114838] snowtogether / snowhelper / partychairs (Snowman2.cs, docs/12237; block 114830-114859): would / fixed / errors each, in that order.
         // [115110-115121] mosquitocount / kelpplague / plaguehoneychili / plagueonecure (Moodlets3.cs, docs/12247; block 115110-115139): would / fixed / errors each, in that order.
+        // [115050-115055] massagebackache / vibrateamused (Moodlets2.cs, docs/12245; block 115050-115079): would / fixed / errors each, in that order.
         const int kCounterSlots = 115140;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3109,6 +3111,8 @@ namespace Ts3Fixes
                 case "kelpplague": return Instantiator.kKelpplague;  // Moodlets3.cs (docs/12247): Good Mermadic Kelp cures Sick and Tired in place of turning it into the Pestilence Plague, ON (EA bug fix)
                 case "plaguehoneychili": return Instantiator.kPlaguehoneychili;  // Moodlets3.cs (docs/12247): honey and spice cure the plague in either order, ON (EA bug fix)
                 case "plagueonecure": return Instantiator.kPlagueonecure;  // Moodlets3.cs (docs/12247): honey or spice alone cures the plague, as the text of the moodlet says, off
+                case "massagebackache": return Instantiator.kMassagebackache;  // Moodlets2.cs (docs/12245): a Deep Tissue or Swedish massage on the massage table also cures Backache and Overworked when the Sim is not Sore, ON (EA bug fix, as EA's day spa does)
+                case "vibrateamused": return Instantiator.kVibrateamused;  // Moodlets2.cs (docs/12245): a Childish or Insane Sim keeps the Amused moodlet of the vibrating bed for EA's time, ON (EA bug fix, moodlet and duration EA's)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
