@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNocityhallreward = true;  // ON by default (EA bug fix); nocityhallreward (docs/12140): profession rewards are given at once when the town has no city hall
+        [Tunable] public static bool kNoschoolgraduate = true;  // ON by default (EA bug fix); noschoolgraduate (docs/12140): a Sim who went to school graduates also when the town has no school on that day
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
