@@ -270679,6 +270679,204 @@
     ]
   },
   {
+    "id": "motivemobilerefill-force",
+    "bug": "CarMotiveMobile.OnCarEntered freezes each listed motive with Motive.DisableMotive (FreezeDecay setToIdeal: true): the motive jumps to its maximum at once, and EA's tuned refill (+5 per sim-minute up to the caps, UpdateSimMotives) never changes anything (docs/2525)",
+    "fix": "ts3fixes MotiveMobileRefill.cs (switch motivemobilerefill, tuning kMotiveMobileRefill, default on): EA's freeze stays, the pre-ride values are written back, and the alarm refills at EA's delta up to EA's cap; counters 14090 would, 13320 fixed (kept), 13322 errors, 13321 steps",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnCarEntered = base.OnCarEntered (events only), the update alarm, then FreezeSelectedMotives(s, true) -> Motive.DisableMotive -> FreezeDecay(setToIdeal: true) for each of kCommoditiesToUpdate, with no other branch; the value is the tuning maximum right after the call. The step motivemobilerefill_force makes EA's van out of the world (GlobalFunctions.CreateObject(\"CarMotiveMobile\"), as EA's reward does), sets an NPC adult's listed motives to -50, invokes EA's protected OnCarEntered for him and reads the motives, then undoes it (EA's unfreeze, alarm removed, van destroyed, motives as before). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm motivemobilerefill_would (14090) +1 and the listed motives at max; on arm motivemobilerefill_fixed (13320) +1 and the motives kept at -50.",
+    "switches": [
+      "motivemobilerefill"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivemobilerefill": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"motivemobilerefill\":false"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's van, an NPC adult's listed motives at -50"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's OnCarEntered, then undone"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: motives jumped to max",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveMobileRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose, EA ran",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivemobilerefill": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"motivemobilerefill\":true"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a new van, the motives at -50 again"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's OnCarEntered"
+      },
+      {
+        "cmd": "motivemobilerefill_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: motives kept",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotiveMobileRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motivemobilerefill": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motivemobilerefill": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"motivemobilerefill\":false": {
+        "match": [
+          "{\"motivemobilerefill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motivemobilerefill\":true,\"x\":false}"
+        ]
+      },
+      "\"motivemobilerefill\":true": {
+        "match": [
+          "{\"motivemobilerefill\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"motivemobilerefill\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"motivemobilerefill force (switch off): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"motivemobilerefill force (switch on): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"motivemobilerefill force (switch off): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"motivemobilerefill force (switch on): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"motivemobilerefill force (switch off): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"motivemobilerefill force (switch on): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0",
+          "\"motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0\""
+        ],
+        "noMatch": [
+          "motivemobilerefill result (switch off): would 14090=0, fixed 13320=0, errors 13322=0, steps 13321=0",
+          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0",
+          "\"motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0\""
+        ],
+        "noMatch": [
+          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0",
+          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=1, steps 13321=0",
+          "motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,203 +274061,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "motivemobilerefill-force",
-    "bug": "CarMotiveMobile.OnCarEntered freezes each listed motive with Motive.DisableMotive (FreezeDecay setToIdeal: true): the motive jumps to its maximum at once, and EA's tuned refill (+5 per sim-minute up to the caps, UpdateSimMotives) never changes anything (docs/2525)",
-    "fix": "ts3fixes MotiveMobileRefill.cs (switch motivemobilerefill, tuning kMotiveMobileRefill, default on): EA's freeze stays, the pre-ride values are written back, and the alarm refills at EA's delta up to EA's cap; counters 14090 would, 13320 fixed (kept), 13322 errors, 13321 steps",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnCarEntered = base.OnCarEntered (events only), the update alarm, then FreezeSelectedMotives(s, true) -> Motive.DisableMotive -> FreezeDecay(setToIdeal: true) for each of kCommoditiesToUpdate, with no other branch; the value is the tuning maximum right after the call. The step motivemobilerefill_force makes EA's van out of the world (GlobalFunctions.CreateObject(\"CarMotiveMobile\"), as EA's reward does), sets an NPC adult's listed motives to -50, invokes EA's protected OnCarEntered for him and reads the motives, then undoes it (EA's unfreeze, alarm removed, van destroyed, motives as before). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm motivemobilerefill_would (14090) +1 and the listed motives at max; on arm motivemobilerefill_fixed (13320) +1 and the motives kept at -50.",
-    "switches": [
-      "motivemobilerefill"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivemobilerefill": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off (the hook stays installed)",
-        "mustMatch": "\"motivemobilerefill\":false"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's van, an NPC adult's listed motives at -50"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's OnCarEntered, then undone"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: motives jumped to max",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotiveMobileRefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose, EA ran",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivemobilerefill": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"motivemobilerefill\":true"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a new van, the motives at -50 again"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix's OnCarEntered"
-      },
-      {
-        "cmd": "motivemobilerefill_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: motives kept",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotiveMobileRefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motivemobilerefill": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motivemobilerefill": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"motivemobilerefill\":false": {
-        "match": [
-          "{\"motivemobilerefill\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motivemobilerefill\":true,\"x\":false}"
-        ]
-      },
-      "\"motivemobilerefill\":true": {
-        "match": [
-          "{\"motivemobilerefill\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"motivemobilerefill\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"motivemobilerefill force (switch off): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"motivemobilerefill force (switch on): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: FIXED\"}",
-          "{\"line\":\"motivemobilerefill force (switch off): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"motivemobilerefill force (switch on): on entering, 0 listed motives jumped to max, 5 kept -50, would +0, fixed +1, errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"motivemobilerefill force (switch off): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"motivemobilerefill force (switch on): on entering, 5 listed motives jumped to max, 0 kept -50, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0",
-          "\"motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0\""
-        ],
-        "noMatch": [
-          "motivemobilerefill result (switch off): would 14090=0, fixed 13320=0, errors 13322=0, steps 13321=0",
-          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0",
-          "\"motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=0, steps 13321=0\""
-        ],
-        "noMatch": [
-          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0",
-          "motivemobilerefill result (switch on): would 14090=1, fixed 13320=2, errors 13322=1, steps 13321=0",
-          "motivemobilerefill result (switch off): would 14090=1, fixed 13320=0, errors 13322=0, steps 13321=0"
-        ]
-      }
-    }
   }
 ]
