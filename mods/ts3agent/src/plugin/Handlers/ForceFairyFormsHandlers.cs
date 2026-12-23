@@ -75,7 +75,8 @@ namespace Ts3Agent
                     foreach (Dresser d in Sims3.Gameplay.Queries.GetObjects<Dresser>())
                         if (d != null && d.InWorld && !d.InUse && d.LotCurrent == sFffSim.LotCurrent && sFffSim.GetDistanceToObject(d) > far) { far = sFffSim.GetDistanceToObject(d); sFffDresser = d; }
                     if (sFffDresser == null) { FffUndo(); throw new McpException("uniformhelper_force: no free dresser on the home lot (the repro's buy_object step buys one)"); }
-                    r["dresserM"] = far;
+                    if (!ForceHelp.Unfog(sFffDresser) || !ForceHelp.Unfog(sFffSim)) { FffUndo(); throw new McpException("uniformhelper_force: the Sim or the dresser is in an unexplored room and there is no free spot outside it"); }
+                    r["dresserM"] = sFffSim.GetDistanceToObject(sFffDresser);
                 }
                 r["sim"] = sFffSim.FullName;
                 return r;
@@ -103,7 +104,8 @@ namespace Ts3Agent
                     text.SetValue(def, "uniformhelper_force");
                     // every sim minute: cancel as soon as EA has started the change (the Sim is still on its way)
                     sFffAlarm = sFffSim.AddAlarmRepeating(1f, TimeUnit.Minutes, FffCancelUniform, "uniformhelper_force", AlarmType.NeverPersisted);
-                    r["queued"] = sFffSim.InteractionQueue.AddNext(((InteractionDefinition)def).CreateInstance(sFffDresser, sFffSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    ForceHelp.Push(sw, sFffSim, ((InteractionDefinition)def).CreateInstance(sFffDresser, sFffSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    r["queued"] = true;
                 }
                 return r;
             }
