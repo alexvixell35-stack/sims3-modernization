@@ -2364,6 +2364,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kConsignReturnHh = true;  // ON (EA intent, 2026-12-21); consignreturnhh (docs/2099): items still consigned when a trip home starts come back with their interactions on again (EA's OnPreReturnHome skips the EnableInteractions its cancel and expiry paths call)
         [Tunable] public static bool kEarlyRelic = true;  // ON (bug fix, EA intent); earlyrelic (docs/12308): a relic claimed by a Sim who left a trip early is no longer destroyed on the way home
         [Tunable] public static bool kEarlyConsign = true;  // ON (crash guard); earlyconsign (docs/12308): a Sim who left a trip early and had used a consignment register no longer stops the family's way home
+        [Tunable] public static bool kKaraokeskill = true;  // ON by default (EA bug fix); karaokeskill (docs/12325): a Sim who sings alone gets the singing skill first, so that EA's own gain counts
+        [Tunable] public static bool kDuetskill = true;  // ON by default (EA bug fix); duetskill (docs/12325): the duet gives both singers the singing skill at the rate of EA's "Sing with" order
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
         [Tunable] public static bool kLoungenapsleep = true;  // ON by default (EA bug fix); loungenapsleep (docs/12314): a Sim napping on a lounge chair or in a rocking chair counts as asleep
         [Tunable] public static bool kRocknapdone = false;  // OFF by default (takes a moodlet the player gets today); rocknapdone (docs/12314): a broken-off rocking chair nap gives no moodlet and fulfils no wish

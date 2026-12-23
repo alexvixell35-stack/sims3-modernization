@@ -17745,6 +17745,26 @@
       "what": "meteorindoors 116936-116938, meteorwalkaway 116939-116941, zapwalkfirst 116942-116944, cloudraystay 116945-116947, surgeryexact 116948-116950, zapself 116951-116953, the rest spare",
       "at": "2026-12-23T21:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12325",
+      "kind": "doc",
+      "from": 12325,
+      "to": 12325,
+      "by": "singskill-build-1223",
+      "what": "karaokeskill, duetskill",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-117026",
+      "kind": "fixes",
+      "from": 117026,
+      "to": 117055,
+      "by": "singskill-build-1223",
+      "what": "karaokeskill 117026-117028, duetskill 117029-117031, the rest spare",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -928,6 +928,7 @@ namespace Ts3Fixes
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             ApplyEvRemove();  // EvRemove.cs (docs/3100): evremoveskip (on), evthrowkeep (off); arms the hooks ApplyEvRemoveHooks put in
+            ApplySingingSkill();       // SingingSkill.cs (docs/12325): karaokeskill, duetskill, ON; always patched, switches read per song
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -2365,7 +2366,8 @@ namespace Ts3Fixes
         // [116813-116821] contestplaces / bakesalecancel / bakesalepoor (VenueOrders.cs, docs/12317; block 116813-116842): would / fixed / errors each, in that order.
         // [116876-116905] docs/12320: used: 116876-116878 callpetpass, 116879-116880 tipexact, 116883-116885 moundtrout, 116886-116888 moundtwo, 116889-116892 pedestalwalk (SmallFinds.cs)
         // [116936-116953] meteorindoors / meteorwalkaway / zapwalkfirst / cloudraystay / surgeryexact / zapself (MeteorZap.cs, docs/12322; block 116936-116965): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116966;
+        // [117026-117031] karaokeskill / duetskill (SingingSkill.cs, docs/12325; block 117026-117055): would / fixed / errors each, in that order.
+        const int kCounterSlots = 117056;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -4863,6 +4865,8 @@ namespace Ts3Fixes
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases
                 case "asyncroute": case "asyncreplan": case "asyncreplanforeign": case "overwatchstuck": case "savedstacks": case "swapdelegates": case "gm6trace": case "savecleanup": return true;  // were on through the old default: true
+                case "karaokeskill": return Instantiator.kKaraokeskill;  // SingingSkill.cs (docs/12325): a Sim who sings alone gets the singing skill first, so that EA's own gain counts, ON (EA bug fix)
+                case "duetskill": return Instantiator.kDuetskill;  // SingingSkill.cs (docs/12325): the duet gives both singers the singing skill at the rate of EA's "Sing with" order, ON (EA bug fix)
                 default: return false;  // new switches default off (AGENTS.md); a typo stays off
             }
         }

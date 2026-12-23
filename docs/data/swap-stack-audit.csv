@@ -2802,3 +2802,5 @@ MtzZapHook.ZapHook,MoodModifier.CureZap,RunZapToNaked,MeteorZap.cs,ZapOrig,no,no
 MtzCloudHook.CleanupHook,CloudRay.ShootCloud,Cleanup,MeteorZap.cs,CleanupOrig,no,not recomputed (no call graph here),cloudraystay (docs/12322),keep
 MtzSurgeryHook.SurgeryHook,Hospital+PlasticSurgery,ApplySurgery,MeteorZap.cs,SurgeryOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
 MtzCorrectHook.ShowHook,Hospital+PlasticSurgery,OnDisplayCAS,MeteorZap.cs,ShowOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
+SnksSoloHook.SoloHook,KaraokeMachine,StartSingingSolo,SingingSkill.cs,SoloOrig,no,,karaokeskill: a Sim who sings alone gets the singing skill first (docs/12325)
+SnksDuetHook.DuetHook,KaraokeMachine,StartDuetBroadcaster,SingingSkill.cs,DuetOrig,no,,duetskill: the duet gives both singers the singing skill (docs/12325)
