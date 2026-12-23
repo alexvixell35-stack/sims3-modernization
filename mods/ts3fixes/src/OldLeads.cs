@@ -1,7 +1,6 @@
 using System;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
-using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -98,18 +97,27 @@ namespace Ts3Fixes
 
         // ---- skipwishsplit ------------------------------------------------------------------------------------------------------
         // School and Career both send kSkippedWork, and neither wish has a feedback function, so each is granted by the other's day.
-        // EventTracker calls the wishes inside SendEvent; who is sending is kept for the time of EA's own handler. University (AcademicCareer) and
-        // senders we do not know stay as EA has them.
+        // EventTracker calls the wishes inside SendEvent; who is sending is kept for the time of EA's own handler. University sends no such event
+        // (AcademicCareer is no Career); senders we do not know stay as EA has them.
 
-        static int sOldsFrom;
+        // The handler can be held up by a dialog (a demotion) while other Sims' days end, and its task can be ended there. So the career itself is
+        // kept and has to belong to the Sim of the event: one that was left behind, also by another save, matches nobody else.
+        static Career sOldsDay;
+
+        static int OldsFrom(Event e)
+        {
+            Career k = sOldsDay;
+            if (k == null || e.Actor == null || k.OwnerDescription == null || !ReferenceEquals(k.OwnerDescription.CreatedSim, e.Actor)) return 0;
+            return k is School ? 1 : 2;
+        }
 
         public class OldsSchoolHook
         {
             public void EndHook()
             {
-                int before = sOldsFrom;
-                sOldsFrom = 1;
-                try { EndOrig(); } finally { sOldsFrom = before; }
+                Career me = (object)this as Career;
+                sOldsDay = me;
+                try { EndOrig(); } finally { if (ReferenceEquals(sOldsDay, me)) sOldsDay = null; }
             }
             public void EndOrig() { }
         }
@@ -118,9 +126,9 @@ namespace Ts3Fixes
         {
             public void EndHook()
             {
-                int before = sOldsFrom;
-                sOldsFrom = (object)this is AcademicCareer ? 0 : 2;
-                try { EndOrig(); } finally { sOldsFrom = before; }
+                Career me = (object)this as Career;
+                sOldsDay = me;
+                try { EndOrig(); } finally { if (ReferenceEquals(sOldsDay, me)) sOldsDay = null; }
             }
             public void EndOrig() { }
         }
@@ -129,13 +137,13 @@ namespace Ts3Fixes
         {
             public ListenerAction FeedbackHook(Event e)
             {
-                if (sOldsFrom != 0 && e != null && e.Id == EventTypeId.kSkippedWork)
+                if (sOldsDay != null && e != null && e.Id == EventTypeId.kSkippedWork)
                 {
                     bool other = false;
                     try
                     {
                         ActiveDreamNode n = (object)this as ActiveDreamNode;
-                        other = n != null && OldsOtherWish(sOldsFrom, n.PrimitiveId) && OldsTry("skipwishsplit", kOldsWish);
+                        other = n != null && OldsOtherWish(OldsFrom(e), n.PrimitiveId) && OldsTry("skipwishsplit", kOldsWish);
                     }
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kOldsWish + 2]++; }
@@ -319,7 +327,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sim.ChasePlay me = (object)this as Sim.ChasePlay;
-                    if (me == null || me.Actor == null || me.Target == null || me.Actor == me.Target || !OldsTry("raccoonwish", kOldsRaccoon)) return;
+                    if (me == null || me.Actor == null || me.Target == null || me.Actor == me.Target || me.Actor.HasBeenDestroyed || me.Target.HasBeenDestroyed || !OldsTry("raccoonwish", kOldsRaccoon)) return;
                     EventTracker.SendEvent(EventTypeId.kPetPlayedWithPet, me.Target, me.Actor);
                     PatchCounters()[kOldsRaccoon + 1]++;
                 }

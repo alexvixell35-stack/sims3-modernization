@@ -61,7 +61,9 @@ namespace Ts3Agent
         static Sim sFoldsSim, sFoldsPet;
         static GameObject sFoldsThing;
         static InteractionInstance sFoldsOrder;
-        static ActiveDreamNode sFoldsWish;
+        static ActiveDreamNode sFoldsWish;  // never listens itself: only asked whether an event would grant it
+        static EventListener sFoldsEar;
+        static bool sFoldsYes;
         static readonly List<GameObject> sFoldsMade = new List<GameObject>();
         static readonly List<Sim> sFoldsManagers = new List<Sim>();  // Sims whose wish manager was made here
 
@@ -226,7 +228,7 @@ namespace Ts3Agent
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.CareerManager == null) continue;
                 Career k = school ? s.CareerManager.School : s.CareerManager.Occupation as Career;
-                if (k == null || k.CurLevel == null || k is Sims3.Gameplay.Academics.AcademicCareer) continue;
+                if (k == null || k.CurLevel == null) continue;
                 FoldsBoolFn f = (FoldsBoolFn)Delegate.CreateDelegate(typeof(FoldsBoolFn), k, had); // bind-ok
                 if (f()) return k;
             }
@@ -248,8 +250,17 @@ namespace Ts3Agent
             Type t = k.GetType();
             MethodInfo end = null;
             for (; end == null && t != null; t = t.BaseType) end = t.GetMethod("RegularWorkDayEndAlarmHandler", kFoldsAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            // SendEvent pays the granted wishes at its end and empties the list: held back until the list has been read
+            FieldInfo busy = typeof(EventTracker).GetField("sCurrentlyUpdatingDreamsAndPromisesManagers", kFoldsAll);
+            bool was = (bool)busy.GetValue(null), waited = DreamsAndPromisesManager.sNeedToUpdateList.Contains(s.DreamsAndPromisesManager);
+            busy.SetValue(null, true);
             try { ((FoldsVoidFn)Delegate.CreateDelegate(typeof(FoldsVoidFn), k, end))(); } // bind-ok
-            finally { school = FoldsGranted(s, ns); work = FoldsGranted(s, nw); }
+            finally
+            {
+                school = FoldsGranted(s, ns); work = FoldsGranted(s, nw);
+                if (!waited) DreamsAndPromisesManager.sNeedToUpdateList.Remove(s.DreamsAndPromisesManager);
+                busy.SetValue(null, was);
+            }
         }
 
         static void FoldsSkip()
@@ -288,12 +299,17 @@ namespace Ts3Agent
             {
                 sFoldsSim.InteractionQueue.CancelAllInteractions();
                 sFoldsWish = FoldsListen(sFoldsSim, kFoldsRaccoon);
-                // control: a chase the raccoon did not begin is what EA sends right; the wish of another listener is granted by it
-                ActiveDreamNode ctl = FoldsListen(sFoldsSim, kFoldsRaccoon);
                 sFoldsWish.RemoveListenerFromTracker();
-                EventTracker.SendEvent(EventTypeId.kPetPlayedWithPet, sFoldsSim, sFoldsPet);
-                if (!FoldsGranted(sFoldsSim, ctl)) throw new McpException("control: the wish does not take the right event");
-                sFoldsWish = FoldsListen(sFoldsSim, kFoldsRaccoon);
+                // controls: the event EA sends when the Sim begins the chase, and the wrong one it sends when the raccoon does
+                if (!sFoldsWish.RunStandaloneFeedbackFunction(new Event(EventTypeId.kPetPlayedWithPet, sFoldsSim, sFoldsPet))) throw new McpException("control: the wish does not take the right event");
+                if (sFoldsWish.RunStandaloneFeedbackFunction(new Event(EventTypeId.kPetPlayedWithPet, sFoldsSim, sFoldsSim))) throw new McpException("control: the wish takes the wrong event as well");
+                sFoldsYes = false;
+                // only while the raccoon's own order runs: EA lets the two swap roles in the next round, and that grants the wish without the fix
+                sFoldsEar = EventTracker.AddListener(EventTypeId.kPetPlayedWithPet, delegate (Event e)
+                {
+                    if (sFoldsWish != null && FoldsRuns() && sFoldsWish.RunStandaloneFeedbackFunction(e)) sFoldsYes = true;
+                    return ListenerAction.Keep;
+                }, sFoldsSim);
                 sFoldsOrder = new Sim.ChasePlay.ChasePlayDefinition().CreateInstance(sFoldsSim, sFoldsPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             }
             else sFoldsOrder = part == 1 ? FoldsMake(typeof(KaraokeMachine), "RepairKaraokeMachine", sFoldsThing, who) : part == 2 ? FoldsMake(typeof(NectarMaker), "Repair", sFoldsThing, who)
@@ -322,8 +338,10 @@ namespace Ts3Agent
             if (FoldsRuns()) throw new McpException("not yet: the order is still running");
             if (part == 5)
             {
-                bool granted = FoldsGranted(sFoldsSim, sFoldsWish);
-                sFoldsWish = null;
+                bool granted = sFoldsYes;
+                FoldsDeaf();
+                sFoldsPet.InteractionQueue.CancelAllInteractions();  // the next rounds of the chase
+                sFoldsSim.InteractionQueue.CancelAllInteractions();
                 sFoldsBad = !granted;
                 sFoldsLine = "a raccoon chased the active Sim in play: Play with a Raccoon granted " + granted;
                 return;
@@ -369,8 +387,9 @@ namespace Ts3Agent
             foreach (Type t in typeof(DigSiteSpawner).Assembly.GetTypes())
             {
                 FieldInfo f = typeof(DigSiteSpawner).IsAssignableFrom(t) ? t.GetField("kSpawnerData", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) : null;
-                DigSiteSpawnerData sd = f == null ? null : f.GetValue(null) as DigSiteSpawnerData;
-                if (sd != null && sd.DigSiteDataList.Count > 0) { data = (DigSiteData)sd.DigSiteDataList[0]; break; }
+                object sd = f == null ? null : f.GetValue(null);  // a protected nested class
+                IList list = sd == null ? null : sd.GetType().GetField("DigSiteDataList", kFoldsAll).GetValue(sd) as IList;
+                if (list != null && list.Count > 0) { data = (DigSiteData)list[0]; break; }
             }
             if (data == null) throw new McpException("setup: no dig site data (World Adventures not installed?)");
             DigSite site = DigSite.CreateDigSite(data.SiteType, data.TreasureID, 2);
@@ -395,13 +414,18 @@ namespace Ts3Agent
             sFoldsLine = "a dig site with two finds: got " + (n2 - n0) + " items from them, and from a third dig " + (n3 - n2) + " (EA's count " + (site.HasBeenDestroyed ? 0 : site.NumTreasuresRemaining) + ")";
         }
 
+        static void FoldsDeaf()
+        {
+            if (sFoldsEar != null) EventTracker.RemoveListener(sFoldsEar);
+            sFoldsEar = null; sFoldsWish = null;
+        }
+
         static void FoldsUndo()
         {
             if (sFoldsOldChance >= 0) { sFoldsChance.SetValue(null, sFoldsOldChance); sFoldsOldChance = -1; }
             if (FoldsRuns()) sFoldsOrder.InstanceActor.InteractionQueue.CancelAllInteractions();
             sFoldsOrder = null;
-            if (sFoldsWish != null && sFoldsSim != null) FoldsGranted(sFoldsSim, sFoldsWish);
-            sFoldsWish = null;
+            FoldsDeaf();
             foreach (Sim s in sFoldsManagers) if (s != null && !s.HasBeenDestroyed) s.NullDnPManager();
             sFoldsManagers.Clear();
             if (sFoldsSim != null && !sFoldsSim.HasBeenDestroyed)
