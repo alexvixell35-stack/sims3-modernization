@@ -7,13 +7,13 @@ namespace Ts3Fixes
     {
         // StatueArrowQuitCheck run: the world-quit decision with controls, plus the live statics.
         //   off BROKEN = stale handles kept past a world quit; on FIXED = reset. Control: nothing set -> nothing done.
-        //   result  one line "statuearrowquit result (switch on|off): would 23840=<n>, fixed 10104=<n>, nothing 10105=<n>, errors 10106=<n>",
+        //   result  one line "statuearrowquit result (switch on|off): would 97940=<n>, fixed 10104=<n>, nothing 10105=<n>, errors 10106=<n>",
         //           also to ts3native.log
         //   quit    the world-quit handler once, as World.OnWorldQuitEventHandler runs it (forced repro statuearrowquit-force)
         public static object StatueArrowQuitCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "statuearrowquit: reset 10104=" + c[10104] + ", nothing to reset 10105=" + c[10105] + ", errors 10106=" + c[10106] + ", would 23840=" + c[kSaqWould];
+            string counters = "statuearrowquit: reset 10104=" + c[10104] + ", nothing to reset 10105=" + c[10105] + ", errors 10106=" + c[10106] + ", would 97940=" + c[kSaqWould];
             if (what == "result")
             {
                 string line = "statuearrowquit result (switch " + (ShortcutOn("statuearrowquit") ? "on" : "off") + "): would " + kSaqWould + "=" + c[kSaqWould]

@@ -39,31 +39,31 @@
         },
         "^ts3fixes: statuearrowquit result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: statuearrowquit result (switch off): would 23840=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
+            "ts3fixes: statuearrowquit result (switch off): would 97940=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
           ],
           "noMatch": [
-            "ts3fixes: statuearrowquit result (switch off): would 23840=0, fixed 10104=0, nothing 10105=0, errors 10106=0",
-            "ts3fixes: statuearrowquit result (switch on): would 23840=1, fixed 10104=1, nothing 10105=0, errors 10106=0",
-            "statuearrowquit result (switch off): would 23840=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
+            "ts3fixes: statuearrowquit result (switch off): would 97940=0, fixed 10104=0, nothing 10105=0, errors 10106=0",
+            "ts3fixes: statuearrowquit result (switch on): would 97940=1, fixed 10104=1, nothing 10105=0, errors 10106=0",
+            "statuearrowquit result (switch off): would 97940=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
           ]
         },
         "^ts3fixes: statuearrowquit result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: statuearrowquit result (switch on): would 23840=1, fixed 10104=1, nothing 10105=0, errors 10106=0"
+            "ts3fixes: statuearrowquit result (switch on): would 97940=1, fixed 10104=1, nothing 10105=0, errors 10106=0"
           ],
           "noMatch": [
-            "ts3fixes: statuearrowquit result (switch on): would 23840=1, fixed 10104=0, nothing 10105=0, errors 10106=0",
-            "ts3fixes: statuearrowquit result (switch off): would 23840=1, fixed 10104=0, nothing 10105=0, errors 10106=0",
-            "statuearrowquit result (switch on): would 23840=1, fixed 10104=1, nothing 10105=0, errors 10106=0"
+            "ts3fixes: statuearrowquit result (switch on): would 97940=1, fixed 10104=0, nothing 10105=0, errors 10106=0",
+            "ts3fixes: statuearrowquit result (switch off): would 97940=1, fixed 10104=0, nothing 10105=0, errors 10106=0",
+            "statuearrowquit result (switch on): would 97940=1, fixed 10104=1, nothing 10105=0, errors 10106=0"
           ]
         },
         "^ts3fixes: statuearrowquit result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: statuearrowquit result (switch on): would 23840=1, fixed 10104=1, nothing 10105=0, errors 10106=2"
+            "ts3fixes: statuearrowquit result (switch on): would 97940=1, fixed 10104=1, nothing 10105=0, errors 10106=2"
           ],
           "noMatch": [
-            "ts3fixes: statuearrowquit result (switch on): would 23840=1, fixed 10104=1, nothing 10105=0, errors 10106=0",
-            "ts3fixes: statuearrowquit result (switch off): would 23840=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
+            "ts3fixes: statuearrowquit result (switch on): would 97940=1, fixed 10104=1, nothing 10105=0, errors 10106=0",
+            "ts3fixes: statuearrowquit result (switch off): would 97940=1, fixed 10104=0, nothing 10105=0, errors 10106=0"
           ]
         },
         "^FAIL\\b": {

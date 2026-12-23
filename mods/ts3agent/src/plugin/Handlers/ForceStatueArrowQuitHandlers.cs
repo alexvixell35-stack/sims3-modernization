@@ -19,7 +19,7 @@ namespace Ts3Agent
     //   {op: "undo"}    EA's statics back to what setup found.
     public static partial class Handlers
     {
-        const int kSaqWould = 23840, kSaqFixed = 10104, kSaqErr = 10106;
+        const int kSaqWould = 97940, kSaqFixed = 10104, kSaqErr = 10106;
         static readonly FieldInfo sSaqFadeF = typeof(PushableStatue).GetField("sDirectionIndicatorFadeAlarm", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sSaqDisposeF = typeof(PushableStatue).GetField("sDirectionIndicatorDisposeAlarm", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static object sSaqOldFade, sSaqOldDispose;

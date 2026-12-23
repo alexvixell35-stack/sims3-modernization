@@ -20,7 +20,7 @@ namespace Ts3Fixes
     // next push adds fresh alarms as EA does on a first push. No Sim, no save data.
     //
     // Counters: [10104] stale handles reset at world quit, [10105] quits with nothing to reset, [10106] errors,
-    // [23840] would (block fixes-23840): stale handles kept at a world quit with the switch off (read only, EA's state as is).
+    // [97940] would (block fixes-97940): stale handles kept at a world quit with the switch off (read only, EA's state as is).
     // Check: StatueArrowQuitChecks.cs (result line; quit runs this world-quit handler once for the forced repro).
     public static partial class Fixes
     {
@@ -29,7 +29,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sSaqDispose = typeof(PushableStatue).GetField("sDirectionIndicatorDisposeAlarm", kSaqAll);
         static readonly FieldInfo sSaqIndicator = typeof(PushableStatue).GetField("sDirectionIndicator", kSaqAll);
         static bool sSaqHooked;
-        const int kSaqWould = 23840;
+        const int kSaqWould = 97940;
 
         internal static string SaqMissing()
         {
