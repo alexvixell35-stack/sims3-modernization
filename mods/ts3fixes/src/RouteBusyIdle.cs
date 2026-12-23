@@ -24,7 +24,7 @@ namespace Ts3Fixes
     // carpoolbusydefer [verified, ilspycmd CarpoolManager.CarpoolData.DoCarpoolPickupAndDropoff.Run /
     // CheckIfSimShouldSkipCarpool; 1209b: 3 stalls 504 ms under World_ArePointsConnectedByLand, 2 lock918 hitches 404 ms].
     // The check runs in the driver's Run (its own task). Switch on: before the Run's first check, the driver's task sleeps
-    // one tick at a time while ROUTEBUSY (op 3) says busy, at most 8 ticks, then EA's check runs. Same answer, a few ticks
+    // one tick at a time while ROUTEBUSY (op 5) says busy, at most 8 ticks, then EA's check runs. Same answer, a few ticks
     // later. Riders are the active household as a rule, so a household rider needs carpoolbusydeferhh. Works with
     // carpoolskipmemo (post/searchstalls-1209): a memo answer never reaches this hook; carpoolschoolskip's CsRun calls the
     // check through the same swapped method.
@@ -203,7 +203,7 @@ namespace Ts3Fixes
 
         // Counters of the three fixes for the agent (reflect_call Ts3Fixes.Fixes.RouteBusyIdleCheck ["result"]); "result"
         // also writes one ts3native.log line per fix ("ts3fixes: <sw> result (switch on|off): would .., fixed .., errors ..").
-        // idlebusydefer / carpoolbusydefer act only when ts3native's ROUTEHELD (op 4) / ROUTEBUSY (op 3) answer held / busy
+        // idlebusydefer / carpoolbusydefer act only when ts3native's ROUTEHELD (op 4) / ROUTEBUSY (op 5) answer held / busy
         // (CI-built native); an older ts3native answers false, so their would and fixed counters stay 0 there.
         public static object RouteBusyIdleCheck(string what)
         {
