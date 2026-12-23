@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kSelfemployedwash = true;  // ON by default (EA bug fix); selfemployedwash (docs/12272): a self-employed Sim is not put into career clothes after an evening wash
+        [Tunable] public static bool kBathwaiting = true;  // ON by default (better choice); bathwaiting (docs/12272): a bath the Sim chose himself ends once he is clean and work or an order waits
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
