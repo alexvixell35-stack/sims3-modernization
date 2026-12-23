@@ -283,6 +283,7 @@ inv_stuff,InventoryStressHandlers,Live,buying and moving items into Sim inventor
 buff_drift,MoodCensus,Live,none: re-adds a moodlet to townies to reproduce EA's re-add mood drift (probe),harness,non-household non-selectable townies only,handler,live
 buff_churn,MoodCensus,Live,none: random moodlet add/remove on townies (stress),stress,non-household non-selectable townies only,handler,live
 alarm_audit,AlarmAuditHandlers,Live,none (read: alarms that cannot fire or were started badly; docs/546 §7),harness,,handler,none
+alarm_heap_census,AlarmHeapCensusHandlers,Live,none (read: live and cleared timers per AlarmManager queue; docs/4504),harness,,handler,live
 aut_census,AutCensusHandlers,MainMenu;Live,"none (harness census of autonomy tests; install swaps InteractionObjectPair.TestAndCalculateScore, so a census run keeps townie scoring on the sim thread)",harness,install:true at the main menu (refused once autonomy compiled the method); start/stop/top in the world,handler,none
 object_types,AutCensusHandlers,Live,none (read: game objects by type and in/out of world),harness,,handler,none
 doors,DoorHandlers,Live,none (read: doors and their lock types on a lot),harness,an active household with a home lot or a lot id,handler,none
