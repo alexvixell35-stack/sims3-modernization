@@ -128,6 +128,26 @@ namespace Ts3Agent
                 && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimDescription.IsGhost && !s.SimDescription.IsPregnant;
         }
 
+        static InteractionTestResult sFoqWhy;
+
+        // How many community lots elsewhere EA lets this Sim visit (up to two). It refuses all of them to a neighbour in the player's
+        // building who is the last one at home there.
+        static int FoqMayVisit(Sim s)
+        {
+            int n = 0;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(VisitCommunityLot.Singleton, l), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+                GreyedOutTooltipCallback tip = null;
+                sFoqWhy = VisitCommunityLot.Singleton.Test(ref p, ref tip);
+                if (InteractionDefinitionUtilities.IsPass(sFoqWhy) && ++n == 2) return n;
+            }
+            return n;
+        }
+
+        static bool FoqIndoors(Sim s) { return s.LotCurrent != null && s.LotCurrent.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom; }
+
         // Two orders with the flag of a menu click: visit a community lot elsewhere. The last one is the one to look for.
         static InteractionInstance FoqOrders(Sim s)
         {
@@ -142,7 +162,7 @@ namespace Ts3Agent
                 if (last != null) return i;
                 last = i;
             }
-            throw new McpException("two orders for a community lot elsewhere could not be given");
+            throw new McpException("two orders for a community lot elsewhere could not be given to " + s.FullName + " (EA lets him visit " + FoqMayVisit(s) + ", last answer " + sFoqWhy + ")");
         }
 
         // An action that is no order of the player; it never runs, undo takes it out.
@@ -350,10 +370,25 @@ namespace Ts3Agent
                 }
                 case "guestorders":
                 {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && s.LotCurrent != s.LotHome && !s.IsOutside && !s.IsInPublicResidentialRoom && s.InteractionQueue.Count == 0) { sFoqSims[0] = s; break; }
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && s.LotCurrent != s.LotHome && FoqIndoors(s) && s.InteractionQueue.Count == 0 && FoqMayVisit(s) == 2) { sFoqSims[0] = s; break; }
                     if (sFoqSims[0] == null)
-                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom) { sFoqSims[0] = s; break; }
-                    if (sFoqSims[0] == null) throw new McpException("guestorders_force: no NPC indoors on a home lot");
+                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && FoqIndoors(s) && FoqMayVisit(s) == 2) { sFoqSims[0] = s; break; }
+                    if (sFoqSims[0] == null)
+                    {
+                        // nobody fits: an idle NPC is put beside somebody who is indoors at home, as a guest
+                        Sim guest = FoqPick();
+                        foreach (Sim host in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        {
+                            if (host == guest || host.HasBeenDestroyed || !host.InWorld || !FoqIndoors(host) || host.LotCurrent != host.LotHome || host.LotCurrent == guest.LotHome) continue;
+                            Vector3 at = host.Position, f = Vector3.UnitZ;
+                            if (!GlobalFunctions.FindGoodLocationNearby(guest, ref at, ref f)) continue;
+                            guest.SetPosition(at); guest.SetForward(f);
+                            if (!FoqIndoors(guest) || FoqMayVisit(guest) < 2) continue;
+                            sFoqSims[0] = guest;
+                            break;
+                        }
+                    }
+                    if (sFoqSims[0] == null) throw new McpException("guestorders_force: no NPC indoors on a home lot who may leave for a community lot (last answer " + sFoqWhy + ")");
                     break;
                 }
                 case "showorders":
