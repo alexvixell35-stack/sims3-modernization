@@ -20,6 +20,8 @@ namespace Ts3Agent
     // billgone: two bills in his pocket, EA's own "Pay All Bills"; take removes the bill he does not carry, with EA's DestroyBill.
     // billputaway: EA's own RunFromInventory of "Pay All Bills" with a bill the household has no money for (money spent after the order).
     // paperback: EA's StartUsingNewspaper from the pocket, with the order cancelled at that moment.
+    // billspaper_save (ops start|keep|count): the save and load repro. keep leaves the bill or paper of the last force step in the pocket;
+    // count finds them again without references, which are dead after a load.
     // mailempty: one bill in the mailbox, EA's own Get Mail; take removes the bill while the Sim is on his way.
     public static partial class Handlers
     {
@@ -29,6 +31,7 @@ namespace Ts3Agent
             Dispatcher.Register("billputaway_force", delegate (Args a) { return FbpqRun(a, 1); });
             Dispatcher.Register("paperback_force", delegate (Args a) { return FbpqRun(a, 2); });
             Dispatcher.Register("mailempty_force", delegate (Args a) { return FbpqRun(a, 3); });
+            Dispatcher.Register("billspaper_save", FbpqSave);
         }
 
         delegate bool FbpqBool();
@@ -229,6 +232,72 @@ namespace Ts3Agent
             bad = sFbpqNote == "bad";
             return part == 1 ? "the payment ended for want of money, the bill is " + (bad ? "still in his hand" : "back in his pocket")
                 : "the start was cancelled, the newspaper is " + (bad ? "nowhere" : "back in his pocket");
+        }
+
+        // ---- save and load ---------------------------------------------------------------------------------------------------
+
+        const uint kFbpqMark = 4321u;  // the amount by which the test bill is found again
+        static int sFbpqBills = -1, sFbpqPapers = -1, sFbpqLost, sFbpqErrors;  // what has to be there; lost papers and the counters' errors at the start
+
+        static int FbpqErr()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 115834) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            return c[115825] + c[115828] + c[115831] + c[115834];
+        }
+
+        static object FbpqSave(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "count");
+            Dictionary<string, object> r = Util.Obj();
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("setup: no active household with a home");
+            if (op == "keep")
+            {
+                if (sFbpqBills < 0) throw new McpException("billspaper_save: run op start first");
+                if (sFbpqSim == null || sFbpqNote != "good" || (sFbpqPaper == null) == (sFbpqOne == null)) throw new McpException("setup: no bill or paper was put back: " + (sFbpqNote ?? "nothing ran"));
+                if (sFbpqPaper != null) { sFbpqPaper = null; sFbpqPapers++; }
+                else { sFbpqOne.Amount = kFbpqMark; sFbpqOne = null; sFbpqBills++; }
+                FbpqUndo();
+                return r;
+            }
+            if (op != "start" && op != "count") throw new McpException("billspaper_save: op start|keep|count");
+            // the pockets of the household: an item listed twice counts twice
+            int bills = 0, papers = 0, hand = 0;
+            List<IGameObject> held = new List<IGameObject>();
+            foreach (Sim s in h.Sims)
+            {
+                if (s == null || s.HasBeenDestroyed) continue;
+                IGameObject inHand = s.GetObjectInRightHand();
+                Bill hb = inHand as Bill;
+                if (hb != null && hb.Amount == kFbpqMark) hand++;
+                if (s.Inventory == null) continue;
+                foreach (Bill b in s.Inventory.FindAll<Bill>(false)) if (b != null && b.Amount == kFbpqMark) { bills++; held.Add(b); }
+                foreach (Newspaper n in s.Inventory.FindAll<Newspaper>(false)) if (n != null) { papers++; held.Add(n); }
+            }
+            // all others in the world: a second test bill anywhere, and a paper without a place and an owner
+            int billsElse = 0, lost = 0;
+            foreach (Bill b in Sims3.Gameplay.Queries.GetObjects<Bill>()) if (b != null && !b.HasBeenDestroyed && b.Amount == kFbpqMark && !held.Contains(b)) billsElse++;
+            foreach (Newspaper n in Sims3.Gameplay.Queries.GetObjects<Newspaper>()) if (n != null && !n.HasBeenDestroyed && !held.Contains(n) && !n.InInventory && !n.InWorld && n.Parent == null) lost++;
+            if (op == "start")
+            {
+                if (bills + billsElse + hand > 0) throw new McpException("setup: a bill of " + kFbpqMark + " is there already");
+                FbpqUndo();
+                sFbpqBills = 0; sFbpqPapers = papers; sFbpqLost = lost; sFbpqErrors = FbpqErr();
+                r["papers"] = papers; r["lost"] = lost;
+                return r;
+            }
+            if (sFbpqBills < 0) throw new McpException("setup: the numbers from before the load are gone");
+            string why = null;
+            Sims3.UI.IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
+            r["cansave"] = !Sims3.Gameplay.UI.Responder.Instance.HudModel.CheckForEmergency(ref why) && om.CanSaveGame() && !om.SaveGameInProgress && Sims3.UI.UIManager.GetModalWindow() == null;
+            r["emergency"] = why;
+            int err = FbpqErr() - sFbpqErrors;
+            bool good = sFbpqBills == 1 && bills == 1 && hand == 0 && billsElse == 0 && papers == sFbpqPapers && papers > 0 && lost == sFbpqLost && err == 0;
+            r["line"] = "billspaper save: test bill in a pocket " + bills + " of " + sFbpqBills + ", in a hand " + hand + ", elsewhere " + billsElse + "; newspapers in the pockets " + papers + " of " + sFbpqPapers
+                + ", without place and owner " + (lost - sFbpqLost) + "; errors " + err + "; verdict: " + (good ? "ALL THERE" : "WRONG");
+            return r;
         }
 
         static void FbpqUndo()

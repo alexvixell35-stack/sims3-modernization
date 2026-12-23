@@ -71,13 +71,17 @@ for a newspaper this is inferred). Nothing in EA's code removes it.
 ## Saves
 
 No saved fields of ours. Five of the six hooks stand around methods in which a Sim walks, so a save made at that moment holds our frame, as with our other
-walking hooks (`SavedStacks.cs`). Save test, NOT RUN:
+walking hooks (`SavedStacks.cs`). Save test before a merge, NOT RUN:
+`billspaper-save` (queue `billspaper-save-1223`, agent step `billspaper_save`), with the switches on. EA's payment fails for want of money and the start of reading is
+cancelled, as in `billputaway-force` and `paperback-force`; bill and paper stay in the pocket; count, save, load, the same count. Good: both are in a pocket once, no
+bill in a hand or elsewhere, no newspaper without a place and an owner beyond those that were there at the start. The bill gets the amount 4321 to be found again.
+
+By hand, not a repro:
 
 1. A Sim lies in a lounger with a newspaper in his pocket and starts reading; save while he walks. Another run: save while a Sim walks to the mailbox for the
    mail, and one while he walks there to pay all bills with a bill in his hand.
 2. Load each with the mod: the Sim goes on or starts anew, the paper, mail and bills are each there once, the funds are right, no script error.
-3. Load each without the mod: the same.
-4. After `paperback-force` on: save, load; the paper is in the pocket once.
+3. Load each without the mod, and the save of the repro too: the same.
 
 ## Overlap
 

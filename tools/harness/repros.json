@@ -271527,6 +271527,283 @@
     }
   },
   {
+    "id": "billspaper-save",
+    "bug": "A bill and a newspaper that the fixes put back into the pocket have to be there once each after a save and a load, not in the hand, not doubled and not without an owner (docs/12273)",
+    "fix": "ts3fixes BillsPaper.cs: billputaway, paperback (default on, EA bug fixes), docs/12273",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test with the switches on; has to pass before the merge. Not covered: saves made while a Sim walks to the mailbox or to start reading, and a load without the mod. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before the save and after the load 'verdict: ALL THERE'. No script error.",
+    "switches": [
+      "billgone",
+      "billputaway",
+      "paperback",
+      "mailempty"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billgone": true,
+          "billputaway": true,
+          "paperback": true,
+          "mailempty": true
+        },
+        "waitS": 1,
+        "note": "as shipped"
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 1,
+        "note": "counts the newspapers that are in the household's pockets already"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a bill of one more than the funds in the pocket"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "EA's code in his own task"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 400,
+        "note": "put back in the pocket by the fix"
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "keep"
+        },
+        "waitS": 1,
+        "note": "it stays there, not undone"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a newspaper in the pocket"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "EA's code in his own task"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 400,
+        "note": "put back in the pocket by the fix"
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "keep"
+        },
+        "waitS": 1,
+        "note": "it stays there, not undone"
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "billspaper_save",
+          "args": {
+            "op": "count"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "nothing in the household that makes EA ask before the save"
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "count"
+        },
+        "mustMatch": "billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; .*without place and owner 0; errors 0; verdict: ALL THERE",
+        "max": 400,
+        "note": "before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-billspaper"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-billspaper.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-billspaper.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-billspaper.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "and loaded again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "billspaper_save",
+        "args": {
+          "op": "count"
+        },
+        "mustMatch": "billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; .*without place and owner 0; errors 0; verdict: ALL THERE",
+        "max": 400,
+        "note": "after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-billspaper"
+          ]
+        },
+        "note": "the scratch saves go; after a failed count they stay for a look",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "only in memory; the scratch save is not used again"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paperback force (switch on): the start was cancelled; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paperback force (switch off): the start was cancelled; verdict: BROKEN\"}",
+          "{\"line\": \"paperback force (switch on): the start was cancelled; verdict: NOBUG\"}"
+        ]
+      },
+      "billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; .*without place and owner 0; errors 0; verdict: ALL THERE": {
+        "match": [
+          "{\"line\": \"billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; newspapers in the pockets 1 of 1, without place and owner 0; errors 0; verdict: ALL THERE\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billspaper save: test bill in a pocket 0 of 1, in a hand 1, elsewhere 0; newspapers in the pockets 1 of 1, without place and owner 0; errors 0; verdict: WRONG\"}",
+          "{\"line\": \"billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; newspapers in the pockets 2 of 1, without place and owner 0; errors 0; verdict: WRONG\"}",
+          "{\"line\": \"billspaper save: test bill in a pocket 1 of 1, in a hand 0, elsewhere 0; newspapers in the pockets 1 of 1, without place and owner 1; errors 0; verdict: WRONG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
