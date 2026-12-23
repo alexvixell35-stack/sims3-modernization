@@ -1,6 +1,5 @@
 using System;
-using System.Collections;
-using System.Reflection;
+using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -20,25 +19,25 @@ namespace Ts3Fixes
     //
     // 1. Cause: a parent entry in a family tree with neither a Sim nor a mini Sim. SimDescription.Dispose only clears the
     //    entry's Sim, the entry stays linked to the children; a family deleted from the library together with its lot
-    //    (Bin.DeleteLot does not take the tree apart, Bin.DeleteHousehold does) leaves such entries behind.
+    //    (Bin.DeleteLot does not take the tree apart, Bin.DeleteHousehold does) leaves such entries behind, and so does a horse
+    //    sold at the equestrian center when the center does not keep her (EquestrianCenter disposes her).
     //    Genealogy.IsFatherSideUncle / IsMotherSideUncle read that parent's sex with no test. Here such a parent is passed
     //    over (sex unknown, so neither side); all other parents are answered as EA does.
     // 2. Guard: the two steps of the loop (baby of a pregnant foreign Sim, mini record) run under their own catch. The Sim
     //    that throws is skipped, counted and logged (step and type of the error, no name); EA's loop goes on.
     //    A new record that failed half-way was never listed, so the tree entry gets its Sim back and forgets that record.
-    //    A mother with no Sim object keeps her pregnancy; a birth that failed after a baby was recorded is ended, so
-    //    that the same baby is not born again on the next trip.
+    //    A pregnancy is ended only when a newborn of hers is really there (in a household or in the mini Sim list), so that
+    //    the same baby is not born again on the next trip. In every other case she stays pregnant, and a half-made newborn
+    //    that is in neither place is taken out of the family tree again.
     // 3. An error in the export of the family itself is logged and passed on: EA has no clean way back at that point.
     // A reset request is never held back.
     public static partial class Fixes
     {
         const int kDpgWould = 116643, kDpgFixed = 116644, kDpgErrors = 116645, kDpgMini = 116646, kDpgBaby = 116647,
             kDpgNoMother = 116648, kDpgTree = 116649, kDpgExport = 116650, kDpgSims = 116651;
-        static readonly FieldInfo sDpgMinis = typeof(MiniSimDescription).GetField("sMiniSims", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
         static void ApplyDepartGuard()
         {
-            if (sDpgMinis == null) AppliedLog().Add("departguard: not found: MiniSimDescription.sMiniSims");
             Patch(typeof(MiniSimDescription), "UpdateMiniSim", new Type[] { typeof(SimDescription) }, typeof(DpgMiniHook), "MiniHook", "MiniOrig");
             Patch(typeof(MiniSimDescription), "FixUpForeignPregnantSims", new Type[] { typeof(SimDescription) }, typeof(DpgMiniHook), "BabyHook", "BabyOrig");
             Patch(typeof(Genealogy), "IsFatherSideUncle", new Type[] { typeof(Genealogy), typeof(Genealogy) }, typeof(DpgTreeHook), "FatherHook", "FatherOrig");
@@ -58,15 +57,28 @@ namespace Ts3Fixes
             return on;
         }
 
-        static int DpgMiniCount()
+        static List<Genealogy> DpgChildren(SimDescription desc)
         {
-            ICollection minis = sDpgMinis == null ? null : sDpgMinis.GetValue(null) as ICollection;
-            return minis == null ? 0 : minis.Count;
+            return desc.Genealogy == null || desc.Genealogy.Children == null ? new List<Genealogy>() : new List<Genealogy>(desc.Genealogy.Children);
         }
 
-        static int DpgFamilyCount(SimDescription desc)
+        // After a birth that threw. True = at least one newborn is really there. A newborn that is in no household and not in
+        // the mini Sim list is nobody's: it is unlinked and disposed, else the next try leaves a second child in the tree.
+        static bool DpgNewbornThere(SimDescription desc, List<Genealogy> before)
         {
-            return desc == null || desc.Household == null ? 0 : desc.Household.AllSimDescriptions.Count;
+            bool there = false;
+            foreach (Genealogy child in DpgChildren(desc))
+            {
+                bool old = false;
+                foreach (Genealogy g in before) if (ReferenceEquals(g, child)) { old = true; break; }
+                if (old || child == null) continue;
+                SimDescription baby = child.SimDescription;
+                IMiniSimDescription mini = child.IMiniSimDescription;
+                if ((baby != null && baby.Household != null) || (mini != null && MiniSimDescription.IsIdUsed(mini.SimDescriptionId))) { there = true; continue; }
+                foreach (Genealogy parent in new List<Genealogy>(child.Parents)) if (parent != null) parent.RemoveDirectRelation(child);
+                if (baby != null) baby.Dispose();
+            }
+            return there;
         }
 
         // A parent entry with neither Sim nor mini Sim.
@@ -126,16 +138,20 @@ namespace Ts3Fixes
 
             public static void BabyHook(SimDescription desc)
             {
-                if (desc == null || desc.Pregnancy == null) { if (desc != null) BabyOrig(desc); return; }
+                if (desc == null && ShortcutOn("departguard")) return;  // the next step of the loop counts and skips it
+                if (desc == null || desc.Pregnancy == null) { BabyOrig(desc); return; }
                 Sim mom = desc.Pregnancy.Mom;
                 bool noMother = mom == null || mom.SimDescription == null;
-                int minis = DpgMiniCount(), family = DpgFamilyCount(desc);
+                List<Genealogy> before = DpgChildren(desc);
                 try { BabyOrig(desc); }
                 catch (Exception e)
                 {
                     if (noMother) PatchCounters()[kDpgNoMother]++;
                     if (!DpgThrew(noMother ? "the baby (mother has no Sim object, pregnancy kept)" : "the baby", kDpgBaby, e)) throw;
-                    if (noMother || (DpgMiniCount() <= minis && DpgFamilyCount(desc) <= family)) return;  // nothing born: she stays pregnant
+                    bool there = false;
+                    try { there = DpgNewbornThere(desc, before); }
+                    catch (Exception) { PatchCounters()[kDpgErrors]++; }
+                    if (!there || desc.Pregnancy == null) return;  // nobody born: she stays pregnant
                     try { desc.ClearPregnancyData(); }
                     catch (Exception)
                     {
