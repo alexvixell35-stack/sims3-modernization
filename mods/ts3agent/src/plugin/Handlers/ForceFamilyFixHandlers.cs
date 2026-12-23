@@ -304,7 +304,14 @@ namespace Ts3Agent
                 sFfxBabies.AddRange(born);
                 sFfxNbLow = false; sFfxNbFriend = false;
                 string facts = "hospital birth, " + born.Count + " baby;";
-                foreach (Sim b in born) facts += " mother-baby " + FfxLtr(sFfxMom, b) + ", father-baby " + FfxLtr(sFfxDad, b) + ";";
+                foreach (Sim b in born)
+                {
+                    string mother = FfxLtr(sFfxMom, b);
+                    bool low = sFfxNbLow, friend = sFfxNbFriend;
+                    string father = FfxLtr(sFfxDad, b);  // shown only: the fix raises the mother, EA never sets the father (docs/2030 section 4)
+                    sFfxNbLow = low; sFfxNbFriend = friend;
+                    facts += " mother-baby " + mother + ", father-baby " + father + ";";
+                }
                 sFfxNbFacts = facts.TrimEnd(';');
                 Dictionary<string, object> t = Util.Obj();
                 t["babies"] = born.Count;
@@ -312,7 +319,7 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException("newbornparentltr_force: op setup|trigger|read|undo");
             if (sFfxNbFacts == null) throw new McpException("newbornparentltr_force: run op trigger before read");
-            return FfxRead("newbornparentltr", sFfxNbBase, sFfxNbAfter, sFfxNbFacts + " (Friend is EA's state for a parent)", sFfxNbLow, !sFfxNbLow && sFfxNbFriend);
+            return FfxRead("newbornparentltr", sFfxNbBase, sFfxNbAfter, sFfxNbFacts + " (Friend is EA's state for the mother)", sFfxNbLow, !sFfxNbLow && sFfxNbFriend);
         }
     }
 }

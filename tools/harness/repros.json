@@ -271238,7 +271238,7 @@
     "bug": "Pregnancy.CreateNewborns gives the parents no relationship with the newborn; only a home birth (HaveBabyHome) makes the mother a Friend, the father never (docs/2030 section 4)",
     "fix": "ts3fixes FamilyFix.cs: newbornparentltr + newbornparentltrhh (default on), docs/2030",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the hospital path (HaveBabyHospital) calls CreateNewborns(.., homeBirth false) and never calls LongTermRelationship.ForceIncreaseState for either parent; CreateNewborns itself only sends events. The force step runs EA's CreateNewborns(0, false, false) on a fresh Pregnancy (EA's empty constructor, mMom / mDad set) of an NPC mother and an NPC father, reads each parent's CurrentLTR with the baby, and removes the babies after each arm (undo). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: the hospital path (HaveBabyHospital) calls CreateNewborns(.., homeBirth false) and never calls LongTermRelationship.ForceIncreaseState for either parent; CreateNewborns itself only sends events. The force step runs EA's CreateNewborns(0, false, false) on a fresh Pregnancy (EA's empty constructor, mMom / mDad set) of an NPC mother and an NPC father, reads each parent's CurrentLTR with the baby (the verdict uses the mother's only: the fix leaves the father as EA does), and removes the babies after each arm (undo). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22766 up; on fixed 22767 up; errors 22770 = 0.",
     "switches": [
       "newbornparentltr",
@@ -271388,20 +271388,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for the mother); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Undefined (Friend is EA's state for the mother); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for the mother); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Undefined (Friend is EA's state for the mother); would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for a parent); would 2, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Friend (Friend is EA's state for a parent); would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"newbornparentltr force (switch off): hospital birth, 1 baby; mother-baby Undefined, father-baby Undefined (Friend is EA's state for the mother); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"newbornparentltr force (switch on): hospital birth, 1 baby; mother-baby Friend, father-baby Undefined (Friend is EA's state for the mother); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"newbornparentltr\":false": {
