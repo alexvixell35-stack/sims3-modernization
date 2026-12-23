@@ -14178,7 +14178,7 @@
       "from": 116573,
       "to": 116602,
       "by": "tubwoohoo-build-1223",
-      "what": "tubboombox 116587-116591, woohoopartnernext 116597-116601; 116573-116586, 116592-116596 and 116602 reserved for the sauna switches of the parked branch fix/saunatub1223, unused here",
+      "what": "used: tubboombox 116587-116591, woohoopartnernext 116597-116601; reserved for the sauna switches: 116573-116586, 116592-116596 and 116602",
       "at": "2026-12-23T20:00:00.000Z",
       "worktree": "<worktree>"
     }
