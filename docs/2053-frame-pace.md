@@ -1,4 +1,4 @@
-# 518. Frames shown at even times: the limiter waits before Present, not after it
+# 2053. Frames shown at even times: the limiter waits before Present, not after it
 
 Status: `[FramePace] Enabled=1`, default on. Works only while Sims3SettingsSetter's (S3SS) frame limiter is on.
 

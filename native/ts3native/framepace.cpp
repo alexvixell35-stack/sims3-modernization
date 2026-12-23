@@ -1,4 +1,4 @@
-// docs/518: [FramePace] even spacing of the frames on the screen. Included by ts3native.cpp after savewrite.cpp (PatchCalls).
+// docs/2053: [FramePace] even spacing of the frames on the screen. Included by ts3native.cpp after savewrite.cpp (PatchCalls).
 //
 // The frame limiter of Sims3SettingsSetter (S3SS, "Smooth Patch Precise") runs at 0xEC9FBA, right AFTER Present, and ends on a fixed grid
 // (every 16.7 ms at 60 fps). So each frame's work STARTS on the grid and Present comes when the work is done: a 6 ms frame is shown at

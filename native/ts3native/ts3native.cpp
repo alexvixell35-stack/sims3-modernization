@@ -6721,7 +6721,7 @@ static void SlimWait();
 #include "retired.cpp"  // docs/1025: [Cleanup] RetiredModules (needs apex.cpp UserSims3Dir)
 #include "s3mm.cpp"  // docs/291 §6: [Compat] S3mmStandDown (before mintcall, monojit, autshadow)
 #include "savewrite.cpp"
-#include "framepace.cpp"  // docs/518: [FramePace] the frame limiter waits before Present (PatchCalls)
+#include "framepace.cpp"  // docs/2053: [FramePace] the frame limiter waits before Present (PatchCalls)
 #include "decompress.cpp"
 #include "saveslim.cpp"  // docs/15 phase 11: [SaveSlim] (after savewrite.cpp and decompress.cpp)
 #include "alloc.cpp"
@@ -7277,7 +7277,7 @@ static void Run(HMODULE self) {
         ApplyLaneA(ini);  // docs/321 §10 (all keys 0): after the hub; subscribes only when a key is on
         keepLog = ApplyJobQueue(ini) || keepLog;
         ApplyD3dMultithreaded(ini);
-        InstallFramePace(ini);  // docs/518: call 0xEC9FB5; S3SS's own call at 0xEC9FBC
+        InstallFramePace(ini);  // docs/2053: call 0xEC9FB5; S3SS's own call at 0xEC9FBC
         ApplyForegroundRender(ini);  // TEST ONLY (docs/162 §7): unfocused harness runs pace like focused ones
         ApplyThumbStall(ini);  // EXPERIMENT, off: start-up patch
         ApplyOutfitFirst(ini);  // docs/684 §9, off: live outfit swaps' build jobs measured / built first
