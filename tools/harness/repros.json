@@ -271012,6 +271012,13 @@
           "partyfriendodds": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "window rule off, the next repro starts clean"
       }
     ],
     "cleanup": [
@@ -271028,6 +271035,13 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "window rule off, the next repro starts clean"
       }
     ],
     "regexCases": {
