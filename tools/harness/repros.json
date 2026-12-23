@@ -270679,6 +270679,1322 @@
     ]
   },
   {
+    "id": "murphyhalffree-force",
+    "bug": "EnterRelaxing.Run and EnterSleeping.Run leave without a posture right after Route has claimed the half of the bed; only the posture gives it back (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: murphyhalffree (default on, EA bug fix), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim comes to lie down on a Murphy bed that somebody folds up in this moment. He leaves, and his half can be used by nobody else. A real NPC walks to the bed; it is folded up by the test as soon as he is on his way. The wait of 25 s is a guess. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116223 up). on: 'verdict: FIXED' (fixed 116224 up). errors 116225 = 0.",
+    "switches": [
+      "murphyhalffree"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphyhalffree": false
+        },
+        "mustMatch": "\"murphyhalffree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an open Murphy bed 8 m from an NPC"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: the NPC goes to lie down, the bed is folded up on his way"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyhalffreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphyhalffree": true
+        },
+        "mustMatch": "\"murphyhalffree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an open Murphy bed 8 m from an NPC"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: the NPC goes to lie down, the bed is folded up on his way"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyhalffreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphyhalffree": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "murphyhalffree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "murphyhalffree_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"murphyhalffree force (switch off): the bed was folded up while an NPC came to lie down, he left: another Sim can use 1 of 2 halves; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"murphyhalffree force (switch on): the bed was folded up while an NPC came to lie down, he left: another Sim can use 2 of 2 halves; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"murphyhalffree force (switch off): the bed was folded up while an NPC came to lie down, he left: another Sim can use 1 of 2 halves; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"murphyhalffree force (switch on): the bed was folded up while an NPC came to lie down, he left: another Sim can use 2 of 2 halves; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"murphyhalffree force (switch off): the bed was folded up while an NPC came to lie down, he left: another Sim can use 1 of 2 halves; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"murphyhalffree force (switch on): the bed was folded up while an NPC came to lie down, he left: another Sim can use 2 of 2 halves; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"murphyhalffree\":false": {
+        "match": [
+          "{\"murphyhalffree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"murphyhalffree\":true}"
+        ]
+      },
+      "\"murphyhalffree\":true": {
+        "match": [
+          "{\"murphyhalffree\":true}"
+        ],
+        "noMatch": [
+          "{\"murphyhalffree\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0"
+        ],
+        "noMatch": [
+          "murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0",
+          "murphyhalffree result (switch off): would 116223=0, fixed 116224=0, errors 116225=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=0"
+        ],
+        "noMatch": [
+          "murphyhalffree result (switch off): would 116223=1, fixed 116224=0, errors 116225=0",
+          "murphyhalffree result (switch on): would 116223=1, fixed 116224=1, errors 116225=2",
+          "murphyhalffree result (switch on): would 116223=1, fixed 116224=0, errors 116225=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradguestgone-force",
+    "bug": "Annex.CleanUpGraduationCeremony orders every local guest home, also who left long ago or never came (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: gradguestgone (default on, EA bug fix), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: University Life. Hours after a graduation a guest who has long been somewhere else drops what he does and goes home. An annex is put on a lot for the test and EA's clean-up is called with two NPCs on the guest list; control: the guest on the lot goes home in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116226 up). on: 'verdict: FIXED' (fixed 116227 up). errors 116228 = 0.",
+    "switches": [
+      "gradguestgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradguestgone": false
+        },
+        "mustMatch": "\"gradguestgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an annex on the lot of an NPC, a second NPC on another lot"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the ceremony of these two guests is cleaned up"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradguestgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradguestgone": true
+        },
+        "mustMatch": "\"gradguestgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an annex on the lot of an NPC, a second NPC on another lot"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the ceremony of these two guests is cleaned up"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradguestgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradguestgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradguestgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradguestgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradguestgone force (switch off): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradguestgone force (switch on): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradguestgone force (switch off): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradguestgone force (switch on): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradguestgone force (switch off): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradguestgone force (switch on): the ceremony is over, the guest at the annex goes home True, the guest who left long ago is ordered home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradguestgone\":false": {
+        "match": [
+          "{\"gradguestgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradguestgone\":true}"
+        ]
+      },
+      "\"gradguestgone\":true": {
+        "match": [
+          "{\"gradguestgone\":true}"
+        ],
+        "noMatch": [
+          "{\"gradguestgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradguestgone result (switch off): would 116226=1, fixed 116227=0, errors 116228=0"
+        ],
+        "noMatch": [
+          "gradguestgone result (switch on): would 116226=1, fixed 116227=1, errors 116228=0",
+          "gradguestgone result (switch off): would 116226=0, fixed 116227=0, errors 116228=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradguestgone result (switch on): would 116226=1, fixed 116227=1, errors 116228=0"
+        ],
+        "noMatch": [
+          "gradguestgone result (switch off): would 116226=1, fixed 116227=0, errors 116228=0",
+          "gradguestgone result (switch on): would 116226=1, fixed 116227=1, errors 116228=2",
+          "gradguestgone result (switch on): would 116226=1, fixed 116227=0, errors 116228=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradsoundonce-force",
+    "bug": "Annex.AddAmbientSounds adds to the list, nobody empties it before (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: gradsoundonce (default on, EA bug fix), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: University Life. With every graduation in one session the annex has its background sounds once more, and a played Sim inside hears them all at once. An annex is put on a lot for the test and gets its sounds three times. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116229 up). on: 'verdict: FIXED' (fixed 116230 up). errors 116231 = 0.",
+    "switches": [
+      "gradsoundonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradsoundonce": false
+        },
+        "mustMatch": "\"gradsoundonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an annex on the lot of an NPC"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the annex is told its background sounds three times"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradsoundonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradsoundonce": true
+        },
+        "mustMatch": "\"gradsoundonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an annex on the lot of an NPC"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the annex is told its background sounds three times"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradsoundonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradsoundonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gradsoundonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gradsoundonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gradsoundonce force (switch off): the annex was told its 2 background sounds three times and has 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradsoundonce force (switch on): the annex was told its 2 background sounds three times and has 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradsoundonce force (switch off): the annex was told its 2 background sounds three times and has 6; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gradsoundonce force (switch on): the annex was told its 2 background sounds three times and has 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gradsoundonce force (switch off): the annex was told its 2 background sounds three times and has 6; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gradsoundonce force (switch on): the annex was told its 2 background sounds three times and has 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gradsoundonce\":false": {
+        "match": [
+          "{\"gradsoundonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gradsoundonce\":true}"
+        ]
+      },
+      "\"gradsoundonce\":true": {
+        "match": [
+          "{\"gradsoundonce\":true}"
+        ],
+        "noMatch": [
+          "{\"gradsoundonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0"
+        ],
+        "noMatch": [
+          "gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0",
+          "gradsoundonce result (switch off): would 116229=0, fixed 116230=0, errors 116231=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0"
+        ],
+        "noMatch": [
+          "gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0",
+          "gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=2",
+          "gradsoundonce result (switch on): would 116229=1, fixed 116230=0, errors 116231=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movekeeproommates-force",
+    "bug": "Phone.CallToMove and Computer.Move send the roommates away before the move window opens (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: movekeeproommates (default off, needs the setting on), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player calls about a move, looks at the houses and cancels. The roommates are gone. The active Sim makes the real call, the household has one roommate made for the test. The waits are guesses. The build needs the setting kMovekeeproommates on (default off). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116232 up). on: 'verdict: FIXED' (fixed 116233 up). errors 116234 = 0.",
+    "switches": [
+      "movekeeproommates"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movekeeproommates": false
+        },
+        "mustMatch": "\"movekeeproommates\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the active household gets one roommate"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: the active Sim calls about a move"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 8,
+        "note": "off arm: yes to 'dismiss them now?'; the move window opens"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 5,
+        "note": "off arm: the move window is cancelled"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MovekeeproommatesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movekeeproommates": true
+        },
+        "mustMatch": "\"movekeeproommates\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the active household gets one roommate"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: the active Sim calls about a move"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 8,
+        "note": "on arm: yes to 'dismiss them now?'; the move window opens"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 5,
+        "note": "on arm: the move window is cancelled"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MovekeeproommatesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movekeeproommates": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movekeeproommates": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movekeeproommates_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movekeeproommates force (switch off): a move was called up and cancelled, the household had 1 roommate and has 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movekeeproommates force (switch on): a move was called up and cancelled, the household had 1 roommate and has 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"movekeeproommates force (switch off): a move was called up and cancelled, the household had 1 roommate and has 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movekeeproommates force (switch on): a move was called up and cancelled, the household had 1 roommate and has 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movekeeproommates force (switch off): a move was called up and cancelled, the household had 1 roommate and has 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"movekeeproommates force (switch on): a move was called up and cancelled, the household had 1 roommate and has 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"movekeeproommates\":false": {
+        "match": [
+          "{\"movekeeproommates\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movekeeproommates\":true}"
+        ]
+      },
+      "\"movekeeproommates\":true": {
+        "match": [
+          "{\"movekeeproommates\":true}"
+        ],
+        "noMatch": [
+          "{\"movekeeproommates\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "movekeeproommates result (switch off): would 116232=1, fixed 116233=0, errors 116234=0"
+        ],
+        "noMatch": [
+          "movekeeproommates result (switch on): would 116232=1, fixed 116233=1, errors 116234=0",
+          "movekeeproommates result (switch off): would 116232=0, fixed 116233=0, errors 116234=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "movekeeproommates result (switch on): would 116232=1, fixed 116233=1, errors 116234=0"
+        ],
+        "noMatch": [
+          "movekeeproommates result (switch off): would 116232=1, fixed 116233=0, errors 116234=0",
+          "movekeeproommates result (switch on): would 116232=1, fixed 116233=1, errors 116234=2",
+          "movekeeproommates result (switch on): would 116232=1, fixed 116233=0, errors 116234=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harpcolouralarm-force",
+    "bug": "LaserHarp.StopLasers removes the colour alarm when there is none (== for !=) (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: harpcolouralarm (default on, EA bug fix), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Into the Future. A harp with random colours was played once: its alarm runs on for good, without anything to see. The test puts the lasers on and off, nobody plays. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116235 up). on: 'verdict: FIXED' (fixed 116236 up). errors 116237 = 0.",
+    "switches": [
+      "harpcolouralarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolouralarm": false
+        },
+        "mustMatch": "\"harpcolouralarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a laser harp beside an NPC"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: its lasers go on with random colours and off"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarpcolouralarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolouralarm": true
+        },
+        "mustMatch": "\"harpcolouralarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a laser harp beside an NPC"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: its lasers go on with random colours and off"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarpcolouralarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolouralarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harpcolouralarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harpcolouralarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harpcolouralarm force (switch off): the lasers are off, the colour alarm still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harpcolouralarm force (switch on): the lasers are off, the colour alarm still runs False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"harpcolouralarm force (switch off): the lasers are off, the colour alarm still runs True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harpcolouralarm force (switch on): the lasers are off, the colour alarm still runs False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harpcolouralarm force (switch off): the lasers are off, the colour alarm still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"harpcolouralarm force (switch on): the lasers are off, the colour alarm still runs False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"harpcolouralarm\":false": {
+        "match": [
+          "{\"harpcolouralarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harpcolouralarm\":true}"
+        ]
+      },
+      "\"harpcolouralarm\":true": {
+        "match": [
+          "{\"harpcolouralarm\":true}"
+        ],
+        "noMatch": [
+          "{\"harpcolouralarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "harpcolouralarm result (switch off): would 116235=1, fixed 116236=0, errors 116237=0"
+        ],
+        "noMatch": [
+          "harpcolouralarm result (switch on): would 116235=1, fixed 116236=1, errors 116237=0",
+          "harpcolouralarm result (switch off): would 116235=0, fixed 116236=0, errors 116237=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "harpcolouralarm result (switch on): would 116235=1, fixed 116236=1, errors 116237=0"
+        ],
+        "noMatch": [
+          "harpcolouralarm result (switch off): would 116235=1, fixed 116236=0, errors 116237=0",
+          "harpcolouralarm result (switch on): would 116235=1, fixed 116236=1, errors 116237=2",
+          "harpcolouralarm result (switch on): would 116235=1, fixed 116236=0, errors 116237=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "selfregcancel-force",
+    "bug": "phone, computer and newspaper push the visit to the city hall without asking whether the order was cancelled (docs/12287)",
+    "fix": "ts3fixes GradBeds.cs: selfregcancel (default on, EA bug fix), docs/12287",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player lets a Sim register as self-employed by the newspaper, changes his mind and clicks the order away. The Sim puts the paper away and goes to the city hall all the same. The active Sim really reads; the click goes through the method of the queue on screen. Control: an order that the game itself ends keeps its visit. The waits of 25 s are guesses. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116238 up). on: 'verdict: FIXED' (fixed 116239 up). errors 116240 = 0.",
+    "switches": [
+      "selfregcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregcancel": false
+        },
+        "mustMatch": "\"selfregcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: a newspaper beside the active Sim"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: the Sim reads to register, the order is clicked away while he reads"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfregcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregcancel": true
+        },
+        "mustMatch": "\"selfregcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfregcancelCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "click hooks=True \\(1/1/1\\)",
+        "note": "the hooks on the player's click are in"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "control: a newspaper beside the active Sim"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "trigger",
+          "ea": true
+        },
+        "waitS": 25,
+        "note": "control: the Sim reads to register, the game itself ends the order (CancelAllInteractions)"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: CONTROL OK",
+        "note": "control: ended by the game, the visit stays"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 6,
+        "note": "control: undo the setup"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: a newspaper beside the active Sim"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: the Sim reads to register, the order is clicked away while he reads"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfregcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfregcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "selfregcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"selfregcancel force (switch off): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfregcancel force (switch on): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"selfregcancel force (switch off): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"selfregcancel force (switch on): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfregcancel force (switch off): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"selfregcancel force (switch on): 'Register as Self-Employed' was clicked away while reading: the visit to the city hall is in the queue False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"selfregcancel\":false": {
+        "match": [
+          "{\"selfregcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfregcancel\":true}"
+        ]
+      },
+      "\"selfregcancel\":true": {
+        "match": [
+          "{\"selfregcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"selfregcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfregcancel result (switch off): would 116238=1, fixed 116239=0, errors 116240=0"
+        ],
+        "noMatch": [
+          "selfregcancel result (switch on): would 116238=1, fixed 116239=1, errors 116240=0",
+          "selfregcancel result (switch off): would 116238=0, fixed 116239=0, errors 116240=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfregcancel result (switch on): would 116238=1, fixed 116239=1, errors 116240=0"
+        ],
+        "noMatch": [
+          "selfregcancel result (switch off): would 116238=1, fixed 116239=0, errors 116240=0",
+          "selfregcancel result (switch on): would 116238=1, fixed 116239=1, errors 116240=2",
+          "selfregcancel result (switch on): would 116238=1, fixed 116239=0, errors 116240=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: CONTROL OK": {
+        "match": [
+          "{\"line\": \"selfregcancel force (switch on): 'Register as Self-Employed' was ended by the game while reading: the visit to the city hall is in the queue True; would 0, fixed 0, errors 0; verdict: CONTROL OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"selfregcancel force (switch on): 'Register as Self-Employed' was ended by the game while reading: the visit to the city hall is in the queue False; would 0, fixed 1, errors 0; verdict: CONTROL WRONG\"}"
+        ]
+      },
+      "click hooks=True \\(1/1/1\\)": {
+        "match": [
+          "selfregcancel check (switch on): rows=True, click hooks=True (1/1/1); verdict: FIXED"
+        ],
+        "noMatch": [
+          "selfregcancel check (switch on): rows=True, click hooks=False (1/0/1); verdict: FIXED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

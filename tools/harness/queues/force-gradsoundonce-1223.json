@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gradsoundonce-force (2026-12-23): gradsoundonce off then on (runtime switch, default on): the annex gets its background sounds three times; off = BROKEN (would 116229), on = FIXED (fixed 116230). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gradsoundonce",
+      "note": "[est 8 min] gradsoundonce off then on (runtime switch, default on): the annex gets its background sounds three times; off = BROKEN (would 116229), on = FIXED (fixed 116230).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gradsoundonce-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGradsoundonce(, |$)": 1,
+        "^ts3fixes: gradsoundonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gradsoundonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gradsoundonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGradsoundonce(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGradsoundonce, kZzz",
+            "ts3fixes: settings on: kGradsoundonce"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGradsoundonceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gradsoundonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradsoundonce result (switch off): would 116229=0, fixed 116230=0, errors 116231=0",
+            "ts3fixes: gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0",
+            "gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0"
+          ]
+        },
+        "^ts3fixes: gradsoundonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradsoundonce result (switch on): would 116229=1, fixed 116230=0, errors 116231=0",
+            "ts3fixes: gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0",
+            "gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0"
+          ]
+        },
+        "^ts3fixes: gradsoundonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gradsoundonce result (switch on): would 116229=1, fixed 116230=1, errors 116231=0",
+            "ts3fixes: gradsoundonce result (switch off): would 116229=1, fixed 116230=0, errors 116231=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
