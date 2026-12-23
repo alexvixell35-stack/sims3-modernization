@@ -270679,6 +270679,1638 @@
     ]
   },
   {
+    "id": "lostfriendreal-force",
+    "bug": "the nightly fade works out the state before it sets the bit \"distant friends\". In between the pair is \"Acquaintance\": that change gives both \"Lost a Friend\" and marks the friendship as lost, the next one takes the moodlet away again (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: lostfriendreal (default on, EA bug fix), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every friend who is neglected until he falls below 40. The moodlet is there for no time at all, and because of the mark it does not come either when the pair falls below 20 and is really over. Nobody is ever sad about a neglected friend. A Brooding Sim also gets his social need set low and \"Misunderstood\" too early. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107000 up). on: 'verdict: FIXED' (fixed 107001 up). errors 107002 = 0. The same with and without simler90's core.",
+    "switches": [
+      "lostfriendreal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostfriendreal": false
+        },
+        "mustMatch": "\"lostfriendreal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, friends for five days, just above 40"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a night of fading pass, then lets the friendship fall to 10"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostfriendrealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostfriendreal": true
+        },
+        "mustMatch": "\"lostfriendreal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, friends for five days, just above 40"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a night of fading pass, then lets the friendship fall to 10"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostfriendrealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostfriendreal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lostfriendreal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lostfriendreal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lostfriendreal\":false": {
+        "match": [
+          "{\"lostfriendreal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lostfriendreal\":true}"
+        ]
+      },
+      "\"lostfriendreal\":true": {
+        "match": [
+          "{\"lostfriendreal\":true}"
+        ],
+        "noMatch": [
+          "{\"lostfriendreal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0"
+        ],
+        "noMatch": [
+          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0",
+          "lostfriendreal result (switch off): would 107000=0, fixed 107001=0, errors 107002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0"
+        ],
+        "noMatch": [
+          "lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0",
+          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=2",
+          "lostfriendreal result (switch on): would 107000=1, fixed 107001=0, errors 107002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oldfriendbest-force",
+    "bug": "the table of states is asked from its last row up, and \"Old Friend\" (liking 40, 14 days) comes before \"Best Friend\" (80) (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: oldfriendbest (default on, EA bug fix), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From 40 to 80 it takes about 48 friendly socials, so most pairs are \"Old Friend\" before they get there and stay it for ever, also at 100. A pair that was \"Best Friend\" turns into \"Old Friend\". The Charisma count of best friends (reward at 10) does not go up, and lists of best friends leave them out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107003 up). on: 'verdict: FIXED' (fixed 107004 up). errors 107005 = 0. The same with and without simler90's core.",
+    "switches": [
+      "oldfriendbest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendbest": false
+        },
+        "mustMatch": "\"oldfriendbest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, friends for 15 days"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: raises the liking to 85"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldfriendbestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendbest": true
+        },
+        "mustMatch": "\"oldfriendbest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, friends for 15 days"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: raises the liking to 85"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldfriendbestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendbest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendbest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oldfriendbest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oldfriendbest\":false": {
+        "match": [
+          "{\"oldfriendbest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oldfriendbest\":true}"
+        ]
+      },
+      "\"oldfriendbest\":true": {
+        "match": [
+          "{\"oldfriendbest\":true}"
+        ],
+        "noMatch": [
+          "{\"oldfriendbest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oldfriendbest result (switch off): would 107003=1, fixed 107004=0, errors 107005=0"
+        ],
+        "noMatch": [
+          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=0",
+          "oldfriendbest result (switch off): would 107003=0, fixed 107004=0, errors 107005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=0"
+        ],
+        "noMatch": [
+          "oldfriendbest result (switch off): would 107003=1, fixed 107004=0, errors 107005=0",
+          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=2",
+          "oldfriendbest result (switch on): would 107003=1, fixed 107004=0, errors 107005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bestfriendwish-force",
+    "bug": "\"Invite a best friend to the wedding party\" asks for exactly \"Best Friend\", and \"Be good friends with ...\" for exactly \"Good Friend\", while \"Be best friends with ...\" takes every higher state too (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: bestfriendwish (default on, EA bug fix), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The wish and the challenge of the same name. A best friend forever or an old friend does not count at the wedding; the wish for a good friend cannot be met any more when the pair jumps over that state or has been friends for 14 days. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107006 up). on: 'verdict: FIXED' (fixed 107007 up). errors 107008 = 0. The same with and without simler90's core.",
+    "switches": [
+      "bestfriendwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendwish": false
+        },
+        "mustMatch": "\"bestfriendwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who are best friends forever"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: invites the best friend to the wedding"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestfriendwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendwish": true
+        },
+        "mustMatch": "\"bestfriendwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who are best friends forever"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: invites the best friend to the wedding"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestfriendwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bestfriendwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bestfriendwish\":false": {
+        "match": [
+          "{\"bestfriendwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bestfriendwish\":true}"
+        ]
+      },
+      "\"bestfriendwish\":true": {
+        "match": [
+          "{\"bestfriendwish\":true}"
+        ],
+        "noMatch": [
+          "{\"bestfriendwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bestfriendwish result (switch off): would 107006=1, fixed 107007=0, errors 107008=0"
+        ],
+        "noMatch": [
+          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=0",
+          "bestfriendwish result (switch off): would 107006=0, fixed 107007=0, errors 107008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=0"
+        ],
+        "noMatch": [
+          "bestfriendwish result (switch off): would 107006=1, fixed 107007=0, errors 107008=0",
+          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=2",
+          "bestfriendwish result (switch on): would 107006=1, fixed 107007=0, errors 107008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oldfriendtopic-force",
+    "bug": "the social of the elders looks for the state \"Old Friend\" only, in its test and in its thought balloon (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: oldfriendtopic (default on, better: EA's own 14 days, needed beside oldfriendbest), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The oldest friend of all, one who is a best friend forever, is never talked about. With `oldfriendbest` more pairs have a higher state, so without this the topic would get rarer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107009 up). on: 'verdict: FIXED' (fixed 107010 up). errors 107011 = 0. The same with and without simler90's core.",
+    "switches": [
+      "oldfriendtopic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendtopic": false
+        },
+        "mustMatch": "\"oldfriendtopic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a best friend of 15 days and no other old friend"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the topic is offered"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldfriendtopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendtopic": true
+        },
+        "mustMatch": "\"oldfriendtopic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a best friend of 15 days and no other old friend"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the topic is offered"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldfriendtopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendtopic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oldfriendtopic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oldfriendtopic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oldfriendtopic\":false": {
+        "match": [
+          "{\"oldfriendtopic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oldfriendtopic\":true}"
+        ]
+      },
+      "\"oldfriendtopic\":true": {
+        "match": [
+          "{\"oldfriendtopic\":true}"
+        ],
+        "noMatch": [
+          "{\"oldfriendtopic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oldfriendtopic result (switch off): would 107009=1, fixed 107010=0, errors 107011=0"
+        ],
+        "noMatch": [
+          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=0",
+          "oldfriendtopic result (switch off): would 107009=0, fixed 107010=0, errors 107011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=0"
+        ],
+        "noMatch": [
+          "oldfriendtopic result (switch off): would 107009=1, fixed 107010=0, errors 107011=0",
+          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=2",
+          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=0, errors 107011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coparentkeep-force",
+    "bug": "a pair at 0 is dropped after three days (shipped `kNumDaysAfterWhichZeroRelationshipIsDropped` 3) unless the two live together, work together or are related by blood. Mother and father are not related by blood (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: coparentkeep (default on, better: the entry stays, the liking fades as before), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child from one night. After about 18 days without contact the father is gone from the panel and the phone, and with him the first kiss, the dates and what the two know about each other. The family tree still shows him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107012 up). on: 'verdict: FIXED' (fixed 107013 up). errors 107014 = 0. The same with and without simler90's core.",
+    "switches": [
+      "coparentkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coparentkeep": false
+        },
+        "mustMatch": "\"coparentkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs with a child, at liking 0 for four days"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoparentkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coparentkeep": true
+        },
+        "mustMatch": "\"coparentkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs with a child, at liking 0 for four days"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoparentkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coparentkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coparentkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coparentkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coparentkeep\":false": {
+        "match": [
+          "{\"coparentkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coparentkeep\":true}"
+        ]
+      },
+      "\"coparentkeep\":true": {
+        "match": [
+          "{\"coparentkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"coparentkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0"
+        ],
+        "noMatch": [
+          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0",
+          "coparentkeep result (switch off): would 107012=0, fixed 107013=0, errors 107014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0"
+        ],
+        "noMatch": [
+          "coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0",
+          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=2",
+          "coparentkeep result (switch on): would 107012=1, fixed 107013=0, errors 107014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "inlawkeep-force",
+    "bug": "the same rule: in-laws and step-relatives are no blood relatives, so they are dropped like strangers (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: inlawkeep (default on, the user decided; the entry stays, the liking fades as before), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Parents, brothers and sisters of the spouse, step-parents and step-children in another house who have not been called for some weeks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107015 up). on: 'verdict: FIXED' (fixed 107016 up). errors 107017 = 0. The same with and without simler90's core.",
+    "switches": [
+      "inlawkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawkeep": false
+        },
+        "mustMatch": "\"inlawkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one the mother-in-law of the other, at liking 0 for four days"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InlawkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawkeep": true
+        },
+        "mustMatch": "\"inlawkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one the mother-in-law of the other, at liking 0 for four days"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InlawkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inlawkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "inlawkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"inlawkeep\":false": {
+        "match": [
+          "{\"inlawkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"inlawkeep\":true}"
+        ]
+      },
+      "\"inlawkeep\":true": {
+        "match": [
+          "{\"inlawkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"inlawkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "inlawkeep result (switch off): would 107015=1, fixed 107016=0, errors 107017=0"
+        ],
+        "noMatch": [
+          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=0",
+          "inlawkeep result (switch off): would 107015=0, fixed 107016=0, errors 107017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=0"
+        ],
+        "noMatch": [
+          "inlawkeep result (switch off): would 107015=1, fixed 107016=0, errors 107017=0",
+          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=2",
+          "inlawkeep result (switch on): would 107015=1, fixed 107016=0, errors 107017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oldflirtgone-force",
+    "bug": "the bit \"Romantic\" stays when the liking has faded to 0, and \"Romantic Interest\" asks for this bit and a liking of 1 (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: oldflirtgone (default on, the user decided), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Somebody who was flirted with once and then forgotten. Years later one friendly social makes the two a romance again, with everything that hangs on it: jealousy, cheating, the count of romances. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107018 up). on: 'verdict: FIXED' (fixed 107019 up). errors 107020 = 0. The same with and without simler90's core.",
+    "switches": [
+      "oldflirtgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldflirtgone": false
+        },
+        "mustMatch": "\"oldflirtgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who flirted, a hair above 0"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a night of fading pass, then one friendly talk"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldflirtgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldflirtgone": true
+        },
+        "mustMatch": "\"oldflirtgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who flirted, a hair above 0"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a night of fading pass, then one friendly talk"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldflirtgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldflirtgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oldflirtgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oldflirtgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oldflirtgone\":false": {
+        "match": [
+          "{\"oldflirtgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oldflirtgone\":true}"
+        ]
+      },
+      "\"oldflirtgone\":true": {
+        "match": [
+          "{\"oldflirtgone\":true}"
+        ],
+        "noMatch": [
+          "{\"oldflirtgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oldflirtgone result (switch off): would 107018=1, fixed 107019=0, errors 107020=0"
+        ],
+        "noMatch": [
+          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=0",
+          "oldflirtgone result (switch off): would 107018=0, fixed 107019=0, errors 107020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=0"
+        ],
+        "noMatch": [
+          "oldflirtgone result (switch off): would 107018=1, fixed 107019=0, errors 107020=0",
+          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=2",
+          "oldflirtgone result (switch on): would 107018=1, fixed 107019=0, errors 107020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "genieloveend-force",
+    "bug": "the wish for love of the genie marks the relationship, the midnight fade skips a marked one, and nothing ever takes the mark away (docs/12000)",
+    "fix": "ts3fixes FriendFade.cs: genieloveend (default on, EA bug fix), docs/12000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a divorce of such a couple the anger stays at -100 for life; the fade back to 0 that every other pair has does not run. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107021 up). on: 'verdict: FIXED' (fixed 107022 up). errors 107023 = 0. The same with and without simler90's core.",
+    "switches": [
+      "genieloveend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genieloveend": false
+        },
+        "mustMatch": "\"genieloveend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs with the mark of the wish for love who hate each other"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieloveendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genieloveend": true
+        },
+        "mustMatch": "\"genieloveend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs with the mark of the wish for love who hate each other"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a night of fading pass"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenieloveendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genieloveend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "genieloveend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "genieloveend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"genieloveend\":false": {
+        "match": [
+          "{\"genieloveend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"genieloveend\":true}"
+        ]
+      },
+      "\"genieloveend\":true": {
+        "match": [
+          "{\"genieloveend\":true}"
+        ],
+        "noMatch": [
+          "{\"genieloveend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "genieloveend result (switch off): would 107021=1, fixed 107022=0, errors 107023=0"
+        ],
+        "noMatch": [
+          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=0",
+          "genieloveend result (switch off): would 107021=0, fixed 107022=0, errors 107023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=0"
+        ],
+        "noMatch": [
+          "genieloveend result (switch off): would 107021=1, fixed 107022=0, errors 107023=0",
+          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=2",
+          "genieloveend result (switch on): would 107021=1, fixed 107022=0, errors 107023=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1637 +275495,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lostfriendreal-force",
-    "bug": "the nightly fade works out the state before it sets the bit \"distant friends\". In between the pair is \"Acquaintance\": that change gives both \"Lost a Friend\" and marks the friendship as lost, the next one takes the moodlet away again (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: lostfriendreal (default on, EA bug fix), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every friend who is neglected until he falls below 40. The moodlet is there for no time at all, and because of the mark it does not come either when the pair falls below 20 and is really over. Nobody is ever sad about a neglected friend. A Brooding Sim also gets his social need set low and \"Misunderstood\" too early. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107000 up). on: 'verdict: FIXED' (fixed 107001 up). errors 107002 = 0. The same with and without simler90's core.",
-    "switches": [
-      "lostfriendreal"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lostfriendreal": false
-        },
-        "mustMatch": "\"lostfriendreal\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs, friends for five days, just above 40"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a night of fading pass, then lets the friendship fall to 10"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LostfriendrealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lostfriendreal": true
-        },
-        "mustMatch": "\"lostfriendreal\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs, friends for five days, just above 40"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a night of fading pass, then lets the friendship fall to 10"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LostfriendrealCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lostfriendreal": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lostfriendreal": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lostfriendreal_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lostfriendreal force (switch off): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lostfriendreal force (switch on): below 40: Acquaintance, counted as lost True; at 10: Acquaintance, Lost a Friend False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lostfriendreal\":false": {
-        "match": [
-          "{\"lostfriendreal\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lostfriendreal\":true}"
-        ]
-      },
-      "\"lostfriendreal\":true": {
-        "match": [
-          "{\"lostfriendreal\":true}"
-        ],
-        "noMatch": [
-          "{\"lostfriendreal\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0"
-        ],
-        "noMatch": [
-          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0",
-          "lostfriendreal result (switch off): would 107000=0, fixed 107001=0, errors 107002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0"
-        ],
-        "noMatch": [
-          "lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0",
-          "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=2",
-          "lostfriendreal result (switch on): would 107000=1, fixed 107001=0, errors 107002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "oldfriendbest-force",
-    "bug": "the table of states is asked from its last row up, and \"Old Friend\" (liking 40, 14 days) comes before \"Best Friend\" (80) (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: oldfriendbest (default on, EA bug fix), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: From 40 to 80 it takes about 48 friendly socials, so most pairs are \"Old Friend\" before they get there and stay it for ever, also at 100. A pair that was \"Best Friend\" turns into \"Old Friend\". The Charisma count of best friends (reward at 10) does not go up, and lists of best friends leave them out. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107003 up). on: 'verdict: FIXED' (fixed 107004 up). errors 107005 = 0. The same with and without simler90's core.",
-    "switches": [
-      "oldfriendbest"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendbest": false
-        },
-        "mustMatch": "\"oldfriendbest\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs, friends for 15 days"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: raises the liking to 85"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldfriendbestCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendbest": true
-        },
-        "mustMatch": "\"oldfriendbest\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs, friends for 15 days"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: raises the liking to 85"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldfriendbestCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendbest": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendbest": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oldfriendbest_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldfriendbest force (switch off): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oldfriendbest force (switch on): friends for 15 days, liking 85: OldFriend, counted as best friends False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oldfriendbest\":false": {
-        "match": [
-          "{\"oldfriendbest\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oldfriendbest\":true}"
-        ]
-      },
-      "\"oldfriendbest\":true": {
-        "match": [
-          "{\"oldfriendbest\":true}"
-        ],
-        "noMatch": [
-          "{\"oldfriendbest\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oldfriendbest result (switch off): would 107003=1, fixed 107004=0, errors 107005=0"
-        ],
-        "noMatch": [
-          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=0",
-          "oldfriendbest result (switch off): would 107003=0, fixed 107004=0, errors 107005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=0"
-        ],
-        "noMatch": [
-          "oldfriendbest result (switch off): would 107003=1, fixed 107004=0, errors 107005=0",
-          "oldfriendbest result (switch on): would 107003=1, fixed 107004=1, errors 107005=2",
-          "oldfriendbest result (switch on): would 107003=1, fixed 107004=0, errors 107005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bestfriendwish-force",
-    "bug": "\"Invite a best friend to the wedding party\" asks for exactly \"Best Friend\", and \"Be good friends with ...\" for exactly \"Good Friend\", while \"Be best friends with ...\" takes every higher state too (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: bestfriendwish (default on, EA bug fix), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The wish and the challenge of the same name. A best friend forever or an old friend does not count at the wedding; the wish for a good friend cannot be met any more when the pair jumps over that state or has been friends for 14 days. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107006 up). on: 'verdict: FIXED' (fixed 107007 up). errors 107008 = 0. The same with and without simler90's core.",
-    "switches": [
-      "bestfriendwish"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendwish": false
-        },
-        "mustMatch": "\"bestfriendwish\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs who are best friends forever"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: invites the best friend to the wedding"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BestfriendwishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendwish": true
-        },
-        "mustMatch": "\"bestfriendwish\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs who are best friends forever"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: invites the best friend to the wedding"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BestfriendwishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendwish": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendwish": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bestfriendwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bestfriendwish force (switch off): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bestfriendwish force (switch on): a best friend forever is invited to the wedding, the wish to invite a best friend counts it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bestfriendwish\":false": {
-        "match": [
-          "{\"bestfriendwish\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bestfriendwish\":true}"
-        ]
-      },
-      "\"bestfriendwish\":true": {
-        "match": [
-          "{\"bestfriendwish\":true}"
-        ],
-        "noMatch": [
-          "{\"bestfriendwish\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bestfriendwish result (switch off): would 107006=1, fixed 107007=0, errors 107008=0"
-        ],
-        "noMatch": [
-          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=0",
-          "bestfriendwish result (switch off): would 107006=0, fixed 107007=0, errors 107008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=0"
-        ],
-        "noMatch": [
-          "bestfriendwish result (switch off): would 107006=1, fixed 107007=0, errors 107008=0",
-          "bestfriendwish result (switch on): would 107006=1, fixed 107007=1, errors 107008=2",
-          "bestfriendwish result (switch on): would 107006=1, fixed 107007=0, errors 107008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "oldfriendtopic-force",
-    "bug": "the social of the elders looks for the state \"Old Friend\" only, in its test and in its thought balloon (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: oldfriendtopic (default on, better: EA's own 14 days, needed beside oldfriendbest), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The oldest friend of all, one who is a best friend forever, is never talked about. With `oldfriendbest` more pairs have a higher state, so without this the topic would get rarer. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107009 up). on: 'verdict: FIXED' (fixed 107010 up). errors 107011 = 0. The same with and without simler90's core.",
-    "switches": [
-      "oldfriendtopic"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendtopic": false
-        },
-        "mustMatch": "\"oldfriendtopic\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a best friend of 15 days and no other old friend"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether the topic is offered"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldfriendtopicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendtopic": true
-        },
-        "mustMatch": "\"oldfriendtopic\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a best friend of 15 days and no other old friend"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether the topic is offered"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldfriendtopicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendtopic": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oldfriendtopic": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oldfriendtopic_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldfriendtopic force (switch off): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oldfriendtopic force (switch on): best friends for 15 days, the topic old friends is offered False, state afterwards BestFriend; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oldfriendtopic\":false": {
-        "match": [
-          "{\"oldfriendtopic\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oldfriendtopic\":true}"
-        ]
-      },
-      "\"oldfriendtopic\":true": {
-        "match": [
-          "{\"oldfriendtopic\":true}"
-        ],
-        "noMatch": [
-          "{\"oldfriendtopic\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oldfriendtopic result (switch off): would 107009=1, fixed 107010=0, errors 107011=0"
-        ],
-        "noMatch": [
-          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=0",
-          "oldfriendtopic result (switch off): would 107009=0, fixed 107010=0, errors 107011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=0"
-        ],
-        "noMatch": [
-          "oldfriendtopic result (switch off): would 107009=1, fixed 107010=0, errors 107011=0",
-          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=1, errors 107011=2",
-          "oldfriendtopic result (switch on): would 107009=1, fixed 107010=0, errors 107011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "coparentkeep-force",
-    "bug": "a pair at 0 is dropped after three days (shipped `kNumDaysAfterWhichZeroRelationshipIsDropped` 3) unless the two live together, work together or are related by blood. Mother and father are not related by blood (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: coparentkeep (default on, better: the entry stays, the liking fades as before), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child from one night. After about 18 days without contact the father is gone from the panel and the phone, and with him the first kiss, the dates and what the two know about each other. The family tree still shows him. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107012 up). on: 'verdict: FIXED' (fixed 107013 up). errors 107014 = 0. The same with and without simler90's core.",
-    "switches": [
-      "coparentkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coparentkeep": false
-        },
-        "mustMatch": "\"coparentkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs with a child, at liking 0 for four days"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CoparentkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coparentkeep": true
-        },
-        "mustMatch": "\"coparentkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs with a child, at liking 0 for four days"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CoparentkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coparentkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "coparentkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "coparentkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"coparentkeep force (switch off): parents of one child, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"coparentkeep force (switch on): parents of one child, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"coparentkeep\":false": {
-        "match": [
-          "{\"coparentkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"coparentkeep\":true}"
-        ]
-      },
-      "\"coparentkeep\":true": {
-        "match": [
-          "{\"coparentkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"coparentkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0"
-        ],
-        "noMatch": [
-          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0",
-          "coparentkeep result (switch off): would 107012=0, fixed 107013=0, errors 107014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0"
-        ],
-        "noMatch": [
-          "coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0",
-          "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=2",
-          "coparentkeep result (switch on): would 107012=1, fixed 107013=0, errors 107014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "inlawkeep-force",
-    "bug": "the same rule: in-laws and step-relatives are no blood relatives, so they are dropped like strangers (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: inlawkeep (default on, the user decided; the entry stays, the liking fades as before), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Parents, brothers and sisters of the spouse, step-parents and step-children in another house who have not been called for some weeks. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107015 up). on: 'verdict: FIXED' (fixed 107016 up). errors 107017 = 0. The same with and without simler90's core.",
-    "switches": [
-      "inlawkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inlawkeep": false
-        },
-        "mustMatch": "\"inlawkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs, one the mother-in-law of the other, at liking 0 for four days"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InlawkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inlawkeep": true
-        },
-        "mustMatch": "\"inlawkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs, one the mother-in-law of the other, at liking 0 for four days"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InlawkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inlawkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "inlawkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "inlawkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"inlawkeep force (switch off): mother-in-law, liking 0 for four days: still in the list False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"inlawkeep force (switch on): mother-in-law, liking 0 for four days: still in the list False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"inlawkeep\":false": {
-        "match": [
-          "{\"inlawkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"inlawkeep\":true}"
-        ]
-      },
-      "\"inlawkeep\":true": {
-        "match": [
-          "{\"inlawkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"inlawkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "inlawkeep result (switch off): would 107015=1, fixed 107016=0, errors 107017=0"
-        ],
-        "noMatch": [
-          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=0",
-          "inlawkeep result (switch off): would 107015=0, fixed 107016=0, errors 107017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=0"
-        ],
-        "noMatch": [
-          "inlawkeep result (switch off): would 107015=1, fixed 107016=0, errors 107017=0",
-          "inlawkeep result (switch on): would 107015=1, fixed 107016=1, errors 107017=2",
-          "inlawkeep result (switch on): would 107015=1, fixed 107016=0, errors 107017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "oldflirtgone-force",
-    "bug": "the bit \"Romantic\" stays when the liking has faded to 0, and \"Romantic Interest\" asks for this bit and a liking of 1 (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: oldflirtgone (default on, the user decided), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Somebody who was flirted with once and then forgotten. Years later one friendly social makes the two a romance again, with everything that hangs on it: jealousy, cheating, the count of romances. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107018 up). on: 'verdict: FIXED' (fixed 107019 up). errors 107020 = 0. The same with and without simler90's core.",
-    "switches": [
-      "oldflirtgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldflirtgone": false
-        },
-        "mustMatch": "\"oldflirtgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs who flirted, a hair above 0"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a night of fading pass, then one friendly talk"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldflirtgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldflirtgone": true
-        },
-        "mustMatch": "\"oldflirtgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs who flirted, a hair above 0"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a night of fading pass, then one friendly talk"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OldflirtgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oldflirtgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oldflirtgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oldflirtgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"oldflirtgone force (switch off): a flirt faded to 0, then a friendly talk: RomanticInterest; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"oldflirtgone force (switch on): a flirt faded to 0, then a friendly talk: RomanticInterest; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"oldflirtgone\":false": {
-        "match": [
-          "{\"oldflirtgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oldflirtgone\":true}"
-        ]
-      },
-      "\"oldflirtgone\":true": {
-        "match": [
-          "{\"oldflirtgone\":true}"
-        ],
-        "noMatch": [
-          "{\"oldflirtgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oldflirtgone result (switch off): would 107018=1, fixed 107019=0, errors 107020=0"
-        ],
-        "noMatch": [
-          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=0",
-          "oldflirtgone result (switch off): would 107018=0, fixed 107019=0, errors 107020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=0"
-        ],
-        "noMatch": [
-          "oldflirtgone result (switch off): would 107018=1, fixed 107019=0, errors 107020=0",
-          "oldflirtgone result (switch on): would 107018=1, fixed 107019=1, errors 107020=2",
-          "oldflirtgone result (switch on): would 107018=1, fixed 107019=0, errors 107020=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "genieloveend-force",
-    "bug": "the wish for love of the genie marks the relationship, the midnight fade skips a marked one, and nothing ever takes the mark away (docs/12000)",
-    "fix": "ts3fixes FriendFade.cs: genieloveend (default on, EA bug fix), docs/12000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After a divorce of such a couple the anger stays at -100 for life; the fade back to 0 that every other pair has does not run. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107021 up). on: 'verdict: FIXED' (fixed 107022 up). errors 107023 = 0. The same with and without simler90's core.",
-    "switches": [
-      "genieloveend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "genieloveend": false
-        },
-        "mustMatch": "\"genieloveend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs with the mark of the wish for love who hate each other"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenieloveendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "genieloveend": true
-        },
-        "mustMatch": "\"genieloveend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs with the mark of the wish for love who hate each other"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a night of fading pass"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenieloveendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "genieloveend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "genieloveend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "genieloveend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"genieloveend force (switch off): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"genieloveend force (switch on): a wish for love that ended in hate, liking after a night -100.000, the mark is still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"genieloveend\":false": {
-        "match": [
-          "{\"genieloveend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"genieloveend\":true}"
-        ]
-      },
-      "\"genieloveend\":true": {
-        "match": [
-          "{\"genieloveend\":true}"
-        ],
-        "noMatch": [
-          "{\"genieloveend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "genieloveend result (switch off): would 107021=1, fixed 107022=0, errors 107023=0"
-        ],
-        "noMatch": [
-          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=0",
-          "genieloveend result (switch off): would 107021=0, fixed 107022=0, errors 107023=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=0"
-        ],
-        "noMatch": [
-          "genieloveend result (switch off): would 107021=1, fixed 107022=0, errors 107023=0",
-          "genieloveend result (switch on): would 107021=1, fixed 107022=1, errors 107023=2",
-          "genieloveend result (switch on): would 107021=1, fixed 107022=0, errors 107023=0"
-        ]
-      }
-    }
   }
 ]
