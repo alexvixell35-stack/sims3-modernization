@@ -23,6 +23,7 @@ import { readSwitches } from './session-reuse.ts';
 import { answerFail, mustMatchFail, mustMatchRetry, polledRead, verdictFail } from './fixes-require.ts';
 import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
+import { appliedLog } from './applied-log.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
 import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
@@ -37,6 +38,7 @@ const stamp = () => new Date().toISOString().slice(11, 19);
 // timeoutS: a step's own reply timeout, as profile-world.ts. A forced step may wait inside EA's code: curing a vampire rebuilds the outfits
 // (12 s), a route plan in the agent's task polls up to 1000 frames (r22-w1). After 8 s it counted as hung and took the repros behind it along.
 const ag = async (c: string, args?: object, timeoutS = /_(force|saveload)$/.test(c) ? 60 : 8): Promise<any> => {
+  if (c === 'patches') timeoutS = Math.max(timeoutS, 60);  // test tree: the big reply stalls the game 8 to 14 s
   const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
   try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
@@ -122,6 +124,7 @@ if (!process.argv.includes('--no-load'))
   execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${r.save}.sims3`], { windowsHide: true, stdio: 'inherit' });
 const alive = watchGame(); // FAIL as soon as the game dies, never a PASS on a dead game
 await ag('autopilot', { enabled: true, speed: 'ultra', dialogs: true });
+await appliedLog(ag, l => console.log(`${stamp()} ${l}`));
 // --set a=true,b=false: switch fixes for this run (patches command), e.g. to bisect which one causes a bug
 const set = process.argv.indexOf('--set');
 if (set > 0) {
