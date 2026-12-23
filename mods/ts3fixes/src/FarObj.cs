@@ -160,6 +160,13 @@ namespace Ts3Fixes
                 Lot lot = (Lot)(object)this;
                 if (FoDoorWake(lot) || !FoPulse(lot, 2, 0f)) DoorOrig();  // FO-10: queued privacy work wakes a far lot first
             }
+
+            // DoorHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void DoorHook_v036()
+            {
+                if (sFoGen != FarSwGen()) FoRefresh();
+                if (!sFoHook || !FoPulse((Lot)(object)this, 2, 0f)) DoorOrig();
+            }
             public void DoorOrig() { }  // receives Lot.UpdateDoorPrivacy
         }
 
@@ -720,7 +727,7 @@ namespace Ts3Fixes
             FaCounters(c);  // FO-7 [4870-4879], FarApply.cs
             FxCounters(c);  // FO-9 [5420-5430] and FO-10 [5440-5449], FarObjChecks.cs
             FtCounters(c);  // FO-12 [5380-5399], FarTraffic.cs
-            FwCounters(c);  // FO-15 [5400-5419], FarWorldLot.cs
+            FwCounters(c);  // FO-15 [26920-26939], FarWorldLot.cs
             FfCounters(c);  // FO-11 [5340-5349], FarFire.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }

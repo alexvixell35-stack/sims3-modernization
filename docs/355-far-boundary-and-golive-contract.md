@@ -535,7 +535,7 @@ Open for the owner:
 FS-16 builds the T4 placeholder (docs/324 T4, the Sim half of lazy instantiation, docs/340 §6.5) in `FarSimT4.cs` /
 `FarSimT4Core.cs` under `farsimt4` (default off; it also needs `farsim`, `farsimt3` and `farhold` on and
 `farsimshadow` off). RX-9 (docs/922 §4, branch `research/rx5-rx9-1204`) is an unsigned draft: nothing here may turn on
-before the owner signs it. Counters 5360-5379 (docs/registry.md; 6040-6059 before 2026-12-06). Built, NOT RUN.
+before the owner signs it. Counters 26900-26919 (docs/registry.md; 5360-5379 before 2026-12-23, main has `castquick` there). Built, NOT RUN.
 
 | # | Decision | Basis |
 |---|---|---|

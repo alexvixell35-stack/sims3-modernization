@@ -1003,6 +1003,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C7BF70, 0x00C7B2A0},
     {0x00C88D80, 0x00C88540},
     {0x00C88FD0, 0x00C88790},
+    {0x00C8AD90, 0x00000000},  // levelpin.cpp (docs/699): unresolved, [LevelPin] SKIPs on other builds
     {0x00C8EC50, 0x00C8E4A0},
     {0x00D442B0, 0x00D442C0},
     {0x00D4B150, 0x005C5250},
@@ -1848,4 +1849,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00C6F170 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
 // unresolved: 0x00D7BADB no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
 // unresolved: 0x00D7BB0A no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
-constexpr int ts3addr_count = 1723;
+constexpr int ts3addr_count = 1724;

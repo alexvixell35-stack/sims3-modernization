@@ -235,7 +235,7 @@ namespace Ts3Fixes
             new string[] { "farobjapply", "applied:4871", "replayed:4872", "rearmed:4873", "diff:4876", "refused:4879", "errors:1882" },
             new string[] { "farobjfire", "applied:5340", "kept:5341", "nearhousehold:5343", "errors:5349" },
             new string[] { "farsimt3", "applied:5171", "holdrefused:5172", "golives:5175", "must0:5177", "errors:1822" },
-            new string[] { "farsimt4", "applied:5361", "rebuilds:5362", "refused:5374", "conflicts:5370", "errors:5372" },
+            new string[] { "farsimt4", "applied:26901", "rebuilds:26902", "refused:26914", "conflicts:26910", "errors:26912" },
             new string[] { "farsimring", "applied:5301", "scans:5300", "lateonscreen:5303", "budgetover:5304", "flap:5309", "errors:-" },
             new string[] { "farsimplace", "applied:5307", "refused:5308", "errors:26772" },
             new string[] { "farsimprebuild", "applied:5450", "outfits:5451", "hit:5452", "miss:5453", "errors:26770" },

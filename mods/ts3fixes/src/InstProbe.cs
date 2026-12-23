@@ -427,6 +427,17 @@ namespace Ts3Fixes
                     if (e.CsWin != 0) CspClose(e);
                 }
             }
+
+            // CowHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static IGameObject CowHook_v036(string instanceName, ProductVersion version, Vector3 initPos, int level, Vector3 initFwd, Hashtable overrides, Simulator.ObjectInitParameters initData)
+            {
+                IpEv e = sIpOpenN > 0 ? IpTop() : null;
+                if (e == null || e.Part != kIpPartNone || e.TInner == 0 || e.CreateUs != 0) return CowOrig(instanceName, version, initPos, level, initFwd, overrides, initData);
+                e.Part = kIpPartCreate;
+                uint t0 = IpNow();
+                try { return CowOrig(instanceName, version, initPos, level, initFwd, overrides, initData); }
+                finally { uint us = unchecked(IpNow() - t0); e.CreateUs = us == 0 ? 1u : us; e.Part = kIpPartNone; }
+            }
             public static IGameObject CowOrig(string instanceName, ProductVersion version, Vector3 initPos, int level, Vector3 initFwd, Hashtable overrides, Simulator.ObjectInitParameters initData) { return null; } // receives GlobalFunctions.CreateObjectWithOverrides
         }
 
@@ -467,6 +478,16 @@ namespace Ts3Fixes
                 try { CreOrig(); }
                 finally { uint us = unchecked(IpNow() - t0); e.OnCreUs = us == 0 ? 1u : us; CspPart(e, kCspExcl, false); }
             }
+
+            // CreHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void CreHook_v036()
+            {
+                IpEv e = sIpOpenN > 0 ? IpTop() : null;
+                if (e == null || e.Part != kIpPartCreate || e.OnCreUs != 0) { CreOrig(); return; }
+                uint t0 = IpNow();
+                try { CreOrig(); }
+                finally { uint us = unchecked(IpNow() - t0); e.OnCreUs = us == 0 ? 1u : us; }
+            }
             public void CreOrig() { } // receives Sim.OnCreation
 
             public void StartHook()
@@ -478,6 +499,36 @@ namespace Ts3Fixes
                     uint t0 = IpNow();
                     try { StartOrig(); }
                     finally { uint us = unchecked(IpNow() - t0); e.OnStartUs = us == 0 ? 1u : us; CspPart(e, kCspExcl, false); }
+                    return;
+                }
+                bool alone = false;
+                try { alone = e == null && ((object)this).GetType() == typeof(Sim) && IpOn(); } catch (Exception) { }  // not PieMenuSimHead / CAS preview Sims
+                if (!alone) { StartOrig(); return; }
+                uint s0 = IpNow();
+                try { StartOrig(); }
+                finally
+                {
+                    try
+                    {
+                        int us = (int)Math.Min(unchecked(IpNow() - s0), (uint)int.MaxValue);
+                        PatchCounters()[1532]++;
+                        Sim s = (Sim)(object)this;
+                        string ph = IpPhase();
+                        IpQueue(ph, "startuponly", us, "instprobe: startuponly " + ph + " " + IpHead(s.SimDescription, s) + " t " + System.Environment.TickCount + " ms " + InstProbeCore.Ms(us));
+                    }
+                    catch (Exception) { PatchCounters()[1534]++; }
+                }
+            }
+
+            // StartHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void StartHook_v036()
+            {
+                IpEv e = sIpOpenN > 0 ? IpTop() : null;
+                if (e != null && e.Part == kIpPartCreate && e.OnStartUs == 0)
+                {
+                    uint t0 = IpNow();
+                    try { StartOrig(); }
+                    finally { uint us = unchecked(IpNow() - t0); e.OnStartUs = us == 0 ? 1u : us; }
                     return;
                 }
                 bool alone = false;

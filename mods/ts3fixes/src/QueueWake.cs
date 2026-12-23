@@ -83,6 +83,13 @@ namespace Ts3Fixes
                 if (sFpCore != null && sFpCore.Count != 0) FpPushed(this);  // FS-8 eaPush: a parked Sim got an interaction (FarSimPark.cs)
             }
 
+            // AddedHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddedHook_v036()
+            {
+                AddedOrig();
+                if (sQwMarks.Count != 0) QwAdded(this);
+            }
+
             public void AddedOrig() { }  // receives InteractionInstance.OnAddedToQueue's body (or the hook stacked before ours)
         }
 

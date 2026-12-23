@@ -748,7 +748,7 @@ neither exists. If the census shows a real share, the cell park keys cells to th
 ### 17.3 Names, counters, tests
 
 - Read-back line `farworldlot: ...`.
-- Counters 5400-5419 (`fixes-5400`, owner approval pending): `farobjWlCensus`, `farobjWlTimers`, `farobjWlNone`,
+- Counters 26920-26939 (`fixes-26920`, owner approval pending): `farobjWlCensus`, `farobjWlTimers`, `farobjWlNone`,
   `farobjWlSim`, `farobjWlLotless`, `farobjWlOnLot`, `farobjWlOther`, `farobjWlLotlessFar`, `farobjWlLotlessPerDay`,
   `farobjWlLate` (0), `farobjWlOnLotParked`, `farobjWlBroadcasters`, `farobjWlWorldBad` (0), `farobjWlRoaming`,
   `farobjWlRoamMoved`, `farobjWlErrors` (0); 5416-5419 spare.
@@ -763,7 +763,7 @@ neither exists. If the census shows a real share, the cell park keys cells to th
   enough far lot-less work to build Hook B take mode and a cell park, or does docs/346 Q2 close as "live"?
 - Q-W2: the world-lot pulse share of the 20-27 ms/s `WorldLot` row is unmeasured; a timed split (FO-1 probe style) would
   say whether a cell FarLight for lot-less broadcasters pays.
-- Q-W3: approval for 6110-6129 (moved 2026-12-06 to 5400-5419, in the block given on #841).
+- Q-W3: approval for 6110-6129 (moved 2026-12-06 to 5400-5419, and with the merge of v0.3.6 on 2026-12-23 to 26920-26939: main has `owidlehome` at 5400-5405).
 
 ## 18. FO-11: fire model (2026-12-04)
 

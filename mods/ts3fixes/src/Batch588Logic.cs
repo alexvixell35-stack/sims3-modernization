@@ -797,6 +797,71 @@ namespace Ts3Fixes
                 float[] mult = (float[])sRcMult.GetValue(svc);
                 float[] array = new float[list.Count];
                 int num = 0;
+                // indexed loops, not foreach: a List enumerator in a sleeping frame cannot be saved (docs/1016 §20); `list` is local, so the walk is the same
+                for (int li = 0; li < list.Count; li++)
+                {
+                    StoryAction item = list[li];
+                    if (!ignore) Simulator.Sleep(0u);
+                    if (ignore || item.IsValid())
+                    {
+                        float external = 1f;
+                        int category = item.Tuning.Category;
+                        if (category >= 0 && category < mult.Length && !ignore) external = mult[category];
+                        float score = demo.ScoreAction(item, external);
+                        if (score > 0f) array[num] = score;
+                    }
+                    num++;
+                }
+                if (!ignore) Simulator.Sleep(0u);
+                float max = 0f;
+                num = 0;
+                for (int lj = 0; lj < list.Count; lj++)
+                {
+                    StoryAction item2 = list[lj];
+                    if (!ignore && !item2.IsValid()) array[num] = 0f;
+                    else if (array[num] > max) max = array[num];
+                    num++;
+                }
+                float drop = (float)sRcDrop.GetValue(null);
+                for (int i = 0; i < array.Length; i++) if (array[i] < max * drop) array[i] = 0f;
+                int pick = RandomUtil.GetWeightedIndex(array);
+                StoryAction action = list[pick];
+                if (array[pick] > 0f && action.IsValid())
+                {
+                    bool played = false;
+                    try { played = SpTouchesPlayed(action, 0); }
+                    catch (Exception) { PatchCounters()[2961]++; played = true; }  // unknown scope counts as household
+                    if (played) { PatchCounters()[2959]++; return demo.TotalError; }
+                    if (sRcNotify != null) sRcNotify.Invoke(null, new object[] { action });
+                    action.Execute();
+                    int category2 = action.Tuning.Category;
+                    DemographicTuningTable tun = (DemographicTuningTable)sRcTun.GetValue(svc);
+                    DemographicTuningTable.DelayTuning value;
+                    if (category2 >= 0 && category2 < mult.Length && tun.CategoryTuning.TryGetValue(category2, out value) && value.Max > 0f)
+                    {
+                        ((float[])sRcLast.GetValue(svc))[category2] = SimClock.ElapsedTime(TimeUnit.Days);
+                        mult[category2] = 0f;
+                    }
+                    if (ignore) return demo.CalculateNewError(action);
+                }
+                return demo.TotalError;
+            }
+
+            public float TryHook_v035(bool ignoreAllCooldownsAndAttenuation)
+            {
+                if (sRcMissing.Length > 0 || !ShortcutOn("sprecheck")) { if (sRcMissing.Length == 0) PatchCounters()[2960]++; return TryOrig(ignoreAllCooldownsAndAttenuation); }
+                bool ignore = ignoreAllCooldownsAndAttenuation;
+                StoryProgressionService svc = (StoryProgressionService)(object)this;
+                // EA's TryOneAction
+                sRcUpdate.Invoke(svc, null);
+                Demographics demo = (Demographics)sRcDemo.GetValue(svc);
+                demo.Collect();
+                if (ignore && demo.TotalError <= (float)sRcTarget.GetValue(null)) return demo.TotalError;
+                List<StoryAction> list = demo.GenerateActions(ignore);
+                if (list.Count == 0) return demo.TotalError;
+                float[] mult = (float[])sRcMult.GetValue(svc);
+                float[] array = new float[list.Count];
+                int num = 0;
                 foreach (StoryAction item in list)
                 {
                     if (!ignore) Simulator.Sleep(0u);
@@ -893,6 +958,24 @@ namespace Ts3Fixes
             public bool AcquireHook(AcquireOccupationParameters occupationParameters)
             {
                 if (sPpSd != null) FsnTouch(sPpSd.GetValue(this) as SimDescription, FarSimNraasCore.KJoin);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
+                string text = null;
+                if (sPpMissing.Length == 0)
+                {
+                    try { text = SpPensionText((CareerManager)(object)this, occupationParameters); }
+                    catch (Exception) { PatchCounters()[2964]++; text = null; }
+                }
+                if (text == null) return AcquireOrig(occupationParameters);
+                if (!ShortcutOn("sppensionprompt")) { PatchCounters()[2963]++; return AcquireOrig(occupationParameters); }
+                PatchCounters()[2962]++;
+                if (!Occupation.ShowYesNoCareerOptionDialog(text)) return false;  // nothing changed yet
+                sPpAuto = text;
+                try { return AcquireOrig(occupationParameters); }
+                finally { sPpAuto = null; }
+            }
+
+            // AcquireHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool AcquireHook_v036(AcquireOccupationParameters occupationParameters)
+            {
                 string text = null;
                 if (sPpMissing.Length == 0)
                 {

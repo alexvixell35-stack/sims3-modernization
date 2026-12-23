@@ -61,6 +61,14 @@ namespace Ts3Fixes
                 if (FhsAny()) FhsDue(this);  // FS-8 (FarHoldSims.cs): a held Sim leaves the park before EA fires its due alarm
                 SimOrig();
             }
+
+            // SimHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SimHook_v036()
+            {
+                if (sFhGen != FarSwGen()) FhRefresh();
+                if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
+                SimOrig();
+            }
             public void SimOrig() { }  // receives AlarmManager.Simulate
         }
 

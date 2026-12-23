@@ -43,10 +43,13 @@ namespace Ts3Agent
             RegisterMainThreadRepro();
             RegisterLabels();
             RegisterTravel();
+            RegisterLotsSpecial();   // LotsSpecialHandlers.cs (docs/370 sec. 59 repros)
             RegisterRouteFreeze();
             RegisterDesignedRepros(); // DesignedReproHandlers.cs (lane L10 2026-11-15)
             RegisterStoveWall();
             RegisterLayout();
+            RegisterGarden();         // GardenHandlers.cs: garden_plant (repro tendskip-check, docs/895)
+            RegisterPlantAlarm();     // PlantAlarmHandlers.cs: plant_alarm (repro plant-alarm-repair)
             RegisterForcedRepro();
             RegisterPkgAbba();
             RegisterStory();

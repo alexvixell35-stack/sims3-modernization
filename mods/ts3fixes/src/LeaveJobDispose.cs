@@ -35,7 +35,28 @@ namespace Ts3Fixes
                 sLeaveOnExit.SetValue(c, Career.LeaveJobReason.kNone);
                 try
                 {
-                    sLeaveJobNow.Invoke(c, new object[] { noted });
+                    // a delegate, not MethodInfo.Invoke: LeaveJobNow is swapped by the household lend hook (docs/370 sec. 74.9)
+                    ((Action<Career.LeaveJobReason>)Bind(typeof(Action<Career.LeaveJobReason>), c, sLeaveJobNow))(noted);
+                    PatchCounters()[2054]++;
+                }
+                catch (Exception e) { ShortcutLog("leavejobdispose: LeaveJobNow threw " + (e.InnerException ?? e).GetType().Name); }
+            }
+
+            // LeaveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LeaveHook_v036(bool showTNS, Career.LeaveJobReason reason)
+            {
+                LeaveOrig(showTNS, reason);
+                if (sLeaveOnExit == null || sLeaveJobNow == null || !ShortcutOn("leavejobdispose")) return;
+                Career c = (Career)(object)this;
+                SimDescription d = c.OwnerDescription;
+                if (d == null || d.IsValidDescription) return;
+                Career.LeaveJobReason noted = (Career.LeaveJobReason)sLeaveOnExit.GetValue(c);
+                if (noted == Career.LeaveJobReason.kNone) return;
+                sLeaveOnExit.SetValue(c, Career.LeaveJobReason.kNone);
+                try
+                {
+                    // a delegate, not MethodInfo.Invoke: LeaveJobNow is swapped by the household lend hook (docs/370 sec. 74.9)
+                    ((Action<Career.LeaveJobReason>)Bind(typeof(Action<Career.LeaveJobReason>), c, sLeaveJobNow))(noted);
                     PatchCounters()[2054]++;
                 }
                 catch (Exception e) { ShortcutLog("leavejobdispose: LeaveJobNow threw " + (e.InnerException ?? e).GetType().Name); }
