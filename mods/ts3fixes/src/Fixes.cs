@@ -2781,7 +2781,7 @@ namespace Ts3Fixes
                 case "swingwatchkeep": return Instantiator.kSwingwatchkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing, ON (EA bug fix)
                 case "dollkeep": return Instantiator.kDollkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others, ON (EA bug fix)
                 case "flirtykeep": return Instantiator.kFlirtykeep;  // WaitCancel.cs (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth, ON (EA bug fix)
-                case "queuekeep": return Instantiator.kQueuekeep;  // WaitCancel.cs (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet, ON (EA bug fix)
+                case "queuekeep": return Instantiator.kQueuekeep;  // WaitCancel.cs (docs/12323): the same for the oil puddle, scarecrow, cat jungle gym, jungle gym, pool table and tablet, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

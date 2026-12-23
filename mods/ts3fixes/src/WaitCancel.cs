@@ -33,7 +33,7 @@ namespace Ts3Fixes
     //   swingwatchkeep [116978-116980] cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
     //   dollkeep       [116981-116983] cancelling a waiting dollhouse order no longer ends the shared play of the others
     //   flirtykeep     [116987-116989] cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
-    //   queuekeep      [116990-116992] the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
+    //   queuekeep      [116990-116992] the same for the oil puddle, scarecrow, cat jungle gym, jungle gym, pool table and tablet
     //
     // EA runs Cleanup for every order that leaves the queue. The mark for "never started" is InteractionStartedAt: 0 in a new order, set by
     // StartInteraction before Run, for running orders, transitions and sub-orders alike. It should be saved with the order (not tested); an order that ran once
@@ -73,7 +73,6 @@ namespace Ts3Fixes
             Patch(typeof(DollHouse).GetNestedType("Play", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnDollHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnFlirtyHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnOilPuddleHook), "CleanupHook", "CleanupOrig");
-            Patch(typeof(SnowAngel.DestroySnowAngel), "Cleanup", Type.EmptyTypes, typeof(WcnSnowAngelHook), "CleanupHook", "CleanupOrig");
             Patch(sWcnScarecrow, "Cleanup", Type.EmptyTypes, typeof(WcnScarecrowHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(CatJungleGym).GetNestedType("PlayIn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnCatGymHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(JungleGym).GetNestedType("PlayOn", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnGymHook), "CleanupHook", "CleanupOrig");
@@ -271,11 +270,6 @@ namespace Ts3Fixes
         public class WcnOilPuddleHook
         {
             public void CleanupHook() { if (!WcnSkip(this, sWcnOilPuddle, "queuekeep", kWcnQueuekeep)) CleanupOrig(); }
-            public void CleanupOrig() { }
-        }
-        public class WcnSnowAngelHook
-        {
-            public void CleanupHook() { if (!WcnSkip(this, typeof(SnowAngel.DestroySnowAngel), "queuekeep", kWcnQueuekeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnScarecrowHook

@@ -17,7 +17,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSwingwatchkeep = true;  // ON by default (EA bug fix); swingwatchkeep (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
         [Tunable] public static bool kDollkeep = true;  // ON by default (EA bug fix); dollkeep (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others
         [Tunable] public static bool kFlirtykeep = true;  // ON by default (EA bug fix); flirtykeep (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
-        [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
+        [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, scarecrow, cat jungle gym, jungle gym, pool table and tablet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

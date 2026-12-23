@@ -31,7 +31,7 @@ Fix (all seven): when a running order would lose something, only the Cleanup of 
 | `swingwatchkeep` | 116978-116980 | baby swing, watch (Store) | the child no longer gets the bonus for being watched | the "being watched" mark of the child | none known |
 | `dollkeep` | 116981-116983 | dollhouse, play | two Sims playing together stop gaining relationship | the "played together" mark; the slot of another player can be freed | none known |
 | `flirtykeep` | 116987-116989 | kissing booth, Be Flirty | the booth no longer counts as flirty while the Sim flirts | the flirty mark of the booth | none known |
-| `queuekeep` | 116990-116992 | oil puddle, destroy snow angel, watch scarecrow, cat jungle gym, jungle gym, three pool table orders, four tablet orders (Store) | the puddle vanishes or the snow angel is destroyed though nobody did it; for the rest see below | the puddle or angel itself, or what a running order holds | puddle and snow angel stay until somebody really cleans or destroys them |
+| `queuekeep` | 116990-116992 | oil puddle, watch scarecrow, cat jungle gym, jungle gym, three pool table orders, four tablet orders (Store) | the puddle vanishes though nobody did it; for the rest see below | the puddle itself, or what a running order holds | the puddle stays until somebody really cleans it |
 
 - Can a sleeping Sim have a second sleep order? Yes. `BedSleep` refuses only the bed he already sleeps in; a nap in the same bed, another bed, or a second click before he lies down is allowed.
 - `queuekeep`, the other classes: the same Sim loses his place among the watchers or on the jungle gym, his cue, the hiding of the cat inside the tower, or the pause of the technophobe moodlet.
@@ -41,6 +41,7 @@ Fix (all seven): when a running order would lose something, only the Cleanup of 
 - Left out: pool table "play" (its Cleanup unregisters a Sim who never ran, on purpose), boarding school (leaves the job on purpose), show stage, ice cream truck, toy box, high chair, fireplace (not certain).
 
 ## Overlap
+- The same fault of "destroy snow angel" is fixed by `snowangelorder` (#1760), which also covers a failed walk; this branch does not hook `DestroySnowAngel.Cleanup`.
 - #1732 (`dreamcleanupran`) hooks the same Cleanup of the dream pod's sleep order. Either order of merging is right: when one does not act, the other is asked, then EA. For a test the off arm of each at the dream pod needs the other switch OFF too, else the other one repairs it.
 - #2008 (`callpetpass`): see Doors above. No method is hooked by both.
 
