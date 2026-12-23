@@ -22,47 +22,47 @@ namespace Ts3Agent
     // errors N; verdict: BROKEN|FIXED|NOBUG"). Everything is made, asked and read in one call; townies stand in for the player's Sims.
     public static partial class Handlers
     {
-        const BindingFlags kFbnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly List<GameObject> sFbnMade = new List<GameObject>();
-        static bool sFbnBug, sFbnCtl;
-        static string sFbnWhat;
-        delegate void FbnPush(Sim s);
-        delegate List<CollectableRelic> FbnJars(Sim s, bool setInUse);
+        const BindingFlags kFbonAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly List<GameObject> sFbonMade = new List<GameObject>();
+        static bool sFbonBug, sFbonCtl;
+        static string sFbonWhat;
+        delegate void FbonPush(Sim s);
+        delegate List<CollectableRelic> FbonJars(Sim s, bool setInUse);
 
         static void RegisterForceBonfireSmall()
         {
-            Dispatcher.Register("bonfirecold_force", delegate (Args a) { return FbnRun(a, "bonfirecold", 118831, FbnFire); });
-            Dispatcher.Register("firepitjoin_force", delegate (Args a) { return FbnRun(a, "firepitjoin", 118834, FbnPit); });
-            Dispatcher.Register("ghoststoryend_force", delegate (Args a) { return FbnRun(a, "ghoststoryend", 118837, FbnStory); });
-            Dispatcher.Register("calljarsfree_force", delegate (Args a) { return FbnRun(a, "calljarsfree", 118840, FbnJar); });
+            Dispatcher.Register("bonfirecold_force", delegate (Args a) { return FbonRun(a, "bonfirecold", 118831, FbonFire); });
+            Dispatcher.Register("firepitjoin_force", delegate (Args a) { return FbonRun(a, "firepitjoin", 118834, FbonPit); });
+            Dispatcher.Register("ghoststoryend_force", delegate (Args a) { return FbonRun(a, "ghoststoryend", 118837, FbonStory); });
+            Dispatcher.Register("calljarsfree_force", delegate (Args a) { return FbonRun(a, "calljarsfree", 118840, FbonJar); });
         }
 
-        delegate void FbnBody();
+        delegate void FbonBody();
 
-        static object FbnRun(Args a, string sw, int w, FbnBody body)
+        static object FbonRun(Args a, string sw, int w, FbonBody body)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
-            if (a.Str("op", "run") == "undo") { FbnUndo(); r["undone"] = true; return r; }
+            if (a.Str("op", "run") == "undo") { FbonUndo(); r["undone"] = true; return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             int would = c[w], fix = c[w + 1], err = c[w + 2];
-            sFbnBug = sFbnCtl = false; sFbnWhat = null;
+            sFbonBug = sFbonCtl = false; sFbonWhat = null;
             try { body(); }
-            catch (Exception) { FbnUndo(); throw; }
+            catch (Exception) { FbonUndo(); throw; }
             would = c[w] - would; fix = c[w + 1] - fix; err = c[w + 2] - err;
-            string v = err > 0 || !sFbnCtl ? "NOBUG" : would > 0 && fix == 0 && sFbnBug ? "BROKEN" : fix > 0 && would == 0 && !sFbnBug ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sFbnWhat + "; control " + (sFbnCtl ? "ok" : "failed") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + v;
+            string v = err > 0 || !sFbonCtl ? "NOBUG" : would > 0 && fix == 0 && sFbonBug ? "BROKEN" : fix > 0 && would == 0 && !sFbonBug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sFbonWhat + "; control " + (sFbonCtl ? "ok" : "failed") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + v;
             return r;
         }
 
-        static void FbnUndo()
+        static void FbonUndo()
         {
-            foreach (GameObject g in sFbnMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFbnMade.Clear();
+            foreach (GameObject g in sFbonMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFbonMade.Clear();
         }
 
-        static List<Sim> FbnTownies(int n, bool idle)
+        static List<Sim> FbonTownies(int n, bool idle)
         {
             List<Sim> l = new List<Sim>();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -77,7 +77,7 @@ namespace Ts3Agent
             return l;
         }
 
-        static T FbnMake<T>(string name) where T : GameObject
+        static T FbonMake<T>(string name) where T : GameObject
         {
             foreach (BuildBuyProduct p in Catalog())
             {
@@ -85,14 +85,14 @@ namespace Ts3Agent
                 GameObject g = null;
                 try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
                 if (g == null) continue;
-                sFbnMade.Add(g);
+                sFbonMade.Add(g);
                 T t = g as T;
                 if (t != null) return t;
             }
             throw new McpException("setup: no " + name + " in the catalog");
         }
 
-        static void FbnBeside(GameObject o, Sim s)
+        static void FbonBeside(GameObject o, Sim s)
         {
             Vector3 p = s.Position + new Vector3(1.5f, 0f, 0f), f = Vector3.UnitZ;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f)) throw new McpException("setup: no free place beside the first Sim");
@@ -102,50 +102,50 @@ namespace Ts3Agent
             if (o.LotCurrent == null) throw new McpException("setup: the object is on no lot");
         }
 
-        static object FbnCall(object o, Type t, string m, params object[] args) { return t.GetMethod(m, kFbnAll).Invoke(o, args); }
+        static object FbonCall(object o, Type t, string m, params object[] args) { return t.GetMethod(m, kFbonAll).Invoke(o, args); }
 
-        static ReactionBroadcaster FbnWarmth(BonFire b) { return (ReactionBroadcaster)typeof(BonFire).GetField("mCozyFireEffectBroadcast", kFbnAll).GetValue(b); }
+        static ReactionBroadcaster FbonWarmth(BonFire b) { return (ReactionBroadcaster)typeof(BonFire).GetField("mCozyFireEffectBroadcast", kFbonAll).GetValue(b); }
 
         // Lights a bonfire and puts it out with EA's own steps of "Light" and "Put Out". The off arm leaves its warm dead bonfire for the
         // sweep step. Controls: burnt out by itself it is cold in both arms, lit again it is warm.
-        static void FbnFire()
+        static void FbonFire()
         {
             BonFire b = GlobalFunctions.CreateObjectOutOfWorld("bonFire", ProductVersion.EP9) as BonFire;  // as EA's NPC party makes it
             if (b == null) throw new McpException("setup: the game made no bonfire (University Life)");
-            sFbnMade.Add(b);
-            FbnBeside(b, FbnTownies(1, false)[0]);
-            FbnCall(b, typeof(BonFire), "IncreaseFireLevel");
-            ReactionBroadcaster r = FbnWarmth(b);
+            sFbonMade.Add(b);
+            FbonBeside(b, FbonTownies(1, false)[0]);
+            FbonCall(b, typeof(BonFire), "IncreaseFireLevel");
+            ReactionBroadcaster r = FbonWarmth(b);
             bool lit = b.IsFireLit() && r != null && r.BroadcastingObject != null;
-            FbnCall(b, typeof(BonFire), "ReduceFireLevel");
-            bool own = !b.IsFireLit() && FbnWarmth(b) == null && r.BroadcastingObject == null;
-            FbnCall(b, typeof(BonFire), "IncreaseFireLevel");
-            FbnCall(b, typeof(BonFire), "ExtinguishFire", null, null);
-            r = FbnWarmth(b);
-            sFbnBug = !b.IsFireLit() && r != null && r.BroadcastingObject != null;
+            FbonCall(b, typeof(BonFire), "ReduceFireLevel");
+            bool own = !b.IsFireLit() && FbonWarmth(b) == null && r.BroadcastingObject == null;
+            FbonCall(b, typeof(BonFire), "IncreaseFireLevel");
+            FbonCall(b, typeof(BonFire), "ExtinguishFire", null, null);
+            r = FbonWarmth(b);
+            sFbonBug = !b.IsFireLit() && r != null && r.BroadcastingObject != null;
             bool again = true;
-            if (!sFbnBug)
+            if (!sFbonBug)
             {
-                FbnCall(b, typeof(BonFire), "IncreaseFireLevel");
-                r = FbnWarmth(b);
+                FbonCall(b, typeof(BonFire), "IncreaseFireLevel");
+                r = FbonWarmth(b);
                 again = b.IsFireLit() && r != null && r.BroadcastingObject != null;
-                FbnCall(b, typeof(BonFire), "ExtinguishFire", null, null);
+                FbonCall(b, typeof(BonFire), "ExtinguishFire", null, null);
             }
-            sFbnCtl = lit && own && again;
-            sFbnWhat = "put out and still warm " + sFbnBug + ", lit warm " + lit + ", burnt out by itself cold " + own + ", lit again warm " + (sFbnBug ? "not asked" : again.ToString());
+            sFbonCtl = lit && own && again;
+            sFbonWhat = "put out and still warm " + sFbonBug + ", lit warm " + lit + ", burnt out by itself cold " + own + ", lit again warm " + (sFbonBug ? "not asked" : again.ToString());
         }
 
         // EA's step after sitting down, 20 times at a lit pit and 5 times at an unlit one; nobody sits, nobody roasts.
-        static void FbnPit()
+        static void FbonPit()
         {
-            Sim s = FbnTownies(1, true)[0];
-            FirePit p = FbnMake<FirePit>("firepit");
-            FbnBeside(p, s);
+            Sim s = FbonTownies(1, true)[0];
+            FirePit p = FbonMake<FirePit>("firepit");
+            FbonBeside(p, s);
             InteractionInstance ask = FirePit.AskToJoinFirePit.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             ask.InstanceActor = s;
-            typeof(FirePit.AskToJoinFirePit).GetField("mFirePit", kFbnAll).SetValue(ask, p);
-            FbnPush push = (FbnPush)Delegate.CreateDelegate(typeof(FbnPush), ask, typeof(FirePit.AskToJoinFirePit).GetMethod("PushSitAndWait", kFbnAll));  // bind-ok: AskToJoinFirePit.PushSitAndWait is concrete
-            FbnCall(p, typeof(FirePit), "Light", null, null);
+            typeof(FirePit.AskToJoinFirePit).GetField("mFirePit", kFbonAll).SetValue(ask, p);
+            FbonPush push = (FbonPush)Delegate.CreateDelegate(typeof(FbonPush), ask, typeof(FirePit.AskToJoinFirePit).GetMethod("PushSitAndWait", kFbonAll));  // bind-ok: AskToJoinFirePit.PushSitAndWait is concrete
+            FbonCall(p, typeof(FirePit), "Light", null, null);
             if (!p.CanEnjoy) throw new McpException("setup: the pit did not light");
             int poke = 0, marsh = 0, empty = 0, dark = 0;
             for (int i = 0; i < 20; i++)
@@ -156,7 +156,7 @@ namespace Ts3Agent
                 if (n == "PokeFire") poke++; else if (n == "RoastMarshmallow") marsh++; else empty++;
                 s.InteractionQueue.CancelAllInteractions();
             }
-            FbnCall(p, typeof(FirePit), "PutOut", null, null);
+            FbonCall(p, typeof(FirePit), "PutOut", null, null);
             for (int i = 0; i < 5; i++)
             {
                 push(s);
@@ -164,16 +164,16 @@ namespace Ts3Agent
                 if (h != null && h.GetType().Name == "RoastMarshmallow") dark++;
                 s.InteractionQueue.CancelAllInteractions();
             }
-            FbnUndo();
-            sFbnBug = empty > 0;
-            sFbnCtl = poke > 0 && dark == 0;
-            sFbnWhat = "of 20 invitations " + empty + " with nothing to do, " + marsh + " marshmallows, " + poke + " pokes; marshmallows at an unlit pit " + dark;
+            FbonUndo();
+            sFbonBug = empty > 0;
+            sFbonCtl = poke > 0 && dark == 0;
+            sFbonWhat = "of 20 invitations " + empty + " with nothing to do, " + marsh + " marshmallows, " + poke + " pokes; marshmallows at an unlit pit " + dark;
         }
 
         // A listener subscribes to a story that isn't running any more. Controls: at a running story he stays until EA's own call frees him.
-        static void FbnStory()
+        static void FbonStory()
         {
-            List<Sim> l = FbnTownies(2, false);
+            List<Sim> l = FbonTownies(2, false);
             Sim teller = l[0], s = l[1];
             const ExitReason both = ExitReason.CanceledByScript | ExitReason.Finished;
             if (s.HasExitReason(both)) throw new McpException("setup: the listener already has an exit reason");
@@ -181,15 +181,15 @@ namespace Ts3Agent
             Sim.TellGhostStory story = (Sim.TellGhostStory)((InteractionDefinition)Sim.TellGhostStory.Singleton).CreateInstance(teller, teller, pr, false, true);
             Sim.ListenToGhostStory listen = (Sim.ListenToGhostStory)Sim.ListenToGhostStory.Singleton.CreateInstance(teller, s, pr, false, true);
             story.InstanceActor = teller; listen.InstanceActor = s;
-            Sim.TellGhostStory.ExitListenToGhostStoryInteraction exit = (Sim.TellGhostStory.ExitListenToGhostStoryInteraction)Delegate.CreateDelegate(typeof(Sim.TellGhostStory.ExitListenToGhostStoryInteraction), listen, typeof(Sim.ListenToGhostStory).GetMethod("ExitInteraction", kFbnAll));  // bind-ok: ListenToGhostStory.ExitInteraction is concrete
-            Stack<InteractionInstance> running = (Stack<InteractionInstance>)typeof(InteractionQueue).GetField("mRunningInteractions", kFbnAll).GetValue(teller.InteractionQueue);
+            Sim.TellGhostStory.ExitListenToGhostStoryInteraction exit = (Sim.TellGhostStory.ExitListenToGhostStoryInteraction)Delegate.CreateDelegate(typeof(Sim.TellGhostStory.ExitListenToGhostStoryInteraction), listen, typeof(Sim.ListenToGhostStory).GetMethod("ExitInteraction", kFbonAll));  // bind-ok: ListenToGhostStory.ExitInteraction is concrete
+            Stack<InteractionInstance> running = (Stack<InteractionInstance>)typeof(InteractionQueue).GetField("mRunningInteractions", kFbonAll).GetValue(teller.InteractionQueue);
             bool stays, freed, late;
             try
             {
                 running.Push(story);
                 try { story.AudienceDisperseEvent += exit; stays = !s.HasExitReason(both); }
                 finally { running.Pop(); }
-                FbnCall(story, typeof(Sim.TellGhostStory), "DisperseAudience");
+                FbonCall(story, typeof(Sim.TellGhostStory), "DisperseAudience");
                 freed = s.HasExitReason(ExitReason.Finished);
                 s.RemoveExitReason(both);
                 story.AudienceDisperseEvent += exit;
@@ -197,17 +197,17 @@ namespace Ts3Agent
                 story.AudienceDisperseEvent -= exit;
             }
             finally { s.RemoveExitReason(both); }
-            sFbnBug = !late;
-            sFbnCtl = stays && freed;
-            sFbnWhat = "listener of a story that is over gets free " + late + ", at a running story he stays " + stays + " and EA's end frees him " + freed;
+            sFbonBug = !late;
+            sFbonCtl = stays && freed;
+            sFbonWhat = "listener of a story that is over gets free " + late + ", at a running story he stays " + stays + " and EA's end frees him " + freed;
         }
 
         // Six jars in a townie's pocket, then EA's step of the order. Controls: five jars give five, four jars take none.
-        static void FbnJar()
+        static void FbonJar()
         {
-            Sim s = FbnTownies(1, false)[0];
-            Sarcophagus o = FbnMake<Sarcophagus>("sarcophagus");
-            FbnJars get = (FbnJars)Delegate.CreateDelegate(typeof(FbnJars), o, typeof(Sarcophagus).GetMethod("GetMummyIngredients", kFbnAll));  // bind-ok: Sarcophagus.GetMummyIngredients is concrete
+            Sim s = FbonTownies(1, false)[0];
+            Sarcophagus o = FbonMake<Sarcophagus>("sarcophagus");
+            FbonJars get = (FbonJars)Delegate.CreateDelegate(typeof(FbonJars), o, typeof(Sarcophagus).GetMethod("GetMummyIngredients", kFbonAll));  // bind-ok: Sarcophagus.GetMummyIngredients is concrete
             List<CollectableRelic> jars = new List<CollectableRelic>();
             try
             {
@@ -215,38 +215,38 @@ namespace Ts3Agent
                 {
                     CollectableRelic j = Relic.CreateCollectableRelic(CollectableRelicType.ConopicJars, RelicCultureType.Egypt, 100);
                     if (j == null) throw new McpException("setup: the game made no jar (World Adventures)");
-                    sFbnMade.Add(j);
+                    sFbonMade.Add(j);
                     if (!s.Inventory.TryToAddTemporary(j)) throw new McpException("setup: a jar did not go into the pocket");
                     jars.Add(j);
                 }
                 int all = get(s, false).Count;
                 if (all != 6) throw new McpException("setup: " + all + " of 6 jars in the pocket");
-                int six = get(s, true).Count, held = FbnHeld(s, jars);
-                FbnFree(s, jars);
+                int six = get(s, true).Count, held = FbonHeld(s, jars);
+                FbonFree(s, jars);
                 s.Inventory.RemoveByForce(jars[5]);
-                int five = get(s, true).Count, heldFive = FbnHeld(s, jars);
-                FbnFree(s, jars);
+                int five = get(s, true).Count, heldFive = FbonHeld(s, jars);
+                FbonFree(s, jars);
                 s.Inventory.RemoveByForce(jars[4]);
-                int four = get(s, true).Count, heldFour = FbnHeld(s, jars);
-                sFbnBug = six != 5 && held > 0;
-                sFbnCtl = five == 5 && heldFive == 5 && four == 4 && heldFour == 0 && held == 5;
-                sFbnWhat = "with 6 jars the order gets " + six + " (it wants 5) and " + held + " are taken; with 5 it gets " + five + ", " + heldFive + " taken; with 4 it gets " + four + ", " + heldFour + " taken";
+                int four = get(s, true).Count, heldFour = FbonHeld(s, jars);
+                sFbonBug = six != 5 && held > 0;
+                sFbonCtl = five == 5 && heldFive == 5 && four == 4 && heldFour == 0 && held == 5;
+                sFbonWhat = "with 6 jars the order gets " + six + " (it wants 5) and " + held + " are taken; with 5 it gets " + five + ", " + heldFive + " taken; with 4 it gets " + four + ", " + heldFour + " taken";
             }
             finally
             {
-                FbnFree(s, jars);
+                FbonFree(s, jars);
                 foreach (CollectableRelic j in jars) if (s.Inventory.Contains(j)) s.Inventory.RemoveByForce(j);
-                FbnUndo();
+                FbonUndo();
             }
         }
 
-        static int FbnHeld(Sim s, List<CollectableRelic> jars)
+        static int FbonHeld(Sim s, List<CollectableRelic> jars)
         {
             int n = 0;
             foreach (CollectableRelic j in jars) if (s.Inventory.Contains(j) && s.Inventory.GetInUse(j)) n++;
             return n;
         }
 
-        static void FbnFree(Sim s, List<CollectableRelic> jars) { foreach (CollectableRelic j in jars) if (s.Inventory.Contains(j)) s.Inventory.SetNotInUse(j); }
+        static void FbonFree(Sim s, List<CollectableRelic> jars) { foreach (CollectableRelic j in jars) if (s.Inventory.Contains(j)) s.Inventory.SetNotInUse(j); }
     }
 }
