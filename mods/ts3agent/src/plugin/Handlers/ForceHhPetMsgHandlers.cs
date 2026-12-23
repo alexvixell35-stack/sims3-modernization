@@ -19,17 +19,17 @@ namespace Ts3Agent
     {
         static void RegisterForceHhPetMsg() { Dispatcher.Register("hhpetmsg_force", ForceHhPetMsg); }
 
-        static List<SimDescription> sHpfPets = new List<SimDescription>();
-        static SimDescription sHpfHuman;
-        static string sHpfReason;
-        static bool sHpfValid;
-        static int[] sHpfBase, sHpfAfter;
-        const int kHpfWould = 36470, kHpfFixed = 36471, kHpfErr = 36472;
+        static List<SimDescription> sHpfwPets = new List<SimDescription>();
+        static SimDescription sHpfwHuman;
+        static string sHpfwReason;
+        static bool sHpfwValid;
+        static int[] sHpfwBase, sHpfwAfter;
+        const int kHpfwWould = 36470, kHpfwFixed = 36471, kHpfwErr = 36472;
 
-        static int[] HpfCounters()
+        static int[] HpfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kHpfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kHpfwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -39,50 +39,50 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                HpfUndo();
+                HpfwUndo();
                 Sims3.Gameplay.Actors.Sim me = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
-                sHpfHuman = me != null ? me.SimDescription : null;
-                if (sHpfHuman == null || !sHpfHuman.IsHuman || sHpfHuman.IsPregnant) throw new McpException("hhpetmsg_force: need a selected human Sim, not pregnant");
+                sHpfwHuman = me != null ? me.SimDescription : null;
+                if (sHpfwHuman == null || !sHpfwHuman.IsHuman || sHpfwHuman.IsPregnant) throw new McpException("hhpetmsg_force: need a selected human Sim, not pregnant");
                 for (int i = 0; i < 7; i++)
                 {
                     SimDescription p = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, CASAgeGenderFlags.Cat);
                     if (p == null) throw new McpException("hhpetmsg_force: GeneticsPet.MakeRandomPet gave null (Pets not installed?)");
-                    sHpfPets.Add(p);
+                    sHpfwPets.Add(p);
                 }
-                sHpfBase = (int[])HpfCounters().Clone(); sHpfAfter = null;
-                Dictionary<string, object> r = Util.Obj(); r["pets"] = sHpfPets.Count; return r;
+                sHpfwBase = (int[])HpfwCounters().Clone(); sHpfwAfter = null;
+                Dictionary<string, object> r = Util.Obj(); r["pets"] = sHpfwPets.Count; return r;
             }
-            if (op == "undo") { bool had = sHpfPets.Count > 0; HpfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sHpfHuman == null || sHpfBase == null) throw new McpException("hhpetmsg_force: run op setup first");
+            if (op == "undo") { bool had = sHpfwPets.Count > 0; HpfwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sHpfwHuman == null || sHpfwBase == null) throw new McpException("hhpetmsg_force: run op setup first");
             if (op == "trigger")
             {
                 List<ISimDescription> all = new List<ISimDescription>();
-                all.Add(sHpfHuman);
-                foreach (SimDescription p in sHpfPets) all.Add(p);
-                sHpfBase = (int[])HpfCounters().Clone();
-                sHpfValid = Household.IsValidHousehold(all, out sHpfReason);
-                sHpfAfter = (int[])HpfCounters().Clone();
-                Dictionary<string, object> t = Util.Obj(); t["valid"] = sHpfValid; t["reason"] = sHpfReason; return t;
+                all.Add(sHpfwHuman);
+                foreach (SimDescription p in sHpfwPets) all.Add(p);
+                sHpfwBase = (int[])HpfwCounters().Clone();
+                sHpfwValid = Household.IsValidHousehold(all, out sHpfwReason);
+                sHpfwAfter = (int[])HpfwCounters().Clone();
+                Dictionary<string, object> t = Util.Obj(); t["valid"] = sHpfwValid; t["reason"] = sHpfwReason; return t;
             }
             if (op != "read") throw new McpException("hhpetmsg_force: op setup|trigger|read|undo");
-            if (sHpfAfter == null) throw new McpException("hhpetmsg_force: run op trigger before read");
-            int would = sHpfAfter[kHpfWould] - sHpfBase[kHpfWould], fixd = sHpfAfter[kHpfFixed] - sHpfBase[kHpfFixed], err = sHpfAfter[kHpfErr] - sHpfBase[kHpfErr];
+            if (sHpfwAfter == null) throw new McpException("hhpetmsg_force: run op trigger before read");
+            int would = sHpfwAfter[kHpfwWould] - sHpfwBase[kHpfwWould], fixd = sHpfwAfter[kHpfwFixed] - sHpfwBase[kHpfwFixed], err = sHpfwAfter[kHpfwErr] - sHpfwBase[kHpfwErr];
             bool? on = ModOn("hhpetmsg");
             string plain = Localization.LocalizeString("Ui/Caption/MovingDialog:TooManyPets");
             string preg = Localization.LocalizeString("Ui/Caption/MovingDialog:TooManyPets_Pregnant");
-            string which = sHpfReason == plain ? "TooManyPets" : sHpfReason == preg ? "TooManyPets_Pregnant" : "other";
-            string verdict = err > 0 || sHpfValid ? "NOBUG" : which == "TooManyPets_Pregnant" && would > 0 && fixd == 0 ? "BROKEN" : which == "TooManyPets" && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string which = sHpfwReason == plain ? "TooManyPets" : sHpfwReason == preg ? "TooManyPets_Pregnant" : "other";
+            string verdict = err > 0 || sHpfwValid ? "NOBUG" : which == "TooManyPets_Pregnant" && would > 0 && fixd == 0 ? "BROKEN" : which == "TooManyPets" && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "hhpetmsg force (switch " + (on == true ? "on" : "off") + "): moving check for 1 human + 7 pets, no pregnancy: valid " + sHpfValid + ", text "
+            res["line"] = "hhpetmsg force (switch " + (on == true ? "on" : "off") + "): moving check for 1 human + 7 pets, no pregnancy: valid " + sHpfwValid + ", text "
                 + which + "; pregnancy text kept " + would + ", corrected " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_36470"] = would; res["fixed_36471"] = fixd; res["errors_36472"] = err;
             return res;
         }
 
-        static void HpfUndo()
+        static void HpfwUndo()
         {
-            try { foreach (SimDescription p in sHpfPets) if (p != null && p.Household == null) p.Dispose(); }
-            finally { sHpfPets.Clear(); sHpfHuman = null; }
+            try { foreach (SimDescription p in sHpfwPets) if (p != null && p.Household == null) p.Dispose(); }
+            finally { sHpfwPets.Clear(); sHpfwHuman = null; }
         }
     }
 }
