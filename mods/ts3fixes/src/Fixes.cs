@@ -125,6 +125,7 @@ namespace Ts3Fixes
             ApplyCachedReflection();
             ApplyUiCaches();
             ApplyBuffGridTick();
+            ApplyFriendFadeWish();  // FriendFade.cs (docs/12000): bestfriendwish, pass-through while off
             ApplyHudUnsub();
             ApplyMapViewKeep();
             ApplyBuyIconLeak();

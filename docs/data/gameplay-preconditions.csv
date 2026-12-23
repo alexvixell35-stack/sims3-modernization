@@ -251,6 +251,14 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+lostfriendreal_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs, friends for five days, just above 40; lets a night of fading pass, then lets the friendship fall to 10",stress,,handler,none
+oldfriendbest_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs, friends for 15 days; raises the liking to 85",stress,,handler,none
+bestfriendwish_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs who are best friends forever; invites the best friend to the wedding",stress,,handler,none
+oldfriendtopic_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): an NPC with a best friend of 15 days and no other old friend; asks whether the topic is offered",stress,,handler,none
+coparentkeep_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs with a child, at liking 0 for four days; lets a night of fading pass",stress,,handler,none
+inlawkeep_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs, one the mother-in-law of the other, at liking 0 for four days; lets a night of fading pass",stress,,handler,none
+oldflirtgone_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs who flirted, a hair above 0; lets a night of fading pass, then one friendly talk",stress,,handler,none
+genieloveend_force,ForceFriendFadeHandlers,Live,"none (forced repro, test set-up): two NPCs with the mark of the wish for love who hate each other; lets a night of fading pass",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
