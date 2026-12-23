@@ -171,6 +171,7 @@ namespace Ts3Fixes
                 case "carpetfailmemo": return EpLive(typeof(CfmHook), 1);
                 case "carpoolreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "carpoolschoolskip": return EpLive(typeof(BCsHook), 1, "sCsData", sCsData, null);
+                case "carryonlog": return EpLive(typeof(AcoQueueHook), 0);
                 case "casdefaultskin": return EpLive(typeof(CasSkinHook), 1);
                 case "casesolvedtext": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbtCaseHook), 0), EpLive(typeof(JbtCaseTextHook), 0)), EpLive(typeof(JbtConcertHook), 0, "sJbtConcertPay", sJbtConcertPay, "get")), EpLive(typeof(JbtGameHook), 0)), EpLive(typeof(JbtHolidayHook), 0)), EpLive(typeof(JbtLectureHook), 0)), EpLive(typeof(JbtMeetPayHook), 0, "sJbtMeetPay", sJbtMeetPay, typeof(int), "sJbtMeetPay", sJbtMeetPay, "static")), EpLive(typeof(JbtYearHook), 0));
                 case "casfiltergrid": return EpLive(typeof(CesHook), 0, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sCfgSingleton", sCfgSingleton, null, "sCfgSingleton", sCfgSingleton, "static");

@@ -345,6 +345,17 @@ namespace Ts3Fixes
         [Tunable] public static bool kMarryrefused = true;  // ON by default (EA bug fix); marryrefused (docs/9500): a marriage the game refuses tells the player why
         [Tunable] public static bool kWeddingguestpartner = true;  // ON by default (EA adds the partner of the host the same way; with several engaged couples nothing changes); weddingguestpartner (docs/9500): a parent who hosts the wedding invites the partner from outside
         [Tunable] public static bool kWeddingcakepick = true;  // ON by default (EA bug fix); weddingcakepick (docs/9500): the couple cuts a fresh cake, not the one that is eaten already
+        [Tunable] public static bool kCarryonfire = true;  // ON by default (player decision 12-22: less clicking); carryonfire (docs/9103): firefighters carry on with the next open task of the emergency
+        [Tunable] public static bool kCarryonghost = true;  // ON by default (player decision 12-22: less clicking); carryonghost (docs/9103): ghost hunters carry on with the next ghost or spirit
+        [Tunable] public static bool kCarryonpi = true;  // ON by default (player decision 12-22: less clicking); carryonpi (docs/9103): private investigators carry on with the next open part of the case step, and with the next report
+        [Tunable] public static bool kCarrychild = true;  // ON by default (player decision 12-22: less clicking); carrychild (docs/9103): a firefighter at a fire carries the next trapped child or toddler out
+        [Tunable] public static bool kCarrygnome = true;  // ON by default (player decision 12-22: less clicking); carrygnome (docs/9103): a firefighter grabs the next angry gnome
+        [Tunable] public static bool kCarrybanish = true;  // ON by default (player decision 12-22: less clicking); carrybanish (docs/9103): a ghost hunter banishes the next ghost, also after a scan that revealed some
+        [Tunable] public static bool kCarryspirit = true;  // ON by default (player decision 12-22: less clicking); carryspirit (docs/9103): a ghost hunter captures the spirits that a scan revealed
+        [Tunable] public static bool kCarrysnoop = true;  // ON by default (player decision 12-22: less clicking); carrysnoop (docs/9103): an investigator looks for clues at the next marked place
+        [Tunable] public static bool kCarrydust = true;  // ON by default (player decision 12-22: less clicking); carrydust (docs/9103): an investigator dusts the next marked object
+        [Tunable] public static bool kCarryreport = true;  // ON by default (player decision 12-22: less clicking); carryreport (docs/9103): an investigator writes the next stakeout report
+        [Tunable] public static bool kCarryonlog = false;  // off by default; carryonlog (docs/9103): writes one line for every finished job action: ordered, by itself or carried on, and the minutes idle
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

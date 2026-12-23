@@ -821,6 +821,7 @@ namespace Ts3Fixes
             ApplySerenadeEnd();        // SerenadeEnd.cs (docs/12281): serenadeinuse, serenadeputback, tipjarqueued; hooks only when on at load
             ApplyHomeGames();          // HomeGames.cs (docs/12276): consoletogether, dartsaccuse, dartswalk, dartstie, horseshoewalk; hooks only when on at load
             ApplyWeddingRules();       // WeddingRules.cs (docs/9500): ringsretry, weddinggather, marryrefused, weddingguestpartner, weddingcakepick; hooks only when on at load
+            ApplyCareerCarryOn();      // CareerCarryOn.cs (docs/9103): carryonfire, carryonghost, carryonpi, carrychild, carrygnome, carrybanish, carryspirit, carrysnoop, carrydust, carryreport, carryonlog; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2205,6 +2206,7 @@ namespace Ts3Fixes
         // [116063-116071] serenadeinuse / serenadeputback / tipjarqueued (SerenadeEnd.cs, docs/12281; block 116063-116092): would / fixed / errors each, in that order.
         // [115913-115927] consoletogether / dartsaccuse / dartswalk / dartstie / horseshoewalk (HomeGames.cs, docs/12276; block 115913-115942): would / fixed / errors each, in that order.
         // [82000-82017] ringsretry / weddinggather / marryrefused / weddingguestpartner / weddingcakepick (WeddingRules.cs, docs/9500; block 82000-82029): would / fixed / errors each, in that order.
+        // [78105-78137] carryonfire / carryonghost / carryonpi / carrychild / carrygnome / carrybanish / carryspirit / carrysnoop / carrydust / carryreport / carryonlog (CareerCarryOn.cs, docs/9103; block 78105-78149): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3272,6 +3274,17 @@ namespace Ts3Fixes
                 case "marryrefused": return Instantiator.kMarryrefused;  // WeddingRules.cs (docs/9500): a marriage the game refuses tells the player why, ON (EA bug fix)
                 case "weddingguestpartner": return Instantiator.kWeddingguestpartner;  // WeddingRules.cs (docs/9500): a parent who hosts the wedding invites the partner from outside, ON (EA adds the partner of the host the same way; with several engaged couples nothing changes)
                 case "weddingcakepick": return Instantiator.kWeddingcakepick;  // WeddingRules.cs (docs/9500): the couple cuts a fresh cake, not the one that is eaten already, ON (EA bug fix)
+                case "carryonfire": return Instantiator.kCarryonfire;  // CareerCarryOn.cs (docs/9103): firefighters carry on with the next open task of the emergency, ON (player decision 12-22: less clicking)
+                case "carryonghost": return Instantiator.kCarryonghost;  // CareerCarryOn.cs (docs/9103): ghost hunters carry on with the next ghost or spirit, ON (player decision 12-22: less clicking)
+                case "carryonpi": return Instantiator.kCarryonpi;  // CareerCarryOn.cs (docs/9103): private investigators carry on with the next open part of the case step, and with the next report, ON (player decision 12-22: less clicking)
+                case "carrychild": return Instantiator.kCarrychild;  // CareerCarryOn.cs (docs/9103): a firefighter at a fire carries the next trapped child or toddler out, ON (player decision 12-22: less clicking)
+                case "carrygnome": return Instantiator.kCarrygnome;  // CareerCarryOn.cs (docs/9103): a firefighter grabs the next angry gnome, ON (player decision 12-22: less clicking)
+                case "carrybanish": return Instantiator.kCarrybanish;  // CareerCarryOn.cs (docs/9103): a ghost hunter banishes the next ghost, also after a scan that revealed some, ON (player decision 12-22: less clicking)
+                case "carryspirit": return Instantiator.kCarryspirit;  // CareerCarryOn.cs (docs/9103): a ghost hunter captures the spirits that a scan revealed, ON (player decision 12-22: less clicking)
+                case "carrysnoop": return Instantiator.kCarrysnoop;  // CareerCarryOn.cs (docs/9103): an investigator looks for clues at the next marked place, ON (player decision 12-22: less clicking)
+                case "carrydust": return Instantiator.kCarrydust;  // CareerCarryOn.cs (docs/9103): an investigator dusts the next marked object, ON (player decision 12-22: less clicking)
+                case "carryreport": return Instantiator.kCarryreport;  // CareerCarryOn.cs (docs/9103): an investigator writes the next stakeout report, ON (player decision 12-22: less clicking)
+                case "carryonlog": return Instantiator.kCarryonlog;  // CareerCarryOn.cs (docs/9103): writes one line for every finished job action: ordered, by itself or carried on, and the minutes idle, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

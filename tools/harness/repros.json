@@ -360597,5 +360597,1888 @@
         ]
       }
     }
+  },
+  {
+    "id": "carrychild-force",
+    "bug": "EA wants firefighters to work on their own at an emergency and gives them a need for it; fires, doors, rubble, gas leaks and grown-ups answer to it, but the data of Carry Out answers to nothing, although the code has a rule for doing it alone (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carrychild (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A large fire with children: the firefighter puts the fires out and then stands there, or goes to watch TV, until every child has been clicked. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78114 up). on: 'verdict: FIXED' (fixed 78115 up). errors 78116 = 0.",
+    "switches": [
+      "carrychild"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrychild": false
+        },
+        "mustMatch": "\"carrychild\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrychildCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrychild": true
+        },
+        "mustMatch": "\"carrychild\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrychildCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrychild": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carrychild": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carrychild_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carrychild force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrychild force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carrychild force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carrychild force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrychild force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carrychild force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carrychild\":false": {
+        "match": [
+          "{\"carrychild\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrychild\":true}"
+        ]
+      },
+      "\"carrychild\":true": {
+        "match": [
+          "{\"carrychild\":true}"
+        ],
+        "noMatch": [
+          "{\"carrychild\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carrychild result (switch off): would 78114=1, fixed 78115=0, errors 78116=0"
+        ],
+        "noMatch": [
+          "carrychild result (switch on): would 78114=1, fixed 78115=1, errors 78116=0",
+          "carrychild result (switch off): would 78114=0, fixed 78115=0, errors 78116=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carrychild result (switch on): would 78114=1, fixed 78115=1, errors 78116=0"
+        ],
+        "noMatch": [
+          "carrychild result (switch off): would 78114=1, fixed 78115=0, errors 78116=0",
+          "carrychild result (switch on): would 78114=1, fixed 78115=1, errors 78116=2",
+          "carrychild result (switch on): would 78114=1, fixed 78115=0, errors 78116=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carrygnome-force",
+    "bug": "the data answers to the need of the job, but does not allow the action without an order (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carrygnome (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A gnome invasion has two to four gnomes, and one grab in seven misses: each needs a click. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78117 up). on: 'verdict: FIXED' (fixed 78118 up). errors 78119 = 0.",
+    "switches": [
+      "carrygnome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrygnome": false
+        },
+        "mustMatch": "\"carrygnome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrygnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrygnome": true
+        },
+        "mustMatch": "\"carrygnome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrygnomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrygnome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carrygnome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carrygnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carrygnome force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrygnome force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carrygnome force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carrygnome force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrygnome force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carrygnome force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carrygnome\":false": {
+        "match": [
+          "{\"carrygnome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrygnome\":true}"
+        ]
+      },
+      "\"carrygnome\":true": {
+        "match": [
+          "{\"carrygnome\":true}"
+        ],
+        "noMatch": [
+          "{\"carrygnome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carrygnome result (switch off): would 78117=1, fixed 78118=0, errors 78119=0"
+        ],
+        "noMatch": [
+          "carrygnome result (switch on): would 78117=1, fixed 78118=1, errors 78119=0",
+          "carrygnome result (switch off): would 78117=0, fixed 78118=0, errors 78119=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carrygnome result (switch on): would 78117=1, fixed 78118=1, errors 78119=0"
+        ],
+        "noMatch": [
+          "carrygnome result (switch off): would 78117=1, fixed 78118=0, errors 78119=0",
+          "carrygnome result (switch on): would 78117=1, fixed 78118=1, errors 78119=2",
+          "carrygnome result (switch on): would 78117=1, fixed 78118=0, errors 78119=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carrybanish-force",
+    "bug": "the data does not allow the action without an order and does not name the need of the job either (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carrybanish (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost invasion has two or three ghosts, and up to three in ten attempts fail: each needs a click. The same for the ghosts that a scan reveals. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78120 up). on: 'verdict: FIXED' (fixed 78121 up). errors 78122 = 0.",
+    "switches": [
+      "carrybanish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrybanish": false
+        },
+        "mustMatch": "\"carrybanish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrybanishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrybanish": true
+        },
+        "mustMatch": "\"carrybanish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrybanishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrybanish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carrybanish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carrybanish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carrybanish force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrybanish force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carrybanish force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carrybanish force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrybanish force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carrybanish force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carrybanish\":false": {
+        "match": [
+          "{\"carrybanish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrybanish\":true}"
+        ]
+      },
+      "\"carrybanish\":true": {
+        "match": [
+          "{\"carrybanish\":true}"
+        ],
+        "noMatch": [
+          "{\"carrybanish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carrybanish result (switch off): would 78120=1, fixed 78121=0, errors 78122=0"
+        ],
+        "noMatch": [
+          "carrybanish result (switch on): would 78120=1, fixed 78121=1, errors 78122=0",
+          "carrybanish result (switch off): would 78120=0, fixed 78121=0, errors 78122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carrybanish result (switch on): would 78120=1, fixed 78121=1, errors 78122=0"
+        ],
+        "noMatch": [
+          "carrybanish result (switch off): would 78120=1, fixed 78121=0, errors 78122=0",
+          "carrybanish result (switch on): would 78120=1, fixed 78121=1, errors 78122=2",
+          "carrybanish result (switch on): would 78120=1, fixed 78121=0, errors 78122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carryspirit-force",
+    "bug": "the need that lets him capture on his own exists only during a job, not while he scans for spirits at night (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carryspirit (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Scan For Spirits reveals several: each needs a click. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78123 up). on: 'verdict: FIXED' (fixed 78124 up). errors 78125 = 0.",
+    "switches": [
+      "carryspirit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryspirit": false
+        },
+        "mustMatch": "\"carryspirit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryspiritCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryspirit": true
+        },
+        "mustMatch": "\"carryspirit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryspiritCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryspirit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carryspirit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carryspirit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carryspirit force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryspirit force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carryspirit force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryspirit force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryspirit force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carryspirit force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carryspirit\":false": {
+        "match": [
+          "{\"carryspirit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carryspirit\":true}"
+        ]
+      },
+      "\"carryspirit\":true": {
+        "match": [
+          "{\"carryspirit\":true}"
+        ],
+        "noMatch": [
+          "{\"carryspirit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carryspirit result (switch off): would 78123=1, fixed 78124=0, errors 78125=0"
+        ],
+        "noMatch": [
+          "carryspirit result (switch on): would 78123=1, fixed 78124=1, errors 78125=0",
+          "carryspirit result (switch off): would 78123=0, fixed 78124=0, errors 78125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carryspirit result (switch on): would 78123=1, fixed 78124=1, errors 78125=0"
+        ],
+        "noMatch": [
+          "carryspirit result (switch off): would 78123=1, fixed 78124=0, errors 78125=0",
+          "carryspirit result (switch on): would 78123=1, fixed 78124=1, errors 78125=2",
+          "carryspirit result (switch on): would 78123=1, fixed 78124=0, errors 78125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carrysnoop-force",
+    "bug": "the case marks up to three places, and the clue is at one of them; after a search without a result the action ends (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carrysnoop (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Missing Flamingo, Missing Book and Spa: the investigator stands at the first place until the next one is clicked. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78126 up). on: 'verdict: FIXED' (fixed 78127 up). errors 78128 = 0.",
+    "switches": [
+      "carrysnoop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrysnoop": false
+        },
+        "mustMatch": "\"carrysnoop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrysnoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrysnoop": true
+        },
+        "mustMatch": "\"carrysnoop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrysnoopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrysnoop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carrysnoop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carrysnoop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carrysnoop force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrysnoop force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carrysnoop force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carrysnoop force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrysnoop force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carrysnoop force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carrysnoop\":false": {
+        "match": [
+          "{\"carrysnoop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrysnoop\":true}"
+        ]
+      },
+      "\"carrysnoop\":true": {
+        "match": [
+          "{\"carrysnoop\":true}"
+        ],
+        "noMatch": [
+          "{\"carrysnoop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carrysnoop result (switch off): would 78126=1, fixed 78127=0, errors 78128=0"
+        ],
+        "noMatch": [
+          "carrysnoop result (switch on): would 78126=1, fixed 78127=1, errors 78128=0",
+          "carrysnoop result (switch off): would 78126=0, fixed 78127=0, errors 78128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carrysnoop result (switch on): would 78126=1, fixed 78127=1, errors 78128=0"
+        ],
+        "noMatch": [
+          "carrysnoop result (switch off): would 78126=1, fixed 78127=0, errors 78128=0",
+          "carrysnoop result (switch on): would 78126=1, fixed 78127=1, errors 78128=2",
+          "carrysnoop result (switch on): would 78126=1, fixed 78127=0, errors 78128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carrydust-force",
+    "bug": "each object is an action of its own; and when the way to an object is blocked EA marks a new one, but the Sim does nothing with it (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carrydust (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A case with up to three objects to dust for prints, or one whose object is behind something. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78129 up). on: 'verdict: FIXED' (fixed 78130 up). errors 78131 = 0.",
+    "switches": [
+      "carrydust"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrydust": false
+        },
+        "mustMatch": "\"carrydust\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrydustCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrydust": true
+        },
+        "mustMatch": "\"carrydust\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it; then one that ends as after EA's CancelAllInteractions"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarrydustCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carrydust": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carrydust": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carrydust_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carrydust force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrydust force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carrydust force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carrydust force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carrydust force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carrydust force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carrydust\":false": {
+        "match": [
+          "{\"carrydust\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrydust\":true}"
+        ]
+      },
+      "\"carrydust\":true": {
+        "match": [
+          "{\"carrydust\":true}"
+        ],
+        "noMatch": [
+          "{\"carrydust\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carrydust result (switch off): would 78129=1, fixed 78130=0, errors 78131=0"
+        ],
+        "noMatch": [
+          "carrydust result (switch on): would 78129=1, fixed 78130=1, errors 78131=0",
+          "carrydust result (switch off): would 78129=0, fixed 78130=0, errors 78131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carrydust result (switch on): would 78129=1, fixed 78130=1, errors 78131=0"
+        ],
+        "noMatch": [
+          "carrydust result (switch off): would 78129=1, fixed 78130=0, errors 78131=0",
+          "carrydust result (switch on): would 78129=1, fixed 78130=1, errors 78131=2",
+          "carrydust result (switch on): would 78129=1, fixed 78130=0, errors 78131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carryreport-force",
+    "bug": "several reports can wait, but the action ends with the first one (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: carryreport (default on, player decision 12-22: less clicking), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three stakeouts, three reports: each needs a click at the computer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 78132 up). on: 'verdict: FIXED' (fixed 78133 up). errors 78134 = 0.",
+    "switches": [
+      "carryreport"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryreport": false
+        },
+        "mustMatch": "\"carryreport\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders the first task and finishes it"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryreportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryreport": true
+        },
+        "mustMatch": "\"carryreport\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC who works in this career, with two open tasks of the kind"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders the first task and finishes it"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryreportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryreport": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carryreport": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carryreport_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carryreport force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryreport force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carryreport force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryreport force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryreport force (switch off): one task was ordered and is done, one is left, the Sim stands there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carryreport force (switch on): one task was ordered and is done, one is left, the Sim stands there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carryreport\":false": {
+        "match": [
+          "{\"carryreport\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carryreport\":true}"
+        ]
+      },
+      "\"carryreport\":true": {
+        "match": [
+          "{\"carryreport\":true}"
+        ],
+        "noMatch": [
+          "{\"carryreport\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0"
+        ],
+        "noMatch": [
+          "carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0",
+          "carryreport result (switch off): would 78132=0, fixed 78133=0, errors 78134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=0"
+        ],
+        "noMatch": [
+          "carryreport result (switch off): would 78132=1, fixed 78133=0, errors 78134=0",
+          "carryreport result (switch on): would 78132=1, fixed 78133=1, errors 78134=2",
+          "carryreport result (switch on): would 78132=1, fixed 78133=0, errors 78134=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ambcarryon-play",
+    "bug": "a job of a firefighter, ghost hunter or investigator needs a click for each task (docs/9103)",
+    "fix": "ts3fixes CareerCarryOn.cs: the ten carry switches (default on) with carryonlog (default off), docs/9103",
+    "save": "Baseline-BP-Spring",
+    "note": "Plays one job of each kind for real, with all switches off and then on: the Sim gets one order and is left alone. The lines tell how many tasks were done after the click, by EA's own free will (by itself) and by the switches (carried on), and the minutes idle. Compare 'by itself' in the off arm: it shows how far EA's free will carries the job alone. A hunter or investigator may miss (EA's chance), so carried on counts finished actions, not caught targets. Snoop For Clues is left out: it needs a drive across the town; carrysnoop-force tests it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: carried on 0. on: carried on 1 or more for every kind, fewer idle minutes than off.",
+    "switches": [
+      "carryonlog",
+      "carrygnome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryonlog": true
+        },
+        "mustMatch": "\"carryonlog\":true",
+        "waitS": 1,
+        "note": "the log on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryonfire": false,
+          "carryonghost": false,
+          "carryonpi": false,
+          "carrychild": false,
+          "carrygnome": false,
+          "carrybanish": false,
+          "carryspirit": false,
+          "carrysnoop": false,
+          "carrydust": false,
+          "carryreport": false
+        },
+        "mustMatch": "\"carrygnome\":false",
+        "waitS": 1,
+        "note": "arm off: all carry-on switches"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "gnome"
+        },
+        "waitS": 75,
+        "note": "off arm: gnome, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: gnome, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "banish"
+        },
+        "waitS": 100,
+        "note": "off arm: banish, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: banish, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "spirit"
+        },
+        "waitS": 75,
+        "note": "off arm: spirit, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: spirit, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "child"
+        },
+        "waitS": 60,
+        "note": "off arm: child, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: child, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "dust"
+        },
+        "waitS": 100,
+        "note": "off arm: dust, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: dust, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "report"
+        },
+        "waitS": 120,
+        "note": "off arm: report, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,",
+        "note": "off arm: report, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryonfire": true,
+          "carryonghost": true,
+          "carryonpi": true,
+          "carrychild": true,
+          "carrygnome": true,
+          "carrybanish": true,
+          "carryspirit": true,
+          "carrysnoop": true,
+          "carrydust": true,
+          "carryreport": true
+        },
+        "mustMatch": "\"carrygnome\":true",
+        "waitS": 1,
+        "note": "arm on: all carry-on switches"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "gnome"
+        },
+        "waitS": 75,
+        "note": "on arm: gnome, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: gnome, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "banish"
+        },
+        "waitS": 100,
+        "note": "on arm: banish, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: banish, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "spirit"
+        },
+        "waitS": 75,
+        "note": "on arm: spirit, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: spirit, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "child"
+        },
+        "waitS": 60,
+        "note": "on arm: child, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: child, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "dust"
+        },
+        "waitS": 100,
+        "note": "on arm: dust, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: dust, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "start",
+          "kind": "report"
+        },
+        "waitS": 120,
+        "note": "on arm: report, one order, then the Sim is left alone"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]",
+        "note": "on arm: report, tasks done and minutes idle"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryonfire": true,
+          "carryonghost": true,
+          "carryonpi": true,
+          "carrychild": true,
+          "carrygnome": true,
+          "carrybanish": true,
+          "carryspirit": true,
+          "carrysnoop": true,
+          "carrydust": true,
+          "carryreport": true,
+          "carryonlog": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carryonfire": true,
+          "carryonghost": true,
+          "carryonpi": true,
+          "carrychild": true,
+          "carrygnome": true,
+          "carrybanish": true,
+          "carryspirit": true,
+          "carrysnoop": true,
+          "carrydust": true,
+          "carryreport": true,
+          "carryonlog": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "ambcarry_play",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switches off\\): clicked [0-9]+, by itself [0-9]+, carried on 0,": {
+        "match": [
+          "{\"line\": \"ambcarry play (switches off): clicked 1, by itself 0, carried on 0, idle minutes 12\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ambcarry play (switches off): clicked 1, by itself 0, carried on 2, idle minutes 12\"}",
+          "{\"line\": \"ambcarry play (switches on): clicked 1, by itself 0, carried on 0, idle minutes 12\"}"
+        ]
+      },
+      "\\(switches on\\): clicked [0-9]+, by itself [0-9]+, carried on [1-9]": {
+        "match": [
+          "{\"line\": \"ambcarry play (switches on): clicked 1, by itself 0, carried on 2, idle minutes 12\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ambcarry play (switches on): clicked 1, by itself 0, carried on 0, idle minutes 12\"}",
+          "{\"line\": \"ambcarry play (switches off): clicked 1, by itself 0, carried on 2, idle minutes 12\"}"
+        ]
+      },
+      "\"carrygnome\":false": {
+        "match": [
+          "{\"carrygnome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carrygnome\":true}"
+        ]
+      },
+      "\"carrygnome\":true": {
+        "match": [
+          "{\"carrygnome\":true}"
+        ],
+        "noMatch": [
+          "{\"carrygnome\":false}"
+        ]
+      },
+      "\"carryonlog\":true": {
+        "match": [
+          "{\"carryonlog\":true}"
+        ],
+        "noMatch": [
+          "{\"carryonlog\":false}"
+        ]
+      }
+    }
   }
 ]
