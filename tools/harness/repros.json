@@ -312404,6 +312404,28 @@
       {
         "cmd": "savedsimkeep_force",
         "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -312452,6 +312474,28 @@
         },
         "waitS": 1,
         "note": "on arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
       },
       {
         "cmd": "savedsimkeep_force",
@@ -312604,6 +312648,28 @@
         },
         "waitS": 2,
         "note": "he dies and is won back"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savedsimkeep_force",
+          "args": {
+            "op": "back"
+          },
+          "all": [
+            {
+              "path": "alive",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "alive again (normally at once); 'how' says what was found if not"
       },
       {
         "cmd": "savedsimkeep_force",
@@ -312938,7 +313004,7 @@
     "bug": "At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them (docs/12224)",
     "fix": "ts3fixes KinMourn.cs: kinmourn (default off), docs/12224",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by. Built 2026-12-23 from code, not yet run in game. Needs the load without simler90's core mod: his body of the method has the change already.",
     "expect": "off: 'verdict: BROKEN' (would 114206 up). on: 'verdict: FIXED' (fixed 114207 up). errors 114208 = 0.",
     "switches": [
       "kinmourn"
@@ -312951,7 +313017,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -312960,7 +313027,8 @@
         },
         "mustMatch": "\"kinmourn\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "kinmourn_force",
@@ -313012,7 +313080,8 @@
         },
         "mustMatch": "\"kinmourn\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "kinmourn_force",
@@ -313062,7 +313131,8 @@
         "args": {
           "kinmourn": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
@@ -313155,7 +313225,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -313164,7 +313235,8 @@
         },
         "mustMatch": "\"heirroyalties\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "heirroyalties_force",
@@ -313216,7 +313288,8 @@
         },
         "mustMatch": "\"heirroyalties\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "heirroyalties_force",
@@ -313266,7 +313339,8 @@
         "args": {
           "heirroyalties": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [

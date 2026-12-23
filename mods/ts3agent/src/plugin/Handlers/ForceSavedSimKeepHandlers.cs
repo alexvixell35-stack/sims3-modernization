@@ -16,9 +16,10 @@ using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12224 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/12224 (one agent step per switch; ops setup|trigger|back|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // A married townsperson with a job dies by EA's own steps and comes back by EA's own callback. He keeps the name of the test:
+    // A married townsperson with a job dies by EA's own steps and comes back by EA's own callback. When the callback, called at once,
+    // leaves him dead, op back queues EA's interaction itself and is asked until he lives; it says what it found. He keeps the name of the test:
     // no save is written, except by savedsimkeep-saveload, which checks him again after the load (op loaded).
     public static partial class Handlers
     {
@@ -37,7 +38,9 @@ namespace Ts3Agent
         static readonly List<SimDescription> sFskUsed = new List<SimDescription>();
         static SimDescription sFskSim1920;
         static bool sFskBug;
-        static string sFskWhat;
+        static string sFskWhat, sFskHow;
+        static int sFskLevel;
+        static Urnstone.ResurrectSim sFskOrder;
 
         static string FskState(SimDescription d, int level, out bool bug)
         {
@@ -78,8 +81,10 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114202) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFskBase = (int[])c.Clone(); FskTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo|loaded");
+            if (op == "back") return FskComeBack(r);
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|back|read|undo|loaded");
             if (sFskBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFskWhat == null) throw new McpException(sw + "_force: the Sim is not back yet (op back)");
             int ws = kFskWould[part];
             int would = c[ws] - sFskBase[ws], fixd = c[ws + 1] - sFskBase[ws + 1], err = c[ws + 2] - sFskBase[ws + 2];
             bool bug;
@@ -103,7 +108,7 @@ namespace Ts3Agent
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
                         SimDescription d = s == null ? null : s.SimDescription;
-                        if (d == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || d.IsGhost || d.DeathStyle != SimDescription.DeathType.None || sFskUsed.Contains(d)) continue;
+                        if (d == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.SimInRabbitHolePosture || d.IsGhost || d.DeathStyle != SimDescription.DeathType.None || sFskUsed.Contains(d)) continue;
                         SimDescription p = d.Partner;
                         if (p == null || p.DeathStyle != SimDescription.DeathType.None || d.Household == null || d.Household.IsSpecialHousehold || d.Household != p.Household || s.Service != null || d.AssignedRole != null) continue;
                         Relationship l = Relationship.Get(d, p, false);
@@ -136,15 +141,41 @@ namespace Ts3Agent
                     grave.GhostSetup(s, false);
                     Urnstone.FinalizeSimDeath(d, home, false);
                     if (d.Partner != null || d.Occupation != null) throw new McpException("the death did not end marriage and job");
+                    sFskLevel = level;
+                    sFskHow = "grave found at once " + (Urnstone.FindGhostsGrave(d) != null);
                     // The interaction Death queues for a Sim who is won back, at the moment of its animation event.
-                    Urnstone.ResurrectSim i = (Urnstone.ResurrectSim)Urnstone.ResurrectSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false);
+                    Urnstone.ResurrectSim i = FskOrder(s);
                     ((FskBack)Delegate.CreateDelegate(typeof(FskBack), i, typeof(Urnstone.ResurrectSim).GetMethod("EventCallbackGhostToSim", kFskAll)))(null, null);  // bind-ok: EA's concrete method
-                    if (d.IsGhost || d.DeathStyle != SimDescription.DeathType.None) throw new McpException("the Sim did not come back to life");
-                    d.FirstName = "Keep" + level; d.LastName = kFskMark;  // for the check after a load
-                    sFskWhat = "won back from Death: " + FskState(d, level, out sFskBug);
+                    sFskHow += ", target set " + (i.Target == s);
+                    FskComeBack(r);
                     break;
                 }
             }
+        }
+
+        static Urnstone.ResurrectSim FskOrder(Sim s) { return (Urnstone.ResurrectSim)Urnstone.ResurrectSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false); }
+
+        // Is he alive again? If not, EA's interaction is queued once, as Death does it, and its own animation event brings him back.
+        static object FskComeBack(Dictionary<string, object> r)
+        {
+            SimDescription d = sFskSim1920;
+            Sim s = d == null ? null : d.CreatedSim;
+            if (s == null || s.HasBeenDestroyed) throw new McpException("the Sim of the test is gone; " + sFskHow);
+            bool alive = !d.IsGhost && d.DeathStyle == SimDescription.DeathType.None;
+            if (alive && sFskWhat == null)
+            {
+                d.FirstName = "Keep" + sFskLevel; d.LastName = kFskMark;  // for the check after a load
+                sFskWhat = "won back from Death (" + (sFskOrder == null ? "callback" : "queued interaction") + "): " + FskState(d, sFskLevel, out sFskBug);
+            }
+            else if (!alive && sFskOrder == null)
+            {
+                sFskOrder = FskOrder(s);
+                s.InteractionQueue.AddNext(sFskOrder);
+            }
+            r["alive"] = alive;
+            r["how"] = sFskHow + "; now: ghost " + d.IsGhost + ", death " + d.DeathStyle + ", grave found " + (Urnstone.FindGhostsGrave(d) != null)
+                + (sFskOrder == null ? "" : ", queued " + s.InteractionQueue.HasInteraction(sFskOrder) + ", does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name));
+            return r;
         }
 
         static string FskRead(int part, out bool bug)
@@ -155,7 +186,7 @@ namespace Ts3Agent
 
         static void FskUndo()
         {
-            sFskWhat = null; sFskBug = false;
+            sFskWhat = null; sFskHow = null; sFskOrder = null; sFskBug = false;
             sFskSet = false; sFskBase = null;
         }
     }

@@ -40,7 +40,7 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 
 ## Overlap
 
-- simler90's core mod replaces `FinalizeSimDeathRelationships`. None of the fixes touches that method; `savedsimkeep`, `secondgrief` and `kinmourn` read the state before and after `FinalizeSimDeath`, so they work with his body too.
+- simler90's core mod replaces `FinalizeSimDeathRelationships`. None of the fixes touches that method; `savedsimkeep`, `secondgrief` and `kinmourn` read the state before and after `FinalizeSimDeath`, so they work with his body too. His body already lets blood relatives in other households mourn, so with his core `kinmourn` finds nobody left to help: its repro needs the load without his core.
 - `simbotwater` hooks `FinalizeSimDeath` as well, for the traits only; the hooks chain. `lifestage` hooks `GhostToSim`; `savedsimkeep` hooks the callback above it.
 - `revivemarry-1218` makes a revived Sim marriageable again, `petsavechess` and `ghostlife` let the rescue itself succeed; this one gives back what the death took. Merge in any order.
 - `buffrefreshfold-1222` changes `Buff.OnReAddition` itself; `secondgrief` compares before and after, whatever that method did.
