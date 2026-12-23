@@ -93,7 +93,8 @@ namespace Ts3Fixes
         static string sSvcMissing = "";
         // customer instance -> the served counter of its order, for the Run hook, which then runs its RunBehavior; 0 = the order
         // failed (set and taken on the customer's own thread)
-        static readonly Dictionary<object, int> sSvcDone = new Dictionary<object, int>();
+        static readonly Dictionary<object, int> sSvcServed = new Dictionary<object, int>();
+        static readonly Dictionary<object, bool> sSvcDone = new Dictionary<object, bool>();   // read by RunHook_v036 only, stays empty
 
         static void ApplyUnseenService()
         {
@@ -240,7 +241,7 @@ namespace Ts3Fixes
             return ((SvcRunOrderFn)Fixes.Bind(typeof(SvcRunOrderFn), ia, run))();
         }
 
-        // EA's end steps for one order, no animation, no sync wait. True when served (sSvcDone; the Run hook then runs RunBehavior);
+        // EA's end steps for one order, no animation, no sync wait. True when served (sSvcServed; the Run hook then runs RunBehavior);
         // false before any change = EA's hand-off.
         static bool SvcServe(BarAdvanced bar, BarAdvanced.BarInteraction ia, Sim b, int kind, int tier)
         {
@@ -354,7 +355,7 @@ namespace Ts3Fixes
                     if (!placed)   // EA: the order fails
                     {
                         SvcErrLog(kind, made == null ? OwnBugsCore.kSvcStepCreate : OwnBugsCore.kSvcStepPlace, made == null ? "nothing made" : "ParentToSlot " + rc, null);
-                        sSvcDone[ia] = 0;
+                        sSvcServed[ia] = 0;
                         return true;
                     }
                 }
@@ -378,7 +379,7 @@ namespace Ts3Fixes
                 }
                 if (step != OwnBugsCore.kSvcStepDone) ia.LinkedInteractionInstance = null;   // the server's instance never ran; RunBehavior still asks it for the server
             }
-            sSvcDone[ia] = (tier == 2 ? 3603 : 3600) + kind - 1;
+            sSvcServed[ia] = (tier == 2 ? 3603 : 3600) + kind - 1;
             return true;
         }
 
@@ -464,8 +465,8 @@ namespace Ts3Fixes
                 object self = this;
                 bool r = RunOrig();
                 int served;
-                if (sSvcDone.Count == 0 || !sSvcDone.TryGetValue(self, out served)) return r;
-                sSvcDone.Remove(self);
+                if (sSvcServed.Count == 0 || !sSvcServed.TryGetValue(self, out served)) return r;
+                sSvcServed.Remove(self);
                 if (served == 0) return false;
                 // As the last step of EA's Run, in this frame and with no try block around it: it yields. A throw here is EA's
                 // own throw in EA's own place and ends the interaction as it does there.
@@ -475,6 +476,15 @@ namespace Ts3Fixes
                 if (!res) PatchCounters()[3609]++;
                 PatchCounters()[served]++;
                 return res;
+            }
+            // The body released in v0.3.6, kept for Sims saved asleep in it.
+            public bool RunHook_v036()
+            {
+                object self = this;
+                bool r = RunOrig();
+                bool served;
+                if (sSvcDone.Count > 0 && sSvcDone.TryGetValue(self, out served)) { sSvcDone.Remove(self); return served; }
+                return r;
             }
             public bool RunOrig() { return false; } // receives BarAdvanced+BarInteraction.Run
         }
