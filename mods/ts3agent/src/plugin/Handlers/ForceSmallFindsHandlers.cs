@@ -29,6 +29,7 @@ namespace Ts3Agent
         static void RegisterForceSmallFinds()
         {
             Dispatcher.Register("tipexact_force", delegate (Args a) { return SfdOp(a, "tipexact"); });
+            Dispatcher.Register("callpetpass_force", delegate (Args a) { return SfdOp(a, "callpetpass"); });
             Dispatcher.Register("moundtrout_force", delegate (Args a) { return SfdOp(a, "moundtrout"); });
             Dispatcher.Register("moundtwo_force", delegate (Args a) { return SfdOp(a, "moundtwo"); });
         }
@@ -99,6 +100,7 @@ namespace Ts3Agent
             {
                 case "moundtrout": return SfdTrout();
                 case "tipexact": return SfdTip(what == "mural");
+                case "callpetpass": return SfdPet();
                 default: return SfdTwo();
             }
         }
@@ -447,6 +449,93 @@ namespace Ts3Agent
                 sSfdBug = left == tip;
                 sSfdGood = left == 0 && got >= tip && skill >= tip;
                 sSfdWhat = (mural ? "mural" : "pool table") + ": a tip of " + tip + " from a family with " + money + ": left " + left + ", the other family received " + got + (mural ? ", counted by the skill " + skill : "");
+            }
+        }
+
+        // ---- callpetpass ---------------------------------------------------------------------------------------------------
+
+        // Every door between outside and inside on this lot is locked for everybody; undo puts EA's locks back.
+        static List<CommonDoor> SfdLock(Lot lot)
+        {
+            List<CommonDoor> outer = new List<CommonDoor>();
+            foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
+            {
+                int[] rooms = d.GetRoomConnections(eRoomDefinition.LightBlocking);
+                if ((rooms[0] == 0) == (rooms[1] == 0)) continue;
+                CommonDoor door = d;
+                CommonDoor.tLock was = door.LockType;
+                SimDescription owner = door.LockOwner;
+                int oneWay = door.OneWayRoomDestinationId;
+                door.SetLockType(CommonDoor.tLock.Nobody);
+                sSfdBack.Add(delegate { if (!door.HasBeenDestroyed) door.SetLockTypeAndOwner(was, owner, oneWay); });
+                outer.Add(door);
+            }
+            if (outer.Count == 0) throw new McpException("the home has no door between inside and outside");
+            return outer;
+        }
+
+        // EA's order "call the pet in" of the player's Sim at this door.
+        static void SfdCall(Sim caller, CommonDoor door, Sim pet)
+        {
+            InteractionDefinition def = (InteractionDefinition)SfdInner(SfdInner(typeof(CommonDoor), "PetGoToSideOfDoor"), "Definition").GetConstructor(new Type[] { typeof(ObjectGuid), typeof(bool) }).Invoke(new object[] { pet.ObjectId, false });
+            InteractionInstance call = def.CreateInstance(door, caller, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (call == null || !call.RunInteraction()) throw new McpException("EA's order to call the pet in was refused");
+        }
+
+        static List<InteractionInstance> SfdCalls(Sim pet)
+        {
+            Type order = SfdInner(typeof(CommonDoor), "GoToSideOfDoor");
+            List<InteractionInstance> l = new List<InteractionInstance>();
+            foreach (InteractionInstance i in pet.InteractionQueue.InteractionList) if (i.GetType() == order) l.Add(i);
+            return l;
+        }
+
+        static IEnumerable<string> SfdPet()
+        {
+            Sim caller = Util.ActiveSim();
+            Lot home = caller.LotHome;
+            if (home == null) throw new McpException("the player's Sim has no home lot");
+            CommonDoor door = SfdLock(home)[0];
+            if (!caller.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat)) throw new McpException("no room for a test cat in the played family");
+            Household family = caller.Household;
+            Sim pet = Sim.MakePet(door.Position, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
+            if (pet == null) throw new McpException("the game made no cat (Pets is not installed)");
+            SimDescription about = pet.SimDescription;
+            sSfdBack.Add(delegate { if (about.Household != null) about.Household.Remove(about); if (!pet.HasBeenDestroyed) pet.Destroy(); about.Dispose(); });
+            if (pet.Household != family) throw new McpException("the test cat is not in the played family");
+            pet.Autonomy.IncrementAutonomyDisabled();
+            // one call; two calls and a reset of the cat on its way; two calls and the waiting one cancelled, the case under test
+            for (int part = 0; part < 3; part++)
+            {
+                pet.InteractionQueue.CancelAllInteractions();
+                foreach (string w in SfdUntil("the cat gets free", 60f, delegate { return pet.CurrentInteraction == null; })) yield return w;
+                SfdStand(pet, door, 15f);
+                pet.FlagSet(Sim.SimFlags.IgnoreDoorLocks, false);
+                Vector3 from = pet.Position;
+                SfdMark();
+                SfdCall(caller, door, pet);
+                if (part > 0) SfdCall(caller, door, pet);
+                foreach (string w in SfdUntil("the cat sets off", 60f, delegate { return SfdCalls(pet).Count == (part > 0 ? 2 : 1) && (pet.Position - from).Length() > 1.5f; })) yield return w;
+                bool set = pet.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
+                if (!set) throw new McpException("EA's order gave the cat no pass");
+                if (part == 1) pet.SetObjectToReset();
+                if (part == 2)
+                {
+                    InteractionInstance second = SfdCalls(pet)[1];
+                    if (pet.InteractionQueue.IsRunning(second, true) || !pet.InteractionQueue.CancelInteraction(second.Id)) throw new McpException("the waiting order could not be cancelled");
+                }
+                yield return "a moment later";
+                bool kept = pet.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks), walking = SfdCalls(pet).Count > 0;
+                foreach (string w in SfdUntil("the cat's way to the house", 180f, delegate { return SfdCalls(pet).Count == 0; })) yield return w;
+                yield return "after the order";
+                bool inside = pet.GetRoomId(eRoomDefinition.LightBlocking) != 0, after = pet.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
+                if (part == 0) { SfdControl("one call: inside " + inside + ", pass afterwards " + after, inside && !after); continue; }
+                if (part == 1) { if (after) throw new McpException("control failed: the cat keeps the pass after a reset"); continue; }
+                if (!walking) throw new McpException("the cat's order was over before it could be looked at");
+                SfdTake();
+                sSfdBug = !kept && !inside;
+                sSfdGood = kept && inside && !after;
+                sSfdWhat = "cat called in twice, the waiting call cancelled: pass kept on the way " + kept + ", cat inside " + inside + ", pass afterwards " + after + "; reset on the way: pass gone True";
             }
         }
     }
