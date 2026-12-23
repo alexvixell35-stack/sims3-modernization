@@ -75,4 +75,6 @@ A small clean-up, not a leak: read the second point first.
 switch on, turns the music on and off, saves and loads again. The census (agent step `speakerghost_force`, op `census`) should say: lost 1 or more
 before the save and after the first load, 0 after the music was on and off, 0 after the second load.
 
+`kegvenuehome-force` checks that each Sim stands inside the community lot and tries the lot's entry when the middle has no room.
+
 No repro for: the empty keg (`EmptyKegSimsLeave`), the shared song after the first speaker, a speaker from another stereo.
