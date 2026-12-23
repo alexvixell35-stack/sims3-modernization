@@ -46,6 +46,7 @@ namespace Ts3Fixes
             kTrsActive = 41206, kTrsActiveWould = 41207, kTrsActiveErr = 41208;
 
         static BuffManager sTrsKeep;          // the BuffManager whose Adventuring buff OnSimsRoomChanged must not take
+        delegate bool TrsFoggedFn(short room);
         static MethodInfo sTrsRoomId, sTrsFogged;
 
         static void ApplyTombRoomState()
@@ -148,7 +149,7 @@ namespace Ts3Fixes
                     info = m.GetTombRoomInfo(roomId);
                     bool simOk = sim != null && sim.SimDescription != null;
                     bool active = !simOk || TrsActive(sim);
-                    bool fogged = info != null && simOk && !active && (bool)sTrsFogged.Invoke(m, new object[] { roomId });
+                    bool fogged = info != null && simOk && !active && ((TrsFoggedFn)Bind(typeof(TrsFoggedFn), m, sTrsFogged))(roomId);
                     what = TrsUnfogCase(info != null, simOk, active, fogged);
                 }
                 catch (ResetException) { throw; }
