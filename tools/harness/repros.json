@@ -270679,6 +270679,921 @@
     ]
   },
   {
+    "id": "cleannext-force",
+    "bug": "the search picks the one nearest dirty object and only then looks for a way to clean it; when there is none it answers \"nothing to clean\" (docs/9601)",
+    "fix": "ts3fixes HouseChoices.cs: cleannext (default on, EA bug fix), docs/9601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A broken dirty shower or toilet, an inventor's scrap or wet clothes without a free dryer stop the round for a Neat Sim and for roommates as soon as they are the nearest. The menu still offers \"Clean House\", and each click does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83060 up). on: 'verdict: FIXED' (fixed 83061 up). errors 83062 = 0.",
+    "switches": [
+      "cleannext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Toilet",
+          "name": "toilet",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a toilet on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleannext": false
+        },
+        "mustMatch": "\"cleannext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broken dirty toilet next to a Sim, and another dirty object"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the nearest thing to clean"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleannextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleannext": true
+        },
+        "mustMatch": "\"cleannext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broken dirty toilet next to a Sim, and another dirty object"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the nearest thing to clean"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleannextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleannext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleannext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleannext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleannext\":false": {
+        "match": [
+          "{\"cleannext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleannext\":true}"
+        ]
+      },
+      "\"cleannext\":true": {
+        "match": [
+          "{\"cleannext\":true}"
+        ],
+        "noMatch": [
+          "{\"cleannext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleannext result (switch off): would 83060=1, fixed 83061=0, errors 83062=0"
+        ],
+        "noMatch": [
+          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=0",
+          "cleannext result (switch off): would 83060=0, fixed 83061=0, errors 83062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=0"
+        ],
+        "noMatch": [
+          "cleannext result (switch off): would 83060=1, fixed 83061=0, errors 83062=0",
+          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=2",
+          "cleannext result (switch on): would 83060=1, fixed 83061=0, errors 83062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyplates-force",
+    "bug": "on his own the host prepares food only when there is none on the lot, and every empty, dirty or spoiled plate counts as food (docs/9601)",
+    "fix": "ts3fixes HouseChoices.cs: partyplates (default on, EA bug fix), docs/9601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After the first plate the host never serves again, and a dirty plate from lunch blocks the whole party. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83063 up). on: 'verdict: FIXED' (fixed 83064 up). errors 83065 = 0.",
+    "switches": [
+      "partyplates"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "name": "fridge",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fridge on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplates": false
+        },
+        "mustMatch": "\"partyplates\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim and one empty plate on the home lot"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the host of a party would prepare food"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyplatesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplates": true
+        },
+        "mustMatch": "\"partyplates\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim and one empty plate on the home lot"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the host of a party would prepare food"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyplatesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplates": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplates": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partyplates_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partyplates\":false": {
+        "match": [
+          "{\"partyplates\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyplates\":true}"
+        ]
+      },
+      "\"partyplates\":true": {
+        "match": [
+          "{\"partyplates\":true}"
+        ],
+        "noMatch": [
+          "{\"partyplates\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyplates result (switch off): would 83063=1, fixed 83064=0, errors 83065=0"
+        ],
+        "noMatch": [
+          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=0",
+          "partyplates result (switch off): would 83063=0, fixed 83064=0, errors 83065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=0"
+        ],
+        "noMatch": [
+          "partyplates result (switch off): would 83063=1, fixed 83064=0, errors 83065=0",
+          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=2",
+          "partyplates result (switch on): would 83063=1, fixed 83064=0, errors 83065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mealforawake-force",
+    "bug": "a meal becomes a family meal when more than one Sim of the household is at home, and babies, toddlers, pets, Plumbots and sleeping Sims count (docs/9601)",
+    "fix": "ts3fixes HouseChoices.cs: mealforawake (default on, better choice), docs/9601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At three in the morning a hungry Sim cooks a platter while everybody sleeps, pays for a family meal, and the rest spoils on the counter. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83066 up). on: 'verdict: FIXED' (fixed 83067 up). errors 83068 = 0.",
+    "switches": [
+      "mealforawake"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "name": "fridge",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fridge on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforawake": false
+        },
+        "mustMatch": "\"mealforawake\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim and a toddler at home"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the toddler counts for the meal"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealforawakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforawake": true
+        },
+        "mustMatch": "\"mealforawake\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim and a toddler at home"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the toddler counts for the meal"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealforawakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforawake": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforawake": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mealforawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mealforawake\":false": {
+        "match": [
+          "{\"mealforawake\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mealforawake\":true}"
+        ]
+      },
+      "\"mealforawake\":true": {
+        "match": [
+          "{\"mealforawake\":true}"
+        ],
+        "noMatch": [
+          "{\"mealforawake\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mealforawake result (switch off): would 83066=1, fixed 83067=0, errors 83068=0"
+        ],
+        "noMatch": [
+          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=0",
+          "mealforawake result (switch off): would 83066=0, fixed 83067=0, errors 83068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=0"
+        ],
+        "noMatch": [
+          "mealforawake result (switch off): would 83066=1, fixed 83067=0, errors 83068=0",
+          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=2",
+          "mealforawake result (switch on): would 83066=1, fixed 83067=0, errors 83068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mealforall-force",
+    "bug": "the pick leaves out meat only when the cook himself is a vegetarian (docs/9601)",
+    "fix": "ts3fixes HouseChoices.cs: mealforall (default on, better choice), docs/9601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A vegetarian child does not touch the platter and makes a second meal. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83069 up). on: 'verdict: FIXED' (fixed 83070 up). errors 83071 = 0.",
+    "switches": [
+      "mealforall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "dinner: most dishes are for this time"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "name": "fridge",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fridge on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stove",
+          "name": "stove",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stove on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Counter",
+          "name": "counter",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a counter on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforall": false
+        },
+        "mustMatch": "\"mealforall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cook and a vegetarian at home"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the cook pick sixty family meals"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealforallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforall": true
+        },
+        "mustMatch": "\"mealforall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cook and a vegetarian at home"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the cook pick sixty family meals"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealforallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealforall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mealforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mealforall\":false": {
+        "match": [
+          "{\"mealforall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mealforall\":true}"
+        ]
+      },
+      "\"mealforall\":true": {
+        "match": [
+          "{\"mealforall\":true}"
+        ],
+        "noMatch": [
+          "{\"mealforall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mealforall result (switch off): would 83069=1, fixed 83070=0, errors 83071=0"
+        ],
+        "noMatch": [
+          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=0",
+          "mealforall result (switch off): would 83069=0, fixed 83070=0, errors 83071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=0"
+        ],
+        "noMatch": [
+          "mealforall result (switch off): would 83069=1, fixed 83070=0, errors 83071=0",
+          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=2",
+          "mealforall result (switch on): would 83069=1, fixed 83070=0, errors 83071=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,920 +274778,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cleannext-force",
-    "bug": "the search picks the one nearest dirty object and only then looks for a way to clean it; when there is none it answers \"nothing to clean\" (docs/9601)",
-    "fix": "ts3fixes HouseChoices.cs: cleannext (default on, EA bug fix), docs/9601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A broken dirty shower or toilet, an inventor's scrap or wet clothes without a free dryer stop the round for a Neat Sim and for roommates as soon as they are the nearest. The menu still offers \"Clean House\", and each click does nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 83060 up). on: 'verdict: FIXED' (fixed 83061 up). errors 83062 = 0.",
-    "switches": [
-      "cleannext"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Toilet",
-          "name": "toilet",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a toilet on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleannext": false
-        },
-        "mustMatch": "\"cleannext\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a broken dirty toilet next to a Sim, and another dirty object"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the nearest thing to clean"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleannextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleannext": true
-        },
-        "mustMatch": "\"cleannext\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a broken dirty toilet next to a Sim, and another dirty object"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the nearest thing to clean"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleannextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleannext": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cleannext": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cleannext_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleannext force (switch off): with a broken dirty toilet next to the Sim nothing else is found True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cleannext force (switch on): with a broken dirty toilet next to the Sim nothing else is found True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cleannext\":false": {
-        "match": [
-          "{\"cleannext\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cleannext\":true}"
-        ]
-      },
-      "\"cleannext\":true": {
-        "match": [
-          "{\"cleannext\":true}"
-        ],
-        "noMatch": [
-          "{\"cleannext\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cleannext result (switch off): would 83060=1, fixed 83061=0, errors 83062=0"
-        ],
-        "noMatch": [
-          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=0",
-          "cleannext result (switch off): would 83060=0, fixed 83061=0, errors 83062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=0"
-        ],
-        "noMatch": [
-          "cleannext result (switch off): would 83060=1, fixed 83061=0, errors 83062=0",
-          "cleannext result (switch on): would 83060=1, fixed 83061=1, errors 83062=2",
-          "cleannext result (switch on): would 83060=1, fixed 83061=0, errors 83062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "partyplates-force",
-    "bug": "on his own the host prepares food only when there is none on the lot, and every empty, dirty or spoiled plate counts as food (docs/9601)",
-    "fix": "ts3fixes HouseChoices.cs: partyplates (default on, EA bug fix), docs/9601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After the first plate the host never serves again, and a dirty plate from lunch blocks the whole party. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 83063 up). on: 'verdict: FIXED' (fixed 83064 up). errors 83065 = 0.",
-    "switches": [
-      "partyplates"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Fridge",
-          "name": "fridge",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fridge on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyplates": false
-        },
-        "mustMatch": "\"partyplates\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Sim and one empty plate on the home lot"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether the host of a party would prepare food"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyplatesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyplates": true
-        },
-        "mustMatch": "\"partyplates\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Sim and one empty plate on the home lot"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether the host of a party would prepare food"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyplatesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyplates": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "partyplates": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "partyplates_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"partyplates force (switch off): one empty plate keeps the host of a party from serving food True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"partyplates force (switch on): one empty plate keeps the host of a party from serving food True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"partyplates\":false": {
-        "match": [
-          "{\"partyplates\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"partyplates\":true}"
-        ]
-      },
-      "\"partyplates\":true": {
-        "match": [
-          "{\"partyplates\":true}"
-        ],
-        "noMatch": [
-          "{\"partyplates\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "partyplates result (switch off): would 83063=1, fixed 83064=0, errors 83065=0"
-        ],
-        "noMatch": [
-          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=0",
-          "partyplates result (switch off): would 83063=0, fixed 83064=0, errors 83065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=0"
-        ],
-        "noMatch": [
-          "partyplates result (switch off): would 83063=1, fixed 83064=0, errors 83065=0",
-          "partyplates result (switch on): would 83063=1, fixed 83064=1, errors 83065=2",
-          "partyplates result (switch on): would 83063=1, fixed 83064=0, errors 83065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mealforawake-force",
-    "bug": "a meal becomes a family meal when more than one Sim of the household is at home, and babies, toddlers, pets, Plumbots and sleeping Sims count (docs/9601)",
-    "fix": "ts3fixes HouseChoices.cs: mealforawake (default on, better choice), docs/9601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: At three in the morning a hungry Sim cooks a platter while everybody sleeps, pays for a family meal, and the rest spoils on the counter. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 83066 up). on: 'verdict: FIXED' (fixed 83067 up). errors 83068 = 0.",
-    "switches": [
-      "mealforawake"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Fridge",
-          "name": "fridge",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fridge on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforawake": false
-        },
-        "mustMatch": "\"mealforawake\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Sim and a toddler at home"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether the toddler counts for the meal"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MealforawakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforawake": true
-        },
-        "mustMatch": "\"mealforawake\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Sim and a toddler at home"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether the toddler counts for the meal"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MealforawakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforawake": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforawake": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mealforawake_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mealforawake force (switch off): a toddler counts for a meal for the family True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mealforawake force (switch on): a toddler counts for a meal for the family True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mealforawake\":false": {
-        "match": [
-          "{\"mealforawake\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mealforawake\":true}"
-        ]
-      },
-      "\"mealforawake\":true": {
-        "match": [
-          "{\"mealforawake\":true}"
-        ],
-        "noMatch": [
-          "{\"mealforawake\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mealforawake result (switch off): would 83066=1, fixed 83067=0, errors 83068=0"
-        ],
-        "noMatch": [
-          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=0",
-          "mealforawake result (switch off): would 83066=0, fixed 83067=0, errors 83068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=0"
-        ],
-        "noMatch": [
-          "mealforawake result (switch off): would 83066=1, fixed 83067=0, errors 83068=0",
-          "mealforawake result (switch on): would 83066=1, fixed 83067=1, errors 83068=2",
-          "mealforawake result (switch on): would 83066=1, fixed 83067=0, errors 83068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mealforall-force",
-    "bug": "the pick leaves out meat only when the cook himself is a vegetarian (docs/9601)",
-    "fix": "ts3fixes HouseChoices.cs: mealforall (default on, better choice), docs/9601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A vegetarian child does not touch the platter and makes a second meal. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 83069 up). on: 'verdict: FIXED' (fixed 83070 up). errors 83071 = 0.",
-    "switches": [
-      "mealforall"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 18
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "dinner: most dishes are for this time"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Fridge",
-          "name": "fridge",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fridge on the home lot"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Stove",
-          "name": "stove",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a stove on the home lot"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Counter",
-          "name": "counter",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a counter on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforall": false
-        },
-        "mustMatch": "\"mealforall\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a cook and a vegetarian at home"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the cook pick sixty family meals"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MealforallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforall": true
-        },
-        "mustMatch": "\"mealforall\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a cook and a vegetarian at home"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the cook pick sixty family meals"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MealforallCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforall": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mealforall": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mealforall_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mealforall force (switch off): a family meal that the vegetarian cannot eat was picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mealforall force (switch on): a family meal that the vegetarian cannot eat was picked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mealforall\":false": {
-        "match": [
-          "{\"mealforall\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mealforall\":true}"
-        ]
-      },
-      "\"mealforall\":true": {
-        "match": [
-          "{\"mealforall\":true}"
-        ],
-        "noMatch": [
-          "{\"mealforall\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mealforall result (switch off): would 83069=1, fixed 83070=0, errors 83071=0"
-        ],
-        "noMatch": [
-          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=0",
-          "mealforall result (switch off): would 83069=0, fixed 83070=0, errors 83071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=0"
-        ],
-        "noMatch": [
-          "mealforall result (switch off): would 83069=1, fixed 83070=0, errors 83071=0",
-          "mealforall result (switch on): would 83069=1, fixed 83070=1, errors 83071=2",
-          "mealforall result (switch on): would 83069=1, fixed 83070=0, errors 83071=0"
-        ]
-      }
-    }
   }
 ]
