@@ -20,7 +20,7 @@ import { recloudAll } from './recloud-all.ts';
 import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, stepRange } from './queue-rewind.ts';
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
-import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
+import { answerFail, mustMatchFail, mustMatchRetry, polledRead, verdictFail } from './fixes-require.ts';
 import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
@@ -236,10 +236,11 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
   const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
-  if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
-  // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
+  const later = polledRead({ ...s, args });  // judged below, on the answer that ends its until
+  if (mm && !later) await bad(s, stepNo, 'FAIL: ' + mm);
+  // mutant: ["expected verdict not tested", "if (vf && !later) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
   const vf = verdictFail(r.expect, resF);
-  if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
+  if (vf && !later) await bad(s, stepNo, 'FAIL: ' + vf);
   if (resF.ok) prev = resF.result;
   if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
   // mutant: ["waitUntil not waited for", "const waited = await armed.wait()", "const waited = await Promise.resolve({ t0: 0, why: 'signal' })"]
@@ -282,7 +283,10 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
       if (Date.now() - t0 > (u.maxS ?? 300) * 1000 && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s${mv ? ` (moves: ${mv.line || 'no move seen'})` : ''}: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 2000)}`)) { met = false; break; } // 2000: a timed-out poll keeps the whole state (travel_state travel_phase / inworld_post_init were cut at 200)
       await sleep((u.everyS ?? 5) * 1000);
     }
-    if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
+    if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, later ? s.max ?? 1200 : u.show ? 1200 : 160)}`);
+    // mutant: ["a waiting read is never judged", "const lf = met && later ?", "const lf = false ?"]
+    const lf = met && later ? answerFail(s, r.expect, last) : null;
+    if (lf) await bad(s, stepNo, 'FAIL: ' + lf);
     if (met && mv) console.log(`${stamp()}   ${mv.line}`);
   }
   await mem(`after ${s.cmd}`);
