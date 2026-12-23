@@ -337732,5 +337732,1637 @@
         }
       }
     ]
+  },
+  {
+    "id": "schoolmovekeep-force",
+    "bug": "when the building of a job goes, EA moves the job to another one; a school is left and joined again instead, which starts with a new report card (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: schoolmovekeep (default on, EA bug fix), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player replaces the school of a town. All adults keep their jobs, but every child and teen is back at grade C, the days with an A are zero, and scouts and ballet are gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84040 up). on: 'verdict: FIXED' (fixed 84041 up). errors 84042 = 0.",
+    "switches": [
+      "schoolmovekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolmovekeep": false
+        },
+        "mustMatch": "\"schoolmovekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil with a good grade"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the building away and leaves build mode"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolmovekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolmovekeep": true
+        },
+        "mustMatch": "\"schoolmovekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil with a good grade"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the building away and leaves build mode"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolmovekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolmovekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolmovekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "schoolmovekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"schoolmovekeep force (switch off): the grade is gone in the new building True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolmovekeep force (switch on): the grade is gone in the new building True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolmovekeep force (switch off): the grade is gone in the new building True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"schoolmovekeep force (switch on): the grade is gone in the new building True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolmovekeep force (switch off): the grade is gone in the new building True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolmovekeep force (switch on): the grade is gone in the new building True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"schoolmovekeep\":false": {
+        "match": [
+          "{\"schoolmovekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolmovekeep\":true}"
+        ]
+      },
+      "\"schoolmovekeep\":true": {
+        "match": [
+          "{\"schoolmovekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolmovekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolmovekeep result (switch off): would 84040=1, fixed 84041=0, errors 84042=0"
+        ],
+        "noMatch": [
+          "schoolmovekeep result (switch on): would 84040=1, fixed 84041=1, errors 84042=0",
+          "schoolmovekeep result (switch off): would 84040=0, fixed 84041=0, errors 84042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "schoolmovekeep result (switch on): would 84040=1, fixed 84041=1, errors 84042=0"
+        ],
+        "noMatch": [
+          "schoolmovekeep result (switch off): would 84040=1, fixed 84041=0, errors 84042=0",
+          "schoolmovekeep result (switch on): would 84040=1, fixed 84041=1, errors 84042=2",
+          "schoolmovekeep result (switch on): would 84040=1, fixed 84041=0, errors 84042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homeworkbed-force",
+    "bug": "homework competes with all other things to do and does not know that the evening ends; sleep wins once the Sim is tired (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: homeworkbed (default on, improvement: EA's own homework, once an evening, by free will only), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The child plays all evening, goes to bed, and the homework is late in the morning, unless the player gives the order each day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84043 up). on: 'verdict: FIXED' (fixed 84044 up). errors 84045 = 0.",
+    "switches": [
+      "homeworkbed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkbed": false
+        },
+        "mustMatch": "\"homeworkbed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil at home with unfinished homework"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends the pupil to bed by free will"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkbed": true
+        },
+        "mustMatch": "\"homeworkbed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil at home with unfinished homework"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends the pupil to bed by free will"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkbed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkbed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homeworkbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homeworkbed force (switch off): goes to bed with the homework undone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkbed force (switch on): goes to bed with the homework undone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"homeworkbed force (switch off): goes to bed with the homework undone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homeworkbed force (switch on): goes to bed with the homework undone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkbed force (switch off): goes to bed with the homework undone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"homeworkbed force (switch on): goes to bed with the homework undone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"homeworkbed\":false": {
+        "match": [
+          "{\"homeworkbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkbed\":true}"
+        ]
+      },
+      "\"homeworkbed\":true": {
+        "match": [
+          "{\"homeworkbed\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkbed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homeworkbed result (switch off): would 84043=1, fixed 84044=0, errors 84045=0"
+        ],
+        "noMatch": [
+          "homeworkbed result (switch on): would 84043=1, fixed 84044=1, errors 84045=0",
+          "homeworkbed result (switch off): would 84043=0, fixed 84044=0, errors 84045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homeworkbed result (switch on): would 84043=1, fixed 84044=1, errors 84045=0"
+        ],
+        "noMatch": [
+          "homeworkbed result (switch off): would 84043=1, fixed 84044=0, errors 84045=0",
+          "homeworkbed result (switch on): would 84043=1, fixed 84044=1, errors 84045=2",
+          "homeworkbed result (switch on): would 84043=1, fixed 84044=0, errors 84045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homeworkwithcount-force",
+    "bug": "homework done alone tells the wishes about each step and takes something off a punishment when it is done; the version with others does neither, the one with help only rewards the helper (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: homeworkwithcount (default on, EA bug fix), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A grounded child does the homework with the sister, which free will prefers two to one, and stays grounded as long as before. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84046 up). on: 'verdict: FIXED' (fixed 84047 up). errors 84048 = 0.",
+    "switches": [
+      "homeworkwithcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkwithcount": false
+        },
+        "mustMatch": "\"homeworkwithcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil whose homework is nearly done"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: finishes it together with others"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkwithcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkwithcount": true
+        },
+        "mustMatch": "\"homeworkwithcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil whose homework is nearly done"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: finishes it together with others"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomeworkwithcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkwithcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homeworkwithcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homeworkwithcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homeworkwithcount force (switch off): homework done together did not count True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkwithcount force (switch on): homework done together did not count True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"homeworkwithcount force (switch off): homework done together did not count True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homeworkwithcount force (switch on): homework done together did not count True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homeworkwithcount force (switch off): homework done together did not count True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"homeworkwithcount force (switch on): homework done together did not count True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"homeworkwithcount\":false": {
+        "match": [
+          "{\"homeworkwithcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkwithcount\":true}"
+        ]
+      },
+      "\"homeworkwithcount\":true": {
+        "match": [
+          "{\"homeworkwithcount\":true}"
+        ],
+        "noMatch": [
+          "{\"homeworkwithcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "homeworkwithcount result (switch off): would 84046=1, fixed 84047=0, errors 84048=0"
+        ],
+        "noMatch": [
+          "homeworkwithcount result (switch on): would 84046=1, fixed 84047=1, errors 84048=0",
+          "homeworkwithcount result (switch off): would 84046=0, fixed 84047=0, errors 84048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homeworkwithcount result (switch on): would 84046=1, fixed 84047=1, errors 84048=0"
+        ],
+        "noMatch": [
+          "homeworkwithcount result (switch off): would 84046=1, fixed 84047=0, errors 84048=0",
+          "homeworkwithcount result (switch on): would 84046=1, fixed 84047=1, errors 84048=2",
+          "homeworkwithcount result (switch on): would 84046=1, fixed 84047=0, errors 84048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolstaylate-force",
+    "bug": "the school notes that a child of the household has a club today, and only the end of that club clears the note. Detention, a field trip or a reset skips the end (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: schoolstaylate (default on, EA bug fix), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From then on half of all townie pupils stay in school two hours longer every day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84049 up). on: 'verdict: FIXED' (fixed 84050 up). errors 84051 = 0.",
+    "switches": [
+      "schoolstaylate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolstaylate": false
+        },
+        "mustMatch": "\"schoolstaylate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil in a school whose note about a club was left over"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the club of the day"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolstaylateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolstaylate": true
+        },
+        "mustMatch": "\"schoolstaylate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil in a school whose note about a club was left over"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the club of the day"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolstaylateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolstaylate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolstaylate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "schoolstaylate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"schoolstaylate force (switch off): townies would stay for a club nobody attends True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolstaylate force (switch on): townies would stay for a club nobody attends True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolstaylate force (switch off): townies would stay for a club nobody attends True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"schoolstaylate force (switch on): townies would stay for a club nobody attends True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolstaylate force (switch off): townies would stay for a club nobody attends True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolstaylate force (switch on): townies would stay for a club nobody attends True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"schoolstaylate\":false": {
+        "match": [
+          "{\"schoolstaylate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolstaylate\":true}"
+        ]
+      },
+      "\"schoolstaylate\":true": {
+        "match": [
+          "{\"schoolstaylate\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolstaylate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolstaylate result (switch off): would 84049=1, fixed 84050=0, errors 84051=0"
+        ],
+        "noMatch": [
+          "schoolstaylate result (switch on): would 84049=1, fixed 84050=1, errors 84051=0",
+          "schoolstaylate result (switch off): would 84049=0, fixed 84050=0, errors 84051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "schoolstaylate result (switch on): would 84049=1, fixed 84050=1, errors 84051=0"
+        ],
+        "noMatch": [
+          "schoolstaylate result (switch off): would 84049=1, fixed 84050=0, errors 84051=0",
+          "schoolstaylate result (switch on): would 84049=1, fixed 84050=1, errors 84051=2",
+          "schoolstaylate result (switch on): would 84049=1, fixed 84050=0, errors 84051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolclubdone-force",
+    "bug": "a finished activity stays on the pupil's list, and the texts look at the list only (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: schoolclubdone (default on, EA bug fix), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After the ballet graduation the career panel says \"missing after-school activity\" on every old ballet day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84052 up). on: 'verdict: FIXED' (fixed 84053 up). errors 84054 = 0.",
+    "switches": [
+      "schoolclubdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolclubdone": false
+        },
+        "mustMatch": "\"schoolclubdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil with a finished club"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether there is a club today"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolclubdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolclubdone": true
+        },
+        "mustMatch": "\"schoolclubdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil with a finished club"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether there is a club today"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolclubdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolclubdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolclubdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "schoolclubdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"schoolclubdone force (switch off): a finished club still counts for today True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolclubdone force (switch on): a finished club still counts for today True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolclubdone force (switch off): a finished club still counts for today True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"schoolclubdone force (switch on): a finished club still counts for today True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolclubdone force (switch off): a finished club still counts for today True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolclubdone force (switch on): a finished club still counts for today True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"schoolclubdone\":false": {
+        "match": [
+          "{\"schoolclubdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolclubdone\":true}"
+        ]
+      },
+      "\"schoolclubdone\":true": {
+        "match": [
+          "{\"schoolclubdone\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolclubdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolclubdone result (switch off): would 84052=1, fixed 84053=0, errors 84054=0"
+        ],
+        "noMatch": [
+          "schoolclubdone result (switch on): would 84052=1, fixed 84053=1, errors 84054=0",
+          "schoolclubdone result (switch off): would 84052=0, fixed 84053=0, errors 84054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "schoolclubdone result (switch on): would 84052=1, fixed 84053=1, errors 84054=0"
+        ],
+        "noMatch": [
+          "schoolclubdone result (switch off): would 84052=1, fixed 84053=0, errors 84054=0",
+          "schoolclubdone result (switch on): would 84052=1, fixed 84053=1, errors 84054=2",
+          "schoolclubdone result (switch on): would 84052=1, fixed 84053=0, errors 84054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolresetday-force",
+    "bug": "the reset asks whether the pupil is about to go to school, not whether the pupil is there, and then ends the school day (docs/9702)",
+    "fix": "ts3fixes SchoolDays.cs: schoolresetday (default on, EA bug fix), docs/9702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The school run gets stuck and the child is reset: the finished homework is back at zero, and an A pupil has one more day toward the honour roll. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84055 up). on: 'verdict: FIXED' (fixed 84056 up). errors 84057 = 0.",
+    "switches": [
+      "schoolresetday"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolresetday": false
+        },
+        "mustMatch": "\"schoolresetday\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC pupil with an A who is not in school"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a school day that never began"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolresetdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolresetday": true
+        },
+        "mustMatch": "\"schoolresetday\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC pupil with an A who is not in school"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a school day that never began"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolresetdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolresetday": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolresetday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "schoolresetday_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"schoolresetday force (switch off): the reset counts as a school day True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolresetday force (switch on): the reset counts as a school day True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolresetday force (switch off): the reset counts as a school day True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"schoolresetday force (switch on): the reset counts as a school day True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolresetday force (switch off): the reset counts as a school day True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolresetday force (switch on): the reset counts as a school day True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"schoolresetday\":false": {
+        "match": [
+          "{\"schoolresetday\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolresetday\":true}"
+        ]
+      },
+      "\"schoolresetday\":true": {
+        "match": [
+          "{\"schoolresetday\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolresetday\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolresetday result (switch off): would 84055=1, fixed 84056=0, errors 84057=0"
+        ],
+        "noMatch": [
+          "schoolresetday result (switch on): would 84055=1, fixed 84056=1, errors 84057=0",
+          "schoolresetday result (switch off): would 84055=0, fixed 84056=0, errors 84057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "schoolresetday result (switch on): would 84055=1, fixed 84056=1, errors 84057=0"
+        ],
+        "noMatch": [
+          "schoolresetday result (switch off): would 84055=1, fixed 84056=0, errors 84057=0",
+          "schoolresetday result (switch on): would 84055=1, fixed 84056=1, errors 84057=2",
+          "schoolresetday result (switch on): would 84055=1, fixed 84056=0, errors 84057=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "magichomework-force",
+    "bug": "the magic sets the progress to exactly 100, and EA reports finished homework only when the progress goes over 100 (docs/10402)",
+    "fix": "ts3fixes MagicHomework.cs: magichomework (default on, EA bug fix), docs/10402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: From half of the homework on a witch teen finishes it by magic in one of two sessions (EA's chance is 0.5). The wish \"Do Homework\" then stays open, and a punished teen gets no credit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91120 up). on: 'verdict: FIXED' (fixed 91121 up). errors 91122 = 0.",
+    "switches": [
+      "magichomework"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomework": false
+        },
+        "mustMatch": "\"magichomework\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC teen with homework that the magic has just taken over"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets EA finish it by magic and listens for its message"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagichomeworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomework": true
+        },
+        "mustMatch": "\"magichomework\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC teen with homework that the magic has just taken over"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets EA finish it by magic and listens for its message"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagichomeworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomework": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomework": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "magichomework_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"magichomework force (switch off): homework finished by magic was not reported as finished True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magichomework force (switch on): homework finished by magic was not reported as finished True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"magichomework force (switch off): homework finished by magic was not reported as finished True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"magichomework force (switch on): homework finished by magic was not reported as finished True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magichomework force (switch off): homework finished by magic was not reported as finished True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"magichomework force (switch on): homework finished by magic was not reported as finished True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"magichomework\":false": {
+        "match": [
+          "{\"magichomework\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"magichomework\":true}"
+        ]
+      },
+      "\"magichomework\":true": {
+        "match": [
+          "{\"magichomework\":true}"
+        ],
+        "noMatch": [
+          "{\"magichomework\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "magichomework result (switch off): would 91120=1, fixed 91121=0, errors 91122=0"
+        ],
+        "noMatch": [
+          "magichomework result (switch on): would 91120=1, fixed 91121=1, errors 91122=0",
+          "magichomework result (switch off): would 91120=0, fixed 91121=0, errors 91122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "magichomework result (switch on): would 91120=1, fixed 91121=1, errors 91122=0"
+        ],
+        "noMatch": [
+          "magichomework result (switch off): would 91120=1, fixed 91121=0, errors 91122=0",
+          "magichomework result (switch on): would 91120=1, fixed 91121=1, errors 91122=2",
+          "magichomework result (switch on): would 91120=1, fixed 91121=0, errors 91122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "magichomeworkreset-force",
+    "bug": "EA never takes the mark of the magic off the homework again, and a pupil keeps the same homework for the whole school (docs/10402)",
+    "fix": "ts3fixes MagicHomework.cs: magichomeworkreset (default on, EA bug fix), docs/10402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: once the magic has worked for a witch teen, every later homework is finished at its first step. The bell is acted by setting the progress to 0. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115490 up). on: 'verdict: FIXED' (fixed 115491 up). errors 115492 = 0.",
+    "switches": [
+      "magichomeworkreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomeworkreset": false
+        },
+        "mustMatch": "\"magichomeworkreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC teen with homework that the magic has just taken over"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets EA finish it by magic, then starts the next homework, then one with an old mark"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagichomeworkresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomeworkreset": true
+        },
+        "mustMatch": "\"magichomeworkreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC teen with homework that the magic has just taken over"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets EA finish it by magic, then starts the next homework, then one with an old mark"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MagichomeworkresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomeworkreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magichomeworkreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "magichomeworkreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"magichomeworkreset force (switch off): progress after one minute: next homework 100, homework with an old mark 100; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magichomeworkreset force (switch on): progress after one minute: next homework 0.8, homework with an old mark 0.8; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"magichomeworkreset force (switch off): progress after one minute: next homework 100, homework with an old mark 100; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"magichomeworkreset force (switch on): progress after one minute: next homework 0.8, homework with an old mark 0.8; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magichomeworkreset force (switch off): progress after one minute: next homework 100, homework with an old mark 100; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"magichomeworkreset force (switch on): progress after one minute: next homework 0.8, homework with an old mark 0.8; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"magichomeworkreset\":false": {
+        "match": [
+          "{\"magichomeworkreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"magichomeworkreset\":true}"
+        ]
+      },
+      "\"magichomeworkreset\":true": {
+        "match": [
+          "{\"magichomeworkreset\":true}"
+        ],
+        "noMatch": [
+          "{\"magichomeworkreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "magichomeworkreset result (switch off): would 115490=1, fixed 115491=0, errors 115492=0"
+        ],
+        "noMatch": [
+          "magichomeworkreset result (switch on): would 115490=1, fixed 115491=1, errors 115492=0",
+          "magichomeworkreset result (switch off): would 115490=0, fixed 115491=0, errors 115492=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "magichomeworkreset result (switch on): would 115490=1, fixed 115491=1, errors 115492=0"
+        ],
+        "noMatch": [
+          "magichomeworkreset result (switch off): would 115490=1, fixed 115491=0, errors 115492=0",
+          "magichomeworkreset result (switch on): would 115490=1, fixed 115491=1, errors 115492=2",
+          "magichomeworkreset result (switch on): would 115490=1, fixed 115491=0, errors 115492=0"
+        ]
+      }
+    }
   }
 ]

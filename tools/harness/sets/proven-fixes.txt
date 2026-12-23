@@ -154,6 +154,9 @@ reachmemofirehh
 # socialsecondlook (docs/12256), built 2026-12-23, not yet run in game, OFF (EA may mean it as a penalty):
 #   socialsecondlook
 # betrayaltrip, heartbrokentrip, royalthumb, caravanpartner (docs/12255), built 2026-12-23: default ON, so not listed.
+# magichomework (docs/10402), built 2026-12-22: default ON, so not listed.
+# magichomeworkreset (docs/10402), built 2026-12-23: default ON, so not listed.
+# schoolmovekeep, homeworkbed, homeworkwithcount, schoolstaylate, schoolclubdone, schoolresetday, detentionhome (docs/9702), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

@@ -255,6 +255,7 @@ namespace Ts3Fixes
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
+                case "detentionhome": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyHomeHook), 0)), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "digsiteemptypick": return EpLive(typeof(BDsHook), 1, "sDsLeft", sDsLeft, null, "sDsLeft", sDsLeft, typeof(int));
                 case "digslope": return EpLive(typeof(Rp3DigHook), 0, "sRp3Jig", sRp3Jig, null);
                 case "dinerfreefunds": return EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0));
@@ -475,11 +476,13 @@ namespace Ts3Fixes
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);
                 case "holodiscuser": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MnuFormHook), 0, "sMnuLast", sMnuLast, null), EpLive(typeof(MnuGrillCheckHook), 0)), EpLive(typeof(MnuGrillCookHook), 0)), EpLive(typeof(MnuGrillEggHook), 0)), EpLive(typeof(MnuGrillOnionHook), 0)), EpLive(typeof(MnuInitHook), 0, "sMnuLast", sMnuLast, null)), EpLive(typeof(MnuLemonAdviceHook), 0)), EpLive(typeof(MnuLemonBuyHook), 0)), EpLive(typeof(MnuLemonCheckHook), 0)), EpLive(typeof(MnuOvenBakeHook), 0)), EpLive(typeof(MnuOvenCheckHook), 0)), EpLive(typeof(MnuRegBrowseHook), 0)), EpLive(typeof(MnuRegBuyHook), 0)), EpLive(typeof(MnuRegCheckHook), 0)), EpLive(typeof(MnuRegShooHook), 0)), EpLive(typeof(MnuRegTendHook), 0)), EpLive(typeof(MnuStandCancelHook), 0));
                 case "homeworkall": return EpJoin(EpLive(typeof(FgrRowsHook), 0), EpLive(typeof(FgrWithHook), 0));
+                case "homeworkbed": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyBedHook), 0), EpLive(typeof(SdyHelpHook), 0)), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "homeworkcopyold": return EpLive(typeof(BHcHook), 1, "sHcMine", sHcMine, null, "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static");
                 case "homeworkhelp": return EpLive(typeof(HwhHook), 1);
                 case "homeworkskillbonus": return EpLive(typeof(BHwHook), 1, "sHwIsOld", sHwIsOld, typeof(bool), "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static", "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwK", sHwK, typeof(float), "sHwK", sHwK, "static");
                 case "homingrarest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ChrHomingHook), 0, "sChrRare", sChrRare, null), EpLive(typeof(ChrMuralHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrSprayerHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrWaitHook), 0));
                 case "horsefriendcount": return EpLive(typeof(CntRideHook), 0);
+                case "homeworkwithcount": return EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "horsejumploop": return EpLive(typeof(HjJumpHook), 1, "sHjClaimed", sHjClaimed, typeof(bool), "sHjRoute", sHjRoute, null);
                 case "horselotentry": return EpLive(typeof(E500LotEntryHook), 0);
                 case "horsemountltr": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
@@ -606,6 +609,8 @@ namespace Ts3Fixes
                 case "ltwretesthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "magnetroof": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dBoltHook), 0), EpLive(typeof(M4dFightHook), 0)), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));
+                case "magichomework": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
+                case "magichomeworkreset": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
@@ -941,6 +946,10 @@ namespace Ts3Fixes
                 case "savestackmap": return EpLive(typeof(SmWriteHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
+                case "schoolclubdone": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyDoneHook), 0), EpLive(typeof(SdyHelpHook), 0)), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
+                case "schoolmovekeep": return EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
+                case "schoolresetday": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyResetHook), 0)), EpLive(typeof(SdyWithHook), 0));
+                case "schoolstaylate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyLateHook), 0)), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);

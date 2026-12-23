@@ -15857,6 +15857,56 @@
       "what": "bistrochefloop 115460-115462, eatoutsidenotable 115463-115465, reviewgroupmeal 115466-115468, dinerfreefunds 115469-115471, bistrolastorder 115472-115474, the rest spare",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-9702",
+      "kind": "doc",
+      "from": 9702,
+      "to": 9702,
+      "by": "sjobs-build-1222",
+      "what": "schoolmovekeep, homeworkbed, homeworkwithcount, schoolstaylate, schoolclubdone, schoolresetday, detentionhome",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-84040",
+      "kind": "fixes",
+      "from": 84040,
+      "to": 84079,
+      "by": "sjobs-build-1222",
+      "what": "schoolmovekeep 84040-84042, homeworkbed 84043-84045, homeworkwithcount 84046-84048, schoolstaylate 84049-84051, schoolclubdone 84052-84054, schoolresetday 84055-84057, detentionhome 84058-84060, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-10402",
+      "kind": "doc",
+      "from": 10402,
+      "to": 10402,
+      "by": "family-build-1222",
+      "what": "magichomework",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-91120",
+      "kind": "fixes",
+      "from": 91120,
+      "to": 91179,
+      "by": "family-build-1222",
+      "what": "magichomework 91120-91122, the rest spare",
+      "at": "2026-12-22T19:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115490",
+      "kind": "fixes",
+      "from": 115490,
+      "to": 115492,
+      "by": "schoolday-1223",
+      "what": "magichomeworkreset 115490-115492 (docs/10402)",
+      "at": "2026-12-23T06:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

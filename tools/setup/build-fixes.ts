@@ -270,6 +270,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReviewgroupmeal value="True" />
     <kDinerfreefunds value="True" />
     <kBistrolastorder value="False" />
+    <kMagichomework value="True" />
+    <kMagichomeworkreset value="True" />
+    <kSchoolmovekeep value="True" />
+    <kHomeworkbed value="True" />
+    <kHomeworkwithcount value="True" />
+    <kSchoolstaylate value="True" />
+    <kSchoolclubdone value="True" />
+    <kSchoolresetday value="True" />
+    <kDetentionhome value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

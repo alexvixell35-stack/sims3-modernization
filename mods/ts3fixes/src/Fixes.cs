@@ -794,6 +794,8 @@ namespace Ts3Fixes
             ApplyPetFoodBowls();       // PetFoodBowls.cs (docs/12257): catstealshare, gourmetused, babybowlagain, tipgone; each hook only when on at load
             ApplyMealsLeft();          // MealsLeft.cs (docs/12258): platecancelspoil, putawaynohome, stovepotclear; hooks only when on at load
             ApplyEatoutMeals();        // EatoutMeals.cs (docs/12259): bistrochefloop, eatoutsidenotable, reviewgroupmeal, dinerfreefunds, bistrolastorder; hooks only when on at load
+            ApplySchoolDays();         // SchoolDays.cs (docs/9702): schoolmovekeep, homeworkbed, homeworkwithcount, schoolstaylate, schoolclubdone, schoolresetday, detentionhome; hooks only when on at load
+            ApplyMagicHomework();      // MagicHomework.cs (docs/10402): magichomework, magichomeworkreset; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2152,7 +2154,10 @@ namespace Ts3Fixes
         // [115400-115411] catstealshare, gourmetused, babybowlagain, tipgone (PetFoodBowls.cs, docs/12257; block 115400-115429): would / fixed / errors each, in that order.
         // [115430-115438] platecancelspoil / putawaynohome / stovepotclear (MealsLeft.cs, docs/12258; block 115430-115459): would / fixed / errors each, in that order.
         // [115460-115474] bistrochefloop / eatoutsidenotable / reviewgroupmeal / dinerfreefunds / bistrolastorder (EatoutMeals.cs, docs/12259; block 115460-115489): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115490;
+        // [84040-84060] schoolmovekeep / homeworkbed / homeworkwithcount / schoolstaylate / schoolclubdone / schoolresetday / detentionhome (SchoolDays.cs, docs/9702; block 84040-84079): would / fixed / errors each, in that order.
+        // [91120-91122] magichomework (MagicHomework.cs, docs/10402; block 91120-91179): would / fixed / errors each, in that order.
+        // [115490-115492] magichomeworkreset (MagicHomework.cs, docs/10402): would / fixed / errors, in that order.
+        const int kCounterSlots = 115493;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3119,6 +3124,15 @@ namespace Ts3Fixes
                 case "reviewgroupmeal": return Instantiator.kReviewgroupmeal;  // EatoutMeals.cs (docs/12259): only an ordered review of a journalist counts as one, ON (EA bug fix)
                 case "dinerfreefunds": return Instantiator.kDinerfreefunds;  // EatoutMeals.cs (docs/12259): the price really asked decides whether a Sim can afford a restaurant, ON (EA bug fix)
                 case "bistrolastorder": return Instantiator.kBistrolastorder;  // EatoutMeals.cs (docs/12259): the chef serves the orders he has taken before he goes home, OFF (unclear whether EA wants it)
+                case "schoolmovekeep": return Instantiator.kSchoolmovekeep;  // SchoolDays.cs (docs/9702): a new school building keeps the grades, the honour roll days and the after-school activities of its pupils, ON (EA bug fix)
+                case "homeworkbed": return Instantiator.kHomeworkbed;  // SchoolDays.cs (docs/9702): a child or teen who goes to bed by free will does the homework first, ON (improvement: EA's own homework, once an evening, by free will only)
+                case "homeworkwithcount": return Instantiator.kHomeworkwithcount;  // SchoolDays.cs (docs/9702): homework done with others or with help counts like homework done alone, ON (EA bug fix)
+                case "schoolstaylate": return Instantiator.kSchoolstaylate;  // SchoolDays.cs (docs/9702): townie pupils stay for the club only on days when a child of the household does, ON (EA bug fix)
+                case "schoolclubdone": return Instantiator.kSchoolclubdone;  // SchoolDays.cs (docs/9702): an after-school activity that ended with its recital is no longer called missing, ON (EA bug fix)
+                case "schoolresetday": return Instantiator.kSchoolresetday;  // SchoolDays.cs (docs/9702): a reset on the way to school does not count as a school day, ON (EA bug fix)
+                case "detentionhome": return Instantiator.kDetentionhome;  // SchoolDays.cs (docs/9702): a pupil goes home after detention, ON (EA bug fix)
+                case "magichomework": return Instantiator.kMagichomework;  // MagicHomework.cs (docs/10402): homework that a witch teen finishes by magic counts as finished, ON (EA bug fix)
+                case "magichomeworkreset": return Instantiator.kMagichomeworkreset;  // MagicHomework.cs (docs/10402): what a homework finished by magic leaves behind no longer finishes the next one at once, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
