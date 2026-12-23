@@ -59,6 +59,7 @@ namespace Ts3Fixes
                 case "awkwardscience": return EpLive(typeof(B12AsHook), 1, "sAsOwner", sAsOwner, null);
                 case "bachelorleft": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBachelorHook), 0)), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
                 case "bachelorretry": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBachelorHook), 0)), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
+                case "babybowlagain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdListHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
@@ -173,6 +174,7 @@ namespace Ts3Fixes
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
+                case "catstealshare": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
                 case "celebimpress": return EpLive(typeof(CiHook), 2);
                 case "celebinvitelost": return EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
@@ -441,6 +443,7 @@ namespace Ts3Fixes
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradstuckbatch": return EpLive(typeof(GsbGraduateHook), 0);
+                case "gourmetused": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdCostHook), 0)), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "groupkidsalong": return EpJoin(EpLive(typeof(FgrRowsHook), 0), EpLive(typeof(FgrStartHook), 0));
@@ -1119,6 +1122,7 @@ namespace Ts3Fixes
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
+                case "tipgone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "towniepoolid": return EpLive(typeof(Rp2PoolHook), 0, "sRp2PoolId", sRp2PoolId, typeof(ulong), "sRp2PoolId", sRp2PoolId, "static", "sRp2PoolId", sRp2PoolId, null);

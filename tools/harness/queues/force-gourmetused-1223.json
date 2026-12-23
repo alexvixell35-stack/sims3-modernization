@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gourmetused-force (2026-12-23): gourmetused off then on (runtime switch, default on): an NPC gets EA's order to fill each of the two bowls; off = BROKEN (would 115403), on = FIXED (fixed 115404). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gourmetused",
+      "note": "[est 8 min] gourmetused off then on (runtime switch, default on): an NPC gets EA's order to fill each of the two bowls; off = BROKEN (would 115403), on = FIXED (fixed 115404).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gourmetused-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGourmetused(, |$)": 1,
+        "^ts3fixes: gourmetused result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gourmetused result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gourmetused result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGourmetused(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGourmetused, kZzz",
+            "ts3fixes: settings on: kGourmetused"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGourmetusedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gourmetused result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gourmetused result (switch off): would 115403=0, fixed 115404=0, errors 115405=0",
+            "ts3fixes: gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0",
+            "gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0"
+          ]
+        },
+        "^ts3fixes: gourmetused result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gourmetused result (switch on): would 115403=1, fixed 115404=0, errors 115405=0",
+            "ts3fixes: gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0",
+            "gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0"
+          ]
+        },
+        "^ts3fixes: gourmetused result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0",
+            "ts3fixes: gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

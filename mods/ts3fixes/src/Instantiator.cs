@@ -20,6 +20,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSocialwarnwho = true;  // ON (EA bug fix); socialwarnwho (docs/12256): the social worker comes for the child or pet the warning was about
         [Tunable] public static bool kTeenschoolstarve = true;  // ON (EA bug fix); teenschoolstarve (docs/12256): a teen does not starve during lessons, as an adult at work
         [Tunable] public static bool kSocialsecondlook = false;  // OFF (EA may mean it as a penalty); socialsecondlook (docs/12256): the social worker looks again when he arrives
+        [Tunable] public static bool kCatstealshare = true;  // ON by default (EA bug fix); catstealshare (docs/12257): a cat stopped while stealing from a platter gets only what it ate, and no serving is gone
+        [Tunable] public static bool kGourmetused = true;  // ON by default (EA bug fix); gourmetused (docs/12257): a portion of gourmet pet food fills one bowl and is destroyed when it is used
+        [Tunable] public static bool kBabybowlagain = true;  // ON by default (EA bug fix); babybowlagain (docs/12257): a full baby bowl left after a cancelled order can be served
+        [Tunable] public static bool kTipgone = true;  // ON by default (EA bug fix); tipgone (docs/12257): nobody tips a pool player or street painter who stopped during the walk to the jar
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

@@ -258,6 +258,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHeartbrokentrip value="True" />
     <kRoyalthumb value="True" />
     <kCaravanpartner value="True" />
+    <kCatstealshare value="True" />
+    <kGourmetused value="True" />
+    <kBabybowlagain value="True" />
+    <kTipgone value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

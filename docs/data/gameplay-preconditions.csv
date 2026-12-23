@@ -534,3 +534,7 @@ betrayaltrip_force,ForceMoodlets6Handlers,Live,none: a betrayal between two town
 heartbrokentrip_force,ForceMoodlets6Handlers,Live,none: Heartbroken is given and EA's steps of a departure and an arrival are called for one townsperson (docs/12255 repro),stress,,handler,none
 royalthumb_force,ForceMoodlets6Handlers,Live,none: EA's step of the Sultan's tent is called on a Well Rested moodlet nobody has (docs/12255 repro),stress,,handler,none
 caravanpartner_force,ForceMoodlets6Handlers,Live,none: Singed is given and EA's change to sleepwear is called with a caravan order at the head of the queue (docs/12255 repro),stress,,handler,none
+catstealshare_force,ForcePetFoodBowlsHandlers,Live,"none: a cat, a counter and a platter are placed and EA's order to steal food is given and cancelled (docs/12257 repro)",stress,"a cat on a lot (Pets)",handler,none
+gourmetused_force,ForcePetFoodBowlsHandlers,Live,"none: two pet bowls and a portion of gourmet pet food are made and EA's two fill orders are given (docs/12257 repro)",stress,"an idle adult townsperson on a lot (Pets)",handler,none
+babybowlagain_force,ForcePetFoodBowlsHandlers,Live,"none: a baby bowl, food processor and high chair are placed and EA's serve order is given (docs/12257 repro)",stress,"an idle adult townsperson on a lot",handler,none
+tipgone_force,ForcePetFoodBowlsHandlers,Live,"none: a pool table, a mural and tip jars are placed and EA's tip orders are given (docs/12257 repro)",stress,"three idle adult townspeople of different households",handler,none

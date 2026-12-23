@@ -332618,5 +332618,836 @@
         ]
       }
     }
+  },
+  {
+    "id": "catstealshare-force",
+    "bug": "StealFoodPet.Run does not ask whether its loop at a platter ran to the end: a cat stopped after a minute has taken a whole serving and gets the hunger for all of it (docs/12257)",
+    "fix": "ts3fixes PetFoodBowls.cs: catstealshare (default on, EA bug fix), docs/12257",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a cat eats from a platter on a counter and is stopped (order cancelled, chased off). One serving is gone and the cat is fed for a whole serving. Needs Pets. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115400 up). on: 'verdict: FIXED' (fixed 115401 up). errors 115402 = 0.",
+    "switches": [
+      "catstealshare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1,
+          "species": "Cat"
+        },
+        "setup": true,
+        "waitS": 15,
+        "note": "a cat for the test in a household that is not played"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catstealshare": false
+        },
+        "mustMatch": "\"catstealshare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a platter on a counter beside a cat"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: the hungry cat gets EA's order to steal and is stopped after 8 sim-minutes"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatstealshareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catstealshare": true
+        },
+        "mustMatch": "\"catstealshare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a platter on a counter beside a cat"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: the hungry cat gets EA's order to steal and is stopped after 8 sim-minutes"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatstealshareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catstealshare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catstealshare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "catstealshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "note": "take the cat of the test away"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"catstealshare force (switch off): a cat stopped after about 8 of the minutes at the platter: serving gone True, fed for a whole serving True (hunger -51 to 48); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catstealshare force (switch on): a cat stopped after about 8 of the minutes at the platter: serving gone False, fed for a whole serving False (hunger -51 to -12); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"catstealshare force (switch off): a cat stopped after about 8 of the minutes at the platter: serving gone True, fed for a whole serving True (hunger -51 to 48); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"catstealshare force (switch on): a cat stopped after about 8 of the minutes at the platter: serving gone False, fed for a whole serving False (hunger -51 to -12); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catstealshare force (switch off): a cat stopped after about 8 of the minutes at the platter: serving gone True, fed for a whole serving True (hunger -51 to 48); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"catstealshare force (switch on): a cat stopped after about 8 of the minutes at the platter: serving gone False, fed for a whole serving False (hunger -51 to -12); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"catstealshare\":false": {
+        "match": [
+          "{\"catstealshare\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"catstealshare\":true}"
+        ]
+      },
+      "\"catstealshare\":true": {
+        "match": [
+          "{\"catstealshare\":true}"
+        ],
+        "noMatch": [
+          "{\"catstealshare\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0"
+        ],
+        "noMatch": [
+          "catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0",
+          "catstealshare result (switch off): would 115400=0, fixed 115401=0, errors 115402=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0"
+        ],
+        "noMatch": [
+          "catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0",
+          "catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=2",
+          "catstealshare result (switch on): would 115400=1, fixed 115401=0, errors 115402=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gourmetused-force",
+    "bug": "FeedPetGourmet.DoFoodCost takes the portion out of the inventory without asking whether it is still there, and nothing destroys it: one portion fills two bowls and stays as an object without a place (docs/12257)",
+    "fix": "ts3fixes PetFoodBowls.cs: gourmetused (default on, EA bug fix), docs/12257",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: with one portion of gourmet pet food the player orders two bowls to be filled. Both are filled. Needs Pets. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115403 up). on: 'verdict: FIXED' (fixed 115404 up). errors 115405 = 0.",
+    "switches": [
+      "gourmetused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gourmetused": false
+        },
+        "mustMatch": "\"gourmetused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two empty pet bowls and one portion of gourmet pet food"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: an NPC gets EA's order to fill each of the two bowls"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GourmetusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gourmetused": true
+        },
+        "mustMatch": "\"gourmetused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two empty pet bowls and one portion of gourmet pet food"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: an NPC gets EA's order to fill each of the two bowls"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GourmetusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gourmetused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gourmetused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gourmetused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gourmetused force (switch off): one portion, two bowls: second bowl filled for free True, used portion left over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gourmetused force (switch on): one portion, two bowls: second bowl filled for free False, used portion left over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gourmetused force (switch off): one portion, two bowls: second bowl filled for free True, used portion left over True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gourmetused force (switch on): one portion, two bowls: second bowl filled for free False, used portion left over False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gourmetused force (switch off): one portion, two bowls: second bowl filled for free True, used portion left over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gourmetused force (switch on): one portion, two bowls: second bowl filled for free False, used portion left over False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gourmetused\":false": {
+        "match": [
+          "{\"gourmetused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gourmetused\":true}"
+        ]
+      },
+      "\"gourmetused\":true": {
+        "match": [
+          "{\"gourmetused\":true}"
+        ],
+        "noMatch": [
+          "{\"gourmetused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0"
+        ],
+        "noMatch": [
+          "gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0",
+          "gourmetused result (switch off): would 115403=0, fixed 115404=0, errors 115405=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=0"
+        ],
+        "noMatch": [
+          "gourmetused result (switch off): would 115403=1, fixed 115404=0, errors 115405=0",
+          "gourmetused result (switch on): would 115403=1, fixed 115404=1, errors 115405=2",
+          "gourmetused result (switch on): would 115403=1, fixed 115404=0, errors 115405=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babybowlagain-force",
+    "bug": "ServeFood.CanBeFedToBabyTest refuses every baby bowl, so a full bowl whose order was cancelled after the food processor can only be thrown away (docs/12257)",
+    "fix": "ts3fixes PetFoodBowls.cs: babybowlagain (default on, EA bug fix), docs/12257",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the order to serve food to a toddler is cancelled on the way from the food processor to the high chair; the bowl is put down and nobody can serve it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115406 up). on: 'verdict: FIXED' (fixed 115407 up). errors 115408 = 0.",
+    "switches": [
+      "babybowlagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babybowlagain": false
+        },
+        "mustMatch": "\"babybowlagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a full baby bowl, a food processor and a high chair"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: EA's list of dishes is read and the bowl is ordered to the chair"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabybowlagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babybowlagain": true
+        },
+        "mustMatch": "\"babybowlagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a full baby bowl, a food processor and a high chair"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: EA's list of dishes is read and the bowl is ordered to the chair"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabybowlagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babybowlagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babybowlagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babybowlagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babybowlagain force (switch off): a full baby bowl on the lot: offered False, carried to the high chair without the food processor False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babybowlagain force (switch on): a full baby bowl on the lot: offered True, carried to the high chair without the food processor True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babybowlagain force (switch off): a full baby bowl on the lot: offered False, carried to the high chair without the food processor False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babybowlagain force (switch on): a full baby bowl on the lot: offered True, carried to the high chair without the food processor True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babybowlagain force (switch off): a full baby bowl on the lot: offered False, carried to the high chair without the food processor False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babybowlagain force (switch on): a full baby bowl on the lot: offered True, carried to the high chair without the food processor True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"babybowlagain\":false": {
+        "match": [
+          "{\"babybowlagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"babybowlagain\":true}"
+        ]
+      },
+      "\"babybowlagain\":true": {
+        "match": [
+          "{\"babybowlagain\":true}"
+        ],
+        "noMatch": [
+          "{\"babybowlagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0"
+        ],
+        "noMatch": [
+          "babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0",
+          "babybowlagain result (switch off): would 115406=0, fixed 115407=0, errors 115408=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=0"
+        ],
+        "noMatch": [
+          "babybowlagain result (switch off): would 115406=1, fixed 115407=0, errors 115408=0",
+          "babybowlagain result (switch on): would 115406=1, fixed 115407=1, errors 115408=2",
+          "babybowlagain result (switch on): would 115406=1, fixed 115407=0, errors 115408=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipgone-force",
+    "bug": "After the walk to the tip jar nobody asks whether the pool player or street painter still performs: the player who stopped is paid, and at a mural the tip ends in a script error (docs/12257)",
+    "fix": "ts3fixes PetFoodBowls.cs: tipgone (default on, EA bug fix), docs/12257",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a pool player stops performing while a Sim walks to the jar; he is paid all the same. The off arm makes one script error of EA's (mural), on purpose. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115409 up). on: 'verdict: FIXED' (fixed 115410 up). errors 115411 = 0.",
+    "switches": [
+      "tipgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipgone": false
+        },
+        "mustMatch": "\"tipgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pool table and a mural with tip jars"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: two NPCs walk to the jars and the performers stop during the walk"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipgone": true
+        },
+        "mustMatch": "\"tipgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pool table and a mural with tip jars"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: two NPCs walk to the jars and the performers stop during the walk"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipgone force (switch off): player and painter stopped during the walk to the jar: pool tip paid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipgone force (switch on): player and painter stopped during the walk to the jar: pool tip paid False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tipgone force (switch off): player and painter stopped during the walk to the jar: pool tip paid True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipgone force (switch on): player and painter stopped during the walk to the jar: pool tip paid False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipgone force (switch off): player and painter stopped during the walk to the jar: pool tip paid True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tipgone force (switch on): player and painter stopped during the walk to the jar: pool tip paid False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tipgone\":false": {
+        "match": [
+          "{\"tipgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tipgone\":true}"
+        ]
+      },
+      "\"tipgone\":true": {
+        "match": [
+          "{\"tipgone\":true}"
+        ],
+        "noMatch": [
+          "{\"tipgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0"
+        ],
+        "noMatch": [
+          "tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0",
+          "tipgone result (switch off): would 115409=0, fixed 115410=0, errors 115411=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=0"
+        ],
+        "noMatch": [
+          "tipgone result (switch off): would 115409=1, fixed 115410=0, errors 115411=0",
+          "tipgone result (switch on): would 115409=1, fixed 115410=1, errors 115411=2",
+          "tipgone result (switch on): would 115409=1, fixed 115410=0, errors 115411=0"
+        ]
+      }
+    }
   }
 ]

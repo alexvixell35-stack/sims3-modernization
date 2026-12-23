@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro catstealshare-force (2026-12-23): catstealshare off then on (runtime switch, default on): the hungry cat gets EA's order to steal and is stopped after 8 sim-minutes; off = BROKEN (would 115400), on = FIXED (fixed 115401). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-catstealshare",
+      "note": "[est 8 min] catstealshare off then on (runtime switch, default on): the hungry cat gets EA's order to steal and is stopped after 8 sim-minutes; off = BROKEN (would 115400), on = FIXED (fixed 115401).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "catstealshare-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCatstealshare(, |$)": 1,
+        "^ts3fixes: catstealshare result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: catstealshare result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: catstealshare result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCatstealshare(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCatstealshare, kZzz",
+            "ts3fixes: settings on: kCatstealshare"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCatstealshareX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: catstealshare result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catstealshare result (switch off): would 115400=0, fixed 115401=0, errors 115402=0",
+            "ts3fixes: catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0",
+            "catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0"
+          ]
+        },
+        "^ts3fixes: catstealshare result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catstealshare result (switch on): would 115400=1, fixed 115401=0, errors 115402=0",
+            "ts3fixes: catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0",
+            "catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0"
+          ]
+        },
+        "^ts3fixes: catstealshare result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=2"
+          ],
+          "noMatch": [
+            "ts3fixes: catstealshare result (switch on): would 115400=1, fixed 115401=1, errors 115402=0",
+            "ts3fixes: catstealshare result (switch off): would 115400=1, fixed 115401=0, errors 115402=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
