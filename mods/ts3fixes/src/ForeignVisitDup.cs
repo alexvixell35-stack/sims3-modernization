@@ -27,23 +27,23 @@ namespace Ts3Fixes
     // existing description used), [28842] errors. Check: ForeignVisitDupCheck (below).
     public static partial class Fixes
     {
-        const int kFvdWould = 28840, kFvdFixed = 28841, kFvdErrors = 28842;
-        static readonly FieldInfo sFvdGuests = typeof(HostedSituation).GetField("GuestDescriptions", kInstAll);
+        const int kFvdqWould = 28840, kFvdqFixed = 28841, kFvdqErrors = 28842;
+        static readonly FieldInfo sFvdqGuests = typeof(HostedSituation).GetField("GuestDescriptions", kInstAll);
 
         static void ApplyForeignVisitDup()
         {
             if (!ShortcutOn("foreignvisitdup")) return;
-            if (sFvdGuests == null) AppliedLog().Add("foreignvisitdup: not found: HostedSituation.GuestDescriptions");
-            Patch(typeof(ForeignVisitorsSituation), "UnpackForeignVisitors", Type.EmptyTypes, typeof(FvdHook), "UnpackHook", "UnpackOrig");
+            if (sFvdqGuests == null) AppliedLog().Add("foreignvisitdup: not found: HostedSituation.GuestDescriptions");
+            Patch(typeof(ForeignVisitorsSituation), "UnpackForeignVisitors", Type.EmptyTypes, typeof(FvdqHook), "UnpackHook", "UnpackOrig");
         }
 
         // Pure (also used by the check): what happens to one guest. 0 = EA unpacks it (not in the world, or the switch is
         // off), 1 = the description in the world is used and the MiniSim is kept out of EA's loop.
-        internal static int FvdPlan(bool inWorld, bool on) { return inWorld && on ? 1 : 0; }
+        internal static int FvdqPlan(bool inWorld, bool on) { return inWorld && on ? 1 : 0; }
 
         // The guard step. Guests already in the world: counted (off) or moved from the unpack list to the guest list (on).
         // Returns the full MiniSim list to put back after EA's method, null when nothing was taken out.
-        static List<MiniSimDescription> FvdPrepare(List<MiniSimDescription> minis, List<SimDescription> guests)
+        static List<MiniSimDescription> FvdqPrepare(List<MiniSimDescription> minis, List<SimDescription> guests)
         {
             if (minis == null || guests == null) return null;
             int[] c = PatchCounters();
@@ -54,23 +54,23 @@ namespace Ts3Fixes
                 MiniSimDescription m = minis[i];
                 if (m == null) continue;
                 SimDescription have = SimDescription.Find(m.SimDescriptionId);
-                if (FvdPlan(have != null, on) == 0) { if (have != null) c[kFvdWould]++; continue; }
+                if (FvdqPlan(have != null, on) == 0) { if (have != null) c[kFvdqWould]++; continue; }
                 if (all == null) all = new List<MiniSimDescription>(minis);
                 minis.RemoveAt(i);
                 if (!guests.Contains(have)) guests.Add(have);
-                c[kFvdFixed]++;
+                c[kFvdqFixed]++;
             }
             return all;
         }
 
-        static void FvdRestore(List<MiniSimDescription> minis, List<MiniSimDescription> all)
+        static void FvdqRestore(List<MiniSimDescription> minis, List<MiniSimDescription> all)
         {
             if (all == null) return;
             minis.Clear();
             minis.AddRange(all);
         }
 
-        public class FvdHook
+        public class FvdqHook
         {
             public bool UnpackHook()
             {
@@ -79,11 +79,11 @@ namespace Ts3Fixes
                 {
                     ForeignVisitorsSituation s = (ForeignVisitorsSituation)(object)this;
                     minis = s.GuestMiniDescriptions;
-                    all = FvdPrepare(minis, sFvdGuests == null ? null : sFvdGuests.GetValue(s) as List<SimDescription>);
+                    all = FvdqPrepare(minis, sFvdqGuests == null ? null : sFvdqGuests.GetValue(s) as List<SimDescription>);
                 }
-                catch (Exception) { PatchCounters()[kFvdErrors]++; }
+                catch (Exception) { PatchCounters()[kFvdqErrors]++; }
                 try { return UnpackOrig(); }  // true when the guest list is not empty, so the guests added above count
-                finally { try { FvdRestore(minis, all); } catch (Exception) { PatchCounters()[kFvdErrors]++; } }
+                finally { try { FvdqRestore(minis, all); } catch (Exception) { PatchCounters()[kFvdqErrors]++; } }
             }
             public bool UnpackOrig() { return false; } // receives ForeignVisitorsSituation.UnpackForeignVisitors
         }
@@ -101,13 +101,13 @@ namespace Ts3Fixes
             string sw = "(switch " + (on ? "on" : "off") + ")";
             if (what == "result")
             {
-                string line = "foreignvisitdup result " + sw + ": would " + kFvdWould + "=" + c[kFvdWould] + ", fixed " + kFvdFixed + "=" + c[kFvdFixed]
-                    + ", errors " + kFvdErrors + "=" + c[kFvdErrors];
+                string line = "foreignvisitdup result " + sw + ": would " + kFvdqWould + "=" + c[kFvdqWould] + ", fixed " + kFvdqFixed + "=" + c[kFvdqFixed]
+                    + ", errors " + kFvdqErrors + "=" + c[kFvdqErrors];
                 DiagLine(line);
                 return line;
             }
             if (what != "force") return "foreignvisitdup <force|result>";
-            bool rows = FvdPlan(true, true) == 1 && FvdPlan(true, false) == 0 && FvdPlan(false, true) == 0 && FvdPlan(false, false) == 0;
+            bool rows = FvdqPlan(true, true) == 1 && FvdqPlan(true, false) == 0 && FvdqPlan(false, true) == 0 && FvdqPlan(false, false) == 0;
             SimDescription npc = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
@@ -121,12 +121,12 @@ namespace Ts3Fixes
             List<MiniSimDescription> minis = new List<MiniSimDescription>();
             minis.Add(mini);
             List<SimDescription> guests = new List<SimDescription>();
-            int w0 = c[kFvdWould], f0 = c[kFvdFixed], e0 = c[kFvdErrors];
-            List<MiniSimDescription> all = FvdPrepare(minis, guests);
+            int w0 = c[kFvdqWould], f0 = c[kFvdqFixed], e0 = c[kFvdqErrors];
+            List<MiniSimDescription> all = FvdqPrepare(minis, guests);
             bool leftForEa = minis.Contains(mini), used = guests.Count == 1 && guests[0] == npc;
-            FvdRestore(minis, all);
+            FvdqRestore(minis, all);
             bool back = minis.Count == 1 && minis[0] == mini;
-            int would = c[kFvdWould] - w0, fixd = c[kFvdFixed] - f0, err = c[kFvdErrors] - e0;
+            int would = c[kFvdqWould] - w0, fixd = c[kFvdqFixed] - f0, err = c[kFvdqErrors] - e0;
             string verdict = !rows || !back || err > 0 ? "NOBUG" : would > 0 && fixd == 0 && leftForEa && !used ? "BROKEN"
                 : fixd > 0 && would == 0 && !leftForEa && used ? "FIXED" : "NOBUG";
             return "foreignvisitdup force " + sw + ": rows=" + rows + ", guest MiniSim of an NPC already in the world: left for EA's unpack=" + leftForEa
