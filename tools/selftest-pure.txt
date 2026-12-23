@@ -231,6 +231,7 @@ tools/selftest/datingfix/run.ts
 tools/selftest/deadtuning/run.ts
 tools/selftest/familyfix/run.ts
 tools/selftest/wildlotskip/run.ts
+tools/selftest/windowreachmemo/run.ts PURE
 tools/selftest/woohoosnap/run.ts
 tools/setup/content-health.ts
 tools/setup/publicize.ts
