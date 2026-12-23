@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -180,7 +181,7 @@ namespace Ts3Agent
             Sim.TellGhostStory story = (Sim.TellGhostStory)((InteractionDefinition)Sim.TellGhostStory.Singleton).CreateInstance(teller, teller, pr, false, true);
             Sim.ListenToGhostStory listen = (Sim.ListenToGhostStory)Sim.ListenToGhostStory.Singleton.CreateInstance(teller, s, pr, false, true);
             story.InstanceActor = teller; listen.InstanceActor = s;
-            Sim.TellGhostStory.ExitListenToGhostStoryInteraction exit = (Sim.TellGhostStory.ExitListenToGhostStoryInteraction)Delegate.CreateDelegate(typeof(Sim.TellGhostStory.ExitListenToGhostStoryInteraction), listen, typeof(Sim.ListenToGhostStory).GetMethod("ExitInteraction", kFbnAll));
+            Sim.TellGhostStory.ExitListenToGhostStoryInteraction exit = (Sim.TellGhostStory.ExitListenToGhostStoryInteraction)Delegate.CreateDelegate(typeof(Sim.TellGhostStory.ExitListenToGhostStoryInteraction), listen, typeof(Sim.ListenToGhostStory).GetMethod("ExitInteraction", kFbnAll));  // bind-ok: ListenToGhostStory.ExitInteraction is concrete
             Stack<InteractionInstance> running = (Stack<InteractionInstance>)typeof(InteractionQueue).GetField("mRunningInteractions", kFbnAll).GetValue(teller.InteractionQueue);
             bool stays, freed, late;
             try
