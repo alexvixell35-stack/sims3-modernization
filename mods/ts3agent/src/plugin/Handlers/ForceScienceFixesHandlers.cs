@@ -188,7 +188,17 @@ namespace Ts3Agent
                 case "melderphone":
                 {
                     sFscqSims[0] = FscqPick();
-                    FscqBoard();
+                    GroupScienceStation st = GlobalFunctions.CreateObjectOutOfWorld("groupScience_jig", ProductVersion.EP9) as GroupScienceStation;
+                    if (st == null) throw new McpException("setup: no group science project (University Life missing?)");
+                    sFscqMade.Add(st);
+                    ((IGroupScienceStation)st).ForceAssemblyIfNeeded();
+                    sFscqObject = st.MindMelderModulePiece as GameObject;  // EA's Cleanup needs the real module as its target
+                    if (sFscqObject == null) throw new McpException("setup: the project is not assembled");
+                    // made here and not in the trigger: the game's search lists a new object only in a later step
+                    GameObject p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9) as GameObject;
+                    if (p == null) throw new McpException("setup: no smartphone (University Life missing?)");
+                    sFscqMade.Add(p);
+                    p.SetPosition(sFscqSims[0].Position); p.AddToWorld();
                     break;
                 }
                 case "testsubjectgone":
@@ -259,10 +269,9 @@ namespace Ts3Agent
                 }
                 case "melderphone":
                 {
-                    GameObject p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9) as GameObject;
-                    if (p == null) throw new McpException("no smartphone (University Life missing?)");
-                    sFscqMade.Add(p);
-                    p.SetPosition(sFscqSims[0].Position); p.AddToWorld(); p.AddToUseList(sFscqSims[0]);
+                    GameObject p = sFscqMade[sFscqMade.Count - 1] as GameObject;
+                    if (p == null || p.HasBeenDestroyed) throw new McpException("setup: the phone is gone");
+                    p.AddToUseList(sFscqSims[0]);
                     InteractionInstance i = FscqMake(typeof(MindMelderModule.InterfaceWithMelderModule), sFscqObject, sFscqSims[0]);
                     FscqSet(i, typeof(MindMelderModule.InterfaceWithMelderModule), "mSmartPhoneVFX", VisualEffect.Create("ep11smartPhoneInteraction_main"));  // the worker is reset
                     i.Cleanup();
