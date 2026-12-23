@@ -270679,6 +270679,253 @@
     ]
   },
   {
+    "id": "hbdockretry-force",
+    "bug": "Houseboat.ReturnToPort / LeavePort give up after one push of Sims off the gangway docking footprint (Gangway.EnableDockingFootprint): a Sim that stays there ends the order; the boat stays beside its port until the next order or daily alarm (docs/2652)",
+    "fix": "ts3fixes HbDockRetry.cs: hbdockretry (default on, improvement), docs/2652",
+    "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
+    "note": "Case trace: EnableDockingFootprint runs EA's gangway push once, then fails while any Sim intersects the footprint; ReturnToPort and LeavePort return false at once. Forced on the undock side (LeavePort, same step, boat Docked): an NPC is placed on the docking footprint with EA's StartPushImmunity, EA's freeze keeps the boat from leaving, EA's Helm.AbandonPort is pushed on a household Sim. Off: one failed step (would 28722). On: the hook waits, release ends the immunity, the next retry's EA push clears the footprint (28721). cancel then ends the frozen LeavePort; undo puts the port back.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28722 up; on cleared after retry 28721 up; errors 28723 = 0.",
+    "switches": [
+      "hbdockretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbdockretry": false
+        },
+        "mustMatch": "\"hbdockretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Docked houseboat, a driver of its household and an NPC blocker"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
+        "note": "off arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "release"
+        },
+        "waitS": 8,
+        "note": "off arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 3,
+        "note": "off arm: exit reason on the driver ends the frozen LeavePort"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: port back, blocker autonomy back on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbDockRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbdockretry": true
+        },
+        "mustMatch": "\"hbdockretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Docked houseboat, a driver of its household and an NPC blocker"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
+        "note": "on arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "release"
+        },
+        "waitS": 8,
+        "note": "on arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 3,
+        "note": "on arm: exit reason on the driver ends the frozen LeavePort"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: port back, blocker autonomy back on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbDockRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*left \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbdockretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hbdockretry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hbdockretry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "port back, blocker autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"hbdockretry\":false": {
+        "match": [
+          "{\"hbdockretry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hbdockretry\":true}"
+        ]
+      },
+      "\"hbdockretry\":true": {
+        "match": [
+          "{\"hbdockretry\":true}"
+        ],
+        "noMatch": [
+          "{\"hbdockretry\":false}"
+        ]
+      },
+      "\"blocker_on_footprint\":true,\"pushed\":true": {
+        "match": [
+          "{\"blocker_on_footprint\":true,\"pushed\":true}"
+        ],
+        "noMatch": [
+          "{\"blocker_on_footprint\":false,\"pushed\":true}",
+          "{\"blocker_on_footprint\":true,\"pushed\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 3, gave up 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0"
+        ],
+        "noMatch": [
+          "hbdockretry result (switch off): would 28722=0, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0",
+          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+        ]
+      },
+      "\\(switch on\\): .*left \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+        ],
+        "noMatch": [
+          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=1, exit 28725=0, no driver 28726=0, retries 28727=3, errors 28723=0",
+          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=2",
+          "hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,252 +274110,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hbdockretry-force",
-    "bug": "Houseboat.ReturnToPort / LeavePort give up after one push of Sims off the gangway docking footprint (Gangway.EnableDockingFootprint): a Sim that stays there ends the order; the boat stays beside its port until the next order or daily alarm (docs/2652)",
-    "fix": "ts3fixes HbDockRetry.cs: hbdockretry (default on, improvement), docs/2652",
-    "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
-    "note": "Case trace: EnableDockingFootprint runs EA's gangway push once, then fails while any Sim intersects the footprint; ReturnToPort and LeavePort return false at once. Forced on the undock side (LeavePort, same step, boat Docked): an NPC is placed on the docking footprint with EA's StartPushImmunity, EA's freeze keeps the boat from leaving, EA's Helm.AbandonPort is pushed on a household Sim. Off: one failed step (would 28722). On: the hook waits, release ends the immunity, the next retry's EA push clears the footprint (28721). cancel then ends the frozen LeavePort; undo puts the port back.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28722 up; on cleared after retry 28721 up; errors 28723 = 0.",
-    "switches": [
-      "hbdockretry"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbdockretry": false
-        },
-        "mustMatch": "\"hbdockretry\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Docked houseboat, a driver of its household and an NPC blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
-        "note": "off arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "release"
-        },
-        "waitS": 8,
-        "note": "off arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 3,
-        "note": "off arm: exit reason on the driver ends the frozen LeavePort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: verdict"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: port back, blocker autonomy back on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HbDockRetryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbdockretry": true
-        },
-        "mustMatch": "\"hbdockretry\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Docked houseboat, a driver of its household and an NPC blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
-        "note": "on arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "release"
-        },
-        "waitS": 8,
-        "note": "on arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 3,
-        "note": "on arm: exit reason on the driver ends the frozen LeavePort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: verdict"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: port back, blocker autonomy back on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HbDockRetryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*left \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbdockretry": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hbdockretry": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "port back, blocker autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"hbdockretry\":false": {
-        "match": [
-          "{\"hbdockretry\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hbdockretry\":true}"
-        ]
-      },
-      "\"hbdockretry\":true": {
-        "match": [
-          "{\"hbdockretry\":true}"
-        ],
-        "noMatch": [
-          "{\"hbdockretry\":false}"
-        ]
-      },
-      "\"blocker_on_footprint\":true,\"pushed\":true": {
-        "match": [
-          "{\"blocker_on_footprint\":true,\"pushed\":true}"
-        ],
-        "noMatch": [
-          "{\"blocker_on_footprint\":false,\"pushed\":true}",
-          "{\"blocker_on_footprint\":true,\"pushed\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 3, gave up 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0"
-        ],
-        "noMatch": [
-          "hbdockretry result (switch off): would 28722=0, docked 28720=0, left 28721=0, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=0, errors 28723=0",
-          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
-        ]
-      },
-      "\\(switch on\\): .*left \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
-        ],
-        "noMatch": [
-          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=0, gave up 28724=1, exit 28725=0, no driver 28726=0, retries 28727=3, errors 28723=0",
-          "hbdockretry result (switch on): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=2",
-          "hbdockretry result (switch off): would 28722=1, docked 28720=0, left 28721=1, gave up 28724=0, exit 28725=0, no driver 28726=0, retries 28727=1, errors 28723=0"
-        ]
-      }
-    }
   }
 ]
