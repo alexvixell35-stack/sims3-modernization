@@ -345,17 +345,18 @@ namespace Ts3Fixes
         internal static int SntNextRule(InteractionQueue q, InteractionInstance half)
         {
             Sim partner = half.InstanceActor, asker = half.Target as Sim;
-            bool clicked = !half.Autonomous && asker != null && asker.IsSelectable, waits = false, players = false;
+            bool clicked = !half.Autonomous && asker != null && asker.IsSelectable, waits = false, players = false, higher = false;
             foreach (InteractionInstance w in q.InteractionList)
             {
                 if (q.IsRunning(w, true)) continue;
-                int c = w.GetPriority().CompareTo(half.GetPriority());
-                if (c > 0) return 0;
                 waits = true;
+                if (w.GetPriority().CompareTo(half.GetPriority()) > 0) { higher = true; break; }
                 if (!w.Autonomous && partner != null && partner.IsSelectable) players = true;
             }
-            return !waits ? 0 : clicked || !players ? 1 : 2;
+            return SntNextPick(clicked, players, waits, higher);
         }
+
+        static int SntNextPick(bool clicked, bool players, bool waits, bool higher) { return !waits || higher ? 0 : clicked || !players ? 1 : 2; }
 
         static bool SntNext(InteractionQueue q, InteractionInstance entry)
         {
