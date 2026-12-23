@@ -228,5 +228,15 @@
   "state": "built",
   "ref": "registry `viewlenient`, PR #656",
   "why": "seed: exact name WatchTheStars"
+ },
+ "reset|ts3fixes: owreset: Perform": {
+  "state": "claimed",
+  "ref": "PR #860",
+  "why": "NRaas Overwatch reset timing lines; owidlehome (#860) and owresethidden own the resets"
+ },
+ "reset|ts3fixes: owreset: InstantiateAtHome": {
+  "state": "claimed",
+  "ref": "PR #860",
+  "why": "as owreset: Perform"
  }
 }
