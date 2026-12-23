@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
@@ -30,6 +31,25 @@ namespace Ts3Agent
         static readonly List<Sim> sFcloGuests = new List<Sim>();
         static readonly List<float> sFcloHunger = new List<float>();
         static float sFcloFedGone, sFcloFedStays;
+
+        delegate bool FcloInside();
+        delegate void FcloVoid();
+        delegate void FcloLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
+
+        // A delegate runs the body that is installed now, as EA's own call does.
+        static Delegate FcloBind(Type kind, object o, Type t, string name)
+        {
+            MethodInfo m = t.GetMethod(name, kFcloAll | BindingFlags.DeclaredOnly);
+            if (m == null) throw new McpException("setup: not found: " + t.Name + "." + name);
+            return Delegate.CreateDelegate(kind, o, m);  // bind-ok
+        }
+
+        static Type FcloType(string name)
+        {
+            Type t = typeof(Restaurant).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles." + name, false);
+            if (t == null) throw new McpException("setup: not found: " + name);
+            return t;
+        }
 
         static FieldInfo FcloField(Type t, string name)
         {
@@ -73,14 +93,14 @@ namespace Ts3Agent
             sFcloHost.AddExitReason(ExitReason.CanceledByScript);
             try
             {
-                order.InRabbitHole();
+                ((FcloInside)FcloBind(typeof(FcloInside), order, typeof(Hospital.CreateBabyWith), "InRabbitHole"))();
                 waits = (ulong)who.GetValue(order) == partner.SimDescription.SimDescriptionId;
                 return order.SimFollowers != null && order.SimFollowers.Contains(partner);
             }
             finally
             {
                 sFcloHost.RemoveExitReason(ExitReason.CanceledByScript);
-                h.SetupDefaultAmbientSounds();
+                ((FcloVoid)FcloBind(typeof(FcloVoid), h, typeof(Hospital), "SetupDefaultAmbientSounds"))();
                 if (his != null) partner.InteractionQueue.CancelInteraction(his.Id);
             }
         }
@@ -102,14 +122,16 @@ namespace Ts3Agent
                 return;
             }
             Restaurant r = FcloFirst<Restaurant>("restaurant");
-            GetDrinks meal = GetDrinks.Singleton.CreateInstance(r, sFcloHost, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as GetDrinks;
-            if (meal == null) throw new McpException("setup: no order for the restaurant");
+            Type drinks = FcloType("GetDrinks"), guest = FcloType("EatInRestaurantWith").GetNestedType("Definition", kFcloAll);
+            InteractionInstance meal = ((InteractionDefinition)FcloField(drinks, "Singleton").GetValue(null)).CreateInstance(r, sFcloHost, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            RabbitHole.IRabbitHoleFollowers list = meal as RabbitHole.IRabbitHoleFollowers;
+            if (list == null || guest == null) throw new McpException("setup: no order for the restaurant");
             meal.ConfigureInteraction();
             List<InteractionInstance> orders = new List<InteractionInstance>();
             foreach (Sim g in sFcloGuests)
             {
-                meal.AddFollower(g);
-                InteractionInstance o = new EatInRestaurantWith.Definition("HaveDrinksWith", sFcloHost, meal).CreateInstance(r, g, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, false);
+                list.AddFollower(g);
+                InteractionInstance o = ((InteractionDefinition)Activator.CreateInstance(guest, new object[] { "HaveDrinksWith", sFcloHost, meal })).CreateInstance(r, g, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, false);
                 if (!g.InteractionQueue.Add(o)) throw new McpException("setup: a guest does not take the order");
                 orders.Add(o);
                 g.Motives.SetValue(CommodityKind.Hunger, -50f);
@@ -117,12 +139,12 @@ namespace Ts3Agent
             sFcloGuests[0].InteractionQueue.CancelInteraction(orders[0].Id);
             if (sFcloGuests[0].InteractionQueue.HasInteraction(orders[0]) || !sFcloGuests[1].InteractionQueue.HasInteraction(orders[1])) throw new McpException("setup: the guests' orders are not as needed");
             float a = sFcloGuests[0].Motives.GetValue(CommodityKind.Hunger), b = sFcloGuests[1].Motives.GetValue(CommodityKind.Hunger);
-            meal.LoopCallback(null, null);
+            ((FcloLoop)FcloBind(typeof(FcloLoop), meal, drinks.BaseType, "LoopCallback"))(null, new InteractionInstance.LoopData());
             sFcloFedGone = sFcloGuests[0].Motives.GetValue(CommodityKind.Hunger) - a;
             sFcloFedStays = sFcloGuests[1].Motives.GetValue(CommodityKind.Hunger) - b;
-            sFcloGone = meal.SimFollowers.Contains(sFcloGuests[0]);
-            sFcloStays = meal.SimFollowers.Contains(sFcloGuests[1]);
-            meal.mbDoneEating = true;  // the second guest's order ends as after a meal
+            sFcloGone = list.SimFollowers.Contains(sFcloGuests[0]);
+            sFcloStays = list.SimFollowers.Contains(sFcloGuests[1]);
+            FcloField(drinks.BaseType, "mbDoneEating").SetValue(meal, true);  // the second guest's order ends as after a meal
             sFcloGuests[1].InteractionQueue.CancelInteraction(orders[1].Id);
         }
 

@@ -26,6 +26,9 @@ namespace Ts3Fixes
         static readonly FieldInfo sCloPartner = typeof(Hospital.CreateBabyWith).GetField("mTargetDescription", kCloAll);
         static readonly FieldInfo sCloMade = typeof(Hospital.CreateBabyWith).GetField("mBabyIsMade", kCloAll);
         static readonly FieldInfo sCloGuests = typeof(RabbitHole.RabbitHoleInteraction<Sim, Restaurant>).GetField("mSimFollowers", kCloAll);
+        // internal in EA's assembly
+        static readonly Type sCloEat = typeof(Restaurant).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles.EatInRestaurantWith");
+        static readonly FieldInfo sCloMealOf = sCloEat == null ? null : sCloEat.GetField("RestaurantInteraction", kCloAll);
 
         static void ApplyCalledOff()
         {
@@ -36,8 +39,8 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("mealguestleft"))
             {
-                if (sCloGuests == null) AppliedLog().Add("mealguestleft: not found: RabbitHoleInteraction.mSimFollowers");
-                else Patch(typeof(EatInRestaurantWith), "Cleanup", Type.EmptyTypes, typeof(CloGuestHook), "EndHook", "EndOrig");
+                if (sCloGuests == null || sCloMealOf == null) AppliedLog().Add("mealguestleft: not found: RabbitHoleInteraction.mSimFollowers or EatInRestaurantWith.RestaurantInteraction");
+                else Patch(sCloEat, "Cleanup", Type.EmptyTypes, typeof(CloGuestHook), "EndHook", "EndOrig");
             }
         }
 
@@ -94,14 +97,14 @@ namespace Ts3Fixes
 
         // ---- mealguestleft ----------------------------------------------------------------------------------------------------
 
-        static void CloGuestEnd(EatInRestaurantWith order)
+        static void CloGuestEnd(InteractionInstance order)
         {
             try
             {
-                EatInRestaurantWith.Definition d = order.InteractionDefinition as EatInRestaurantWith.Definition;
-                Sim s = order.Actor;
-                if (d == null || d.RestaurantInteraction == null || s == null || !CloGone(d.RestaurantInteraction.DoneEating, order.ShouldReenque && !order.Cancelled)) return;
-                List<Sim> list = sCloGuests.GetValue(d.RestaurantInteraction) as List<Sim>;
+                IRestaurantInteraction meal = sCloMealOf.GetValue(order) as IRestaurantInteraction;
+                Sim s = order.InstanceActor;
+                if (meal == null || s == null || !CloGone(meal.DoneEating, order.ShouldReenque && !order.Cancelled)) return;
+                List<Sim> list = sCloGuests.GetValue(meal) as List<Sim>;
                 if (list == null || !list.Contains(s)) return;
                 int[] c = PatchCounters();
                 if (!ShortcutOn("mealguestleft")) { c[kCloMeal]++; return; }
@@ -110,7 +113,7 @@ namespace Ts3Fixes
                 rest.Remove(s);
                 // the child in his arms is on the list in its own name
                 if (s.CarryingChildPosture != null) rest.Remove(s.CarryingChildPosture.Child);
-                sCloGuests.SetValue(d.RestaurantInteraction, rest);
+                sCloGuests.SetValue(meal, rest);
                 c[kCloMeal + 1]++;
             }
             catch (ResetException) { throw; }
@@ -119,7 +122,7 @@ namespace Ts3Fixes
 
         public class CloGuestHook
         {
-            public void EndHook() { CloGuestEnd((EatInRestaurantWith)(object)this); EndOrig(); }
+            public void EndHook() { CloGuestEnd((InteractionInstance)(object)this); EndOrig(); }
             public void EndOrig() { }
         }
     }
