@@ -1695,6 +1695,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kNectarRackSale = true;  // ON by default; nectarracksale (docs/12333): the bottles in a nectar rack go to the family inventory before the rack is set for sale or tasting
         [Tunable] public static bool kAltarElixir = true;  // ON by default; altarelixir (docs/12333): the Sleeping Elixir counts in the altar bed, with EA's own factor
         [Tunable] public static bool kGolfMood = false;  // OFF by default; golfmood (docs/12333): the mood moves a golf shot step by step between the two values of EA's table
+        [Tunable] public static bool kArtValue = true;  // ON by default; artvalue (docs/12333): bought art worth 1000 or more changes its value by EA's step for high value
+        [Tunable] public static bool kHarvestBest = true;  // ON by default; harvestbest (docs/12333): "Best Quality Grown" in the collection keeps the best quality, not the last one
 
         public const string Version = "0.1.1";
 

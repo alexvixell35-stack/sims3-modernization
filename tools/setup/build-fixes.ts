@@ -1675,6 +1675,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNectarRackSale value="True" />
     <kAltarElixir value="True" />
     <kGolfMood value="False" />
+    <kArtValue value="True" />
+    <kHarvestBest value="True" />
   </Current_Tuning>
 </base>
 `;

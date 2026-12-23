@@ -7,9 +7,9 @@ namespace Ts3Fixes
         //   result  one line per switch "<switch> result (switch on|off): would N=, fixed N=, errors N=" (also to ts3native.log)
         public static object SmallFinds3Check(string what)
         {
-            if (what == "result") return SfqzLine("nectarracksale", kSfqzRack) + "\n" + SfqzLine("altarelixir", kSfqzAltar) + "\n" + SfqzLine("golfmood", kSfqzGolf);
+            if (what == "result") return SfqzLine("nectarracksale", kSfqzRack) + "\n" + SfqzLine("altarelixir", kSfqzAltar) + "\n" + SfqzLine("golfmood", kSfqzGolf) + "\n" + SfqzLine("artvalue", kSfqzArt) + "\n" + SfqzLine("harvestbest", kSfqzHarvest);
             if (what != "run") return "smallfinds3 <run|result>";
-            string gone = SfqzMissing(typeof(SfqzBuyableHook)) + SfqzMissing(typeof(SfqzTasteableHook)) + SfqzMissing(typeof(SfqzSleepHook)) + SfqzMissing(typeof(SfqzGolfHook));
+            string gone = SfqzMissing(typeof(SfqzBuyableHook)) + SfqzMissing(typeof(SfqzTasteableHook)) + SfqzMissing(typeof(SfqzSleepHook)) + SfqzMissing(typeof(SfqzGolfHook)) + SfqzMissing(typeof(SfqzArtHook)) + SfqzMissing(typeof(SfqzHarvestHook));
             // the shipped row of level 0 (-20 and 50)
             bool rule = SfqzGolfMood(-100, -20, 50, true) == -20 && SfqzGolfMood(0, -20, 50, true) == 15 && SfqzGolfMood(100, -20, 50, true) == 50 && SfqzGolfMood(150, -20, 50, true) == 50
                 && SfqzGolfMood(0, -20, 50, false) == 20 && SfqzGolfMood(100, -20, 50, false) == 90;
