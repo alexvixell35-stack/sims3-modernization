@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "diveluck-force",
+    "bug": "EA adds a tuned bonus for nine traits and three skills to two numbers, and then rolls with the plain values of the tuning. The college of arts has a copy of the same code (docs/9705)",
+    "fix": "ts3fixes LateFinds.cs: diveluck (default on, restores EA's tuned bonuses), docs/9705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with high skills, who by the tuning should find good things more often, finds the same junk as anybody else. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84140 up). on: 'verdict: FIXED' (fixed 84141 up). errors 84142 = 0.",
+    "switches": [
+      "diveluck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveluck": false
+        },
+        "mustMatch": "\"diveluck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at a dumpster"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC find one thing"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveluckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveluck": true
+        },
+        "mustMatch": "\"diveluck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at a dumpster"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC find one thing"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveluckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "diveluck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "diveluck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "diveluck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"diveluck\":false": {
+        "match": [
+          "{\"diveluck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"diveluck\":true}"
+        ]
+      },
+      "\"diveluck\":true": {
+        "match": [
+          "{\"diveluck\":true}"
+        ],
+        "noMatch": [
+          "{\"diveluck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0"
+        ],
+        "noMatch": [
+          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0",
+          "diveluck result (switch off): would 84140=0, fixed 84141=0, errors 84142=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0"
+        ],
+        "noMatch": [
+          "diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0",
+          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=2",
+          "diveluck result (switch on): would 84140=1, fixed 84141=0, errors 84142=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "agentearned-force",
+    "bug": "the career reports the total of the whole career every day, and the wish adds up what it hears (docs/9705)",
+    "fix": "ts3fixes LateFinds.cs: agentearned (default on, EA bug fix), docs/9705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After ten days of 500 the wish has counted 27,500 instead of 5,000 and is done far too early. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84143 up). on: 'verdict: FIXED' (fixed 84144 up). errors 84145 = 0.",
+    "switches": [
+      "agentearned"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agentearned": false
+        },
+        "mustMatch": "\"agentearned\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC sports agent who has earned 50,000 before"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a working day"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgentearnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agentearned": true
+        },
+        "mustMatch": "\"agentearned\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC sports agent who has earned 50,000 before"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a working day"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgentearnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agentearned": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "agentearned": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "agentearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"agentearned\":false": {
+        "match": [
+          "{\"agentearned\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"agentearned\":true}"
+        ]
+      },
+      "\"agentearned\":true": {
+        "match": [
+          "{\"agentearned\":true}"
+        ],
+        "noMatch": [
+          "{\"agentearned\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "agentearned result (switch off): would 84143=1, fixed 84144=0, errors 84145=0"
+        ],
+        "noMatch": [
+          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=0",
+          "agentearned result (switch off): would 84143=0, fixed 84144=0, errors 84145=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=0"
+        ],
+        "noMatch": [
+          "agentearned result (switch off): would 84143=1, fixed 84144=0, errors 84145=0",
+          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=2",
+          "agentearned result (switch on): would 84143=1, fixed 84144=0, errors 84145=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "diveluck-force",
-    "bug": "EA adds a tuned bonus for nine traits and three skills to two numbers, and then rolls with the plain values of the tuning. The college of arts has a copy of the same code (docs/9705)",
-    "fix": "ts3fixes LateFinds.cs: diveluck (default on, restores EA's tuned bonuses), docs/9705",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with high skills, who by the tuning should find good things more often, finds the same junk as anybody else. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84140 up). on: 'verdict: FIXED' (fixed 84141 up). errors 84142 = 0.",
-    "switches": [
-      "diveluck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveluck": false
-        },
-        "mustMatch": "\"diveluck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at a dumpster"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the NPC find one thing"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiveluckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveluck": true
-        },
-        "mustMatch": "\"diveluck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at a dumpster"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the NPC find one thing"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DiveluckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "diveluck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "diveluck": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "diveluck_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"diveluck force (switch off): the bonus of traits and skills is not used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"diveluck force (switch on): the bonus of traits and skills is not used True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"diveluck\":false": {
-        "match": [
-          "{\"diveluck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"diveluck\":true}"
-        ]
-      },
-      "\"diveluck\":true": {
-        "match": [
-          "{\"diveluck\":true}"
-        ],
-        "noMatch": [
-          "{\"diveluck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0"
-        ],
-        "noMatch": [
-          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0",
-          "diveluck result (switch off): would 84140=0, fixed 84141=0, errors 84142=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=0"
-        ],
-        "noMatch": [
-          "diveluck result (switch off): would 84140=1, fixed 84141=0, errors 84142=0",
-          "diveluck result (switch on): would 84140=1, fixed 84141=1, errors 84142=2",
-          "diveluck result (switch on): would 84140=1, fixed 84141=0, errors 84142=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "agentearned-force",
-    "bug": "the career reports the total of the whole career every day, and the wish adds up what it hears (docs/9705)",
-    "fix": "ts3fixes LateFinds.cs: agentearned (default on, EA bug fix), docs/9705",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After ten days of 500 the wish has counted 27,500 instead of 5,000 and is done far too early. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84143 up). on: 'verdict: FIXED' (fixed 84144 up). errors 84145 = 0.",
-    "switches": [
-      "agentearned"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agentearned": false
-        },
-        "mustMatch": "\"agentearned\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC sports agent who has earned 50,000 before"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a working day"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgentearnedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agentearned": true
-        },
-        "mustMatch": "\"agentearned\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC sports agent who has earned 50,000 before"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a working day"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgentearnedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "agentearned": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "agentearned": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "agentearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"agentearned force (switch off): one day counts as the pay of the whole career True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"agentearned force (switch on): one day counts as the pay of the whole career True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"agentearned\":false": {
-        "match": [
-          "{\"agentearned\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"agentearned\":true}"
-        ]
-      },
-      "\"agentearned\":true": {
-        "match": [
-          "{\"agentearned\":true}"
-        ],
-        "noMatch": [
-          "{\"agentearned\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "agentearned result (switch off): would 84143=1, fixed 84144=0, errors 84145=0"
-        ],
-        "noMatch": [
-          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=0",
-          "agentearned result (switch off): would 84143=0, fixed 84144=0, errors 84145=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=0"
-        ],
-        "noMatch": [
-          "agentearned result (switch off): would 84143=1, fixed 84144=0, errors 84145=0",
-          "agentearned result (switch on): would 84143=1, fixed 84144=1, errors 84145=2",
-          "agentearned result (switch on): would 84143=1, fixed 84144=0, errors 84145=0"
-        ]
-      }
-    }
   }
 ]
