@@ -133,9 +133,11 @@ tools/selftest/farhold/run.ts
 tools/selftest/farthestpick/run.ts
 tools/selftest/firecount/run.ts
 tools/selftest/firedoorkeep/run.ts
+tools/selftest/fireleads/run.ts PURE
 tools/selftest/savestackb/run.ts
 tools/selftest/fireleftover/run.ts
 tools/selftest/firenre/run.ts
+tools/selftest/firerescuecount/run.ts PURE
 tools/selftest/focusrules/run.ts
 tools/selftest/fooddata/run.ts
 tools/selftest/foodfix/run.ts
