@@ -91,6 +91,8 @@ namespace Ts3Fixes
             // stay out unless a tuning is on go in ApplyTuned.
             Patch(typeof(Sims3.Gameplay.Actors.SimRoutingComponent).GetNestedType("WalkStyleComparer", BindingFlags.NonPublic), "Compare", typeof(WalkStyleCompareHook), "CompareHook", "CompareOrig");
             Patch(typeof(Sims3.Gameplay.Autonomy.ReactionBroadcaster), "PulseSims", typeof(BroadcasterPulseHook), "PulseHook", "PulseOrig");
+            Patch(typeof(Sims3.Gameplay.Autonomy.ReactionBroadcaster), "CreateOneShotPulse", new[] { typeof(Sims3.Gameplay.Interfaces.IGameObject), typeof(Sims3.Gameplay.Autonomy.ReactionBroadcasterParams), typeof(Sims3.Gameplay.Interactions.InteractionDefinition) }, typeof(OneShotPulseHook), "ReactHook", "ReactOrig");
+            Patch(typeof(Sims3.Gameplay.Autonomy.ReactionBroadcaster), "CreateOneShotPulse", new[] { typeof(Sims3.Gameplay.Interfaces.IGameObject), typeof(Sims3.Gameplay.Autonomy.ReactionBroadcasterParams), typeof(Sims3.Gameplay.Autonomy.ReactionBroadcaster.BroadcastCallback) }, typeof(OneShotPulseHook), "CallHook", "CallOrig");
             ApplyRouteFixes();
             ApplyRouteBackoff();
             ApplyRouteFailLog();  // docs/226: logging only (routefaillog)
@@ -5048,6 +5050,7 @@ namespace Ts3Fixes
                 Sims3.Gameplay.Autonomy.ReactionBroadcaster b = (Sims3.Gameplay.Autonomy.ReactionBroadcaster)(object)this;
                 int[] c = PatchCounters();
                 c[22]++;
+                if (OneShotPulseHook.sRunning) { PulseOrig(pulseRadius, fullSimulation); return; }
                 Sims3.Gameplay.Interfaces.IGameObject o = b.BroadcastingObject;
                 if (DpOn()) DpPulseNote(o);  // dormantprobe (DormantProbe.cs, docs/630)
                 // docs/144: per-broadcaster one pulse in kUnseenBroadcastEvery, staggered by the broadcaster, instead of the
@@ -5076,6 +5079,29 @@ namespace Ts3Fixes
                 PulseOrig(pulseRadius, fullSimulation);
             }
             public void PulseOrig(float pulseRadius, bool fullSimulation) { } // receives ReactionBroadcaster.PulseSims' original header
+        }
+
+        // One-shot pulses are not repeated, so none may be skipped: a fire that goes out takes the cozy moodlet away, a round at the
+        // bar, the police at a protest. The rules above dropped three of four of them out of view.
+        public class OneShotPulseHook
+        {
+            internal static bool sRunning;
+            public static void ReactHook(Sims3.Gameplay.Interfaces.IGameObject o, Sims3.Gameplay.Autonomy.ReactionBroadcasterParams p, Sims3.Gameplay.Interactions.InteractionDefinition reaction)
+            {
+                bool was = sRunning;
+                sRunning = true;
+                try { ReactOrig(o, p, reaction); }
+                finally { sRunning = was; }
+            }
+            public static void ReactOrig(Sims3.Gameplay.Interfaces.IGameObject o, Sims3.Gameplay.Autonomy.ReactionBroadcasterParams p, Sims3.Gameplay.Interactions.InteractionDefinition reaction) { }
+            public static void CallHook(Sims3.Gameplay.Interfaces.IGameObject o, Sims3.Gameplay.Autonomy.ReactionBroadcasterParams p, Sims3.Gameplay.Autonomy.ReactionBroadcaster.BroadcastCallback enter)
+            {
+                bool was = sRunning;
+                sRunning = true;
+                try { CallOrig(o, p, enter); }
+                finally { sRunning = was; }
+            }
+            public static void CallOrig(Sims3.Gameplay.Interfaces.IGameObject o, Sims3.Gameplay.Autonomy.ReactionBroadcasterParams p, Sims3.Gameplay.Autonomy.ReactionBroadcaster.BroadcastCallback enter) { }
         }
 
         // Home visits (VisitLot) and plain lot trips (GoToLot, GoToCommunityLot): same as community visits, the game's

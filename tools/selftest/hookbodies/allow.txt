@@ -62,3 +62,4 @@ RouteBackoffHook.UfGhostCut  as UfPre
 RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
 RouteBackoffHook.UfArrive#locals  as UfPre#locals
 RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+BroadcasterPulseHook.PulseHook  2026-12-23, one line more at its start (a one-shot pulse always runs): it runs on the lot's own task once a second; a lot asleep in it starts its task over on load and the broadcaster pulses again a second later
