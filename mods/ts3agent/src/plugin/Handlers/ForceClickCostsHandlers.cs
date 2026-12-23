@@ -191,12 +191,6 @@ namespace Ts3Agent
                     Stadium[] st = Sims3.Gameplay.Queries.GetObjects<Stadium>();
                     if (st.Length == 0) throw new McpException("no stadium in this town");
                     sFckStadium = st[0];
-                    sFckJob = sFckSim.CareerManager.Occupation;
-                    sFckJobSet = true;
-                    ProSports job = CareerManager.GetStaticOccupation(OccupationNames.ProfessionalSports).Clone() as ProSports;
-                    if (job == null) throw new McpException("no sports career");
-                    FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", job);
-                    FckSet(job, typeof(Career), "mCurLevel", FckWinLevel(job));
                     break;
                 }
                 case "swipetell":
@@ -259,11 +253,34 @@ namespace Ts3Agent
                 }
                 case "freegamenote":
                 {
+                    // The job is there only for this step, so that nothing of the game runs with it. EA's method also answers true when the
+                    // Sim pays, so the fee is looked at too.
+                    CareerManager cm = sFckSim.CareerManager;
+                    ProSports job = CareerManager.GetStaticOccupation(OccupationNames.ProfessionalSports).Clone() as ProSports;
+                    if (job == null) throw new McpException("setup: no sports career");
+                    FckSet(job, typeof(Career), "mCurLevel", FckWinLevel(job));
                     InteractionInstance i = FckMake(typeof(Stadium.AttendGame), sFckStadium, sFckSim);
                     FckPre pre = (FckPre)FckFn(typeof(FckPre), i, typeof(Stadium.AttendGame), "InRabbitholePreLoop");
-                    bool ok = false;
-                    FckQuiet(delegate { ok = pre(); });
-                    if (!ok) throw new McpException("the visit was refused: the test Sim did not count as a sports player");
+                    bool ok = false, counts = false;
+                    int had = sFckSim.FamilyFunds, paid = 0;
+                    sFckJob = cm.Occupation;
+                    sFckJobSet = true;
+                    FckSet(cm, typeof(CareerManager), "mJob", job);
+                    try
+                    {
+                        ProSports now = sFckSim.Occupation as ProSports;
+                        counts = now != null && now.HasWinLossRecordMetric() && sFckSim.Household != null && sFckSim.Household.Sims.Contains(sFckSim);
+                        if (counts) FckQuiet(delegate { ok = pre(); });
+                    }
+                    finally
+                    {
+                        FckSet(cm, typeof(CareerManager), "mJob", sFckJob);
+                        sFckJobSet = false;
+                        paid = had - sFckSim.FamilyFunds;
+                        if (paid != 0) sFckSim.ModifyFunds(paid);
+                    }
+                    if (!counts) throw new McpException("setup: the test Sim does not count as a sports player");
+                    if (!ok || paid != 0) throw new McpException("setup: no free entry (let in " + ok + ", paid " + paid + ")");
                     sFckBug = !sFckNote;
                     sFckWhat = "a sports player enters the stadium for free: shown as a notice in the corner " + sFckNote;
                     break;
