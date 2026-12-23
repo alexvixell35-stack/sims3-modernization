@@ -61,7 +61,8 @@ namespace Ts3Fixes
 
         // What this Sugar High has asked for: EA asks once per piece from the threshold on (shipped: 3 pieces). The piece count is saved with
         // the moodlet, and a trip makes both new, so this holds for saves from before the fix and needs nothing of our own in the save.
-        internal static int PrsqAsked(int pieces, int threshold) { return pieces < threshold ? 0 : pieces - threshold + 1; }
+        // The first piece never asks (EA's OnAddition), whatever the threshold.
+        internal static int PrsqAsked(int pieces, int threshold) { return Math.Max(0, pieces - Math.Max(2, threshold) + 1); }
 
         public class PrsqCandyHook  // `this` is EA's buff
         {
@@ -126,6 +127,7 @@ namespace Ts3Fixes
         }
 
         // The "walk" requests of a Sim that have an owner: every order (of any Sim) and every situation keeps its own list.
+        // EA lists only the root situations; the step a situation is in (its child) has a list too.
         static int PrsqOwned(Sim s)
         {
             int n = s.Posture is WalkerClassic.InWalkerPosture ? 1 : 0;
@@ -134,7 +136,8 @@ namespace Ts3Fixes
                 if (other == null || other.InteractionQueue == null) continue;
                 foreach (InteractionInstance i in other.InteractionQueue.InteractionList) if (i != null) n += PrsqHeldBy(sPrsqOfOrder, i, s);
             }
-            foreach (Situation t in Situation.sAllSituations) if (t != null) n += PrsqHeldBy(sPrsqOfSituation, t, s);
+            foreach (Situation root in Situation.sAllSituations)
+                for (Situation t = root; t != null; t = t.Child) n += PrsqHeldBy(sPrsqOfSituation, t, s);
             return n;
         }
 
@@ -159,7 +162,8 @@ namespace Ts3Fixes
                     if (asked <= 0) continue;
                     int owned = PrsqOwned(s);
                     if (asked <= owned) continue;
-                    int stray = PrsqStray(asked, owned, s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing));
+                    int orders = s.InteractionQueue.Count + (s.InteractionQueue.RunningInteraction != null || s.InteractionQueue.TransitionInteraction != null ? 1 : 0);
+                    int stray = PrsqStray(asked, owned, orders, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing));
                     if (stray == 0) { waiting++; continue; }
                     if (!PrsqCase("walkerwalk", kPrsqWalker)) continue;
                     for (; stray > 0; stray--) s.UnrequestWalkStyle(Sim.WalkStyle.Walk);
@@ -172,6 +176,7 @@ namespace Ts3Fixes
         }
 
         // Old saves: a look one Sim minute after a load, then every Sim hour while somebody is too busy, 48 at most (both numbers are ours).
+        // One look is not enough: the queue is saved, so a played Sim is mostly busy right after a load and would be missed at every load.
         // Nothing of it is saved.
         sealed class PrsqHealer
         {

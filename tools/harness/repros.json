@@ -271597,6 +271597,207 @@
     }
   },
   {
+    "id": "snoopleak-force",
+    "bug": "a Sim reset while he snoops for clues sneaks for good, and EA's \"snoop finished\" alarm later ends another order (docs/12341, docs/986)",
+    "fix": "ts3fixes OldSib1205.cs: snoopleak (default on, EA bug fix), docs/12341, docs/986",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: a resident snoops for clues on his own lot until it ends by itself (control, snooping time cut from 120 to 10 minutes), then is reset in the middle. EA's order, without its test for an open opportunity. Another owner's sneak request must stay. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
+    "switches": [
+      "snoopleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snoopleak": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"snoopleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "snoopleak_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "snoopleak force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: read"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snoopleak": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"snoopleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "snoopleak_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "snoopleak force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: read"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snoopleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snoopleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "pairsreturn check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "pairsreturn check: hooks missing: PrsqKillHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"snoopleak\":false": {
+        "match": [
+          "{\"snoopleak\":false}"
+        ],
+        "noMatch": [
+          "{\"snoopleak\":true}"
+        ]
+      },
+      "snoopleak force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snoopleak force (switch off): reset while snooping for clues: 1 sneak requests and 1 snoop alarms left; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snoopleak force (switch on): reset while snooping for clues: 0 sneak requests and 0 snoop alarms left; controls ok; would 0, fixed 2; verdict: FIXED\"}",
+          "{\"line\": \"snoopleak force (switch off): reset while snooping for clues: 1 sneak requests and 1 snoop alarms left; controls ok; would 2, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"snoopleak\":true": {
+        "match": [
+          "{\"snoopleak\":true}"
+        ],
+        "noMatch": [
+          "{\"snoopleak\":false}"
+        ]
+      },
+      "snoopleak force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snoopleak force (switch on): reset while snooping for clues: 0 sneak requests and 0 snoop alarms left; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snoopleak force (switch off): reset while snooping for clues: 1 sneak requests and 1 snoop alarms left; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"snoopleak force (switch on): reset while snooping for clues: 0 sneak requests and 0 snoop alarms left; controls ok; would 0, fixed 2; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "walkerwalk-saveload",
     "bug": "saves from before the fix hold Sims who only walk since they were in the Store walker (docs/12341)",
     "fix": "ts3fixes PairsReturn.cs: walkerwalk (default on, EA bug fix), docs/12341",

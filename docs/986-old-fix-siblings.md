@@ -7,8 +7,9 @@ event listener with no remove), docs/967 (listener target) and docs/982 (null af
 reasons cleared after a wait, Sim lists with no reset-safe remove).
 
 Built on the Roslyn walker of docs/982 (branch `post/sib-1205`, merged here): `tools/static/sib-shapes/OldShapes.cs`
-adds six rules. Fixes: `gnomegrabwalk`, `snoopleak` (household gate `oldsibhh`) and `disposebase2`, all default off,
-**built from code, not yet run in game**. Counters 7440-7449.
+adds six rules. Fixes: `gnomegrabwalk`, `snoopleak` (household gate `oldsibhh`) and `disposebase2`,
+**built from code, not yet run in game**. `gnomegrabwalk` and `snoopleak` are ON by default since docs/12341 (2026-12-23), with the
+forced repros `gnomegrabwalk-force` and `snoopleak-force`; `disposebase2` is off. Counters 7440-7449.
 
 ## 1. Shapes chosen and where they come from
 
@@ -41,7 +42,7 @@ Real occurrences: the run logs (`~/dev/ts3-runs`, 1,309 phase dirs) record EA sc
 (44, all Motive / RequestState / ActiveTopic, none on these paths), and none of the fixed paths is logged by name. The
 ranking below is by code reachability and effect, not by log counts.
 
-## 3. Confirmed siblings, fixed (default off, built from code, not yet run in game)
+## 3. Confirmed siblings, fixed (built from code, not yet run in game; the first two ON since docs/12341)
 
 ### 3.1 `gnomegrabwalk` (WALKSTYLELEAK; household with `oldsibhh`)
 

@@ -347,4 +347,5 @@ candyrun_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): 
 walkerwalk_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident gets the posture of the Store walker, the walker is reset",stress,,handler,live
 stagedeathautonomy_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident gets the state of a death on stage and a death order that is taken away at once",stress,,handler,live
 gnomegrabwalk_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident sneaks up to an angry gnome and is reset",stress,,handler,live
+snoopleak_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident snoops for clues on his own lot and is reset; the snooping time is put back",stress,,handler,live
 walkerwalk_save,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident is left with a walk request; the repro saves and loads a scratch save",stress,,handler,live

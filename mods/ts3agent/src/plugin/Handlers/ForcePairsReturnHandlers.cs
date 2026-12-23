@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -30,6 +31,7 @@ namespace Ts3Agent
             Dispatcher.Register("walkerwalk_force", PrsfWalker);
             Dispatcher.Register("stagedeathautonomy_force", PrsfStage);
             Dispatcher.Register("gnomegrabwalk_force", PrsfGnome);
+            Dispatcher.Register("snoopleak_force", PrsfSnoop);
             Dispatcher.Register("walkerwalk_save", PrsfSave);
         }
 
@@ -38,10 +40,11 @@ namespace Ts3Agent
         static object PrsfWalker(Args a) { RequireLive(); return PrsfOp(a, "walkerwalk"); }
         static object PrsfStage(Args a) { RequireLive(); return PrsfOp(a, "stagedeathautonomy"); }
         static object PrsfGnome(Args a) { RequireLive(); return PrsfOp(a, "gnomegrabwalk"); }
+        static object PrsfSnoop(Args a) { RequireLive(); return PrsfOp(a, "snoopleak"); }
 
         static IEnumerable<string> PrsfRunOf(string sw)
         {
-            return sw == "candyrun" ? PrsfCandyRun() : sw == "walkerwalk" ? PrsfWalkerRun() : sw == "gnomegrabwalk" ? PrsfGnomeRun() : PrsfStageRun();
+            return sw == "candyrun" ? PrsfCandyRun() : sw == "walkerwalk" ? PrsfWalkerRun() : sw == "gnomegrabwalk" ? PrsfGnomeRun() : sw == "snoopleak" ? PrsfSnoopRun() : PrsfStageRun();
         }
 
         delegate bool PrsfCond();
@@ -119,6 +122,11 @@ namespace Ts3Agent
         {
             string sw = sPrsfSwitch;
             if (sw == "gnomegrabwalk") { int g = which == 0 ? 7441 : which == 1 ? 7440 : 7442; return PrsfCounters()[g] - sPrsfBase[g]; }  // docs/986 counts in this order
+            if (sw == "snoopleak")  // docs/986: 7443 walk styles given back, 7444 alarms removed, 7445 would, 7446 errors
+            {
+                int[] c = PrsfCounters();
+                return which == 0 ? c[7445] - sPrsfBase[7445] : which == 1 ? c[7443] + c[7444] - sPrsfBase[7443] - sPrsfBase[7444] : c[7446] - sPrsfBase[7446];
+            }
             int slot = (sw == "candyrun" ? 117671 : sw == "walkerwalk" ? 117674 : 117677) + which;
             return PrsfCounters()[slot] - sPrsfBase[slot];
         }
@@ -422,6 +430,69 @@ namespace Ts3Agent
             PrsfTake();
             sPrsfWhat = "reset while sneaking up to an angry gnome: " + left + " sneak requests left";
             sPrsfBug = left == 1; sPrsfGood = left == 0;
+        }
+
+        // ---- snoopleak (docs/986)
+
+        // EA's order without EA's test, which wants an open opportunity for this lot and a magnifying glass.
+        class PrsfSnoopDef : InteractionDefinition<Sim, Lot, PrivateEyeInteractions.SnoopForClues>
+        {
+            protected override bool Test(Sim a, Lot target, bool isAutonomous, ref GreyedOutTooltipCallback why) { return true; }
+            protected override string GetInteractionName(Sim a, Lot target, InteractionObjectPair iop) { return "Snoop for Clues (test)"; }
+        }
+
+        // The Sim's alarms that call this order back. off: undo, take them away.
+        static int PrsfSnoopAlarms(Sim s, InteractionInstance order, bool off)
+        {
+            AlarmManager g = AlarmManager.Global;
+            System.Collections.IDictionary index = (System.Collections.IDictionary)typeof(AlarmManager).GetField("mGameObjectIndex", kPrsfAll).GetValue(g);
+            System.Collections.IDictionary timers = (System.Collections.IDictionary)typeof(AlarmManager).GetField("mTimers", kPrsfAll).GetValue(g);
+            int n = 0;
+            if (!index.Contains(s)) return 0;
+            foreach (object h in new System.Collections.ArrayList((System.Collections.ICollection)index[s]))
+            {
+                if (!timers.Contains(h)) continue;
+                bool mine = false;
+                foreach (object t in (System.Collections.IEnumerable)timers[h])
+                {
+                    Delegate d = t.GetType().GetField("CallBack", kPrsfAll).GetValue(t) as Delegate;
+                    if (d != null && object.ReferenceEquals(d.Target, order)) mine = true;
+                }
+                if (!mine) continue;
+                n++;
+                if (off) g.RemoveAlarm((AlarmHandle)h);
+            }
+            return n;
+        }
+
+        static IEnumerable<string> PrsfSnoopRun()
+        {
+            Sim s = PrsfPick(delegate (Sim x) { return x.LotCurrent != null && !x.LotCurrent.IsWorldLot && x.LotCurrent == x.LotHome; });
+            PrsfKeep(s, Sim.WalkStyle.Sneak);
+            FieldInfo time = typeof(PrivateEyeInteractions.SnoopForClues).GetField("kTimeToSnoop", kPrsfAll);
+            object shipped = time.GetValue(null);
+            sPrsfBack.Add(delegate { time.SetValue(null, shipped); });
+            s.RequestWalkStyle(Sim.WalkStyle.Sneak);  // somebody else's: must stay in both turns
+            int was = PrsfAsks(s, Sim.WalkStyle.Sneak), alarms = 0;
+            for (int turn = 0; turn < 2; turn++)  // 0: the control, a short snoop ends by itself; 1: reset in the middle of a long one
+            {
+                time.SetValue(null, turn == 0 ? 10f : 120f);
+                PrsfMark();
+                InteractionInstance i = PrsfOrder(new PrsfSnoopDef(), s.LotCurrent, s);
+                sPrsfBack.Add(delegate { PrsfSnoopAlarms(s, i, true); });
+                bool snooped = false;
+                foreach (string x in PrsfUntil("he begins to snoop", 60f, delegate { snooped = PrsfSnoopAlarms(s, i, false) == 1 && PrsfAsks(s, Sim.WalkStyle.Sneak) == was + 1; return snooped || s.InteractionQueue.Count == 0; })) yield return x;
+                if (!snooped) throw new McpException("setup: he never snooped");
+                if (turn == 1) s.SetObjectToReset();
+                foreach (string x in PrsfUntil("the order ends", 240f, delegate { return !new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); })) yield return x;
+                foreach (string x in PrsfRest("the order has ended", 2)) yield return x;
+                alarms = PrsfSnoopAlarms(s, i, false);
+                if (turn == 0) PrsfControl("the snoop ends by itself", PrsfAsks(s, Sim.WalkStyle.Sneak) == was && alarms == 0);
+            }
+            int left = PrsfAsks(s, Sim.WalkStyle.Sneak) - was;
+            PrsfTake();
+            sPrsfWhat = "reset while snooping for clues: " + left + " sneak requests and " + alarms + " snoop alarms left";
+            sPrsfBug = left == 1 && alarms == 1; sPrsfGood = left == 0 && alarms == 0;
         }
     }
 }

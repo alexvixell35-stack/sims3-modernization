@@ -20,7 +20,7 @@ namespace Ts3Fixes
             if (what != "run") return "pairsreturn <run|result|heal>";
             string gone = PrsqMissing(typeof(PrsqCandyHook)) + PrsqMissing(typeof(PrsqWalkerHook)) + PrsqMissing(typeof(PrsqKillHook));
             if (sPrsqOfOrder == null || sPrsqOfSituation == null || sPrsqHeld == null) gone += " walk-request-lists";
-            bool rules = PrsqAsked(2, 3) == 0 && PrsqAsked(3, 3) == 1 && PrsqAsked(6, 3) == 4
+            bool rules = PrsqAsked(2, 3) == 0 && PrsqAsked(3, 3) == 1 && PrsqAsked(6, 3) == 4 && PrsqAsked(1, 1) == 0 && PrsqAsked(4, 1) == 3
                 && PrsqStray(3, 1, 0, true) == 2 && PrsqStray(1, 1, 0, true) == 0 && PrsqStray(0, 1, 0, true) == 0 && PrsqStray(3, 1, 1, true) == 0 && PrsqStray(3, 1, 0, false) == 0
                 && PrsqDiedOnStage(SimDescription.DeathType.WateryGrave, false, false, true) && PrsqDiedOnStage(SimDescription.DeathType.HumanStatue, false, false, true)
                 && !PrsqDiedOnStage(SimDescription.DeathType.None, false, false, true) && !PrsqDiedOnStage(SimDescription.DeathType.WateryGrave, true, false, true)
