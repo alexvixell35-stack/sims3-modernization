@@ -370781,5 +370781,2453 @@
         ]
       }
     }
+  },
+  {
+    "id": "petbedghost-force",
+    "bug": "the function that scores \"Snuggle\" asks the bed for the other pet with the call that also enters the asking pet into the bed (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: petbedghost (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A mother cat sleeps, her tired kitten thinks about joining her and does something else. When the mother leaves, the bed belongs to the kitten: no other pet can sleep, nap or lie in it, by order or on its own, until that kitten uses it. If the kitten has moved out, the bed is dead. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76000 up). on: 'verdict: FIXED' (fixed 76001 up). errors 76002 = 0.",
+    "switches": [
+      "petbedghost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbedghost": false
+        },
+        "mustMatch": "\"petbedghost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a pet bed"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts one into the bed, lets the other one think about a snuggle, and lets the first one leave"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetbedghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbedghost": true
+        },
+        "mustMatch": "\"petbedghost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a pet bed"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts one into the bed, lets the other one think about a snuggle, and lets the first one leave"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetbedghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbedghost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petbedghost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petbedghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petbedghost force (switch off): after the sleeper has left, the bed is booked for the one who only thought about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petbedghost force (switch on): after the sleeper has left, the bed is booked for the one who only thought about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petbedghost force (switch off): after the sleeper has left, the bed is booked for the one who only thought about it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petbedghost force (switch on): after the sleeper has left, the bed is booked for the one who only thought about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petbedghost force (switch off): after the sleeper has left, the bed is booked for the one who only thought about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petbedghost force (switch on): after the sleeper has left, the bed is booked for the one who only thought about it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petbedghost\":false": {
+        "match": [
+          "{\"petbedghost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petbedghost\":true}"
+        ]
+      },
+      "\"petbedghost\":true": {
+        "match": [
+          "{\"petbedghost\":true}"
+        ],
+        "noMatch": [
+          "{\"petbedghost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petbedghost result (switch off): would 76000=1, fixed 76001=0, errors 76002=0"
+        ],
+        "noMatch": [
+          "petbedghost result (switch on): would 76000=1, fixed 76001=1, errors 76002=0",
+          "petbedghost result (switch off): would 76000=0, fixed 76001=0, errors 76002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petbedghost result (switch on): would 76000=1, fixed 76001=1, errors 76002=0"
+        ],
+        "noMatch": [
+          "petbedghost result (switch off): would 76000=1, fixed 76001=0, errors 76002=0",
+          "petbedghost result (switch on): would 76000=1, fixed 76001=1, errors 76002=2",
+          "petbedghost result (switch on): would 76000=1, fixed 76001=0, errors 76002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lookatsback-force",
+    "bug": "some 90 actions switch look-ats off and on again with a plain flag. Four never switch it on (leading a horse, freezing solid, sniffing a salt lick, joining a wedding cake), and about 80 do it only on their last line, so any earlier way out leaves it off (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: lookatsback (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Lead a horse: from then on the Sim keeps a stiff head and turns to nobody, until one of the actions that switch it on, or a reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76003 up). on: 'verdict: FIXED' (fixed 76004 up). errors 76005 = 0.",
+    "switches": [
+      "lookatsback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lookatsback": false
+        },
+        "mustMatch": "\"lookatsback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: lets him freeze solid and thaw at once"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LookatsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lookatsback": true
+        },
+        "mustMatch": "\"lookatsback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: lets him freeze solid and thaw at once"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LookatsbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lookatsback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lookatsback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lookatsback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lookatsback force (switch off): after freezing solid and thawing the NPC looks around False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lookatsback force (switch on): after freezing solid and thawing the NPC looks around False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lookatsback force (switch off): after freezing solid and thawing the NPC looks around False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lookatsback force (switch on): after freezing solid and thawing the NPC looks around False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lookatsback force (switch off): after freezing solid and thawing the NPC looks around False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lookatsback force (switch on): after freezing solid and thawing the NPC looks around False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lookatsback\":false": {
+        "match": [
+          "{\"lookatsback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lookatsback\":true}"
+        ]
+      },
+      "\"lookatsback\":true": {
+        "match": [
+          "{\"lookatsback\":true}"
+        ],
+        "noMatch": [
+          "{\"lookatsback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lookatsback result (switch off): would 76003=1, fixed 76004=0, errors 76005=0"
+        ],
+        "noMatch": [
+          "lookatsback result (switch on): would 76003=1, fixed 76004=1, errors 76005=0",
+          "lookatsback result (switch off): would 76003=0, fixed 76004=0, errors 76005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lookatsback result (switch on): would 76003=1, fixed 76004=1, errors 76005=0"
+        ],
+        "noMatch": [
+          "lookatsback result (switch off): would 76003=1, fixed 76004=0, errors 76005=0",
+          "lookatsback result (switch on): would 76003=1, fixed 76004=1, errors 76005=2",
+          "lookatsback result (switch on): would 76003=1, fixed 76004=0, errors 76005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arkbuilder-force",
+    "bug": "the wish looks at the animals of the whole household, but only when its Sim gets the event. Catching a small pet or an insect loops over the household and sends the event to the catcher each time; befriending a bird, buying a horse and a birth send none. Adoption and a pet's prey send it to everybody (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: arkbuilder (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The household owns two of everything, the wish belongs to another Sim than the last catcher: it stays open until the next adoption. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76006 up). on: 'verdict: FIXED' (fixed 76007 up). errors 76008 = 0.",
+    "switches": [
+      "arkbuilder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arkbuilder": false
+        },
+        "mustMatch": "\"arkbuilder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household with two adults and a small pet that ran away"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: lets one of them catch it"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArkbuilderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arkbuilder": true
+        },
+        "mustMatch": "\"arkbuilder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household with two adults and a small pet that ran away"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: lets one of them catch it"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArkbuilderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arkbuilder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arkbuilder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arkbuilder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arkbuilder force (switch off): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arkbuilder force (switch on): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"arkbuilder force (switch off): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arkbuilder force (switch on): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arkbuilder force (switch off): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"arkbuilder force (switch on): one Sim caught a small pet True, the other one of the household heard of it 0 times; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"arkbuilder\":false": {
+        "match": [
+          "{\"arkbuilder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arkbuilder\":true}"
+        ]
+      },
+      "\"arkbuilder\":true": {
+        "match": [
+          "{\"arkbuilder\":true}"
+        ],
+        "noMatch": [
+          "{\"arkbuilder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arkbuilder result (switch off): would 76006=1, fixed 76007=0, errors 76008=0"
+        ],
+        "noMatch": [
+          "arkbuilder result (switch on): would 76006=1, fixed 76007=1, errors 76008=0",
+          "arkbuilder result (switch off): would 76006=0, fixed 76007=0, errors 76008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arkbuilder result (switch on): would 76006=1, fixed 76007=1, errors 76008=0"
+        ],
+        "noMatch": [
+          "arkbuilder result (switch off): would 76006=1, fixed 76007=0, errors 76008=0",
+          "arkbuilder result (switch on): would 76006=1, fixed 76007=1, errors 76008=2",
+          "arkbuilder result (switch on): would 76006=1, fixed 76007=0, errors 76008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "minorpetwait-force",
+    "bug": "the Sim waits for the pet's own task to say that it has stopped and asks for nothing else. The same wait for birds, a few lines on, ends when the Sim is cancelled (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: minorpetwait (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A pet whose task has ended with an error never answers: the Sim stands at the tank for ever and cancelling does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76009 up). on: 'verdict: FIXED' (fixed 76010 up). errors 76011 = 0.",
+    "switches": [
+      "minorpetwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minorpetwait": false
+        },
+        "mustMatch": "\"minorpetwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a small pet"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: lets him take out a pet that answers no more, and cancels"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinorpetwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minorpetwait": true
+        },
+        "mustMatch": "\"minorpetwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a small pet"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: lets him take out a pet that answers no more, and cancels"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MinorpetwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "minorpetwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "minorpetwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "minorpetwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"minorpetwait force (switch off): a cancelled Carry came to its end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"minorpetwait force (switch on): a cancelled Carry came to its end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"minorpetwait force (switch off): a cancelled Carry came to its end False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"minorpetwait force (switch on): a cancelled Carry came to its end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"minorpetwait force (switch off): a cancelled Carry came to its end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"minorpetwait force (switch on): a cancelled Carry came to its end False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"minorpetwait\":false": {
+        "match": [
+          "{\"minorpetwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"minorpetwait\":true}"
+        ]
+      },
+      "\"minorpetwait\":true": {
+        "match": [
+          "{\"minorpetwait\":true}"
+        ],
+        "noMatch": [
+          "{\"minorpetwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "minorpetwait result (switch off): would 76009=1, fixed 76010=0, errors 76011=0"
+        ],
+        "noMatch": [
+          "minorpetwait result (switch on): would 76009=1, fixed 76010=1, errors 76011=0",
+          "minorpetwait result (switch off): would 76009=0, fixed 76010=0, errors 76011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "minorpetwait result (switch on): would 76009=1, fixed 76010=1, errors 76011=0"
+        ],
+        "noMatch": [
+          "minorpetwait result (switch off): would 76009=1, fixed 76010=0, errors 76011=0",
+          "minorpetwait result (switch on): would 76009=1, fixed 76010=1, errors 76011=2",
+          "minorpetwait result (switch on): would 76009=1, fixed 76010=0, errors 76011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stallgateportal-force",
+    "bug": "the way out opens the gate for the route planner. When the first of its two routes fails the method returns without closing it; when the second one fails it closes it (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: stallgateportal (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The horse cannot reach the gate from inside. From then on other Sims and pets plan their way through the closed stall, until the next horse goes in or out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76012 up). on: 'verdict: FIXED' (fixed 76013 up). errors 76014 = 0.",
+    "switches": [
+      "stallgateportal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallgateportal": false
+        },
+        "mustMatch": "\"stallgateportal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in a box stall that no way leads to"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: lets him try to leave"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallgateportalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallgateportal": true
+        },
+        "mustMatch": "\"stallgateportal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in a box stall that no way leads to"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: lets him try to leave"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallgateportalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallgateportal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallgateportal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallgateportal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallgateportal force (switch off): the way out of the stall worked False, the way through its gate was closed again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallgateportal force (switch on): the way out of the stall worked False, the way through its gate was closed again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallgateportal force (switch off): the way out of the stall worked False, the way through its gate was closed again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallgateportal force (switch on): the way out of the stall worked False, the way through its gate was closed again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallgateportal force (switch off): the way out of the stall worked False, the way through its gate was closed again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallgateportal force (switch on): the way out of the stall worked False, the way through its gate was closed again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallgateportal\":false": {
+        "match": [
+          "{\"stallgateportal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallgateportal\":true}"
+        ]
+      },
+      "\"stallgateportal\":true": {
+        "match": [
+          "{\"stallgateportal\":true}"
+        ],
+        "noMatch": [
+          "{\"stallgateportal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0"
+        ],
+        "noMatch": [
+          "stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0",
+          "stallgateportal result (switch off): would 76012=0, fixed 76013=0, errors 76014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0"
+        ],
+        "noMatch": [
+          "stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0",
+          "stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=2",
+          "stallgateportal result (switch on): would 76012=1, fixed 76013=0, errors 76014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "raceplaceshown-force",
+    "bug": "the place is worked out from the score per leg, but the counter it divides by starts at 1 and is raised before the leg is added. After the first leg the score is halved (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: raceplaceshown (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A good racehorse is shown near the back and jumps up later. The final place uses the real score and was right. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76018 up). on: 'verdict: FIXED' (fixed 76019 up). errors 76020 = 0.",
+    "switches": [
+      "raceplaceshown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raceplaceshown": false
+        },
+        "mustMatch": "\"raceplaceshown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the place after one leg, with a score where the wrong count changes it"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaceplaceshownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raceplaceshown": true
+        },
+        "mustMatch": "\"raceplaceshown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the place after one leg, with a score where the wrong count changes it"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaceplaceshownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raceplaceshown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raceplaceshown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "raceplaceshown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"raceplaceshown force (switch off): after one leg the horse is in place 3, the panel shows place 8; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raceplaceshown force (switch on): after one leg the horse is in place 3, the panel shows place 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"raceplaceshown force (switch off): after one leg the horse is in place 3, the panel shows place 8; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"raceplaceshown force (switch on): after one leg the horse is in place 3, the panel shows place 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raceplaceshown force (switch off): after one leg the horse is in place 3, the panel shows place 8; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"raceplaceshown force (switch on): after one leg the horse is in place 3, the panel shows place 8; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"raceplaceshown\":false": {
+        "match": [
+          "{\"raceplaceshown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"raceplaceshown\":true}"
+        ]
+      },
+      "\"raceplaceshown\":true": {
+        "match": [
+          "{\"raceplaceshown\":true}"
+        ],
+        "noMatch": [
+          "{\"raceplaceshown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raceplaceshown result (switch off): would 76018=1, fixed 76019=0, errors 76020=0"
+        ],
+        "noMatch": [
+          "raceplaceshown result (switch on): would 76018=1, fixed 76019=1, errors 76020=0",
+          "raceplaceshown result (switch off): would 76018=0, fixed 76019=0, errors 76020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "raceplaceshown result (switch on): would 76018=1, fixed 76019=1, errors 76020=0"
+        ],
+        "noMatch": [
+          "raceplaceshown result (switch off): would 76018=1, fixed 76019=0, errors 76020=0",
+          "raceplaceshown result (switch on): would 76018=1, fixed 76019=1, errors 76020=2",
+          "raceplaceshown result (switch on): would 76018=1, fixed 76019=0, errors 76020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "junglegymfull-force",
+    "bug": "the test sets the tooltip \"not enough room\" and then goes on to return true (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: junglegymfull (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player's cat walks there and gives up; cats choose it on their own too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76021 up). on: 'verdict: FIXED' (fixed 76022 up). errors 76023 = 0.",
+    "switches": [
+      "junglegymfull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junglegymfull": false
+        },
+        "mustMatch": "\"junglegymfull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a jungle gym"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the menu entry of a full gym"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JunglegymfullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junglegymfull": true
+        },
+        "mustMatch": "\"junglegymfull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a jungle gym"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the menu entry of a full gym"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JunglegymfullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "junglegymfull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "junglegymfull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "junglegymfull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"junglegymfull force (switch off): a full jungle gym says that there is no room True and may be used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"junglegymfull force (switch on): a full jungle gym says that there is no room True and may be used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"junglegymfull force (switch off): a full jungle gym says that there is no room True and may be used True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"junglegymfull force (switch on): a full jungle gym says that there is no room True and may be used True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"junglegymfull force (switch off): a full jungle gym says that there is no room True and may be used True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"junglegymfull force (switch on): a full jungle gym says that there is no room True and may be used True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"junglegymfull\":false": {
+        "match": [
+          "{\"junglegymfull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"junglegymfull\":true}"
+        ]
+      },
+      "\"junglegymfull\":true": {
+        "match": [
+          "{\"junglegymfull\":true}"
+        ],
+        "noMatch": [
+          "{\"junglegymfull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0"
+        ],
+        "noMatch": [
+          "junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0",
+          "junglegymfull result (switch off): would 76021=0, fixed 76022=0, errors 76023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0"
+        ],
+        "noMatch": [
+          "junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0",
+          "junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=2",
+          "junglegymfull result (switch on): would 76021=1, fixed 76022=0, errors 76023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jumpfootprint-force",
+    "bug": "a jump is closed for walkers only while a horse jumps. The end of \"Kick Down\" closes it and nothing opens it again, also for an order that never began (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: jumpfootprint (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Everybody walks around the jump until the next jumping round is over or the jump is moved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76024 up). on: 'verdict: FIXED' (fixed 76025 up). errors 76026 = 0.",
+    "switches": [
+      "jumpfootprint"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jumpfootprint": false
+        },
+        "mustMatch": "\"jumpfootprint\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a horse jump"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels a \"Kick Down\" before it began"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JumpfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jumpfootprint": true
+        },
+        "mustMatch": "\"jumpfootprint\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a horse jump"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels a \"Kick Down\" before it began"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JumpfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jumpfootprint": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jumpfootprint": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jumpfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jumpfootprint force (switch off): after a cancelled Kick Down the way over the jump is closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jumpfootprint force (switch on): after a cancelled Kick Down the way over the jump is closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jumpfootprint force (switch off): after a cancelled Kick Down the way over the jump is closed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jumpfootprint force (switch on): after a cancelled Kick Down the way over the jump is closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jumpfootprint force (switch off): after a cancelled Kick Down the way over the jump is closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jumpfootprint force (switch on): after a cancelled Kick Down the way over the jump is closed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jumpfootprint\":false": {
+        "match": [
+          "{\"jumpfootprint\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jumpfootprint\":true}"
+        ]
+      },
+      "\"jumpfootprint\":true": {
+        "match": [
+          "{\"jumpfootprint\":true}"
+        ],
+        "noMatch": [
+          "{\"jumpfootprint\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0"
+        ],
+        "noMatch": [
+          "jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0",
+          "jumpfootprint result (switch off): would 76024=0, fixed 76025=0, errors 76026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0"
+        ],
+        "noMatch": [
+          "jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0",
+          "jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=2",
+          "jumpfootprint result (switch on): would 76024=1, fixed 76025=0, errors 76026=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "exhibitionlate-force",
+    "bug": "the end of the show is told once, to those who watch at that moment. A Sim who was still on his way signs up after that and never hears of it (docs/8900)",
+    "fix": "ts3fixes PetSmallFixes.cs: exhibitionlate (default on, EA bug fix), docs/8900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: He stands there until something else ends it. The performer waits for his watchers up to two hours, so he stands there too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 76027 up). on: 'verdict: FIXED' (fixed 76028 up). errors 76029 = 0.",
+    "switches": [
+      "exhibitionlate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exhibitionlate": false
+        },
+        "mustMatch": "\"exhibitionlate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: lets one of them watch an exhibition that is over"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExhibitionlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exhibitionlate": true
+        },
+        "mustMatch": "\"exhibitionlate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: lets one of them watch an exhibition that is over"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExhibitionlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exhibitionlate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exhibitionlate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "exhibitionlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"exhibitionlate force (switch off): a watcher who came after the end stops watching False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exhibitionlate force (switch on): a watcher who came after the end stops watching False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"exhibitionlate force (switch off): a watcher who came after the end stops watching False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"exhibitionlate force (switch on): a watcher who came after the end stops watching False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"exhibitionlate force (switch off): a watcher who came after the end stops watching False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"exhibitionlate force (switch on): a watcher who came after the end stops watching False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"exhibitionlate\":false": {
+        "match": [
+          "{\"exhibitionlate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"exhibitionlate\":true}"
+        ]
+      },
+      "\"exhibitionlate\":true": {
+        "match": [
+          "{\"exhibitionlate\":true}"
+        ],
+        "noMatch": [
+          "{\"exhibitionlate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "exhibitionlate result (switch off): would 76027=1, fixed 76028=0, errors 76029=0"
+        ],
+        "noMatch": [
+          "exhibitionlate result (switch on): would 76027=1, fixed 76028=1, errors 76029=0",
+          "exhibitionlate result (switch off): would 76027=0, fixed 76028=0, errors 76029=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "exhibitionlate result (switch on): would 76027=1, fixed 76028=1, errors 76029=0"
+        ],
+        "noMatch": [
+          "exhibitionlate result (switch off): would 76027=1, fixed 76028=0, errors 76029=0",
+          "exhibitionlate result (switch on): would 76027=1, fixed 76028=1, errors 76029=2",
+          "exhibitionlate result (switch on): would 76027=1, fixed 76028=0, errors 76029=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stallsleeper-force",
+    "bug": "who cleans a stall sends the horse out first and waits until it has left, without a limit. The test never asks who is inside. Meanwhile the stall counts as \"being cleaned\" and no horse may enter (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: stallsleeper (default on, better choice), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At night the horse sleeps in the stall and somebody of the family or the maid comes to clean: they stand there for hours, or the horse is woken, leaves, and sleeps outside. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97030 up). on: 'verdict: FIXED' (fixed 97031 up). errors 97032 = 0.",
+    "switches": [
+      "stallsleeper"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": false
+        },
+        "mustMatch": "\"stallsleeper\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home, a dirty stall and a sleeping horse in it"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the family wants to clean the stall"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallsleeperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "mustMatch": "\"stallsleeper\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home, a dirty stall and a sleeping horse in it"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the family wants to clean the stall"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallsleeperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallsleeper": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallsleeper_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallsleeper force (switch off): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallsleeper force (switch on): the family wants to clean the stall of a sleeping horse True, an order is still possible True, when it is awake True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallsleeper\":false": {
+        "match": [
+          "{\"stallsleeper\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallsleeper\":true}"
+        ]
+      },
+      "\"stallsleeper\":true": {
+        "match": [
+          "{\"stallsleeper\":true}"
+        ],
+        "noMatch": [
+          "{\"stallsleeper\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallsleeper result (switch off): would 97030=1, fixed 97031=0, errors 97032=0"
+        ],
+        "noMatch": [
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=0",
+          "stallsleeper result (switch off): would 97030=0, fixed 97031=0, errors 97032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=0"
+        ],
+        "noMatch": [
+          "stallsleeper result (switch off): would 97030=1, fixed 97031=0, errors 97032=0",
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=1, errors 97032=2",
+          "stallsleeper result (switch on): would 97030=1, fixed 97031=0, errors 97032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stallcleanfirst-force",
+    "bug": "the choice takes the favourite stall or any empty one and does not ask whether it is dirty. A horse that is put into a dirty stall refuses it (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: stallcleanfirst (default on, better choice), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped: dirty from 7 points (`kPointsBeforeDirtyLow`), the family cleans from 8 (`kPointsBeforeAutonomousClean`). A tired horse (energy below -50, `kEnergyThreshold`) is led to the gate, shakes its head and stays outside, again and again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97033 up). on: 'verdict: FIXED' (fixed 97034 up). errors 97035 = 0.",
+    "switches": [
+      "stallcleanfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": false
+        },
+        "mustMatch": "\"stallcleanfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home, a horse and one dirty stall"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks where the family would lead the tired horse"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallcleanfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "mustMatch": "\"stallcleanfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home, a horse and one dirty stall"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks where the family would lead the tired horse"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StallcleanfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stallcleanfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stallcleanfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stallcleanfirst force (switch off): the only stall is dirty True, the family leads the tired horse there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stallcleanfirst force (switch on): the only stall is dirty True, the family leads the tired horse there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stallcleanfirst\":false": {
+        "match": [
+          "{\"stallcleanfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stallcleanfirst\":true}"
+        ]
+      },
+      "\"stallcleanfirst\":true": {
+        "match": [
+          "{\"stallcleanfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"stallcleanfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stallcleanfirst result (switch off): would 97033=1, fixed 97034=0, errors 97035=0"
+        ],
+        "noMatch": [
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=0",
+          "stallcleanfirst result (switch off): would 97033=0, fixed 97034=0, errors 97035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=0"
+        ],
+        "noMatch": [
+          "stallcleanfirst result (switch off): would 97033=1, fixed 97034=0, errors 97035=0",
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=1, errors 97035=2",
+          "stallcleanfirst result (switch on): would 97033=1, fixed 97034=0, errors 97035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foalstallhungry-force",
+    "bug": "the line that lets a hungry foal out asks for the \"Hungry\" moodlet of people. Animals have one of their own (docs/11001)",
+    "fix": "ts3fixes PetStall.cs: foalstallhungry (default on, EA bug fix), docs/11001",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A foal is shut in without its mother: from hunger -36 to -60 it stands there, and only \"Very Hungry\" lets it choose the hay outside. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 97036 up). on: 'verdict: FIXED' (fixed 97037 up). errors 97038 = 0.",
+    "switches": [
+      "foalstallhungry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": false
+        },
+        "mustMatch": "\"foalstallhungry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a foal alone in a stall"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes it hungry and asks how much the things outside count"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalstallhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "mustMatch": "\"foalstallhungry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a foal alone in a stall"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes it hungry and asks how much the things outside count"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoalstallhungryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foalstallhungry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foalstallhungry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foalstallhungry force (switch off): a hungry foal alone in a stall may not look for food outside True, factor 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foalstallhungry force (switch on): a hungry foal alone in a stall may not look for food outside True, factor 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foalstallhungry\":false": {
+        "match": [
+          "{\"foalstallhungry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foalstallhungry\":true}"
+        ]
+      },
+      "\"foalstallhungry\":true": {
+        "match": [
+          "{\"foalstallhungry\":true}"
+        ],
+        "noMatch": [
+          "{\"foalstallhungry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foalstallhungry result (switch off): would 97036=1, fixed 97037=0, errors 97038=0"
+        ],
+        "noMatch": [
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=0",
+          "foalstallhungry result (switch off): would 97036=0, fixed 97037=0, errors 97038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=0"
+        ],
+        "noMatch": [
+          "foalstallhungry result (switch off): would 97036=1, fixed 97037=0, errors 97038=0",
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=1, errors 97038=2",
+          "foalstallhungry result (switch on): would 97036=1, fixed 97037=0, errors 97038=0"
+        ]
+      }
+    }
   }
 ]

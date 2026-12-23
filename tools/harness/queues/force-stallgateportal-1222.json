@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stallgateportal-force (2026-12-22): stallgateportal off then on (runtime switch, default on): lets him try to leave; off = BROKEN (would 76012), on = FIXED (fixed 76013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stallgateportal",
+      "note": "[est 8 min] stallgateportal off then on (runtime switch, default on): lets him try to leave; off = BROKEN (would 76012), on = FIXED (fixed 76013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stallgateportal-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStallgateportal(, |$)": 1,
+        "^ts3fixes: stallgateportal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stallgateportal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stallgateportal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStallgateportal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStallgateportal, kZzz",
+            "ts3fixes: settings on: kStallgateportal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStallgateportalX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stallgateportal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stallgateportal result (switch off): would 76012=0, fixed 76013=0, errors 76014=0",
+            "ts3fixes: stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0",
+            "stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0"
+          ]
+        },
+        "^ts3fixes: stallgateportal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stallgateportal result (switch on): would 76012=1, fixed 76013=0, errors 76014=0",
+            "ts3fixes: stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0",
+            "stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0"
+          ]
+        },
+        "^ts3fixes: stallgateportal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stallgateportal result (switch on): would 76012=1, fixed 76013=1, errors 76014=0",
+            "ts3fixes: stallgateportal result (switch off): would 76012=1, fixed 76013=0, errors 76014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

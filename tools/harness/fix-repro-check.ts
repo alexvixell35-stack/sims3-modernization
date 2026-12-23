@@ -38,6 +38,7 @@ export const EXEMPT: Record<string, string> = {
   renodark: "docs/9202: needs a finished renovation with a new dark room; the counters show it when the review is given",
   clienthold: "docs/9202: the gap lies between two looks of EA at a running makeover; the counters show it in normal play",
   baitremember: "docs/10102: needs a Sim who fishes at real water with an empty pocket; the run of the order cannot be called from outside. The counters 88043 and 88044 show it in play",
+  stallleader: "docs/8900: needs a horse that a Sim leads into a stall, and no step can set that up yet. Play check: lead a horse, \"Put in Stall\", counter 76016 goes up",
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

@@ -741,3 +741,16 @@ jamstereofree_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-u
 violinsoundstop_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a violin with a running sound; cleans up an order that only waited and then the one that plays",stress,,handler,none
 readsleepgain_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): cleans up a reading to sleep that has begun while the listener's skill gain runs",stress,,handler,none
 sheetrelearn_force,ForceHobbyMusicHandlers,Live,"none (forced repro, test set-up): a song sheet that was read to its end without the song being taught",stress,,handler,none
+petbedghost_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, petbedghost)",stress,,handler,none
+lookatsback_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, lookatsback)",stress,,handler,none
+arkbuilder_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, arkbuilder)",stress,,handler,none
+minorpetwait_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, minorpetwait)",stress,,handler,none
+stallgateportal_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, stallgateportal)",stress,,handler,none
+stallleader_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, stallleader)",stress,,handler,none
+raceplaceshown_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, raceplaceshown)",stress,,handler,none
+junglegymfull_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, junglegymfull)",stress,,handler,none
+jumpfootprint_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, jumpfootprint)",stress,,handler,none
+exhibitionlate_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, exhibitionlate)",stress,,handler,none
+stallsleeper_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallsleeper)",stress,,handler,none
+stallcleanfirst_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallcleanfirst)",stress,,handler,none
+foalstallhungry_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, foalstallhungry)",stress,,handler,none

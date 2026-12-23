@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro jumpfootprint-force (2026-12-22): jumpfootprint off then on (runtime switch, default on): cancels a \"Kick Down\" before it began; off = BROKEN (would 76024), on = FIXED (fixed 76025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jumpfootprint",
+      "note": "[est 8 min] jumpfootprint off then on (runtime switch, default on): cancels a \"Kick Down\" before it began; off = BROKEN (would 76024), on = FIXED (fixed 76025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jumpfootprint-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJumpfootprint(, |$)": 1,
+        "^ts3fixes: jumpfootprint result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: jumpfootprint result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: jumpfootprint result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJumpfootprint(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJumpfootprint, kZzz",
+            "ts3fixes: settings on: kJumpfootprint"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJumpfootprintX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: jumpfootprint result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jumpfootprint result (switch off): would 76024=0, fixed 76025=0, errors 76026=0",
+            "ts3fixes: jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0",
+            "jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0"
+          ]
+        },
+        "^ts3fixes: jumpfootprint result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: jumpfootprint result (switch on): would 76024=1, fixed 76025=0, errors 76026=0",
+            "ts3fixes: jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0",
+            "jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0"
+          ]
+        },
+        "^ts3fixes: jumpfootprint result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: jumpfootprint result (switch on): would 76024=1, fixed 76025=1, errors 76026=0",
+            "ts3fixes: jumpfootprint result (switch off): would 76024=1, fixed 76025=0, errors 76026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

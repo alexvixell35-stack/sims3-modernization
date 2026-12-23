@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro junglegymfull-force (2026-12-22): junglegymfull off then on (runtime switch, default on): asks for the menu entry of a full gym; off = BROKEN (would 76021), on = FIXED (fixed 76022). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-junglegymfull",
+      "note": "[est 8 min] junglegymfull off then on (runtime switch, default on): asks for the menu entry of a full gym; off = BROKEN (would 76021), on = FIXED (fixed 76022).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "junglegymfull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJunglegymfull(, |$)": 1,
+        "^ts3fixes: junglegymfull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: junglegymfull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: junglegymfull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJunglegymfull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJunglegymfull, kZzz",
+            "ts3fixes: settings on: kJunglegymfull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJunglegymfullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: junglegymfull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: junglegymfull result (switch off): would 76021=0, fixed 76022=0, errors 76023=0",
+            "ts3fixes: junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0",
+            "junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0"
+          ]
+        },
+        "^ts3fixes: junglegymfull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: junglegymfull result (switch on): would 76021=1, fixed 76022=0, errors 76023=0",
+            "ts3fixes: junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0",
+            "junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0"
+          ]
+        },
+        "^ts3fixes: junglegymfull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=2"
+          ],
+          "noMatch": [
+            "ts3fixes: junglegymfull result (switch on): would 76021=1, fixed 76022=1, errors 76023=0",
+            "ts3fixes: junglegymfull result (switch off): would 76021=1, fixed 76022=0, errors 76023=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

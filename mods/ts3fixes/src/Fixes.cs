@@ -832,6 +832,8 @@ namespace Ts3Fixes
             ApplyHobbyMusic();         // HobbyMusic.cs (docs/8204): lasttip, harpcolorkeep, jamstereofree, violinsoundstop, readsleepgain, sheetrelearn; hooks only when on at load
             ApplyHobbyRest();          // HobbyRest.cs (docs/8206): dancegainstop, drillgnome; hooks only when on at load
             ApplyFairyGifts();         // FairyGifts.cs (docs/6503): innerbeautyabort, skivviestest, pollenpunch; hooks only when on at load
+            ApplyPetSmallFixes();      // PetSmallFixes.cs (docs/8900): petbedghost, lookatsback, arkbuilder, minorpetwait, stallgateportal, stallleader, raceplaceshown, junglegymfull, jumpfootprint, exhibitionlate; hooks only when on at load
+            ApplyPetStall();           // PetStall.cs (docs/11001): stallsleeper, stallcleanfirst, foalstallhungry; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2227,6 +2229,8 @@ namespace Ts3Fixes
         // [69100-69117] lasttip / harpcolorkeep / jamstereofree / violinsoundstop / readsleepgain / sheetrelearn (HobbyMusic.cs, docs/8204; block 69100-69129): would / fixed / errors each, in that order.
         // [69160-69165] dancegainstop / drillgnome (HobbyRest.cs, docs/8206; block 69160-69179): would / fixed / errors each, in that order.
         // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
+        // [76000-76029] petbedghost / lookatsback / arkbuilder / minorpetwait / stallgateportal / stallleader / raceplaceshown / junglegymfull / jumpfootprint / exhibitionlate (PetSmallFixes.cs, docs/8900; block 76000-76059): would / fixed / errors each, in that order.
+        // [97030-97038] stallsleeper / stallcleanfirst / foalstallhungry (PetStall.cs, docs/11001; block 97030-97059): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3342,6 +3346,19 @@ namespace Ts3Fixes
                 case "innerbeautyabort": return Instantiator.kInnerBeautyAbort;  // FairyGifts.cs (docs/6503): the moodlet of an Inner Beauty gift that is cut off gets the end of a finished gift instead of staying for good, ON (EA bug fix)
                 case "skivviestest": return Instantiator.kSkivviesTest;  // FairyGifts.cs (docs/6503): no Skivvies trick on a Sim whose clothes cannot change, as for the fairy gifts, ON (EA bug fix)
                 case "pollenpunch": return Instantiator.kPollenPunch;  // FairyGifts.cs (docs/6503): a cancelled Pollen Punch gives no Fairy Nectar Buzz and counts for no wish, ON (logic improvement)
+                case "petbedghost": return Instantiator.kPetbedghost;  // PetSmallFixes.cs (docs/8900): thinking about a snuggle no longer books the pet bed for the pet that only thought about it, ON (EA bug fix)
+                case "lookatsback": return Instantiator.kLookatsback;  // PetSmallFixes.cs (docs/8900): a Sim or pet looks around again after an action that switched the looking off, ON (EA bug fix)
+                case "arkbuilder": return Instantiator.kArkbuilder;  // PetSmallFixes.cs (docs/8900): every Sim of the household hears of a new animal, so the Ark Builder lifetime wish can be met by any of them, ON (EA bug fix)
+                case "minorpetwait": return Instantiator.kMinorpetwait;  // PetSmallFixes.cs (docs/8900): taking a small pet out of its tank can be cancelled, ON (EA bug fix)
+                case "stallgateportal": return Instantiator.kStallgateportal;  // PetSmallFixes.cs (docs/8900): a failed way out of a box stall leaves no way through the closed stall, ON (EA bug fix)
+                case "stallleader": return Instantiator.kStallleader;  // PetSmallFixes.cs (docs/8900): a horse led into a stall no longer pushes its own leader away from the gate, ON (EA bug fix)
+                case "raceplaceshown": return Instantiator.kRaceplaceshown;  // PetSmallFixes.cs (docs/8900): the place shown during a horse race counts only the legs that were run, ON (EA bug fix)
+                case "junglegymfull": return Instantiator.kJunglegymfull;  // PetSmallFixes.cs (docs/8900): a full cat jungle gym is greyed out, as its tooltip says, ON (EA bug fix)
+                case "jumpfootprint": return Instantiator.kJumpfootprint;  // PetSmallFixes.cs (docs/8900): a horse jump stays walkable after a kick, or an order to kick that was cancelled, ON (EA bug fix)
+                case "exhibitionlate": return Instantiator.kExhibitionlate;  // PetSmallFixes.cs (docs/8900): a Sim who comes too late to a dog trick exhibition does not watch for ever, ON (EA bug fix)
+                case "stallsleeper": return Instantiator.kStallsleeper;  // PetStall.cs (docs/11001): by their own choice nobody cleans a stall while the horse in it sleeps or follows an order, ON (better choice)
+                case "stallcleanfirst": return Instantiator.kStallcleanfirst;  // PetStall.cs (docs/11001): the family leads a tired horse into a clean stall, not into a dirty one that it refuses, ON (better choice)
+                case "foalstallhungry": return Instantiator.kFoalstallhungry;  // PetStall.cs (docs/11001): a hungry foal alone in a stall may look for food outside at "Hungry", not only at "Very Hungry", ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

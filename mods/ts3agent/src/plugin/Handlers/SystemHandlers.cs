@@ -138,6 +138,8 @@ namespace Ts3Agent
             RegisterForceHobbyMusic(); // ForceHobbyMusicHandlers.cs, repros lasttip-force, harpcolorkeep-force, jamstereofree-force, violinsoundstop-force, readsleepgain-force, sheetrelearn-force (docs/8204)
             RegisterForceHobbyRest(); // ForceHobbyRestHandlers.cs, repros dancegainstop-force, drillgnome-force (docs/8206)
             RegisterForceFairyGifts(); // ForceFairyGiftsHandlers.cs, repros innerbeautyabort-force, skivviestest-force, pollenpunch-force (docs/6503)
+            RegisterForcePetSmallFixes(); // ForcePetSmallFixesHandlers.cs, repros petbedghost-force, lookatsback-force, arkbuilder-force, minorpetwait-force, stallgateportal-force, raceplaceshown-force, junglegymfull-force, jumpfootprint-force, exhibitionlate-force (docs/8900)
+            RegisterForcePetStall(); // ForcePetStallHandlers.cs, repros stallsleeper-force, stallcleanfirst-force, foalstallhungry-force (docs/11001)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
