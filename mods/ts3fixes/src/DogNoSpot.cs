@@ -98,8 +98,12 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kDns + 3]++; }
         }
 
+        static bool sDnsQuit;   // the world-quit handler is in
+
         static long DnsRemember(ulong sim, ulong lot, long now)
         {
+            // Another save loaded in the same game start may be earlier: the note would lie in the future there.
+            if (!sDnsQuit) { sDnsQuit = true; World.OnWorldQuitEventHandler += delegate { sDns.Clear(); sDnsUntilMax = 0; }; }
             long until = now + SimClock.ConvertToTicks(kDnsMin, TimeUnit.Minutes);
             if (sDns.Count >= kDnsSims && !sDns.ContainsKey(sim)) sDns.Clear();  // bounded; a cleared dog just fails once more
             DnsRow r = new DnsRow();
