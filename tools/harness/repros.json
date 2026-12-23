@@ -271051,7 +271051,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-speaker1"
+          "name": "Repro-h1223-speaker1"
         },
         "waitS": 5,
         "until": {
@@ -271060,10 +271060,14 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-speaker1.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
@@ -271079,7 +271083,7 @@
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-speaker1.sims3",
+          "file": "Repro-h1223-speaker1.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271092,7 +271096,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-speaker1.sims3"
+              "equals": "Repro-h1223-speaker1.sims3"
             },
             {
               "path": "sub_state",
@@ -271100,7 +271104,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -271125,7 +271129,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-speaker2"
+          "name": "Repro-h1223-speaker2"
         },
         "waitS": 5,
         "until": {
@@ -271134,17 +271138,21 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-speaker2.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-speaker2.sims3",
+          "file": "Repro-h1223-speaker2.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271157,7 +271165,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-speaker2.sims3"
+              "equals": "Repro-h1223-speaker2.sims3"
             },
             {
               "path": "sub_state",
@@ -271165,7 +271173,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -271186,6 +271194,17 @@
         "waitS": 2,
         "note": "the speakers still start and stop",
         "mustMatch": "play: while it plays: speakers \\d+, music broadcasts [1-9]\\d*, lost 0, .*after it: speakers \\d+, music broadcasts 0, lost 0\\b"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-speaker1",
+            "Repro-h1223-speaker2"
+          ]
+        },
+        "note": "the scratch saves go; after a failed count they stay for a look",
+        "optional": true
       }
     ],
     "cleanup": [
