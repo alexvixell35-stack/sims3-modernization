@@ -270679,6 +270679,166 @@
     ]
   },
   {
+    "id": "seasonkickonce-force",
+    "bug": "Lot.MagicallyCleanUp(bool, bool) and Lot.MagicallyChangeSeason write a new ChangeSeason alarm into mGoHomeForSeasonChangeTimer without removing the pending one, so a second call (nightly pass, maid, genie, wand, travel) leaves two; the second fires after the season changed and resets and sends home the Sims who came back",
+    "fix": "ts3fixes: seasonkickonce (default ON), docs/4703",
+    "save": "Baseline-BP",
+    "note": "The check picks a lot whose SeasonalLotMarker needs a kick and calls EA's MagicallyChangeSeason twice, then counts the lot's pending season change alarms (2 off, 1 on). The pending one fires as in play. NOBUG when no lot needs a kick (right after a season change everywhere, or no Seasons).",
+    "expect": "off: 'verdict: BROKEN' (pending 2, would 41831 +1). on: 'verdict: FIXED' (pending 1, fixed 41830 +1). errors 41832 = 0.",
+    "switches": [
+      "seasonkickonce"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonkickonce": false
+        },
+        "mustMatch": "\"seasonkickonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonkickonce": true
+        },
+        "mustMatch": "\"seasonkickonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seasonkickonce": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"seasonkickonce\":false": {
+        "match": [
+          "{\"seasonkickonce\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"seasonkickonce\":true}",
+          "{\"seasonkickoncex\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "seasonkickonce force (switch off): Central Park, pending 2, removed +0, would +1, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "seasonkickonce force (switch on): Central Park, pending 2, removed +0, would +1, errors +0; verdict: BROKEN",
+          "seasonkickonce force (switch off): Central Park, pending 2, removed +0, would +1, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seasonkickonce result (switch off): would 41831=1, fixed 41830=0, errors 41832=0"
+        ],
+        "noMatch": [
+          "seasonkickonce result (switch on): would 41831=1, fixed 41830=0, errors 41832=0",
+          "seasonkickonce result (switch off): would 41831=0, fixed 41830=0, errors 41832=0"
+        ]
+      },
+      "\"seasonkickonce\":true": {
+        "match": [
+          "{\"seasonkickonce\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"seasonkickonce\":false}",
+          "{\"seasonkickoncex\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "seasonkickonce force (switch on): Central Park, pending 1, removed +1, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "seasonkickonce force (switch off): Central Park, pending 1, removed +1, would +0, errors +0; verdict: FIXED",
+          "seasonkickonce force (switch on): Central Park, pending 1, removed +1, would +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=0"
+        ],
+        "noMatch": [
+          "seasonkickonce result (switch off): would 41831=1, fixed 41830=1, errors 41832=0",
+          "seasonkickonce result (switch on): would 41831=0, fixed 41830=0, errors 41832=0",
+          "seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,165 +274023,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "seasonkickonce-force",
-    "bug": "Lot.MagicallyCleanUp(bool, bool) and Lot.MagicallyChangeSeason write a new ChangeSeason alarm into mGoHomeForSeasonChangeTimer without removing the pending one, so a second call (nightly pass, maid, genie, wand, travel) leaves two; the second fires after the season changed and resets and sends home the Sims who came back",
-    "fix": "ts3fixes: seasonkickonce (default ON), docs/4703",
-    "save": "Baseline-BP",
-    "note": "The check picks a lot whose SeasonalLotMarker needs a kick and calls EA's MagicallyChangeSeason twice, then counts the lot's pending season change alarms (2 off, 1 on). The pending one fires as in play. NOBUG when no lot needs a kick (right after a season change everywhere, or no Seasons).",
-    "expect": "off: 'verdict: BROKEN' (pending 2, would 41831 +1). on: 'verdict: FIXED' (pending 1, fixed 41830 +1). errors 41832 = 0.",
-    "switches": [
-      "seasonkickonce"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seasonkickonce": false
-        },
-        "mustMatch": "\"seasonkickonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "seasonkickonce": true
-        },
-        "mustMatch": "\"seasonkickonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "seasonkickonce": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\"seasonkickonce\":false": {
-        "match": [
-          "{\"seasonkickonce\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"seasonkickonce\":true}",
-          "{\"seasonkickoncex\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "seasonkickonce force (switch off): Central Park, pending 2, removed +0, would +1, errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "seasonkickonce force (switch on): Central Park, pending 2, removed +0, would +1, errors +0; verdict: BROKEN",
-          "seasonkickonce force (switch off): Central Park, pending 2, removed +0, would +1, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "seasonkickonce result (switch off): would 41831=1, fixed 41830=0, errors 41832=0"
-        ],
-        "noMatch": [
-          "seasonkickonce result (switch on): would 41831=1, fixed 41830=0, errors 41832=0",
-          "seasonkickonce result (switch off): would 41831=0, fixed 41830=0, errors 41832=0"
-        ]
-      },
-      "\"seasonkickonce\":true": {
-        "match": [
-          "{\"seasonkickonce\":true,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"seasonkickonce\":false}",
-          "{\"seasonkickoncex\":true}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "seasonkickonce force (switch on): Central Park, pending 1, removed +1, would +0, errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "seasonkickonce force (switch off): Central Park, pending 1, removed +1, would +0, errors +0; verdict: FIXED",
-          "seasonkickonce force (switch on): Central Park, pending 1, removed +1, would +0, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=0"
-        ],
-        "noMatch": [
-          "seasonkickonce result (switch off): would 41831=1, fixed 41830=1, errors 41832=0",
-          "seasonkickonce result (switch on): would 41831=0, fixed 41830=0, errors 41832=0",
-          "seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=3"
-        ]
-      }
-    }
   }
 ]
