@@ -38,7 +38,8 @@ namespace Ts3Fixes
                     && NgtRaises(true, false, t, n, n) && NgtRaises(true, false, t, p, n) && !NgtRaises(true, false, t, p, t) && !NgtRaises(true, true, t, n, n) && !NgtRaises(false, false, t, n, n)
                     && NgtLeftOver(true, true, false) && !NgtLeftOver(true, true, true) && !NgtLeftOver(false, true, false) && !NgtLeftOver(true, false, false)
                 : NgtSpares(true, false, true) && !NgtSpares(true, true, true) && !NgtSpares(true, false, false) && !NgtSpares(false, false, true);
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            string live = sw == "autospeedswitch" ? EpLive(typeof(NgtSpeedHook), 1) : "";  // a hook that Patch refused shows here
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows || live.Length > 0 ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + (live.Length > 0 ? " (live path: " + live + ")" : "");
         }
     }
 }

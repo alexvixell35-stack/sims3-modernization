@@ -131,6 +131,7 @@ namespace Ts3Fixes
             ApplyCasRowLeak();  // back 2026-11-11: the two CAS crashes (TS3W 0x00EBAB5B) were its [ThreadStatic] depth field (EA's Mono has no thread statics), now a plain static
             ApplyCompositorLeak();
             ApplyGenealogyGuard();
+            ApplyNightSpeedSet();  // NightSpeed.cs (docs/12305): autospeedswitch, only notes who raised the speed
             ApplyRelRemoveSafe();
             ApplyFamilyInvGhost();
             ApplySellCursorLeak();

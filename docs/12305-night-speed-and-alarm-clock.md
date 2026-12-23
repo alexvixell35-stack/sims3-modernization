@@ -3,6 +3,8 @@
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NightSpeed.cs`, checks in `NightSpeedChecks.cs`. The hooks are always
 installed and read their switch per call. No tuning value changes. All code claims are [verified, decompiled] unless marked otherwise.
 
+**The hook of `Gameflow.SetGameSpeed` (12-23, `autospeedswitch`).** Installed from `Fixes.Apply`, always, with the switch read per call. Before that it was installed at app startup and refused in game ("already compiled"), because EA sets the game speed before app startup is over [the refusal is verified, the reason inferred]. So this part did nothing. `Check run` now says UNEXPECTED when this hook is missing. Not run in game since.
+
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `autospeedswitch` | on (EA bug fix) | 116553 / 116554 / 116555 | after a switch of the family or a load the automatic night speed belongs to the family that is played now |

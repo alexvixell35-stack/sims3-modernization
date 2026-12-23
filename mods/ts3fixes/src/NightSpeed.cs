@@ -42,12 +42,18 @@ namespace Ts3Fixes
             return set == null ? null : set.GetNestedType("AlarmWakeUp", kNgtAll);
         }
 
+        // From Apply, not ApplyTuned: EA sets the game speed before app startup is over, and Patch refuses a method that is
+        // compiled by then (seen in game). The other hooks go in from ApplyTuned.
+        static void ApplyNightSpeedSet()
+        {
+            Patch(typeof(Gameflow), "SetGameSpeed", new Type[] { typeof(GameSpeed), typeof(Gameflow.SetGameSpeedContext) }, typeof(NgtSpeedHook), "SpeedHook", "SpeedOrig");
+        }
+
         static void ApplyNightSpeed()
         {
             if (sNgtFlag == null || sNgtHousehold == null || sNgtResume == null || sNgtLocked == null) AppliedLog().Add("autospeedswitch: not found: a field of LotManager, PlumbBob or Gameflow");
             else
             {
-                Patch(typeof(Gameflow), "SetGameSpeed", new Type[] { typeof(GameSpeed), typeof(Gameflow.SetGameSpeedContext) }, typeof(NgtSpeedHook), "SpeedHook", "SpeedOrig");
                 Patch(typeof(PlumbBob), "CheckForChangeInActiveHousehold", new Type[] { typeof(Household), typeof(bool) }, typeof(NgtFamilyHook), "FamilyHook", "FamilyOrig");
             }
             Patch(typeof(LotManager), "PostWorldLoad", Type.EmptyTypes, typeof(NgtLoadHook), "LoadHook", "LoadOrig");
@@ -111,7 +117,7 @@ namespace Ts3Fixes
         // LotManager.SetAutoGameSpeed asks for speed 3 with the whole family asleep, before it sets the flag.
         static bool NgtIsRaise(GameSpeed asked, Gameflow.SetGameSpeedContext context)
         {
-            if (asked != GameSpeed.Triple || context != Gameflow.SetGameSpeedContext.Gameplay) return false;
+            if (asked != GameSpeed.Triple || context != Gameflow.SetGameSpeedContext.Gameplay || sNgtFlag == null || sNgtResume == null) return false;
             try
             {
                 if (!NgtRaises(true, (bool)sNgtFlag.GetValue(null), asked, Gameflow.CurrentGameSpeed, (GameSpeed)sNgtResume.GetValue(null))) return false;
