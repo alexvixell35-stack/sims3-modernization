@@ -62,6 +62,7 @@ namespace Ts3Fixes
             bool rings = ShortcutOn("ringsretry"), told = ShortcutOn("marryrefused");
             if (ShortcutOn("ringsretry") && WdfHave("ringsretry", sWdfRingsM, "WeddingCeremony+ExchangeRings.RingsExchanged"))
             {
+                ApplyPlayerClick();
                 Patch(typeof(WeddingCeremony.ExchangeRings), "Init", new Type[] { typeof(WeddingCeremony) }, typeof(WdfRingsHook), "InitHook", "InitOrig");
                 Patch(typeof(WeddingCeremony.ExchangeRings), "RingsExchanged", new Type[] { typeof(Sim), typeof(float) }, typeof(WdfRingsHook), "RingsHook", "RingsOrig");
             }
@@ -153,7 +154,7 @@ namespace Ts3Fixes
                         sWdfWatches.Remove(this);
                         return;
                     }
-                    if (Auto != null && Auto.Cancelled && Auto.CancelledReason == ExitReason.UserCanceled) PlayerStopped = true;
+                    if (PlcByPlayer(Auto)) PlayerStopped = true;  // not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
                     if (!WdfAgain(WdfMarried(a, b), PlayerStopped, WdfRingsOf(a) != null || WdfRingsOf(b) != null, WdfOrdered(a) || WdfOrdered(b),
                         a.LotCurrent == b.LotCurrent && !a.IsSleeping && !b.IsSleeping && WdfMay(a, b, out why))) return;
                     // as at the end of EA's Init

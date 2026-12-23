@@ -27,8 +27,8 @@ namespace Ts3Fixes
             bool rows = WdfAgain(false, false, false, false, true) && !WdfAgain(true, false, false, false, true) && !WdfAgain(false, true, false, false, true) && !WdfAgain(false, false, true, false, true)
                 && !WdfAgain(false, false, false, true, true) && !WdfAgain(false, false, false, false, false) && WdfExpected(true, false, true, true, 9f, 5f) && WdfExpected(true, false, true, false, 1f, 5f)
                 && !WdfExpected(true, false, true, true, 4f, 5f) && !WdfExpected(true, false, false, true, 9f, 5f) && !WdfExpected(true, true, true, true, 9f, 5f) && !WdfExpected(false, false, true, true, 9f, 5f)
-                && WdfCakeRank(false, false) == 2 && WdfCakeRank(false, true) == 1 && WdfCakeRank(true, false) == 0;
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+                && WdfCakeRank(false, false) == 2 && WdfCakeRank(false, true) == 1 && WdfCakeRank(true, false) == 0 && PlcRows();
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + (would == kWdfRings ? " " + PlcState() : "") + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
 }

@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+ringsretry_force,ForceWeddingRulesHandlers,Live,none: the automatic ring exchange of an NPC couple is cancelled and one from the menu is made to fail (docs/9500 repro),stress,,handler,none
+weddinggather_force,ForceWeddingRulesHandlers,Live,none: the gathering step of a made wedding is run for an NPC couple (docs/9500 repro),stress,,handler,none
+marryrefused_force,ForceWeddingRulesHandlers,Live,none: the marriage callback of an NPC couple is called while they may not marry (docs/9500 repro),stress,,handler,none
+weddingguestpartner_force,ForceWeddingRulesHandlers,Live,none: the guest list of a wedding party by phone is made for an outside partner (docs/9500 repro),stress,,handler,none
+weddingcakepick_force,ForceWeddingRulesHandlers,Live,none: the cake step of a made wedding is run with two cakes (docs/9500 repro),stress,,handler,none

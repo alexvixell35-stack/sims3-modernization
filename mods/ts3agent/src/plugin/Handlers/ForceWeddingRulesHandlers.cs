@@ -188,6 +188,16 @@ namespace Ts3Agent
             }
         }
 
+        static bool FwdRings(Sim s)
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                SocialInteractionA.Definition d = i == null ? null : i.InteractionDefinition as SocialInteractionA.Definition;
+                if (d != null && d.ActionKey == "Exchange Rings") return true;
+            }
+            return false;
+        }
+
         static void FwdTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFwdSwitch[part];
@@ -198,9 +208,17 @@ namespace Ts3Agent
                     WeddingCeremony c = FwdCeremony();
                     c.SetState(new WeddingCeremony.ExchangeRings(c));
                     Situation state = c.Child;
+                    // first: EA's own cancel of the automatic exchange (UserCanceled without a click), then our 5-minute look, called at once
+                    bool auto = FwdRings(sFwdSims[0]);
+                    sFwdSims[0].InteractionQueue.CancelAllInteractions();
+                    bool gone = !FwdRings(sFwdSims[0]);
+                    object watch = FwdMod().GetMethod("WdfWatchOf", kFwdAll).Invoke(null, new object[] { state });  // none with the switch off
+                    if (watch != null) watch.GetType().GetMethod("Again").Invoke(watch, null);
+                    bool again = FwdRings(sFwdSims[0]), tested = auto && gone;
                     ((Callback)FwdFn(typeof(Callback), state, typeof(WeddingCeremony.ExchangeRings), "RingsExchanged"))(sFwdSims[0], 0f);  // what EA calls when the exchange from the menu fails
-                    sFwdBug = c.Child != state;
-                    sFwdWhat = "the ring exchange failed, the couple is married False, guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony);
+                    sFwdBug = c.Child != state || tested && !again;
+                    sFwdWhat = "the ring exchange failed, the couple is married False, guests celebrate " + (c.Child is WeddingCeremony.AfterCeremony)
+                        + (tested ? ", asked again after EA cancelled the automatic exchange " + again : ", EA's cancel NOT tested (automatic exchange queued " + auto + ", gone after the cancel " + gone + ")");
                     break;
                 }
                 case "weddinggather":
