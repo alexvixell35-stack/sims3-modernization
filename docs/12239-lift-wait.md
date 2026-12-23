@@ -1,6 +1,6 @@
 # 12239: two Sims at a lift hold each other up while every plan succeeds (`standwaitmutual`)
 
-2026-12-23, branch `fix/liftwait1223`. From one log and the decompiled C#. Built, default ON, **NOT RUN in game**. Counters 114890-114893,
+2026-12-23, branch `fix/liftwait1223`. From one log and the decompiled C#. Built, default ON. **No forced verdict yet** (section 4). Counters 114890-114893,
 `StandWaitMutual.cs`, `StandWaitMutualCore.cs`, repro `standwaitmutual-force`, queue `force-standwaitmutual-1223`.
 
 ## 1. What the log shows
@@ -58,3 +58,11 @@ same order and has to wait for that lane, in his way. The test takes the lane ea
 - off: BROKEN when the walker stood 8 sim-minutes at one spot (our own limit; EA's wait is 20) and would went up.
 - on: FIXED when he reached the door or the lift and fixed went up.
 - `NO CASE`: the lane was not taken or the two never met. No result for the fix.
+- `KEPT`: the rule saw the wait and left it to the game (for example, a Sim at the route's end). A gap in the rule at lifts, if it comes up.
+
+First run, 2026-12-23: NO CASE in the off arm, the on arm did not run. The game ran fast and the test looked once a second: the walker was at the door
+before the test took the lane. Now a task looks every tick, both get their order in the same tick, the walker starts up to 6 m off, and the game runs at normal speed. Not run since.
+
+The same load's log has the rule at work in ordinary play, switch on, outside the test: two townies near a portal, one on a visit to a bar and one on the way to a
+meal in a restaurant, walked on after 2.1 and 2.4 sim-minutes; in both cases the one Sim in the way stood in a walk of its own. So the case comes up in a normal game. The
+log does not show what the game would have done without the rule.

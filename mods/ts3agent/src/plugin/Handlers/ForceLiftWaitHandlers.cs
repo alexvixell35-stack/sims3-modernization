@@ -15,10 +15,10 @@ namespace Ts3Agent
 {
     // standwaitmutual_force (docs/12239): two Sims at one lift door. The walker starts some metres off and holds the door's lane
     // (EA's own LockRoutingLane, once his walk runs); the other stands in front of the door and gets the same order, so he waits
-    // for that lane, on the walker's way. BROKEN = the walker stands in the game's obstacle wait until the time is over.
+    // for that lane, on the walker's way. A task of its own looks every tick: a poll once a second came after the walk. BROKEN = the walker stands in the game's obstacle wait until the time is over.
     //   setup:   finds the lift and the spots, puts the two there
-    //   trigger: both get Go Here to the lift's other floor
-    //   state:   one step of the test (locks the lane, watches the walker); done = the read has its answer
+    //   trigger: both get Go Here to the lift's other floor; the task locks the lane as soon as the walker walks, and watches
+    //   state:   what the task saw; done = the read has its answer, nothing is noted after it
     //   read:    "standwaitmutual force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG"; "NO CASE" when the two never met
     //   undo:    ends both orders, gives the lane back
     public static partial class Handlers
@@ -30,8 +30,10 @@ namespace Ts3Agent
         static Sim sFlwWalker, sFlwOther;
         static Vector3 sFlwAt, sFlwOtherAt, sFlwGoal, sFlwLast;
         static DateAndTime sFlwStart, sFlwStoodSince;
-        static bool sFlwSet, sFlwOrdered, sFlwOtherOrdered, sFlwLane, sFlwPassed;
-        static float sFlwStood;
+        static bool sFlwSet, sFlwOrdered, sFlwLane, sFlwPassed, sFlwDone, sFlwWait, sFlwOtherWait, sFlwOtherLane;
+        static float sFlwStood, sFlwMinutes, sFlwNear;
+        static int sFlwRun;  // the task of an older trigger ends itself
+        static string sFlwError;
         static int[] sFlwBase;
 
         static void RegisterForceLiftWait() { Dispatcher.Register("standwaitmutual_force", FlwForce); }
@@ -73,7 +75,7 @@ namespace Ts3Agent
                 Vector3 other, walker, goal;
                 if (!FlwSpot(d, 0.9f, 0f, out other)) continue;
                 if (!FlwSpot(next.DoorsObj, 2f, 0f, out goal) && !FlwSpot(next.DoorsObj, 1.5f, 30f, out goal) && !FlwSpot(next.DoorsObj, 1.5f, -30f, out goal)) continue;
-                foreach (float dist in new float[] { 4f, 3.5f, 3f, 2.5f })
+                foreach (float dist in new float[] { 6f, 5f, 4f, 3.5f, 3f, 2.5f })
                     foreach (float deg in new float[] { 0f, 8f, -8f, 15f, -15f })
                     {
                         if (!FlwSpot(d, dist, deg, out walker)) continue;
@@ -101,6 +103,7 @@ namespace Ts3Agent
 
         static void FlwUndo()
         {
+            sFlwRun++;
             if (!sFlwSet) return;
             sFlwSet = false;
             foreach (Sim s in new Sim[] { sFlwWalker, sFlwOther })
@@ -112,19 +115,40 @@ namespace Ts3Agent
             sFlwWalker = sFlwOther = null; sFlwDoors = null;
         }
 
+        class FlwTask : Task
+        {
+            readonly int mRun;
+            public FlwTask(int run) { mRun = run; }
+            public override void Simulate()
+            {
+                try { while (mRun == sFlwRun && !sFlwDone) { FlwStep(); Simulator.Sleep(0u); } }
+                catch (ResetException) { throw; }
+                catch (Exception e) { if (mRun == sFlwRun) sFlwError = e.GetType().Name + ": " + e.Message; }
+                finally { Simulator.DestroyObject(ObjectId); }
+            }
+        }
+
+        static string FlwAction(Sim s)
+        {
+            Sims3.Gameplay.Routing.RouteAction ra = s.IsRouting ? s.SimRoutingComponent.GetCurrentRouteAction() : null;
+            return ra == null ? "" : ra.GetType().Name;
+        }
+
         static void FlwStep()
         {
-            if (!sFlwOrdered) return;
-            if (!sFlwLane && sFlwWalker.IsRouting)
-            {
-                bool preferred;
-                sFlwLane = sFlwDoors.PortalComponent.LockRoutingLane(sFlwWalker, sFlwWalker.Position, false, Route.RouteOption.None, out preferred);
-            }
-            if (sFlwLane && !sFlwOtherOrdered) { FlwOrder(sFlwOther); sFlwOtherOrdered = true; }
+            bool preferred;
+            Sims3.Gameplay.ObjectComponents.PortalComponent.LaneInfo lane;
+            if (sFlwDoors.PortalComponent.GetLaneInfo(sFlwOther, out lane) && !sFlwPassed) sFlwOtherLane = true;
+            if (sFlwWalker.IsRouting) sFlwLane = sFlwDoors.PortalComponent.LockRoutingLane(sFlwWalker, sFlwWalker.Position, false, Route.RouteOption.None, out preferred);
+            if (FlwAction(sFlwOther) == "AcquireLaneRouteAction") sFlwOtherWait = true;
             Vector3 at = sFlwWalker.Position;
+            if (FlwAction(sFlwWalker) == "ObstacleEncounteredRouteInterruptAction") { sFlwWait = true; sFlwNear = FlwFlat(at, sFlwOther.Position); }
             if (FlwFlat(at, sFlwLast) > 0.1f || Math.Abs(at.y - sFlwLast.y) > 0.5f) { sFlwLast = at; sFlwStoodSince = SimClock.CurrentTime(); }
             else sFlwStood = Math.Max(sFlwStood, SimClock.ElapsedTime(TimeUnit.Minutes, sFlwStoodSince));
             if (FlwFlat(at, FlwEnd(sFlwDoors, true)) < 0.45f || sFlwDoors.InteriorObj.ElevatorPortal.IsSimInElevator(sFlwWalker) || Math.Abs(at.y - sFlwAt.y) > 1.5f) sFlwPassed = true;
+            sFlwMinutes = SimClock.ElapsedTime(TimeUnit.Minutes, sFlwStart);
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (sFlwPassed || sFlwMinutes >= kFlwLimitMin || (c[kFlwWould] > sFlwBase[kFlwWould] && sFlwStood >= kFlwStandMin)) sFlwDone = true;
         }
 
         static object FlwForce(Args a)
@@ -147,7 +171,7 @@ namespace Ts3Agent
                 if (hh != null) foreach (Sim s in hh.Sims) if (two.Count < 2 && FlwFit(s)) two.Add(s);
                 if (two.Count < 2) throw new McpException("standwaitmutual_force: no two standing adults in the household yet");
                 sFlwWalker = two[0]; sFlwOther = two[1];
-                sFlwSet = true; sFlwOrdered = sFlwOtherOrdered = sFlwLane = sFlwPassed = false; sFlwStood = 0f;
+                sFlwSet = true; sFlwOrdered = false;
                 foreach (Sim s in two) s.InteractionQueue.CancelAllInteractions();
                 sFlwWalker.SetPosition(sFlwAt); sFlwOther.SetPosition(sFlwOtherAt);
                 r["lot"] = sFlwDoors.LotCurrent.Name; r["walker"] = sFlwWalker.FullName; r["other"] = sFlwOther.FullName;
@@ -163,28 +187,32 @@ namespace Ts3Agent
                 sFlwWalker.InteractionQueue.CancelAllInteractions(); sFlwOther.InteractionQueue.CancelAllInteractions();
                 sFlwWalker.SetPosition(sFlwAt); sFlwOther.SetPosition(sFlwOtherAt);
                 sFlwLast = sFlwAt; sFlwStart = sFlwStoodSince = SimClock.CurrentTime();
+                sFlwLane = sFlwPassed = sFlwDone = sFlwWait = sFlwOtherWait = sFlwOtherLane = false; sFlwStood = sFlwMinutes = sFlwNear = 0f; sFlwError = null;
                 FlwOrder(sFlwWalker);
+                FlwOrder(sFlwOther);
                 sFlwOrdered = true;
+                Simulator.AddObject(new FlwTask(++sFlwRun));
                 r["ordered"] = true;
                 return r;
             }
             if (sFlwBase == null || !sFlwOrdered) throw new McpException("standwaitmutual_force: run op trigger before " + op);
-            FlwStep();
-            float min = SimClock.ElapsedTime(TimeUnit.Minutes, sFlwStart);
-            int would = c[kFlwWould] - sFlwBase[kFlwWould], fixd = c[kFlwWould + 1] - sFlwBase[kFlwWould + 1], err = c[kFlwWould + 2] - sFlwBase[kFlwWould + 2];
+            if (sFlwError != null) throw new McpException("standwaitmutual_force: the watching task ended: " + sFlwError);
+            int would = c[kFlwWould] - sFlwBase[kFlwWould], fixd = c[kFlwWould + 1] - sFlwBase[kFlwWould + 1], err = c[kFlwWould + 2] - sFlwBase[kFlwWould + 2], kept = c[kFlwWould + 3] - sFlwBase[kFlwWould + 3];
             if (op == "state")
             {
-                r["done"] = sFlwPassed || min >= kFlwLimitMin || (would > 0 && sFlwStood >= kFlwStandMin);
-                r["minutes"] = Math.Round(min, 1); r["stood"] = Math.Round(sFlwStood, 1); r["lane"] = sFlwLane; r["passed"] = sFlwPassed; r["would"] = would; r["fixed"] = fixd;
+                r["done"] = sFlwDone;
+                r["minutes"] = Math.Round(sFlwMinutes, 1); r["stood"] = Math.Round(sFlwStood, 1); r["lane"] = sFlwLane; r["passed"] = sFlwPassed; r["walkerWaits"] = sFlwWait; r["otherWaits"] = sFlwOtherWait;
+                r["would"] = would; r["fixed"] = fixd; r["kept"] = kept;
                 return r;
             }
             if (op != "read") throw new McpException("standwaitmutual_force: op setup|trigger|state|read|undo");
             bool? on = ModOn("standwaitmutual");
             bool bug = !sFlwPassed && sFlwStood >= kFlwStandMin;
-            string verdict = !sFlwLane || (would == 0 && fixd == 0) ? "NOBUG (NO CASE: the two did not hold each other up)" : err > 0 ? "NOBUG"
+            string verdict = kept > 0 && would == 0 && fixd == 0 ? "NOBUG (KEPT: the rule saw the wait and left it to the game)" : !sFlwLane || (would == 0 && fixd == 0) ? "NOBUG (NO CASE: the two did not hold each other up)" : err > 0 ? "NOBUG"
                 : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && sFlwPassed ? "FIXED" : "NOBUG";
-            r["line"] = "standwaitmutual force (switch " + (on == true ? "on" : "off") + "): the walker holds the lift door's lane " + sFlwLane + ", the other waits for it in his way; the walker got to the door " + sFlwPassed
-                + ", stood " + sFlwStood.ToString("0.0") + " sim-min at one spot, " + min.ToString("0.0") + " sim-min after the order; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["line"] = "standwaitmutual force (switch " + (on == true ? "on" : "off") + "): the walker holds the lift door's lane " + sFlwLane + ", the other waits for it " + sFlwOtherWait + (sFlwOtherLane ? " (he got it first)" : "") + ", the walker was in the game's obstacle wait " + sFlwWait
+                + (sFlwWait ? " " + sFlwNear.ToString("0.0") + " m from him" : "") + "; the walker got to the door " + sFlwPassed
+                + ", stood " + sFlwStood.ToString("0.0") + " sim-min at one spot, " + sFlwMinutes.ToString("0.0") + " sim-min after the order; would " + would + ", fixed " + fixd + ", kept " + kept + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
