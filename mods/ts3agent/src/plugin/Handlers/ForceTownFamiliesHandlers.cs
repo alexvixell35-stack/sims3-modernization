@@ -22,11 +22,16 @@ namespace Ts3Agent
     {
         static void RegisterForceTownFamilies()
         {
-            Dispatcher.Register("youngfamily_force", delegate (Args a) { return TfaRun(a, "youngfamily", 119171, 119174, TfaFamily); });
-            Dispatcher.Register("falsefarewell_force", delegate (Args a) { return TfaRun(a, "falsefarewell", 119181, 119184, TfaFarewell); });
-            Dispatcher.Register("homelesskin_force", delegate (Args a) { return TfaRun(a, "homelesskin", 119191, 119194, TfaHomeless); });
-            Dispatcher.Register("babyfit_force", delegate (Args a) { return TfaRun(a, "babyfit", 119201, 119204, TfaBaby); });
+            Dispatcher.Register("youngfamily_force", ForceYoungFamily);
+            Dispatcher.Register("falsefarewell_force", ForceFalseFarewell);
+            Dispatcher.Register("homelesskin_force", ForceHomelessKin);
+            Dispatcher.Register("babyfit_force", ForceBabyFit);
         }
+
+        static object ForceYoungFamily(Args a) { RequireLive(); return TfaRun(a, "youngfamily", 119171, 119174, TfaFamily); }
+        static object ForceFalseFarewell(Args a) { RequireLive(); return TfaRun(a, "falsefarewell", 119181, 119184, TfaFarewell); }
+        static object ForceHomelessKin(Args a) { RequireLive(); return TfaRun(a, "homelesskin", 119191, 119194, TfaHomeless); }
+        static object ForceBabyFit(Args a) { RequireLive(); return TfaRun(a, "babyfit", 119201, 119204, TfaBaby); }
 
         const BindingFlags kTfaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         const int kTfaDraws = 60, kTfaBabies = 300;
@@ -39,7 +44,6 @@ namespace Ts3Agent
 
         static object TfaRun(Args a, string name, int wouldAt, int errorsAt, TfaBody body)
         {
-            RequireLive();
             string op = a.Str("op", "read"), line;
             Dictionary<string, object> res = Util.Obj();
             if (op == "undo") { TfaUndo(); res["undone"] = true; return res; }
@@ -175,7 +179,9 @@ namespace Ts3Agent
             Household h = TfaHouse();
             SimDescription friend = TfaMake(h, CASAgeGenderFlags.Adult, false, null, null);
             Relationship.Get(player.SimDescription, friend, true).LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
-            if (!Notifications.HasSignificantRelationship(Household.ActiveHousehold, h)) throw new McpException("setup: the test family does not count as friends");
+            Type notes = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications");
+            if (!(bool)notes.GetMethod("HasSignificantRelationship", kTfaAll, null, new Type[] { typeof(Household), typeof(Household) }, null).Invoke(null, new object[] { Household.ActiveHousehold, h }))
+                throw new McpException("setup: the test family does not count as friends");
             uint n0 = TfaCalls();
             EventTracker.SendEvent(new HouseholdUpdateEvent(EventTypeId.kFamilyMovedOutOfHouse, h));
             uint n1 = TfaCalls();

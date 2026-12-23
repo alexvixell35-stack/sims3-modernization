@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Situations;
@@ -55,11 +56,13 @@ namespace Ts3Fixes
         static readonly FieldInfo sBftHome = sBftType == null ? null : sBftType.GetField("mHouseholdId", kYfmAll);
         static readonly FieldInfo sBftMom = sBftType == null ? null : sBftType.GetField("mMom", kYfmAll);
         static readonly FieldInfo sBftDad = sBftType == null ? null : sBftType.GetField("mDad", kYfmAll);
+        static readonly Type sFfwType = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications");
         static int sFfwSwaps, sHmkSwaps, sBftSwaps;
 
         static void ApplyTownFamilies()
         {
-            if (Patch(typeof(Notifications), "PlaceNotificationCall", null, typeof(FfwHook), "CallHook", "CallOrig")) sFfwSwaps++;
+            if (sFfwType == null) AppliedLog().Add("falsefarewell: Notifications not found");
+            else if (Patch(sFfwType, "PlaceNotificationCall", null, typeof(FfwHook), "CallHook", "CallOrig")) sFfwSwaps++;
             if (Patch(typeof(StoryAction), "SelectRandomHousehold", null, typeof(HmkHook), "PickHook", "PickOrig")) sHmkSwaps++;
             Type factory = sBftType == null ? null : sBftType.GetNestedType("Factory", kYfmAll);
             if (factory == null || sBftHome == null || sBftMom == null || sBftDad == null) AppliedLog().Add("babyfit: AddSim members not found");
