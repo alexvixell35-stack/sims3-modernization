@@ -109,8 +109,6 @@ namespace Ts3Fixes
             if (g.IsActorUsingMe(s)) g.RemoveFromUseList(s);
         }
 
-        static bool WecActBegun(InteractionInstance b, GypsyCaravan g) { return sWecActs.Contains(b) || sWecEffect.GetValue(g) != null; }
-
         // EA's wait of the asking Sim, without the question whether the partner's order was cancelled: the partner plays the act to
         // its end in any case. Ends when the partner is through, or when his order is gone.
         static bool WecSitOut(InteractionInstance a, InteractionInstance b, GypsyCaravan g)
@@ -141,9 +139,14 @@ namespace Ts3Fixes
                     GypsyCaravan g = sWecAPlace.GetValue(a) as GypsyCaravan;
                     if (!WecInside(a.InstanceActor, g) || !WecTry("caravancancel", kWecCaravan)) return r;
                     InteractionInstance b = sWecAOther.GetValue(a) as InteractionInstance;
-                    int step = b == null ? 0 : WecAskerStep((bool)sWecAIn.GetValue(a), WecRuns(b), (bool)sWecBIn.GetValue(b), WecActBegun(b, g));
+                    int step = b == null ? 0 : WecAskerStep((bool)sWecAIn.GetValue(a), WecRuns(b), (bool)sWecBIn.GetValue(b), sWecActs.Contains(b));
                     if (step == 1) r = WecSitOut(a, b, g);
-                    else if (step == 2) sWecAIn.SetValue(a, false);  // the partner has not looked yet: he goes on waiting, and leaves when this order ends
+                    else if (step == 2)
+                    {
+                        // The partner has not looked yet. He looks for a cancel of this Sim, never for his own: hand it on, so that he leaves at his next look.
+                        sWecAIn.SetValue(a, false);
+                        a.InstanceActor.AddExitReason(ExitReason.CanceledByScript);
+                    }
                     WecWalkOut(a.InstanceActor, g);
                     if (step == 1) a.StandardExit();
                     PatchCounters()[kWecCaravan + 1]++;
@@ -310,9 +313,10 @@ namespace Ts3Fixes
             return false;
         }
 
+        // All seven call Start from their own order, on that Sim's task; a pregnancy from elsewhere while a Sim is in such a place stays as it is.
         static bool WecSilent(Sim s)
         {
-            InteractionInstance i = s.CurrentInteraction;
+            InteractionInstance i = Simulator.CurrentTask == s.ObjectId ? s.CurrentInteraction : null;
             return i != null && WecSilentPlace(i.GetType());
         }
 
