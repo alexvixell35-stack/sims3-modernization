@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro serenadenoise-force (2026-12-22): serenadenoise off then on (runtime switch, default on): the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off; off = BROKEN (would 109230), on = FIXED (fixed 109231). Built from code, not yet run in game.",
+  "note": "Forced repro serenadenoise-force (2026-12-22): serenadenoise off then on (runtime switch, default on): the guitar's noise is started as in the middle of a serenade, two serenades that only waited are cancelled (the player must still be heard), then the player's serenade gets the clean-up that EA runs for an order that is cut off; off = BROKEN (would 109230), on = FIXED (fixed 109231). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-serenadenoise",
-      "note": "[est 8 min] serenadenoise off then on (runtime switch, default on): the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off; off = BROKEN (would 109230), on = FIXED (fixed 109231).",
+      "note": "[est 8 min] serenadenoise off then on (runtime switch, default on): the guitar's noise is started as in the middle of a serenade, two serenades that only waited are cancelled (the player must still be heard), then the player's serenade gets the clean-up that EA runs for an order that is cut off; off = BROKEN (would 109230), on = FIXED (fixed 109231).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

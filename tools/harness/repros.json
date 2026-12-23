@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off"
+        "note": "off arm: the guitar's noise is started as in the middle of a serenade, two serenades that only waited are cancelled (the player must still be heard), then the player's serenade gets the clean-up that EA runs for an order that is cut off"
       },
       {
         "cmd": "serenadenoise_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the guitar's noise is started as in the middle of a serenade, then the serenade gets the clean-up that EA runs for an order that is cut off"
+        "note": "on arm: the guitar's noise is started as in the middle of a serenade, two serenades that only waited are cancelled (the player must still be heard), then the player's serenade gets the clean-up that EA runs for an order that is cut off"
       },
       {
         "cmd": "serenadenoise_force",
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"serenadenoise force (switch off): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"serenadenoise force (switch on): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"serenadenoise force (switch off): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"serenadenoise force (switch on): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"serenadenoise force (switch off): serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"serenadenoise force (switch on): serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"serenadenoise force (switch off): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"serenadenoise force (switch on): two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar still makes noise; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"serenadenoise\":false": {

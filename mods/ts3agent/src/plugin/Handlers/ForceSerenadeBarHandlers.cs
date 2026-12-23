@@ -250,8 +250,17 @@ namespace Ts3Agent
                     ((SbgStartFn)SbgFn(typeof(SbgStartFn), sSbgTool, typeof(MusicalInstrument), "StartBroadcast"))(sSbgSim, 10);
                     if (!SbgNoise(sSbgTool)) throw new McpException("the instrument made no noise");
                     Type t = typeof(BandInstrument).GetNestedType("Serenade", kSbgAll);
+                    // serenades that only waited, one of another Sim and one of the player, are cancelled: the player must still be heard
+                    foreach (Sim s in new Sim[] { sSbgOther, sSbgSim })
+                    {
+                        InteractionInstance w = SbgMake(t, s == sSbgSim ? sSbgOther : sSbgSim, s);
+                        SbgSet(w, t, "InstrumentToUse", sSbgTool);
+                        w.Cleanup();
+                        if (!SbgNoise(sSbgTool)) throw new McpException("a cancelled serenade that had only waited silenced the Sim who plays");
+                    }
                     InteractionInstance i = SbgMake(t, sSbgOther, sSbgSim);
                     SbgSet(i, t, "InstrumentToUse", sSbgTool);
+                    SbgSet(i, t, "mInstrumentSound", new ObjectSound(sSbgOther.ObjectId, "guitar_serenade"));  // the mark of a serenade that plays; never started, EA's clean-up disposes of it
                     i.Cleanup();
                     break;
                 }
@@ -270,7 +279,7 @@ namespace Ts3Agent
             if (part == 0)
             {
                 bug = SbgNoise(sSbgTool);
-                return "serenade cut off with nobody at the guitar; the guitar " + (bug ? "still makes noise" : "is quiet");
+                return "two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar " + (bug ? "still makes noise" : "is quiet");
             }
             BarAdvanced.BarDestination d = (BarAdvanced.BarDestination)typeof(BarAdvanced.BarInteraction).GetField("mDestination", kSbgAll).GetValue(sSbgOrder);
             if (d.Object == null) throw new McpException("the Sim has no place to order at yet (still walking, or the walk failed): this proves nothing");
