@@ -270679,6 +270679,991 @@
     ]
   },
   {
+    "id": "savedsimkeep-force",
+    "bug": "Death ends marriage, job, school, pension and band membership before the chess match or the pet's try, and the return gives back life, age and household only. The Death Flower and the Unlucky trait bring a Sim back before that step, so those Sims keep everything. EA's own way to take the old job again does not restore it: the shipped kPercentLevelRehired is 0.5, so a Sim of level 8 starts at 4, with no performance and none of the raises (docs/12224)",
+    "fix": "ts3fixes SavedSimKeep.cs: savedsimkeep (default on, EA bug fix), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A friend wins the chess match against Death, or a pet growls Death away. The rescued Sim is divorced and out of work a minute later. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114200 up). on: 'verdict: FIXED' (fixed 114201 up). errors 114202 = 0.",
+    "switches": [
+      "savedsimkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": false
+        },
+        "mustMatch": "\"savedsimkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a married townsperson with a job at level 2 or above"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavedsimkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": true
+        },
+        "mustMatch": "\"savedsimkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a married townsperson with a job at level 2 or above"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavedsimkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"savedsimkeep\":false": {
+        "match": [
+          "{\"savedsimkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"savedsimkeep\":true}"
+        ]
+      },
+      "\"savedsimkeep\":true": {
+        "match": [
+          "{\"savedsimkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"savedsimkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "savedsimkeep result (switch off): would 114200=1, fixed 114201=0, errors 114202=0"
+        ],
+        "noMatch": [
+          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=0",
+          "savedsimkeep result (switch off): would 114200=0, fixed 114201=0, errors 114202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=0"
+        ],
+        "noMatch": [
+          "savedsimkeep result (switch off): would 114200=1, fixed 114201=0, errors 114202=0",
+          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=2",
+          "savedsimkeep result (switch on): would 114200=1, fixed 114201=0, errors 114202=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "savedsimkeep-saveload",
+    "bug": "a Sim won back from Death is divorced and out of work (docs/12224)",
+    "fix": "ts3fixes SavedSimKeep.cs: savedsimkeep (default on, EA bug fix), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: a Sim is won back with savedsimkeep on, the game is saved and loaded, and marriage, job level and workplace are read again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict FIXED. after the load: verdict KEPT.",
+    "switches": [
+      "savedsimkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": true
+        },
+        "mustMatch": "\"savedsimkeep\":true",
+        "waitS": 1,
+        "note": "savedsimkeep on"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "a married townsperson with a job"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "he dies and is won back"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-keep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-keep.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-keep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-keep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "savedsimkeep_force",
+        "args": {
+          "op": "loaded"
+        },
+        "mustMatch": "after the load: .*verdict: KEPT",
+        "note": "marriage, job level and workplace after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-keep"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "savedsimkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"savedsimkeep force (switch on): x; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savedsimkeep force (switch on): x; would 0, fixed 0, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\"savedsimkeep\":true": {
+        "match": [
+          "{\"savedsimkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"savedsimkeep\":false}"
+        ]
+      },
+      "after the load: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"savedsimkeep after the load: married True, job level 5 of 5, known at the workplace True; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savedsimkeep after the load: married False, job level 5 of 5, known at the workplace True; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondgrief-force",
+    "bug": "Mourning is one moodlet per Sim. When a second death adds it again, EA keeps the old value unless the new one is milder, and then it drops the old one. Grief that was halved at the grave and by consoling stays halved and both ways of relief stay used up, only the time and the name are new. A cat (-40) deletes the grief for a grandmother (-50). Heart Broken has the same rule and the same two marks (docs/12224)",
+    "fix": "ts3fixes SecondGrief.cs: secondgrief (default on, EA bug fix), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims of a family die within two days, or a pet dies in the days after a person. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114203 up). on: 'verdict: FIXED' (fixed 114204 up). errors 114205 = 0.",
+    "switches": [
+      "secondgrief"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondgrief": false
+        },
+        "mustMatch": "\"secondgrief\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, two test dead and a test cat"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim has mourned the first dead when a second person dies; then the cat dies while a person is mourned"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondgriefCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondgrief": true
+        },
+        "mustMatch": "\"secondgrief\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, two test dead and a test cat"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim has mourned the first dead when a second person dies; then the cat dies while a person is mourned"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondgriefCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondgrief": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondgrief": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"secondgrief\":false": {
+        "match": [
+          "{\"secondgrief\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondgrief\":true}"
+        ]
+      },
+      "\"secondgrief\":true": {
+        "match": [
+          "{\"secondgrief\":true}"
+        ],
+        "noMatch": [
+          "{\"secondgrief\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondgrief result (switch off): would 114203=1, fixed 114204=0, errors 114205=0"
+        ],
+        "noMatch": [
+          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=0",
+          "secondgrief result (switch off): would 114203=0, fixed 114204=0, errors 114205=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=0"
+        ],
+        "noMatch": [
+          "secondgrief result (switch off): would 114203=1, fixed 114204=0, errors 114205=0",
+          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=2",
+          "secondgrief result (switch on): would 114203=1, fixed 114204=0, errors 114205=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kinmourn-force",
+    "bug": "At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them (docs/12224)",
+    "fix": "ts3fixes KinMourn.cs: kinmourn (default off), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114206 up). on: 'verdict: FIXED' (fixed 114207 up). errors 114208 = 0.",
+    "switches": [
+      "kinmourn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "mustMatch": "\"kinmourn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinmournCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": true
+        },
+        "mustMatch": "\"kinmourn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinmournCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kinmourn": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kinmourn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kinmourn\":false": {
+        "match": [
+          "{\"kinmourn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kinmourn\":true}"
+        ]
+      },
+      "\"kinmourn\":true": {
+        "match": [
+          "{\"kinmourn\":true}"
+        ],
+        "noMatch": [
+          "{\"kinmourn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0"
+        ],
+        "noMatch": [
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0",
+          "kinmourn result (switch off): would 114206=0, fixed 114207=0, errors 114208=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0"
+        ],
+        "noMatch": [
+          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0",
+          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=2",
+          "kinmourn result (switch on): would 114206=1, fixed 114207=0, errors 114208=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "heirroyalties-force",
+    "bug": "The weekly royalty alarm returns when the writer has no Sim, before it pays or counts. It is saved with the game and rings on every week for nothing (docs/12224)",
+    "fix": "ts3fixes HeirRoyalties.cs: heirroyalties (default off), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A writer dies with books that still pay: up to 6 weekly payments a book (kRoyaltyLength) reach nobody, without a message. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114209 up). on: 'verdict: FIXED' (fixed 114210 up). errors 114211 = 0.",
+    "switches": [
+      "heirroyalties"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "mustMatch": "\"heirroyalties\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": true
+        },
+        "mustMatch": "\"heirroyalties\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"heirroyalties\":false": {
+        "match": [
+          "{\"heirroyalties\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"heirroyalties\":true}"
+        ]
+      },
+      "\"heirroyalties\":true": {
+        "match": [
+          "{\"heirroyalties\":true}"
+        ],
+        "noMatch": [
+          "{\"heirroyalties\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
+        ],
+        "noMatch": [
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0",
+          "heirroyalties result (switch off): would 114209=0, fixed 114210=0, errors 114211=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0"
+        ],
+        "noMatch": [
+          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0",
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=2",
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=0, errors 114211=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,990 +274848,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "savedsimkeep-force",
-    "bug": "Death ends marriage, job, school, pension and band membership before the chess match or the pet's try, and the return gives back life, age and household only. The Death Flower and the Unlucky trait bring a Sim back before that step, so those Sims keep everything. EA's own way to take the old job again does not restore it: the shipped kPercentLevelRehired is 0.5, so a Sim of level 8 starts at 4, with no performance and none of the raises (docs/12224)",
-    "fix": "ts3fixes SavedSimKeep.cs: savedsimkeep (default on, EA bug fix), docs/12224",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A friend wins the chess match against Death, or a pet growls Death away. The rescued Sim is divorced and out of work a minute later. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114200 up). on: 'verdict: FIXED' (fixed 114201 up). errors 114202 = 0.",
-    "switches": [
-      "savedsimkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": false
-        },
-        "mustMatch": "\"savedsimkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a married townsperson with a job at level 2 or above"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SavedsimkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": true
-        },
-        "mustMatch": "\"savedsimkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a married townsperson with a job at level 2 or above"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: he dies by EA's own last step and comes back by the callback of the interaction Death queues"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SavedsimkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savedsimkeep force (switch off): won back from Death: married False, job level 0 of 5, known at the workplace False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"savedsimkeep force (switch on): won back from Death: married False, job level 0 of 5, known at the workplace False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"savedsimkeep\":false": {
-        "match": [
-          "{\"savedsimkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"savedsimkeep\":true}"
-        ]
-      },
-      "\"savedsimkeep\":true": {
-        "match": [
-          "{\"savedsimkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"savedsimkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "savedsimkeep result (switch off): would 114200=1, fixed 114201=0, errors 114202=0"
-        ],
-        "noMatch": [
-          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=0",
-          "savedsimkeep result (switch off): would 114200=0, fixed 114201=0, errors 114202=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=0"
-        ],
-        "noMatch": [
-          "savedsimkeep result (switch off): would 114200=1, fixed 114201=0, errors 114202=0",
-          "savedsimkeep result (switch on): would 114200=1, fixed 114201=1, errors 114202=2",
-          "savedsimkeep result (switch on): would 114200=1, fixed 114201=0, errors 114202=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "savedsimkeep-saveload",
-    "bug": "a Sim won back from Death is divorced and out of work (docs/12224)",
-    "fix": "ts3fixes SavedSimKeep.cs: savedsimkeep (default on, EA bug fix), docs/12224",
-    "save": "Baseline-BP-Spring",
-    "note": "One real save and one load: a Sim is won back with savedsimkeep on, the game is saved and loaded, and marriage, job level and workplace are read again. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "before the save: verdict FIXED. after the load: verdict KEPT.",
-    "switches": [
-      "savedsimkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": true
-        },
-        "mustMatch": "\"savedsimkeep\":true",
-        "waitS": 1,
-        "note": "savedsimkeep on"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "a married townsperson with a job"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "he dies and is won back"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "before the save"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-h1223-keep"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-keep.sims3"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1223-keep.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-keep.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "load the save in the same session"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared"
-      },
-      {
-        "cmd": "savedsimkeep_force",
-        "args": {
-          "op": "loaded"
-        },
-        "mustMatch": "after the load: .*verdict: KEPT",
-        "note": "marriage, job level and workplace after the load"
-      },
-      {
-        "cmd": "delete_scratch",
-        "args": {
-          "saves": [
-            "Repro-h1223-keep"
-          ]
-        },
-        "note": "the scratch save goes",
-        "optional": true
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "savedsimkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"savedsimkeep force (switch on): x; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savedsimkeep force (switch on): x; would 0, fixed 0, errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\"savedsimkeep\":true": {
-        "match": [
-          "{\"savedsimkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"savedsimkeep\":false}"
-        ]
-      },
-      "after the load: .*verdict: KEPT": {
-        "match": [
-          "{\"line\": \"savedsimkeep after the load: married True, job level 5 of 5, known at the workplace True; verdict: KEPT\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savedsimkeep after the load: married False, job level 5 of 5, known at the workplace True; verdict: BROKEN\"}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "secondgrief-force",
-    "bug": "Mourning is one moodlet per Sim. When a second death adds it again, EA keeps the old value unless the new one is milder, and then it drops the old one. Grief that was halved at the grave and by consoling stays halved and both ways of relief stay used up, only the time and the name are new. A cat (-40) deletes the grief for a grandmother (-50). Heart Broken has the same rule and the same two marks (docs/12224)",
-    "fix": "ts3fixes SecondGrief.cs: secondgrief (default on, EA bug fix), docs/12224",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two Sims of a family die within two days, or a pet dies in the days after a person. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114203 up). on: 'verdict: FIXED' (fixed 114204 up). errors 114205 = 0.",
-    "switches": [
-      "secondgrief"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "secondgrief": false
-        },
-        "mustMatch": "\"secondgrief\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim, two test dead and a test cat"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim has mourned the first dead when a second person dies; then the cat dies while a person is mourned"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SecondgriefCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "secondgrief": true
-        },
-        "mustMatch": "\"secondgrief\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim, two test dead and a test cat"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim has mourned the first dead when a second person dies; then the cat dies while a person is mourned"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SecondgriefCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "secondgrief": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "secondgrief": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "secondgrief_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"secondgrief force (switch off): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"secondgrief force (switch on): a second person dies after the first is mourned: -12 of -50, relief used up True; then the cat dies while a person is mourned: -40, for the cat; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"secondgrief\":false": {
-        "match": [
-          "{\"secondgrief\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"secondgrief\":true}"
-        ]
-      },
-      "\"secondgrief\":true": {
-        "match": [
-          "{\"secondgrief\":true}"
-        ],
-        "noMatch": [
-          "{\"secondgrief\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "secondgrief result (switch off): would 114203=1, fixed 114204=0, errors 114205=0"
-        ],
-        "noMatch": [
-          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=0",
-          "secondgrief result (switch off): would 114203=0, fixed 114204=0, errors 114205=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=0"
-        ],
-        "noMatch": [
-          "secondgrief result (switch off): would 114203=1, fixed 114204=0, errors 114205=0",
-          "secondgrief result (switch on): would 114203=1, fixed 114204=1, errors 114205=2",
-          "secondgrief result (switch on): would 114203=1, fixed 114204=0, errors 114205=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "kinmourn-force",
-    "bug": "At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them (docs/12224)",
-    "fix": "ts3fixes KinMourn.cs: kinmourn (default off), docs/12224",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114206 up). on: 'verdict: FIXED' (fixed 114207 up). errors 114208 = 0.",
-    "switches": [
-      "kinmourn"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kinmourn": false
-        },
-        "mustMatch": "\"kinmourn\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KinmournCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kinmourn": true
-        },
-        "mustMatch": "\"kinmourn\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim gets a grown test child without a household; a townsperson is its friend"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a grown child of the active Sim who lives elsewhere dies by EA's own last step; a friend with liking 90 is the control"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KinmournCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "kinmourn": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "kinmourn": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "kinmourn_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"kinmourn force (switch off): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"kinmourn force (switch on): a grown child who lives elsewhere dies: the parent mourns False, a friend with liking 90 mourns False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"kinmourn\":false": {
-        "match": [
-          "{\"kinmourn\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"kinmourn\":true}"
-        ]
-      },
-      "\"kinmourn\":true": {
-        "match": [
-          "{\"kinmourn\":true}"
-        ],
-        "noMatch": [
-          "{\"kinmourn\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0"
-        ],
-        "noMatch": [
-          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0",
-          "kinmourn result (switch off): would 114206=0, fixed 114207=0, errors 114208=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=0"
-        ],
-        "noMatch": [
-          "kinmourn result (switch off): would 114206=1, fixed 114207=0, errors 114208=0",
-          "kinmourn result (switch on): would 114206=1, fixed 114207=1, errors 114208=2",
-          "kinmourn result (switch on): would 114206=1, fixed 114207=0, errors 114208=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "heirroyalties-force",
-    "bug": "The weekly royalty alarm returns when the writer has no Sim, before it pays or counts. It is saved with the game and rings on every week for nothing (docs/12224)",
-    "fix": "ts3fixes HeirRoyalties.cs: heirroyalties (default off), docs/12224",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A writer dies with books that still pay: up to 6 weekly payments a book (kRoyaltyLength) reach nobody, without a message. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114209 up). on: 'verdict: FIXED' (fixed 114210 up). errors 114211 = 0.",
-    "switches": [
-      "heirroyalties"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heirroyalties": false
-        },
-        "mustMatch": "\"heirroyalties\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heirroyalties": true
-        },
-        "mustMatch": "\"heirroyalties\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heirroyalties": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "heirroyalties": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "heirroyalties_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"heirroyalties\":false": {
-        "match": [
-          "{\"heirroyalties\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"heirroyalties\":true}"
-        ]
-      },
-      "\"heirroyalties\":true": {
-        "match": [
-          "{\"heirroyalties\":true}"
-        ],
-        "noMatch": [
-          "{\"heirroyalties\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
-        ],
-        "noMatch": [
-          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0",
-          "heirroyalties result (switch off): would 114209=0, fixed 114210=0, errors 114211=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0"
-        ],
-        "noMatch": [
-          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0",
-          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=2",
-          "heirroyalties result (switch on): would 114209=1, fixed 114210=0, errors 114211=0"
-        ]
-      }
-    }
   }
 ]
