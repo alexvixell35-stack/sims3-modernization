@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+birthleftfollower_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and has the baby in the hospital, babies are taken away again (docs/12282 repro)",stress,"a hospital and two adults nobody plays",handler,none
+pregdadback_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and the father is cleared (docs/12282 repro); op census only reads",stress,"two adults nobody plays",handler,none
+trasheatcancel_force,ForceBirthsHandlers,Live,"none: a pile of rubbish is placed and EA's order to eat is given and stopped (docs/12282 repro)",stress,"a cat or dog nobody plays (Pets)",handler,none
