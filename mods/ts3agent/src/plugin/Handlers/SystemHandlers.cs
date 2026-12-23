@@ -56,6 +56,7 @@ namespace Ts3Agent
             RegisterForceAnyTown(); // ForceAnyTownHandlers.cs, repros simfestwishtown-force, wishplaceexists-force, petgnomedowntown-force (docs/12141)
             RegisterForceReported3(); // ForceReported3Handlers.cs, repros digslope-force, tubbrokenfx-force, consignlistnull-force, treeorphan-force, oppskillmax-force (docs/12213)
             RegisterForceReported2(); // ForceReported2Handlers.cs, repros towniepoolid-force, ambrosiabowl-force (docs/12212)
+            RegisterForceComingHome(); // ForceComingHomeHandlers.cs, repros broadcastcatchup-force, sitterhalfhour-force, sitternochild-force, fridgekeepplayed-force (docs/12194)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

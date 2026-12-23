@@ -125,6 +125,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kOppskillmax value="True" />
     <kTowniepoolid value="True" />
     <kAmbrosiabowl value="False" />
+    <kBroadcastcatchup value="True" />
+    <kSitterhalfhour value="True" />
+    <kSitternochild value="True" />
+    <kFridgekeepplayed value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

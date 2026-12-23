@@ -747,6 +747,7 @@ namespace Ts3Fixes
             ApplyAnyTown();            // AnyTown.cs (docs/12141): simfestwishtown, wishplaceexists, petgnomedowntown; hooks only when on at load
             ApplyReported3();          // Reported3.cs (docs/12213): digslope, tubbrokenfx, consignlistnull, treeorphan, oppskillmax; hooks only when on at load
             ApplyReported2();          // Reported2.cs (docs/12212): towniepoolid, ambrosiabowl; hooks only when on at load
+            ApplyComingHome();         // ComingHome.cs (docs/12194): broadcastcatchup, sitterhalfhour, sitternochild, fridgekeepplayed; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2133,7 +2134,8 @@ namespace Ts3Fixes
         // [112800-112808] simfestwishtown / wishplaceexists / petgnomedowntown (AnyTown.cs, docs/12141; block 112800-112829): would / fixed / errors each, in that order.
         // [112600-112614] digslope / tubbrokenfx / consignlistnull / treeorphan / oppskillmax (Reported3.cs, docs/12213; block 112600-112629): would / fixed / errors each, in that order.
         // [112300-112305] towniepoolid / ambrosiabowl (Reported2.cs, docs/12212; block 112300-112329): would / fixed / errors each, in that order.
-        const int kCounterSlots = 113530;
+        // [113700-113711] broadcastcatchup / sitterhalfhour / sitternochild / fridgekeepplayed (ComingHome.cs, docs/12194; block 113700-113719): would / fixed / errors each, in that order.
+        const int kCounterSlots = 113720;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2953,6 +2955,10 @@ namespace Ts3Fixes
                 case "oppskillmax": return Instantiator.kOppskillmax;  // Reported3.cs (docs/12213): a "gain a level" step of an opportunity counts as met when the skill is at its top, ON (EA bug fix)
                 case "towniepoolid": return Instantiator.kTowniepoolid;  // Reported2.cs (docs/12212): a roommate who leaves gets a household of his own instead of joining a family found by an old id, ON (EA bug fix)
                 case "ambrosiabowl": return Instantiator.kAmbrosiabowl;  // Reported2.cs (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate, off
+                case "broadcastcatchup": return Instantiator.kBroadcastcatchup;  // ComingHome.cs (docs/12194): a lot that wakes looks for Sims once per dirty plate, not once per missed minute, ON (performance)
+                case "sitterhalfhour": return Instantiator.kSitterhalfhour;  // ComingHome.cs (docs/12194): the sitter leaves after a parent has been at home for EA's shipped half hour, ON (EA bug fix)
+                case "sitternochild": return Instantiator.kSitternochild;  // ComingHome.cs (docs/12194): a sitter in an empty house leaves when the small children are out with their family, ON (EA bug fix)
+                case "fridgekeepplayed": return Instantiator.kFridgekeepplayed;  // ComingHome.cs (docs/12194): the 3:00 cleaning leaves the fridges of families the player has played alone, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -162,7 +162,8 @@ namespace Ts3Fixes
                     u.Add(delegate
                     {
                         Household h = lot.Household;
-                        if (h != null && h.SharedFridgeInventory != null && h.SharedFridgeInventory.Inventory != null) h.SharedFridgeInventory.Inventory.DestroyItems(false);
+                        if (h != null && h.SharedFridgeInventory != null && h.SharedFridgeInventory.Inventory != null && !ChmKeepFridge(h))  // fridgekeepplayed (docs/12194)
+                            h.SharedFridgeInventory.Inventory.DestroyItems(false);
                     });
             }
             u.Add(delegate
@@ -450,9 +451,11 @@ namespace Ts3Fixes
             // daily alarm (docs/651 §1): a throw in EA's body would drop it for good
             static void CleanGuarded()
             {
+                Dictionary<Household, object> kept = ChmFridgesAway();  // fridgekeepplayed (docs/12194)
                 try { CleanOrig(); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { EaAlarmThrew("LotManager.CleanUpLotsAndInventories", 4111, e); }
+                finally { ChmFridgesBack(kept); }
             }
         }
 

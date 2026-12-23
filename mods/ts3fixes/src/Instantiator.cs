@@ -108,6 +108,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kOppskillmax = true;  // ON by default (EA bug fix); oppskillmax (docs/12213): a "gain a level" step of an opportunity counts as met when the skill is at its top
         [Tunable] public static bool kTowniepoolid = true;  // ON by default (EA bug fix); towniepoolid (docs/12212): a roommate who leaves gets a household of his own instead of joining a family found by an old id
         [Tunable] public static bool kAmbrosiabowl = false;  // off by default; ambrosiabowl (docs/12212): the food replicator refuses Ambrosia in the mixing bowl, as it refuses the finished plate
+        [Tunable] public static bool kBroadcastcatchup = true;  // ON by default (performance); broadcastcatchup (docs/12194): a lot that wakes looks for Sims once per dirty plate, not once per missed minute
+        [Tunable] public static bool kSitterhalfhour = true;  // ON by default (EA bug fix); sitterhalfhour (docs/12194): the sitter leaves after a parent has been at home for EA's shipped half hour
+        [Tunable] public static bool kSitternochild = true;  // ON by default (EA bug fix); sitternochild (docs/12194): a sitter in an empty house leaves when the small children are out with their family
+        [Tunable] public static bool kFridgekeepplayed = false;  // off by default; fridgekeepplayed (docs/12194): the 3:00 cleaning leaves the fridges of families the player has played alone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
