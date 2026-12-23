@@ -26,10 +26,10 @@ namespace Ts3Agent
     // undo takes back the occult, the buffs and the clothes and cancels the Sim's queue.
     public static partial class Handlers
     {
-        delegate void TsfIdleFn(StateMachineClient smc, InteractionInstance.LoopData loopData);
-        static readonly string[] kTsfSwitch = { "feralcancel", "transformlateswap", "moodlampwait" };
-        const int kTsfFirst = 50220;  // would / fixed / errors, three slots a switch
-        const BindingFlags kTsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate void TsfqIdleFn(StateMachineClient smc, InteractionInstance.LoopData loopData);
+        static readonly string[] kTsfqSwitch = { "feralcancel", "transformlateswap", "moodlampwait" };
+        const int kTsfqFirst = 50220;  // would / fixed / errors, three slots a switch
+        const BindingFlags kTsfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static void RegisterForceTransform()
         {
@@ -38,14 +38,14 @@ namespace Ts3Agent
             Dispatcher.Register("moodlampwait_force", delegate (Args a) { return ForceTsf(a, 2); });
         }
 
-        static readonly FieldInfo sTsfWaiting = typeof(CASUtils).GetField("sClothingSwapDelegates", kTsfAll);
-        static readonly FieldInfo sTsfReady = typeof(OccultWerewolf.TransformationBase).GetField("mOutfitReady", kTsfAll);
-        static Sim sTsfSim;
-        static bool sTsfWolf, sTsfHit, sTsfEnded;
-        static OccultWerewolf.TransformationToWerewolf sTsfIi;
-        static int[] sTsfBase;
+        static readonly FieldInfo sTsfqWaiting = typeof(CASUtils).GetField("sClothingSwapDelegates", kTsfqAll);
+        static readonly FieldInfo sTsfqReady = typeof(OccultWerewolf.TransformationBase).GetField("mOutfitReady", kTsfqAll);
+        static Sim sTsfqSim;
+        static bool sTsfqWolf, sTsfqHit, sTsfqEnded;
+        static OccultWerewolf.TransformationToWerewolf sTsfqIi;
+        static int[] sTsfqBase;
 
-        static int[] TsfCounters()
+        static int[] TsfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 50228) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -55,125 +55,125 @@ namespace Ts3Agent
         static object ForceTsf(Args a, int part)
         {
             RequireLive();
-            string sw = kTsfSwitch[part], op = a.Str("op", "read");
+            string sw = kTsfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sTsfSim != null; TsfUndo(); return r; }
+            if (op == "undo") { r["undone"] = sTsfqSim != null; TsfqUndo(); return r; }
             if (op == "setup")
             {
-                TsfUndo();
+                TsfqUndo();
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                         && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.Service == null && s.OccultManager != null
                         && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                        && s.Posture == s.Standing && !s.SimInRabbitHolePosture && !s.IsSleeping && !s.IsRouting && !s.IsOutfitPending() && !s.BuffManager.HasTransformBuff()) { sTsfSim = s; break; }
-                if (sTsfSim == null) throw new McpException(sw + "_force: no standing adult NPC without an occult on a lot");
-                sTsfSim.InteractionQueue.CancelAllInteractions();
-                sTsfSim.Autonomy.IncrementAutonomyDisabled();
+                        && s.Posture == s.Standing && !s.SimInRabbitHolePosture && !s.IsSleeping && !s.IsRouting && !s.IsOutfitPending() && !s.BuffManager.HasTransformBuff()) { sTsfqSim = s; break; }
+                if (sTsfqSim == null) throw new McpException(sw + "_force: no standing adult NPC without an occult on a lot");
+                sTsfqSim.InteractionQueue.CancelAllInteractions();
+                sTsfqSim.Autonomy.IncrementAutonomyDisabled();
                 if (part < 2)
                 {
-                    sTsfWolf = sTsfSim.OccultManager.AddOccultType(OccultTypes.Werewolf, true, false, false);
-                    if (!sTsfWolf) { TsfUndo(); throw new McpException(sw + "_force: could not make the NPC a werewolf for the test"); }
+                    sTsfqWolf = sTsfqSim.OccultManager.AddOccultType(OccultTypes.Werewolf, true, false, false);
+                    if (!sTsfqWolf) { TsfqUndo(); throw new McpException(sw + "_force: could not make the NPC a werewolf for the test"); }
                 }
                 else
                 {
-                    sTsfSim.BuffManager.AddElement(BuffNames.Singed, Origin.None);
-                    if (!sTsfSim.BuffManager.HasElement(BuffNames.Singed)) { TsfUndo(); throw new McpException("moodlampwait_force: the Singed moodlet was refused"); }
-                    sTsfSim.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
+                    sTsfqSim.BuffManager.AddElement(BuffNames.Singed, Origin.None);
+                    if (!sTsfqSim.BuffManager.HasElement(BuffNames.Singed)) { TsfqUndo(); throw new McpException("moodlampwait_force: the Singed moodlet was refused"); }
+                    sTsfqSim.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
                 }
-                r["sim"] = sTsfSim.FullName; r["outfit"] = sTsfSim.CurrentOutfitCategory.ToString();
+                r["sim"] = sTsfqSim.FullName; r["outfit"] = sTsfqSim.CurrentOutfitCategory.ToString();
                 return r;
             }
-            if (sTsfSim == null) throw new McpException(sw + "_force: run op setup first");
+            if (sTsfqSim == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                sTsfBase = (int[])TsfCounters().Clone();
+                sTsfqBase = (int[])TsfqCounters().Clone();
                 InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
                 if (part == 0)
                 {
-                    sTsfIi = OccultWerewolf.TransformationToWerewolf.Singleton.CreateInstance(sTsfSim, sTsfSim, p, false, false) as OccultWerewolf.TransformationToWerewolf;
-                    sTsfIi.FeralChange = true;  // as ForceTransformation does
-                    sTsfSim.InteractionQueue.CancelAllInteractions();
-                    if (!sTsfSim.InteractionQueue.AddNext(sTsfIi)) throw new McpException("feralcancel_force: EA refused the transformation");
+                    sTsfqIi = OccultWerewolf.TransformationToWerewolf.Singleton.CreateInstance(sTsfqSim, sTsfqSim, p, false, false) as OccultWerewolf.TransformationToWerewolf;
+                    sTsfqIi.FeralChange = true;  // as ForceTransformation does
+                    sTsfqSim.InteractionQueue.CancelAllInteractions();
+                    if (!sTsfqSim.InteractionQueue.AddNext(sTsfqIi)) throw new McpException("feralcancel_force: EA refused the transformation");
                     r["queued"] = true;
-                    Simulator.AddObject(new OneShotFunctionTask(TsfCancelInWait));
+                    Simulator.AddObject(new OneShotFunctionTask(TsfqCancelInWait));
                 }
                 else if (part == 1)
                 {
-                    MethodInfo ready = typeof(OccultWerewolf.TransformationBase).GetMethod("OutfitIsReadyDelegate", kTsfAll);
-                    if (ready == null || sTsfReady == null || sTsfWaiting == null) throw new McpException("transformlateswap_force: OutfitIsReadyDelegate, mOutfitReady or sClothingSwapDelegates not found");
-                    sTsfIi = OccultWerewolf.TransformationToWerewolf.Singleton.CreateInstance(sTsfSim, sTsfSim, p, false, false) as OccultWerewolf.TransformationToWerewolf;
-                    CASUtils.SwapReadyCallback cb = (CASUtils.SwapReadyCallback)Delegate.CreateDelegate(typeof(CASUtils.SwapReadyCallback), sTsfIi, ready);  // bind-ok: TransformationBase.OutfitIsReadyDelegate is concrete
-                    r["added"] = sTsfSim.BuffManager.AddTransformationElement(BuffNames.Werewolf, Origin.FromWerewolfTransformation, cb);
-                    Simulator.AddObject(new OneShotFunctionTask(TsfSwapTooEarly));
+                    MethodInfo ready = typeof(OccultWerewolf.TransformationBase).GetMethod("OutfitIsReadyDelegate", kTsfqAll);
+                    if (ready == null || sTsfqReady == null || sTsfqWaiting == null) throw new McpException("transformlateswap_force: OutfitIsReadyDelegate, mOutfitReady or sClothingSwapDelegates not found");
+                    sTsfqIi = OccultWerewolf.TransformationToWerewolf.Singleton.CreateInstance(sTsfqSim, sTsfqSim, p, false, false) as OccultWerewolf.TransformationToWerewolf;
+                    CASUtils.SwapReadyCallback cb = (CASUtils.SwapReadyCallback)Delegate.CreateDelegate(typeof(CASUtils.SwapReadyCallback), sTsfqIi, ready);  // bind-ok: TransformationBase.OutfitIsReadyDelegate is concrete
+                    r["added"] = sTsfqSim.BuffManager.AddTransformationElement(BuffNames.Werewolf, Origin.FromWerewolfTransformation, cb);
+                    Simulator.AddObject(new OneShotFunctionTask(TsfqSwapTooEarly));
                 }
                 else
                 {
-                    sTsfSim.BuffManager.AddElement(BuffNames.Singed, Origin.FromMoodLamp);  // the lamp's shock: only refreshed
+                    sTsfqSim.BuffManager.AddElement(BuffNames.Singed, Origin.FromMoodLamp);  // the lamp's shock: only refreshed
                     Type lamp = typeof(Sims3.Gameplay.Objects.Electronics.TV).Assembly.GetType("Sims3.Gameplay.Objects.Lighting.MoodLamp+GoToMoodLamp");  // MoodLamp is internal
-                    MethodInfo idle = lamp != null ? lamp.GetMethod("IdleUntilOutfitIsReady", kTsfAll) : null;
-                    FieldInfo af = lamp != null ? lamp.GetField("Actor", kTsfAll) : null;
+                    MethodInfo idle = lamp != null ? lamp.GetMethod("IdleUntilOutfitIsReady", kTsfqAll) : null;
+                    FieldInfo af = lamp != null ? lamp.GetField("Actor", kTsfqAll) : null;
                     if (idle == null || af == null) throw new McpException("moodlampwait_force: GoToMoodLamp.IdleUntilOutfitIsReady or Actor not found");
                     InteractionInstance g = (InteractionInstance)Activator.CreateInstance(lamp);
-                    g.InstanceActor = sTsfSim; af.SetValue(g, sTsfSim);
-                    sTsfSim.ClearExitReasons();
-                    ((TsfIdleFn)Delegate.CreateDelegate(typeof(TsfIdleFn), g, idle))(null, new InteractionInstance.LoopData());  // bind-ok: EA's concrete GoToMoodLamp.IdleUntilOutfitIsReady (hooked by a fix: MethodInfo.Invoke throws TargetException)
-                    sTsfEnded = sTsfSim.HasExitReason(ExitReason.StageComplete);
-                    sTsfHit = sTsfSim.BuffManager.HasElement(BuffNames.Singed) && sTsfSim.CurrentOutfitCategory != OutfitCategories.Singed;
-                    sTsfSim.ClearExitReasons();
+                    g.InstanceActor = sTsfqSim; af.SetValue(g, sTsfqSim);
+                    sTsfqSim.ClearExitReasons();
+                    ((TsfqIdleFn)Delegate.CreateDelegate(typeof(TsfqIdleFn), g, idle))(null, new InteractionInstance.LoopData());  // bind-ok: EA's concrete GoToMoodLamp.IdleUntilOutfitIsReady (hooked by a fix: MethodInfo.Invoke throws TargetException)
+                    sTsfqEnded = sTsfqSim.HasExitReason(ExitReason.StageComplete);
+                    sTsfqHit = sTsfqSim.BuffManager.HasElement(BuffNames.Singed) && sTsfqSim.CurrentOutfitCategory != OutfitCategories.Singed;
+                    sTsfqSim.ClearExitReasons();
                 }
                 return r;
             }
-            if (op == "over") { r["over"] = sTsfBase != null && (part != 0 || !TsfQueued()); r["cancelled_in_wait"] = sTsfHit; return r; }
+            if (op == "over") { r["over"] = sTsfqBase != null && (part != 0 || !TsfqQueued()); r["cancelled_in_wait"] = sTsfqHit; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
-            if (sTsfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sTsfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             string detail;
             bool broken, ok;
             if (part == 0)
             {
-                bool wolf = sTsfSim.BuffManager.HasElement(BuffNames.Werewolf), feral = sTsfSim.BuffManager.HasElement(BuffNames.FeralChange);
-                broken = sTsfHit && !wolf && feral; ok = sTsfHit && !wolf && !feral;
-                detail = sTsfSim.FullName + " cancelled in the wait " + sTsfHit + ", wolf form " + wolf + ", FeralChange " + feral;
-                if (!sTsfHit && TsfQueued()) throw new McpException("feralcancel_force: the transformation has not started yet");
+                bool wolf = sTsfqSim.BuffManager.HasElement(BuffNames.Werewolf), feral = sTsfqSim.BuffManager.HasElement(BuffNames.FeralChange);
+                broken = sTsfqHit && !wolf && feral; ok = sTsfqHit && !wolf && !feral;
+                detail = sTsfqSim.FullName + " cancelled in the wait " + sTsfqHit + ", wolf form " + wolf + ", FeralChange " + feral;
+                if (!sTsfqHit && TsfqQueued()) throw new McpException("feralcancel_force: the transformation has not started yet");
             }
             else if (part == 1)
             {
-                bool arrived = (bool)sTsfReady.GetValue(sTsfIi), open = ((Dictionary<ulong, CASUtils.SwapReadyCallback>)sTsfWaiting.GetValue(null)).ContainsKey(sTsfSim.ObjectId.Value);
-                broken = sTsfHit && !arrived; ok = sTsfHit && !open && !sTsfSim.IsOutfitPending();
-                detail = sTsfSim.FullName + " swapped before the outfit was ready " + sTsfHit + ", arrival seen by the interaction " + arrived + ", swap still open " + open;
+                bool arrived = (bool)sTsfqReady.GetValue(sTsfqIi), open = ((Dictionary<ulong, CASUtils.SwapReadyCallback>)sTsfqWaiting.GetValue(null)).ContainsKey(sTsfqSim.ObjectId.Value);
+                broken = sTsfqHit && !arrived; ok = sTsfqHit && !open && !sTsfqSim.IsOutfitPending();
+                detail = sTsfqSim.FullName + " swapped before the outfit was ready " + sTsfqHit + ", arrival seen by the interaction " + arrived + ", swap still open " + open;
             }
             else
             {
-                broken = sTsfHit && !sTsfEnded; ok = sTsfHit && sTsfEnded;
-                detail = sTsfSim.FullName + " Singed moodlet without the outfit " + sTsfHit + ", wait ended " + sTsfEnded;
+                broken = sTsfqHit && !sTsfqEnded; ok = sTsfqHit && sTsfqEnded;
+                detail = sTsfqSim.FullName + " Singed moodlet without the outfit " + sTsfqHit + ", wait ended " + sTsfqEnded;
             }
-            int[] c = TsfCounters();
-            int ws = kTsfFirst + part * 3;
-            int would = c[ws] - sTsfBase[ws], fixd = c[ws + 1] - sTsfBase[ws + 1], err = c[ws + 2] - sTsfBase[ws + 2];
+            int[] c = TsfqCounters();
+            int ws = kTsfqFirst + part * 3;
+            int would = c[ws] - sTsfqBase[ws], fixd = c[ws + 1] - sTsfqBase[ws + 1], err = c[ws + 2] - sTsfqBase[ws + 2];
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && ok ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static bool TsfQueued()
+        static bool TsfqQueued()
         {
-            if (sTsfSim.HasBeenDestroyed || sTsfSim.InteractionQueue == null) return false;
-            foreach (InteractionInstance q in sTsfSim.InteractionQueue.InteractionList) if (q == sTsfIi) return true;
+            if (sTsfqSim.HasBeenDestroyed || sTsfqSim.InteractionQueue == null) return false;
+            foreach (InteractionInstance q in sTsfqSim.InteractionQueue.InteractionList) if (q == sTsfqIi) return true;
             return false;
         }
 
         // Every tick until the change waits for its outfit (the buff is on, not applied): cancel it then, as a script would.
-        static void TsfCancelInWait()
+        static void TsfqCancelInWait()
         {
             for (int i = 0; i < 6000; i++)
             {
-                Sim s = sTsfSim;
-                if (s == null || s.HasBeenDestroyed || sTsfIi == null) return;
+                Sim s = sTsfqSim;
+                if (s == null || s.HasBeenDestroyed || sTsfqIi == null) return;
                 BuffTransformation.BuffTransformationInstance b = s.BuffManager.GetElement(BuffNames.Werewolf) as BuffTransformation.BuffTransformationInstance;
-                if (s.CurrentInteraction == sTsfIi && b != null)
+                if (s.CurrentInteraction == sTsfqIi && b != null)
                 {
-                    sTsfHit = !b.EffectsApplied;
-                    if (sTsfHit) s.AddExitReason(ExitReason.CanceledByScript);
+                    sTsfqHit = !b.EffectsApplied;
+                    if (sTsfqHit) s.AddExitReason(ExitReason.CanceledByScript);
                     return;
                 }
                 Simulator.Sleep(0u);
@@ -181,17 +181,17 @@ namespace Ts3Agent
         }
 
         // Every tick until the engine builds the outfit (a swap is pending and its callback is still open): EA's swap call then.
-        static void TsfSwapTooEarly()
+        static void TsfqSwapTooEarly()
         {
             for (int i = 0; i < 6000; i++)
             {
-                Sim s = sTsfSim;
+                Sim s = sTsfqSim;
                 if (s == null || s.HasBeenDestroyed) return;
                 BuffTransformation.BuffTransformationInstance b = s.BuffManager.GetElement(BuffNames.Werewolf) as BuffTransformation.BuffTransformationInstance;
                 if (b == null) return;
-                if (s.IsOutfitPending() && ((Dictionary<ulong, CASUtils.SwapReadyCallback>)sTsfWaiting.GetValue(null)).ContainsKey(s.ObjectId.Value))
+                if (s.IsOutfitPending() && ((Dictionary<ulong, CASUtils.SwapReadyCallback>)sTsfqWaiting.GetValue(null)).ContainsKey(s.ObjectId.Value))
                 {
-                    sTsfHit = true;
+                    sTsfqHit = true;
                     b.ApplyTransformedOutfitSwap();
                     return;
                 }
@@ -199,20 +199,20 @@ namespace Ts3Agent
             }
         }
 
-        static void TsfUndo()
+        static void TsfqUndo()
         {
-            Sim s = sTsfSim;
+            Sim s = sTsfqSim;
             if (s != null && !s.HasBeenDestroyed)
             {
                 s.InteractionQueue.CancelAllInteractions();
                 s.BuffManager.RemoveElement(BuffNames.FeralChange);
                 if (s.BuffManager.HasElement(BuffNames.Werewolf)) s.BuffManager.RemoveElement(BuffNames.Werewolf);
-                if (sTsfWolf) s.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
+                if (sTsfqWolf) s.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
                 if (s.BuffManager.HasElement(BuffNames.Singed)) s.BuffManager.RemoveElement(BuffNames.Singed);
                 if (!s.IsOutfitPending()) s.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
                 s.Autonomy.DecrementAutonomyDisabled();
             }
-            sTsfSim = null; sTsfIi = null; sTsfWolf = false; sTsfHit = false; sTsfEnded = false; sTsfBase = null;
+            sTsfqSim = null; sTsfqIi = null; sTsfqWolf = false; sTsfqHit = false; sTsfqEnded = false; sTsfqBase = null;
         }
     }
 }
