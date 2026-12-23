@@ -67,23 +67,28 @@ namespace Ts3Fixes
 
         // ---- the claim ---------------------------------------------------------------------------------------------------
 
-        // The Sleep that EA appends to an autonomous WooHoo in this bed? A Sleep the player ordered has a group of its own.
+        // The Sleep that EA appends to an autonomous WooHoo in this bed? A Sleep the player ordered has a group of its own. "Set ownership"
+        // for a Sim who is asleep after such a WooHoo runs in a task of its own, not in the Sim's: it always claims.
         static bool BtoAfterWooHoo(Bed bed, Sim s)
         {
             ulong group;
-            if (s.SimDescription == null || !sBtoWooHoo.TryGetValue(s.SimDescription.SimDescriptionId, out group)) return false;
+            if (s.SimDescription == null || Simulator.CurrentTask != s.ObjectId || !sBtoWooHoo.TryGetValue(s.SimDescription.SimDescriptionId, out group)) return false;
             InteractionInstance i = s.CurrentInteraction as BedSleep;
             return i != null && i.GroupId == group && i.Target == bed;
         }
+
+        // EA's own test at the top of both claims (there it also lets a butler in): a guest claims nothing, except in a tent
+        static bool BtoMayClaim(Bed bed, Sim s) { return s.Household != null && (s.Household.LotHome == bed.LotCurrent || bed is BedMultiPart && bed.IsTent); }
 
         static bool BtoSkipClaim(Bed bed, Sim s, BedData half)
         {
             try
             {
-                if (s == null || half == null || bed.LotCurrent == null || !BtoAfterWooHoo(bed, s)) return false;
+                if (s == null || half == null || bed.LotCurrent == null || !BtoMayClaim(bed, s) || !BtoAfterWooHoo(bed, s)) return false;
                 Sim partner = BtoPartner(s);
-                // EA frees every bed of the partner on this lot, then gives him the other half: he loses nothing only when that half is his
-                bool partnerLoses = partner != null && (half.Owner == partner || BtoOwnsHere(bed, partner, bed));
+                // Double bed: EA frees every bed of the partner on this lot, then gives him the other half: he loses nothing only when that
+                // half is his. Single bed: only the bed itself changes hands.
+                bool partnerLoses = partner != null && (half.Owner == partner || bed is BedMultiPart && BtoOwnsHere(bed, partner, bed));
                 if (half.Owner == s && !partnerLoses) return false;  // his own side already: EA's claim changes nothing
                 if (!BtoLoses(half.Owner != null && half.Owner != s, BtoOwns(s.Bed as Bed, s) || BtoOwnsHere(bed, s, null), partnerLoses)) return false;
                 PatchCounters()[ShortcutOn("woohoosleepowner") ? kBtoWooHoo + 1 : kBtoWooHoo]++;
@@ -125,7 +130,8 @@ namespace Ts3Fixes
             catch (Exception) { c[kBtoTaken + 2]++; }
             try
             {
-                if (partner == null || partner == s || partner.Bed != null || s.Bed != bed || !BtoOwns(bed, partner)) return;
+                if (partner == null || partner == s || s.Bed != bed || !BtoOwns(bed, partner)) return;
+                if (partner.Bed == bed || BtoOwns(partner.Bed as Bed, partner)) return;  // an entry that names a bed he no longer owns counts as none
                 if (!ShortcutOn("partnerbed")) { c[kBtoPartner]++; return; }
                 partner.Bed = bed;
                 c[kBtoPartner + 1]++;
