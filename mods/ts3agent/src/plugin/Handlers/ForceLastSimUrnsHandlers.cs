@@ -308,8 +308,7 @@ namespace Ts3Agent
                 case "lasturnkeep":
                 {
                     FluLast(sFluLot);
-                    sFluBug = FluLost() == 2;
-                    sFluWhat = "the last Sim of a family dies with one urn in his pocket and one in the family inventory: " + FluWhere();
+                    sFluWhat = "the last Sim of a family dies with one urn in his pocket and one in the family inventory: ";
                     break;
                 }
                 case "swurnkeep":
@@ -317,8 +316,7 @@ namespace Ts3Agent
                     SimDescription kid = sFluKids[0];
                     FluTake(kid);
                     if (kid.CreatedSim != null) kid.CreatedSim.Destroy();
-                    sFluBug = FluLost() == 1;
-                    sFluWhat = "the social worker takes the last child, who has an urn in his pocket: " + FluWhere();
+                    sFluWhat = "the social worker takes the last child, who has an urn in his pocket: ";
                     break;
                 }
                 case "lastsimhomelot":
@@ -361,6 +359,11 @@ namespace Ts3Agent
 
         static string FluRead(int part, out bool bug)
         {
+            if (part < 2)  // Destroy only asks for the end: the engine disposes the owner a tick later, and his things a tick after that
+            {
+                bug = FluLost() > 0;
+                return sFluWhat + FluWhere();
+            }
             bug = sFluBug;
             return sFluWhat;
         }
