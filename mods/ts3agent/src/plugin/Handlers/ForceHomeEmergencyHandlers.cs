@@ -91,6 +91,9 @@ namespace Ts3Agent
             return g;
         }
 
+        static bool sFheThrew;
+        static GameObject sFheGone;  // stuffback: the stolen thing that no longer exists
+
         static Sims3.Gameplay.Services.BurglarSituation FheBurglar()
         {
             Sims3.Gameplay.Services.BurglarSituation b = (Sims3.Gameplay.Services.BurglarSituation)FheBare(typeof(Sims3.Gameplay.Services.BurglarSituation));
@@ -109,19 +112,18 @@ namespace Ts3Agent
         static bool FheStock(GameObject g) { return sFheSim.Household.SharedFamilyInventory.Inventory.Contains(g); }
 
         // The goods come back. True = the moodlet of this origin is still there; it is taken off again.
-        static bool FheReturn(Origin origin, bool oneMissing)
+        // gone: a thing that was destroyed a step earlier. Destroy ends only after the call, so in the same call it would still count as there.
+        static bool FheReturn(Origin origin, GameObject gone)
         {
             Sims3.Gameplay.Services.BurglarSituation b = FheBurglar();
             b.StolenObjects.Add(FheThing("musicalInstrumentGuitar"));
-            if (oneMissing)
-            {
-                GameObject gone = FheThing("musicalInstrumentGuitar");
-                gone.Destroy();
-                b.StolenObjects.Add(gone);
-            }
+            if (gone != null) b.StolenObjects.Add(gone);
             sFheSim.BuffManager.AddElement(BuffNames.StuffTaken, origin);
             if (!sFheSim.BuffManager.HasElement(BuffNames.StuffTaken)) throw new McpException("the moodlet was refused");
-            b.ReturnStolenGoods();
+            try { b.ReturnStolenGoods(); }
+            catch (Exception) { if (gone == null) throw; sFheThrew = true; }  // EA's own step may not take a thing that no longer exists
+            Inventory stock = sFheSim.Household.SharedFamilyInventory.Inventory;
+            if (gone != null && stock.Contains(gone)) stock.RemoveByForce(gone);
             bool left = sFheSim.BuffManager.HasElement(BuffNames.StuffTaken);
             sFheSim.BuffManager.RemoveElement(BuffNames.StuffTaken);
             return left;
@@ -238,6 +240,8 @@ namespace Ts3Agent
                 {
                     sFheSim = FheActive();
                     if (sFheSim.BuffManager.HasElement(BuffNames.StuffTaken)) throw new McpException("the active Sim has the moodlet already");
+                    sFheGone = FheThing("musicalInstrumentGuitar");
+                    sFheGone.Destroy();
                     break;
                 }
                 case "stolenputback":
@@ -336,10 +340,11 @@ namespace Ts3Agent
                 }
                 case "stuffback":
                 {
-                    bool left = FheReturn(Origin.FromBurglar, false), other = FheReturn(Origin.FromTheft, false), missing = FheReturn(Origin.FromBurglar, true);
+                    if (!sFheGone.HasBeenDestroyed) throw new McpException("setup: the missing thing is still there");
+                    bool left = FheReturn(Origin.FromBurglar, null), other = FheReturn(Origin.FromTheft, null), missing = FheReturn(Origin.FromBurglar, sFheGone);
                     if (!other || !missing) throw new McpException("a moodlet went that must stay: other thief stays " + other + ", one thing missing stays " + missing);
                     sFheBug = left;
-                    sFheWhat = "everything the burglar took is back: moodlet still there " + left + "; another thief: stays " + other + "; one thing is missing: stays " + missing;
+                    sFheWhat = "everything the burglar took is back: moodlet still there " + left + "; another thief: stays " + other + "; one thing is missing: stays " + missing + (sFheThrew ? " (EA's return ended in an error)" : "");
                     break;
                 }
                 case "stolenputback":
@@ -420,7 +425,7 @@ namespace Ts3Agent
             }
             if (sFheMoved && sFheSim != null && !sFheSim.HasBeenDestroyed) sFheSim.SetPosition(sFheFrom);
             sFheSim = null; sFheRep = null; sFheTime = null; sFheBreaks = null; sFheMoved = false; sFheBug = false; sFheWhat = null;
-            sFheFloor = null; sFheTop = null; sFheBlock = null; sFheTable = null;
+            sFheThrew = false; sFheGone = null; sFheFloor = null; sFheTop = null; sFheBlock = null; sFheTable = null;
             sFheSet = false; sFheBase = null;
         }
     }
