@@ -43,8 +43,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("nightlifestay"))
             {
-                PropertyInfo p = typeof(Lot).GetProperty("NumSimsGoingToOrAtThisLot", kNtnAll);
-                sNtnCount = p == null ? null : p.GetGetMethod(true);
+                sNtnCount = typeof(Lot).GetMethod("get_NumSimsGoingToOrAtThisLot", kNtnAll, null, Type.EmptyTypes, null);
                 sNtnChance = typeof(Lot).GetField("mRandomChanceThatChangesOnceADay", kNtnAll);
                 sNtnSleep = typeof(Sim).GetField("kTypicalNumHoursToSleep", kNtnAll);
                 if (!NtnHave("nightlifestay", sNtnSleep, "Sim.kTypicalNumHoursToSleep")) return;
