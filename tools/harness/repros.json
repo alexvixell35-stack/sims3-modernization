@@ -270679,6 +270679,189 @@
     ]
   },
   {
+    "id": "invpickhide-forced",
+    "bug": "CarrySystem.PickUpFromSimInventory hides the object (SetHiddenFlags Everything, saved FlagField bits) before the PickUp clip and clears it only after; a Sim reset inside the clip skips the clear, so the object stays invisible for good (or is left in no inventory at OutOfWorld) (docs/2175)",
+    "fix": "ts3fixes InvPickHide.cs: invpickhide (+hh), docs/2175",
+    "save": "Baseline-BP (any world; a cheap carryable catalog object)",
+    "note": "Case trace (ilspycmd): CarrySystem.PickUpFromSimInventory(Sim, ICarryable, bool): Inventory.TryToRemove, AddToWorld, SetHiddenFlags(Everything), CarryUtils.Acquire, Enter, CarryUtils.Request(PickUp) (yields), then SetHiddenFlags(Nothing). repro_invpickhide arm puts a fresh carryable, non-spoiling, non-custom-carry catalog object with an inventory Put Down into the active Sim's inventory and queues EA's Put Down (RunFromInventory -> PickUpFromSimInventory); a task resets the Sim (EA's SetObjectToReset) the first frame the object is out of the inventory and hidden, so the ResetException at the next yield inside EA's method skips SetHiddenFlags(Nothing). InvPickHideHook catches it: hidden bits added (and maybe lost) -> off (or hh off: the active Sim is a household Sim) would 11351 +1, EA's state kept; on with the hh switch on fixed 11350 +1 (bits back, object back in the inventory if lost: putback 11353), exception rethrown. A fresh object per arm; the made objects are destroyed in cleanup. Setup ported from the 12-19 f1219 ih op. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: invpickhide_would >= 1, EA's behaviour kept; ON arm: invpickhide_fixed >= 1; invpickhide_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "invpickhide_would>=1,invpickhide_fixed>=1,invpickhide_errors<1",
+    "regexCases": {
+      "\"invpickhide\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"invpickhide\":false,\"invpickhide_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"invpickhide\":true,\"invpickhide_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"item\":\"Book\",\"in_inventory\":true,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"item\":\"Book\",\"in_inventory\":true,\"queued\":false}"
+        ]
+      },
+      "\"reset_in_clip\":1[,}]": {
+        "match": [
+          "{\"item\":\"Book\",\"reset_in_clip\":1,\"hidden\":true,\"in_inventory\":true,\"parent\":false,\"lost\":false}"
+        ],
+        "noMatch": [
+          "{\"item\":\"Book\",\"reset_in_clip\":-1,\"hidden\":false,\"in_inventory\":false,\"parent\":true,\"lost\":false}",
+          "{\"item\":\"Book\",\"reset_in_clip\":0,\"hidden\":false}"
+        ]
+      },
+      "\"invpickhide_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"invpickhide_would\":1,\"invpickhide_errors\":0}",
+          "{\"invpickhide_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"invpickhide_would\":0,\"invpickhide_errors\":0}"
+        ]
+      },
+      "\"invpickhide\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"invpickhide\":true,\"invpickhide_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"invpickhide\":false,\"invpickhide_errors\":0}"
+        ]
+      },
+      "\"invpickhide_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"invpickhide_fixed\":1,\"invpickhide_errors\":0}",
+          "{\"invpickhide_fixed\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"invpickhide_fixed\":0,\"invpickhide_errors\":0}"
+        ]
+      },
+      "\"invpickhide_errors\":0[,}]": {
+        "match": [
+          "{\"invpickhide_fixed\":1,\"invpickhide_errors\":0,\"x\":1}",
+          "{\"invpickhide_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"invpickhide_fixed\":1,\"invpickhide_errors\":3}",
+          "{\"invpickhide_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invpickhide": false,
+          "invpickhidehh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"invpickhide\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invpickhide",
+        "args": {
+          "op": "arm"
+        },
+        "waitS": 12,
+        "note": "OFF arm: fresh carryable in the active Sim's inventory, EA's Put Down queued, the Sim reset inside the pick-up",
+        "mustMatch": "\"queued\":true",
+        "hollow": "no Put Down could be queued",
+        "max": 300
+      },
+      {
+        "cmd": "repro_invpickhide",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 3,
+        "note": "OFF arm: the reset landed inside the pick-up",
+        "mustMatch": "\"reset_in_clip\":1[,}]",
+        "hollow": "the reset never landed inside the pick-up",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"invpickhide_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invpickhide": true,
+          "invpickhidehh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"invpickhide\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invpickhide",
+        "args": {
+          "op": "arm"
+        },
+        "waitS": 12,
+        "note": "ON arm: fresh carryable in the active Sim's inventory, EA's Put Down queued, the Sim reset inside the pick-up (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "hollow": "no Put Down could be queued",
+        "max": 300
+      },
+      {
+        "cmd": "repro_invpickhide",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 3,
+        "note": "ON arm: the reset landed inside the pick-up (fresh state)",
+        "mustMatch": "\"reset_in_clip\":1[,}]",
+        "hollow": "the reset never landed inside the pick-up",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"invpickhide_fixed\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"invpickhide_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invpickhide": true,
+          "invpickhidehh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invpickhide",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "objects made by the repro destroyed"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,188 +274046,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "invpickhide-forced",
-    "bug": "CarrySystem.PickUpFromSimInventory hides the object (SetHiddenFlags Everything, saved FlagField bits) before the PickUp clip and clears it only after; a Sim reset inside the clip skips the clear, so the object stays invisible for good (or is left in no inventory at OutOfWorld) (docs/2175)",
-    "fix": "ts3fixes InvPickHide.cs: invpickhide (+hh), docs/2175",
-    "save": "Baseline-BP (any world; a cheap carryable catalog object)",
-    "note": "Case trace (ilspycmd): CarrySystem.PickUpFromSimInventory(Sim, ICarryable, bool): Inventory.TryToRemove, AddToWorld, SetHiddenFlags(Everything), CarryUtils.Acquire, Enter, CarryUtils.Request(PickUp) (yields), then SetHiddenFlags(Nothing). repro_invpickhide arm puts a fresh carryable, non-spoiling, non-custom-carry catalog object with an inventory Put Down into the active Sim's inventory and queues EA's Put Down (RunFromInventory -> PickUpFromSimInventory); a task resets the Sim (EA's SetObjectToReset) the first frame the object is out of the inventory and hidden, so the ResetException at the next yield inside EA's method skips SetHiddenFlags(Nothing). InvPickHideHook catches it: hidden bits added (and maybe lost) -> off (or hh off: the active Sim is a household Sim) would 11351 +1, EA's state kept; on with the hh switch on fixed 11350 +1 (bits back, object back in the inventory if lost: putback 11353), exception rethrown. A fresh object per arm; the made objects are destroyed in cleanup. Setup ported from the 12-19 f1219 ih op. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: invpickhide_would >= 1, EA's behaviour kept; ON arm: invpickhide_fixed >= 1; invpickhide_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "invpickhide_would>=1,invpickhide_fixed>=1,invpickhide_errors<1",
-    "regexCases": {
-      "\"invpickhide\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"invpickhide\":false,\"invpickhide_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"invpickhide\":true,\"invpickhide_errors\":0}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"item\":\"Book\",\"in_inventory\":true,\"queued\":true}"
-        ],
-        "noMatch": [
-          "{\"item\":\"Book\",\"in_inventory\":true,\"queued\":false}"
-        ]
-      },
-      "\"reset_in_clip\":1[,}]": {
-        "match": [
-          "{\"item\":\"Book\",\"reset_in_clip\":1,\"hidden\":true,\"in_inventory\":true,\"parent\":false,\"lost\":false}"
-        ],
-        "noMatch": [
-          "{\"item\":\"Book\",\"reset_in_clip\":-1,\"hidden\":false,\"in_inventory\":false,\"parent\":true,\"lost\":false}",
-          "{\"item\":\"Book\",\"reset_in_clip\":0,\"hidden\":false}"
-        ]
-      },
-      "\"invpickhide_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"invpickhide_would\":1,\"invpickhide_errors\":0}",
-          "{\"invpickhide_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"invpickhide_would\":0,\"invpickhide_errors\":0}"
-        ]
-      },
-      "\"invpickhide\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"invpickhide\":true,\"invpickhide_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"invpickhide\":false,\"invpickhide_errors\":0}"
-        ]
-      },
-      "\"invpickhide_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"invpickhide_fixed\":1,\"invpickhide_errors\":0}",
-          "{\"invpickhide_fixed\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"invpickhide_fixed\":0,\"invpickhide_errors\":0}"
-        ]
-      },
-      "\"invpickhide_errors\":0[,}]": {
-        "match": [
-          "{\"invpickhide_fixed\":1,\"invpickhide_errors\":0,\"x\":1}",
-          "{\"invpickhide_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"invpickhide_fixed\":1,\"invpickhide_errors\":3}",
-          "{\"invpickhide_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "invpickhide": false,
-          "invpickhidehh": false
-        },
-        "note": "OFF arm: switch read-back (hh switch off too)",
-        "mustMatch": "\"invpickhide\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_invpickhide",
-        "args": {
-          "op": "arm"
-        },
-        "waitS": 12,
-        "note": "OFF arm: fresh carryable in the active Sim's inventory, EA's Put Down queued, the Sim reset inside the pick-up",
-        "mustMatch": "\"queued\":true",
-        "hollow": "no Put Down could be queued",
-        "max": 300
-      },
-      {
-        "cmd": "repro_invpickhide",
-        "args": {
-          "op": "check"
-        },
-        "waitS": 3,
-        "note": "OFF arm: the reset landed inside the pick-up",
-        "mustMatch": "\"reset_in_clip\":1[,}]",
-        "hollow": "the reset never landed inside the pick-up",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"invpickhide_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "invpickhide": true,
-          "invpickhidehh": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"invpickhide\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_invpickhide",
-        "args": {
-          "op": "arm"
-        },
-        "waitS": 12,
-        "note": "ON arm: fresh carryable in the active Sim's inventory, EA's Put Down queued, the Sim reset inside the pick-up (fresh state)",
-        "mustMatch": "\"queued\":true",
-        "hollow": "no Put Down could be queued",
-        "max": 300
-      },
-      {
-        "cmd": "repro_invpickhide",
-        "args": {
-          "op": "check"
-        },
-        "waitS": 3,
-        "note": "ON arm: the reset landed inside the pick-up (fresh state)",
-        "mustMatch": "\"reset_in_clip\":1[,}]",
-        "hollow": "the reset never landed inside the pick-up",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"invpickhide_fixed\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"invpickhide_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "invpickhide": true,
-          "invpickhidehh": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_invpickhide",
-        "args": {
-          "op": "cleanup"
-        },
-        "note": "objects made by the repro destroyed"
-      }
-    ]
   }
 ]
