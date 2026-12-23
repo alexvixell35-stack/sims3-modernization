@@ -270679,6 +270679,212 @@
     ]
   },
   {
+    "id": "snorkelshellcount-force",
+    "bug": "Snorkeling.GiveObject adds 1 to ScubaDivingSkill.ShellsCollected for every find type (rock, gem, toy, gnome), while Seashell.CollectSeaShellCommon counts only shells there; the journal shows it as Shells Collected and the Pearl Diver reward reads it (docs/2151)",
+    "fix": "ts3fixes SnorkelShellCount.cs: snorkelshellcount (default ON), docs/2151",
+    "save": "Baseline-BP-Spring (any world; the step uses the ocean, else a pool)",
+    "note": "Case trace: GiveObject picks the type by kObjectTypeWeights, makes the item (MakeSeaShell only for Shell), adds it to the Sim's or the family inventory and then raises ShellsCollected for every type; no other path in GiveObject touches the count. The force step sets the weights to Rock alone for the repro (EA's array is restored by undo), makes a Snorkeling instance with EA's Singleton for the active Sim and calls EA's GiveObject once through a bind-ok delegate. Off = ShellsCollected +1 for a rock (would 28657); on = unchanged (fixed 28656). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28657 up; on fixed 28656 up; errors 28658 = 0.",
+    "switches": [
+      "snorkelshellcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snorkelshellcount": false
+        },
+        "mustMatch": "\"snorkelshellcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim (ScubaDiving skill added when missing), a swim location, find weights forced to Rock (repro only, undo puts EA's back)"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a Snorkeling instance from EA's Singleton, EA's GiveObject called once"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnorkelShellCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snorkelshellcount": true
+        },
+        "mustMatch": "\"snorkelshellcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim (ScubaDiving skill added when missing), a swim location, find weights forced to Rock (repro only, undo puts EA's back)"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a Snorkeling instance from EA's Singleton, EA's GiveObject called once"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnorkelShellCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snorkelshellcount": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snorkelshellcount": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "snorkelshellcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 4; rock counted as a shell 1, fix uncounted 0, errors 0; verdict: BROKEN\",\"would_28657\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 1, errors 0; verdict: FIXED\",\"would_28657\":0}",
+          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 1, errors 0; verdict: FIXED\",\"would_28657\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 4; rock counted as a shell 1, fix uncounted 0, errors 0; verdict: BROKEN\",\"would_28657\":1}",
+          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snorkelshellcount result (switch off): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0"
+        ],
+        "noMatch": [
+          "snorkelshellcount result (switch off): would 28657=0, fixed 28656=0, shells 28659=0, errors 28658=0",
+          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
+        ],
+        "noMatch": [
+          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0",
+          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=2",
+          "snorkelshellcount result (switch off): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
+        ]
+      },
+      "\"snorkelshellcount\":false": {
+        "match": [
+          "{\"snorkelshellcount\":false}"
+        ],
+        "noMatch": [
+          "{\"snorkelshellcount\":true}",
+          "{\"snorkelshellcountx\":false}"
+        ]
+      },
+      "\"snorkelshellcount\":true": {
+        "match": [
+          "{\"snorkelshellcount\":true}"
+        ],
+        "noMatch": [
+          "{\"snorkelshellcount\":false}",
+          "{\"snorkelshellcountx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,211 +274069,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "snorkelshellcount-force",
-    "bug": "Snorkeling.GiveObject adds 1 to ScubaDivingSkill.ShellsCollected for every find type (rock, gem, toy, gnome), while Seashell.CollectSeaShellCommon counts only shells there; the journal shows it as Shells Collected and the Pearl Diver reward reads it (docs/2151)",
-    "fix": "ts3fixes SnorkelShellCount.cs: snorkelshellcount (default ON), docs/2151",
-    "save": "Baseline-BP-Spring (any world; the step uses the ocean, else a pool)",
-    "note": "Case trace: GiveObject picks the type by kObjectTypeWeights, makes the item (MakeSeaShell only for Shell), adds it to the Sim's or the family inventory and then raises ShellsCollected for every type; no other path in GiveObject touches the count. The force step sets the weights to Rock alone for the repro (EA's array is restored by undo), makes a Snorkeling instance with EA's Singleton for the active Sim and calls EA's GiveObject once through a bind-ok delegate. Off = ShellsCollected +1 for a rock (would 28657); on = unchanged (fixed 28656). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28657 up; on fixed 28656 up; errors 28658 = 0.",
-    "switches": [
-      "snorkelshellcount"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snorkelshellcount": false
-        },
-        "mustMatch": "\"snorkelshellcount\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim (ScubaDiving skill added when missing), a swim location, find weights forced to Rock (repro only, undo puts EA's back)"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a Snorkeling instance from EA's Singleton, EA's GiveObject called once"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnorkelShellCountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snorkelshellcount": true
-        },
-        "mustMatch": "\"snorkelshellcount\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim (ScubaDiving skill added when missing), a swim location, find weights forced to Rock (repro only, undo puts EA's back)"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a Snorkeling instance from EA's Singleton, EA's GiveObject called once"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnorkelShellCountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo what setup changed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snorkelshellcount": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "snorkelshellcount": true
-        },
-        "note": "switch back to the default (on)"
-      },
-      {
-        "cmd": "snorkelshellcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo what setup changed"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 4; rock counted as a shell 1, fix uncounted 0, errors 0; verdict: BROKEN\",\"would_28657\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 1, errors 0; verdict: FIXED\",\"would_28657\":0}",
-          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 1, errors 0; verdict: FIXED\",\"would_28657\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"snorkelshellcount force (switch off): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 4; rock counted as a shell 1, fix uncounted 0, errors 0; verdict: BROKEN\",\"would_28657\":1}",
-          "{\"line\":\"snorkelshellcount force (switch on): Ann Lee, location Ocean, find forced to Rock, ShellsCollected 3 -> 3; rock counted as a shell 0, fix uncounted 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "snorkelshellcount result (switch off): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0"
-        ],
-        "noMatch": [
-          "snorkelshellcount result (switch off): would 28657=0, fixed 28656=0, shells 28659=0, errors 28658=0",
-          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
-        ],
-        "noMatch": [
-          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0",
-          "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=2",
-          "snorkelshellcount result (switch off): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
-        ]
-      },
-      "\"snorkelshellcount\":false": {
-        "match": [
-          "{\"snorkelshellcount\":false}"
-        ],
-        "noMatch": [
-          "{\"snorkelshellcount\":true}",
-          "{\"snorkelshellcountx\":false}"
-        ]
-      },
-      "\"snorkelshellcount\":true": {
-        "match": [
-          "{\"snorkelshellcount\":true}"
-        ],
-        "noMatch": [
-          "{\"snorkelshellcount\":false}",
-          "{\"snorkelshellcountx\":true}"
-        ]
-      }
-    }
   }
 ]
