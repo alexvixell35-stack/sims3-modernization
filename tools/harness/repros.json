@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "mermaidrefill-force",
+    "bug": "NPCMermaidManager.RefreshMermaidHousehold compares NumMembers with the wanted number, and OccultMermaid.AddDivingDeficiencyBuff has no NPC test (docs/7002)",
+    "fix": "ts3fixes MermaidAlarms.cs: mermaidrefill (default on, EA bug fix), docs/7002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetValidMermaidVisitors needs IsMermaid, so a full household of humans sends nobody to a dive lot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59040 up). on: 'verdict: FIXED' (fixed 59041 up). errors 59042 = 0.",
+    "switches": [
+      "mermaidrefill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidrefill": false
+        },
+        "mustMatch": "\"mermaidrefill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the Mermaid household filled with people who are no longer mermaids"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's daily refill of a Mermaid household that has no mermaid left"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidrefill": true
+        },
+        "mustMatch": "\"mermaidrefill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the Mermaid household filled with people who are no longer mermaids"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's daily refill of a Mermaid household that has no mermaid left"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidrefill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidrefill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidrefill\":false": {
+        "match": [
+          "{\"mermaidrefill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidrefill\":true}"
+        ]
+      },
+      "\"mermaidrefill\":true": {
+        "match": [
+          "{\"mermaidrefill\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidrefill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidrefill result (switch off): would 59040=1, fixed 59041=0, errors 59042=0"
+        ],
+        "noMatch": [
+          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=0",
+          "mermaidrefill result (switch off): would 59040=0, fixed 59041=0, errors 59042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=0"
+        ],
+        "noMatch": [
+          "mermaidrefill result (switch off): would 59040=1, fixed 59041=0, errors 59042=0",
+          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=2",
+          "mermaidrefill result (switch on): would 59040=1, fixed 59041=0, errors 59042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidteenalarm-force",
+    "bug": "AgeUp adds the occult again; the new OccultMermaid starts an alarm and MergeOccultData then overwrites its handle with the old one (docs/7002)",
+    "fix": "ts3fixes MermaidAlarms.cs: mermaidteenalarm (default on, EA bug fix), docs/7002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnAddition calls SetupInstantiatedSim, which starts the alarm, before AddOccultType calls MergeOccultData; nothing stops the old broadcaster either. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59043 up). on: 'verdict: FIXED' (fixed 59044 up). errors 59045 = 0.",
+    "switches": [
+      "mermaidteenalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidteenalarm": false
+        },
+        "mustMatch": "\"mermaidteenalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: adds the mermaid occult again, as a teen birthday does, and counts the alarms"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTeenAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidteenalarm": true
+        },
+        "mustMatch": "\"mermaidteenalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: adds the mermaid occult again, as a teen birthday does, and counts the alarms"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidTeenAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidteenalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidteenalarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidteenalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidteenalarm\":false": {
+        "match": [
+          "{\"mermaidteenalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidteenalarm\":true}"
+        ]
+      },
+      "\"mermaidteenalarm\":true": {
+        "match": [
+          "{\"mermaidteenalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidteenalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidteenalarm result (switch off): would 59043=1, fixed 59044=0, errors 59045=0"
+        ],
+        "noMatch": [
+          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=0",
+          "mermaidteenalarm result (switch off): would 59043=0, fixed 59044=0, errors 59045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=0"
+        ],
+        "noMatch": [
+          "mermaidteenalarm result (switch off): would 59043=1, fixed 59044=0, errors 59045=0",
+          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=2",
+          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=0, errors 59045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidreact-force",
+    "bug": "OccultMermaid.StartMermaidReactionBroadcaster makes a broadcaster only when the field is null, and the field keeps the one of the old Sim object (docs/7002)",
+    "fix": "ts3fixes MermaidAlarms.cs: mermaidreact (default on, EA bug fix), docs/7002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The occult object lives in the SimDescription and outlives the Sim; only OnRemoval and putting the tail on clear the field. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 59046 up). on: 'verdict: FIXED' (fixed 59047 up). errors 59048 = 0.",
+    "switches": [
+      "mermaidreact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidreact": false
+        },
+        "mustMatch": "\"mermaidreact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidReactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidreact": true
+        },
+        "mustMatch": "\"mermaidreact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a mermaid"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MermaidReactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidreact": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidreact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mermaidreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mermaidreact\":false": {
+        "match": [
+          "{\"mermaidreact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidreact\":true}"
+        ]
+      },
+      "\"mermaidreact\":true": {
+        "match": [
+          "{\"mermaidreact\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidreact\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0"
+        ],
+        "noMatch": [
+          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0",
+          "mermaidreact result (switch off): would 59046=0, fixed 59047=0, errors 59048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0"
+        ],
+        "noMatch": [
+          "mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0",
+          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=2",
+          "mermaidreact result (switch on): would 59046=1, fixed 59047=0, errors 59048=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "mermaidrefill-force",
-    "bug": "NPCMermaidManager.RefreshMermaidHousehold compares NumMembers with the wanted number, and OccultMermaid.AddDivingDeficiencyBuff has no NPC test (docs/7002)",
-    "fix": "ts3fixes MermaidAlarms.cs: mermaidrefill (default on, EA bug fix), docs/7002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GetValidMermaidVisitors needs IsMermaid, so a full household of humans sends nobody to a dive lot. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 59040 up). on: 'verdict: FIXED' (fixed 59041 up). errors 59042 = 0.",
-    "switches": [
-      "mermaidrefill"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidrefill": false
-        },
-        "mustMatch": "\"mermaidrefill\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the Mermaid household filled with people who are no longer mermaids"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's daily refill of a Mermaid household that has no mermaid left"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidRefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidrefill": true
-        },
-        "mustMatch": "\"mermaidrefill\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the Mermaid household filled with people who are no longer mermaids"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's daily refill of a Mermaid household that has no mermaid left"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidRefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidrefill": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidrefill": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mermaidrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidrefill force (switch off): full household without a mermaid, none after the daily refill True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidrefill force (switch on): full household without a mermaid, none after the daily refill True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mermaidrefill\":false": {
-        "match": [
-          "{\"mermaidrefill\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidrefill\":true}"
-        ]
-      },
-      "\"mermaidrefill\":true": {
-        "match": [
-          "{\"mermaidrefill\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidrefill\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mermaidrefill result (switch off): would 59040=1, fixed 59041=0, errors 59042=0"
-        ],
-        "noMatch": [
-          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=0",
-          "mermaidrefill result (switch off): would 59040=0, fixed 59041=0, errors 59042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=0"
-        ],
-        "noMatch": [
-          "mermaidrefill result (switch off): would 59040=1, fixed 59041=0, errors 59042=0",
-          "mermaidrefill result (switch on): would 59040=1, fixed 59041=1, errors 59042=2",
-          "mermaidrefill result (switch on): would 59040=1, fixed 59041=0, errors 59042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mermaidteenalarm-force",
-    "bug": "AgeUp adds the occult again; the new OccultMermaid starts an alarm and MergeOccultData then overwrites its handle with the old one (docs/7002)",
-    "fix": "ts3fixes MermaidAlarms.cs: mermaidteenalarm (default on, EA bug fix), docs/7002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnAddition calls SetupInstantiatedSim, which starts the alarm, before AddOccultType calls MergeOccultData; nothing stops the old broadcaster either. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 59043 up). on: 'verdict: FIXED' (fixed 59044 up). errors 59045 = 0.",
-    "switches": [
-      "mermaidteenalarm"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidteenalarm": false
-        },
-        "mustMatch": "\"mermaidteenalarm\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: adds the mermaid occult again, as a teen birthday does, and counts the alarms"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidTeenAlarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidteenalarm": true
-        },
-        "mustMatch": "\"mermaidteenalarm\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: adds the mermaid occult again, as a teen birthday does, and counts the alarms"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidTeenAlarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidteenalarm": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidteenalarm": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mermaidteenalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidteenalarm force (switch off): Diving Deficiency alarms after a birthday 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidteenalarm force (switch on): Diving Deficiency alarms after a birthday 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mermaidteenalarm\":false": {
-        "match": [
-          "{\"mermaidteenalarm\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidteenalarm\":true}"
-        ]
-      },
-      "\"mermaidteenalarm\":true": {
-        "match": [
-          "{\"mermaidteenalarm\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidteenalarm\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mermaidteenalarm result (switch off): would 59043=1, fixed 59044=0, errors 59045=0"
-        ],
-        "noMatch": [
-          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=0",
-          "mermaidteenalarm result (switch off): would 59043=0, fixed 59044=0, errors 59045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=0"
-        ],
-        "noMatch": [
-          "mermaidteenalarm result (switch off): would 59043=1, fixed 59044=0, errors 59045=0",
-          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=1, errors 59045=2",
-          "mermaidteenalarm result (switch on): would 59043=1, fixed 59044=0, errors 59045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mermaidreact-force",
-    "bug": "OccultMermaid.StartMermaidReactionBroadcaster makes a broadcaster only when the field is null, and the field keeps the one of the old Sim object (docs/7002)",
-    "fix": "ts3fixes MermaidAlarms.cs: mermaidreact (default on, EA bug fix), docs/7002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The occult object lives in the SimDescription and outlives the Sim; only OnRemoval and putting the tail on clear the field. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 59046 up). on: 'verdict: FIXED' (fixed 59047 up). errors 59048 = 0.",
-    "switches": [
-      "mermaidreact"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidreact": false
-        },
-        "mustMatch": "\"mermaidreact\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidReactCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidreact": true
-        },
-        "mustMatch": "\"mermaidreact\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MermaidReactCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidreact": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mermaidreact": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"mermaidreact\":false": {
-        "match": [
-          "{\"mermaidreact\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidreact\":true}"
-        ]
-      },
-      "\"mermaidreact\":true": {
-        "match": [
-          "{\"mermaidreact\":true}"
-        ],
-        "noMatch": [
-          "{\"mermaidreact\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0"
-        ],
-        "noMatch": [
-          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0",
-          "mermaidreact result (switch off): would 59046=0, fixed 59047=0, errors 59048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=0"
-        ],
-        "noMatch": [
-          "mermaidreact result (switch off): would 59046=1, fixed 59047=0, errors 59048=0",
-          "mermaidreact result (switch on): would 59046=1, fixed 59047=1, errors 59048=2",
-          "mermaidreact result (switch on): would 59046=1, fixed 59047=0, errors 59048=0"
-        ]
-      }
-    }
   }
 ]
