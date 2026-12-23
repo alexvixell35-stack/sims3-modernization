@@ -270903,28 +270903,13 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
         "cmd": "clock_hour",
         "args": {
           "hour": 21
         },
         "setup": true,
         "waitS": 2,
-        "note": "evening, the venue hours have begun"
+        "note": "evening, the venue hours have begun; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
       },
       {
         "cmd": "patches",

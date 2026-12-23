@@ -45,3 +45,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`simfestnostars-force` needs Showtime. The buy catalogue lists no show stage (run of 2026-12-23: 3225 products tried, none makes one), so the
+agent step makes the small stage by its key, puts it on the home lot or else the first lot with room, and removes it at the end. That it can be
+placed there is not proven yet; "setup: ..." is no verdict.
