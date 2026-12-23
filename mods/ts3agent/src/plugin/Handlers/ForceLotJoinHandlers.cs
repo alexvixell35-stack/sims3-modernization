@@ -19,7 +19,8 @@ namespace Ts3Agent
     public static partial class Handlers
     {
         static bool sFljBug, sFljGood, sFljCtl;
-        static string sFljWhat;
+        static string sFljWhat, sFljNone;
+        const float kFljDirty = -60f;  // our number: Hygiene of the Sim who is asked about the shower
         delegate void FljBody();
 
         static void RegisterForceLotJoin()
@@ -52,14 +53,15 @@ namespace Ts3Agent
             return null;
         }
 
-        static GameObject FljMake(Type want, Vector3 pos)
+        // One whose order has EA's scoring data: without it every score is 0.
+        static GameObject FljMake(Type want, InteractionDefinition d, Vector3 pos)
         {
             foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
             {
                 GameObject g = null;
                 try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
                 if (g == null) continue;
-                if (want.IsInstanceOfType(g)) { g.SetPosition(pos); g.AddToWorld(); return g; }
+                if (want.IsInstanceOfType(g) && new InteractionObjectPair(d, g).Tradeoff != null) { g.SetPosition(pos); g.AddToWorld(); return g; }
                 g.Destroy();
             }
             return null;
@@ -70,7 +72,7 @@ namespace Ts3Agent
         {
             InteractionObjectPair p = new InteractionObjectPair(d, o);
             float free = s.Autonomy.CalculateScoreForObjectInteraction(p);
-            if (!(free > 0f)) return -1f;
+            if (!(free > 0f)) { sFljNone = "score " + free + ", hygiene " + (s.Motives.HasMotive(CommodityKind.Hygiene) ? s.Motives.GetValue(CommodityKind.Hygiene).ToString("0") : "none"); return -1f; }
             o.AddToUseList(user);
             try { return s.Autonomy.CalculateScoreForObjectInteraction(p) / free; }
             finally { o.RemoveFromUseList(user); }
@@ -91,17 +93,22 @@ namespace Ts3Agent
             for (int i = 0; i < 4; i++)
             {
                 Type t = FljType("Sims3.Gameplay.Objects." + cls[i]), dt = FljType("Sims3.Gameplay.Objects." + cls[i] + "+" + ord[i] + "+Definition");
-                GameObject o = t == null || dt == null ? null : FljMake(t, me.Position);
+                InteractionDefinition d = dt == null ? null : (InteractionDefinition)Activator.CreateInstance(dt, true);
+                GameObject o = t == null || d == null ? null : FljMake(t, d, me.Position);
                 if (o == null) { sFljWhat += " " + what[i] + " not made;"; continue; }
                 try
                 {
-                    InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(dt, true);
                     float share = -1f, bad = -1f;
                     for (int k = 0; k < all.Count && share < 0f; k++)
                         for (int m = 0; m < all.Count && share < 0f; m++)
                         {
                             if (m == k || Relationship.Get(all[k], all[m], false) != null) continue;
-                            share = FljShare(all[k], o, d, all[m]);
+                            // a clean Sim gives a shower no score at all
+                            bool wash = i == 3 && all[k].Motives.HasMotive(CommodityKind.Hygiene);
+                            float clean = wash ? all[k].Motives.GetValue(CommodityKind.Hygiene) : 0f;
+                            if (wash) all[k].Motives.SetValue(CommodityKind.Hygiene, kFljDirty);
+                            try { share = FljShare(all[k], o, d, all[m]); }
+                            finally { if (wash) all[k].Motives.SetValue(CommodityKind.Hygiene, clean); }
                             if (share < 0f) break;
                             if (i != 0) continue;
                             // the same two after a quarrel; the made relationship goes again
@@ -109,7 +116,7 @@ namespace Ts3Agent
                             try { r.LTR.SetLiking(-50f); bad = FljShare(all[k], o, d, all[m]); }
                             finally { Relationship.RemoveRelationship(r); }
                         }
-                    sFljWhat += " " + what[i] + " " + (share < 0f ? "nobody wants it" : share.ToString("0.00")) + (bad >= 0f ? " (disliked user " + bad.ToString("0.00") + ")" : "") + ";";
+                    sFljWhat += " " + what[i] + " " + (share < 0f ? "nobody wants it (" + sFljNone + ")" : share.ToString("0.00")) + (bad >= 0f ? " (disliked user " + bad.ToString("0.00") + ")" : "") + ";";
                     if (i == 3) shower = FljNear(share, GameObject.kAutonomyMultiplierForObjectSelectionWhenInUse);
                     else if (share >= 0f)
                     {
