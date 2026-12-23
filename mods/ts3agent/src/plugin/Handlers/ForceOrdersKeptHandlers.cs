@@ -231,7 +231,7 @@ namespace Ts3Agent
                     Sim c = sFokSims[2];
                     if (FokWaits(a) != 2 || FokWaits(b) != 2 || c.InteractionQueue.RunningInteraction == null) throw new McpException("setup: the test orders are not there");
                     FokCast(c);
-                    FokVideo v = (FokVideo)Delegate.CreateDelegate(typeof(FokVideo), c, typeof(Sim).GetMethod("ReactToSmartPhoneVideo", kFokAll));
+                    FokVideo v = (FokVideo)Delegate.CreateDelegate(typeof(FokVideo), c, typeof(Sim).GetMethod("ReactToSmartPhoneVideo", kFokAll));  // bind-ok: Sim.ReactToSmartPhoneVideo is concrete
                     v(a, sFokCast, WatchReactions.WatchAndFeelPositive); v(b, sFokCast, WatchReactions.WatchAndFeelPositive);
                     bool front = a.InteractionQueue.GetNextInteraction() is Sim.GenericWatch, other = b.InteractionQueue.GetNextInteraction() is Sim.GenericWatch;
                     sFokBug = front; sFokCtl = other; sFokRead = true;
