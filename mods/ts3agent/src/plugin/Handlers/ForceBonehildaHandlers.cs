@@ -195,6 +195,7 @@ namespace Ts3Agent
                 foreach (BonehildaCoffin c in Sims3.Gameplay.Queries.GetObjects<BonehildaCoffin>())
                     if (c != null && c.InWorld && c.BonehildaSim == null && !c.BonehildaActive && !c.InUse) { sBnfCoffin = c; break; }
                 if (sBnfCoffin == null) throw new McpException(sw + "_force: no unused coffin in the world (the repro's buy_object step buys one)");
+                if (!ForceHelp.Unfog(sBnfCoffin)) { sBnfCoffin = null; throw new McpException(sw + "_force: the coffin is in an unexplored room and there is no free spot outside it"); }
                 r["lot"] = sBnfCoffin.LotCurrent.Name;
                 if (part == 0)
                 {
