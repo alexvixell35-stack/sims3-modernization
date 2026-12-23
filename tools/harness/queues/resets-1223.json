@@ -1,0 +1,200 @@
+{
+  "note": "The three forced repros of docs/12349 in one game session (2026-12-23), each off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spongebathreset",
+      "note": "[est 14 min] spongebathreset off then on (runtime switch, default on): another Sim comes to the sink after a reset in the middle of a sponge bath; off = BROKEN (would 117951), on = FIXED (117952).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "spongebathreset-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpongeBathReset(, |$)": 1,
+        "^ts3fixes: spongebathreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: spongebathreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpongeBathReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpongeBathReset, kZzz",
+            "ts3fixes: settings on: kSpongeBathReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpongeBathResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: spongebathreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: spongebathreset result (switch off): would 117951=1, fixed 117952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spongebathreset result (switch off): would 117951=0, fixed 117952=0",
+            "ts3fixes: spongebathreset result (switch on): would 117951=1, fixed 117952=1",
+            "spongebathreset result (switch off): would 117951=1, fixed 117952=0"
+          ]
+        },
+        "^ts3fixes: spongebathreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: spongebathreset result (switch on): would 117951=1, fixed 117952=1"
+          ],
+          "noMatch": [
+            "ts3fixes: spongebathreset result (switch on): would 117951=1, fixed 117952=0",
+            "ts3fixes: spongebathreset result (switch off): would 117951=1, fixed 117952=1",
+            "spongebathreset result (switch on): would 117951=1, fixed 117952=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-gymathletic",
+      "note": "[est 6 min] gymathletic off then on (runtime switch, default off): a Sim learns Athletic while he has the gym moodlet; off = BROKEN (would 117954), on = FIXED (117955).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gymathletic-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: gymathletic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: gymathletic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: gymathletic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: gymathletic result (switch off): would 117954=1, fixed 117955=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gymathletic result (switch off): would 117954=0, fixed 117955=0",
+            "ts3fixes: gymathletic result (switch on): would 117954=1, fixed 117955=1",
+            "gymathletic result (switch off): would 117954=1, fixed 117955=0"
+          ]
+        },
+        "^ts3fixes: gymathletic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: gymathletic result (switch on): would 117954=1, fixed 117955=1"
+          ],
+          "noMatch": [
+            "ts3fixes: gymathletic result (switch on): would 117954=1, fixed 117955=0",
+            "ts3fixes: gymathletic result (switch off): would 117954=1, fixed 117955=1",
+            "gymathletic result (switch on): would 117954=1, fixed 117955=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fireworksreset",
+      "note": "[est 10 min] fireworksreset off then on (runtime switch, default on): a Sim is reset on the way to launch several fireworks; off = BROKEN (would 117957), on = FIXED (117958).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireworksreset-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireworksReset(, |$)": 1,
+        "^ts3fixes: fireworksreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fireworksreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireworksReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireworksReset, kZzz",
+            "ts3fixes: settings on: kFireworksReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireworksResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireworksreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fireworksreset result (switch off): would 117957=1, fixed 117958=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireworksreset result (switch off): would 117957=0, fixed 117958=0",
+            "ts3fixes: fireworksreset result (switch on): would 117957=1, fixed 117958=1",
+            "fireworksreset result (switch off): would 117957=1, fixed 117958=0"
+          ]
+        },
+        "^ts3fixes: fireworksreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fireworksreset result (switch on): would 117957=1, fixed 117958=1"
+          ],
+          "noMatch": [
+            "ts3fixes: fireworksreset result (switch on): would 117957=1, fixed 117958=0",
+            "ts3fixes: fireworksreset result (switch off): would 117957=1, fixed 117958=1",
+            "fireworksreset result (switch on): would 117957=1, fixed 117958=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

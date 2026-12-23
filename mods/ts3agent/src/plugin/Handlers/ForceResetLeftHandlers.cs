@@ -373,18 +373,28 @@ namespace Ts3Agent
 
         static InteractionDefinition RsnfDef(Type t, string order) { return (InteractionDefinition)t.GetNestedType(order, kRsnfAll).GetField("Singleton", kRsnfAll).GetValue(null); }
 
+        // The rocket of Seasons, made as EA's shop bundle does; undo takes it away.
+        static FireworksBase RsnfFirework()
+        {
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld("FireworksSeasons", ProductVersion.EP8) as GameObject;
+            sRsnfBack.Add(delegate { RsnfDestroy(o); });
+            FireworksBase f = o as FireworksBase;
+            if (f == null) throw new McpException("setup: no firework (Seasons missing?)");
+            return f;
+        }
+
         static IEnumerable<string> RsnfFireRun()
         {
             sRsnfBack.Add(FrspBack);
             Sim s = RsnfPlayed();
             FrspStand(s, s.LotHome.EntryPoint());  // undo takes him back
-            FireworksBase f = (FireworksBase)RsnfReal(typeof(FireworksBigBooms), "firework", s);
+            FireworksBase f = RsnfFirework();
+            FrspPlace(f, s.Position, true);
+            f.AddToWorld();
             List<FireworksBase> own = new List<FireworksBase>();
             for (int k = 1; k < f.TuningFireworks.kNumBoomsForExtravaganza; k++)
             {
-                FireworksBase one = GlobalFunctions.CreateObjectOutOfWorld(f.GetResourceKey()) as FireworksBase;
-                if (one == null) throw new McpException("setup: no second firework");
-                sRsnfBack.Add(delegate { RsnfDestroy(one); });
+                FireworksBase one = RsnfFirework();
                 if (!f.TypeMatchItemTestFunction(one, null) || !s.Inventory.TryToAddTemporary(one) || !s.Inventory.Contains(one)) throw new McpException("setup: the firework is not in his inventory");
                 own.Add(one);
             }

@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+spongebathreset_force,ForceResetLeftHandlers,Live,"none (forced repro, test set-up): a resident takes sponge baths at a new sink and is reset in the middle, another resident is put beside it",stress,,handler,live
+gymathletic_force,ForceResetLeftHandlers,Live,"none (forced repro, test set-up): two residents learn Athletic, with and without the gym moodlet, and get their old state back",stress,,handler,live
+fireworksreset_force,ForceResetLeftHandlers,Live,"none (forced repro, test set-up): a grown-up of the played household walks to launch several new fireworks and is cancelled, then reset",stress,,handler,live

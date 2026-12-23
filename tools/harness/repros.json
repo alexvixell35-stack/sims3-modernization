@@ -270679,6 +270679,729 @@
     ]
   },
   {
+    "id": "spongebathreset-force",
+    "bug": "a Sim reset at a sponge bath leaves a sink that disgusts everybody who comes near, for good (docs/12349)",
+    "fix": "ts3fixes ResetLeft.cs: spongebathreset (default on, EA bug fix), docs/12349",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two residents and a new sink. A Sim is reset in the middle of EA's sponge bath, then another Sim is put beside the sink for 15 Sim minutes. Controls: a whole bath to its end, and a second bath ordered and cancelled while the first runs. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117951 up). on: 'verdict: FIXED' (117952 up).",
+    "switches": [
+      "spongebathreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spongebathreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"spongebathreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "spongebathreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim comes to the sink after a reset in the middle of a sponge bath"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "spongebathreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "spongebathreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spongebathreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"spongebathreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "spongebathreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim comes to the sink after a reset in the middle of a sponge bath"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "spongebathreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "spongebathreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spongebathreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spongebathreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "resetleft check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "resetleft check: hooks missing: RsnBathHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"spongebathreset\":false": {
+        "match": [
+          "{\"spongebathreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spongebathreset\":true}"
+        ]
+      },
+      "\"spongebathreset\":true": {
+        "match": [
+          "{\"spongebathreset\":true}"
+        ],
+        "noMatch": [
+          "{\"spongebathreset\":false}"
+        ]
+      },
+      "spongebathreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spongebathreset force (switch off): after a reset in the bath the sink still disgusts True, a Sim who comes near gets Disgusted True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spongebathreset force (switch off): after a reset in the bath the sink still disgusts True, a Sim who comes near gets Disgusted True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"spongebathreset force (switch on): after a reset in the bath the sink still disgusts False, a Sim who comes near gets Disgusted False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "spongebathreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spongebathreset force (switch on): after a reset in the bath the sink still disgusts False, a Sim who comes near gets Disgusted False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spongebathreset force (switch on): after a reset in the bath the sink still disgusts True, a Sim who comes near gets Disgusted True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"spongebathreset force (switch off): after a reset in the bath the sink still disgusts True, a Sim who comes near gets Disgusted True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "spongebathreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"spongebathreset result (switch off): would 117951=1, fixed 117952=0, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"spongebathreset result (switch off): would 117951=0, fixed 117952=0, errors 117953=0\"}",
+          "{\"result\": \"spongebathreset result (switch on): would 117951=1, fixed 117952=0, errors 117953=0\"}"
+        ]
+      },
+      "spongebathreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"spongebathreset result (switch on): would 117951=0, fixed 117952=1, errors 117953=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"spongebathreset result (switch on): would 117951=0, fixed 117952=0, errors 117953=0\"}",
+          "{\"result\": \"spongebathreset result (switch off): would 117951=0, fixed 117952=1, errors 117953=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gymathletic-force",
+    "bug": "a Sim who learns Athletic at the gym keeps the gym moodlet's bonus for good (docs/12349)",
+    "fix": "ts3fixes ResetLeft.cs: gymathletic (default off, it takes a hidden bonus away, EA bug fix), docs/12349",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two residents without Athletic. The test gives and takes the moodlet Fit Atmosphere by EA's BuffManager and teaches the skill by EA's SkillManager; nobody walks to a gym. Control: learned without the moodlet, then the moodlet comes and goes. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117954 up). on: 'verdict: FIXED' (117955 up).",
+    "switches": [
+      "gymathletic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gymathletic": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gymathletic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gymathletic_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim learns Athletic while he has the gym moodlet"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gymathletic force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gymathletic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gymathletic": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gymathletic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gymathletic_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim learns Athletic while he has the gym moodlet"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gymathletic force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gymathletic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gymathletic": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gymathletic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "resetleft check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "resetleft check: hooks missing: RsnBathHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"gymathletic\":false": {
+        "match": [
+          "{\"gymathletic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gymathletic\":true}"
+        ]
+      },
+      "\"gymathletic\":true": {
+        "match": [
+          "{\"gymathletic\":true}"
+        ],
+        "noMatch": [
+          "{\"gymathletic\":false}"
+        ]
+      },
+      "gymathletic force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gymathletic force (switch off): learned at the gym (bonus 0.5), after the gym moodlet is gone 0.5 stays; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gymathletic force (switch off): learned at the gym (bonus 0.5), after the gym moodlet is gone 0.5 stays; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gymathletic force (switch on): learned at the gym (bonus 0.5), after the gym moodlet is gone 0 stays; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "gymathletic force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gymathletic force (switch on): learned at the gym (bonus 0.5), after the gym moodlet is gone 0 stays; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gymathletic force (switch on): learned at the gym (bonus 0.5), after the gym moodlet is gone 0.5 stays; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gymathletic force (switch off): learned at the gym (bonus 0.5), after the gym moodlet is gone 0.5 stays; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "gymathletic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"gymathletic result (switch off): would 117954=1, fixed 117955=0, errors 117956=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"gymathletic result (switch off): would 117954=0, fixed 117955=0, errors 117956=0\"}",
+          "{\"result\": \"gymathletic result (switch on): would 117954=1, fixed 117955=0, errors 117956=0\"}"
+        ]
+      },
+      "gymathletic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"gymathletic result (switch on): would 117954=0, fixed 117955=1, errors 117956=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"gymathletic result (switch on): would 117954=0, fixed 117955=0, errors 117956=0\"}",
+          "{\"result\": \"gymathletic result (switch off): would 117954=0, fixed 117955=1, errors 117956=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireworksreset-force",
+    "bug": "a Sim reset on the way to \"Launch several\" loses the other fireworks (docs/12349)",
+    "fix": "ts3fixes ResetLeft.cs: fireworksreset (default on, EA bug fix), docs/12349",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Needs Seasons and a grown-up of the played household on his lot (the game destroys what is put into the inventory of a Sim nobody plays). He gets four new fireworks, a fifth stands some way off, and he is reset on the walk. Control: the same walk cancelled, EA gives them back. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117957 up). on: 'verdict: FIXED' (117958 up).",
+    "switches": [
+      "fireworksreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworksreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fireworksreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fireworksreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim is reset on the way to launch several fireworks"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fireworksreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fireworksreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworksreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fireworksreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fireworksreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim is reset on the way to launch several fireworks"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fireworksreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fireworksreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworksreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireworksreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "resetleft check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "resetleft check: hooks missing: RsnBathHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"fireworksreset\":false": {
+        "match": [
+          "{\"fireworksreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireworksreset\":true}"
+        ]
+      },
+      "\"fireworksreset\":true": {
+        "match": [
+          "{\"fireworksreset\":true}"
+        ],
+        "noMatch": [
+          "{\"fireworksreset\":false}"
+        ]
+      },
+      "fireworksreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireworksreset force (switch off): reset on the way to launch several, he has 0 of the other 4 fireworks; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireworksreset force (switch off): reset on the way to launch several, he has 0 of the other 4 fireworks; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fireworksreset force (switch on): reset on the way to launch several, he has 4 of the other 4 fireworks; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "fireworksreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireworksreset force (switch on): reset on the way to launch several, he has 4 of the other 4 fireworks; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireworksreset force (switch on): reset on the way to launch several, he has 0 of the other 4 fireworks; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fireworksreset force (switch off): reset on the way to launch several, he has 0 of the other 4 fireworks; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "fireworksreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"fireworksreset result (switch off): would 117957=1, fixed 117958=0, errors 117959=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fireworksreset result (switch off): would 117957=0, fixed 117958=0, errors 117959=0\"}",
+          "{\"result\": \"fireworksreset result (switch on): would 117957=1, fixed 117958=0, errors 117959=0\"}"
+        ]
+      },
+      "fireworksreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"fireworksreset result (switch on): would 117957=0, fixed 117958=1, errors 117959=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fireworksreset result (switch on): would 117957=0, fixed 117958=0, errors 117959=0\"}",
+          "{\"result\": \"fireworksreset result (switch off): would 117957=0, fixed 117958=1, errors 117959=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
