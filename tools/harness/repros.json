@@ -270679,6 +270679,838 @@
     ]
   },
   {
+    "id": "consignfeedbackscale-force",
+    "bug": "ConsignmentRegister (and the potion / bot shop registers) roll the positive-feedback bonus of a sale with RandomUtil.InterpolatedChance (a 0-100 roll) between 0-1 tunables (shipped 0.2 / 0.6, Born Salesman 0.3 / 0.7): 0.2% to 0.7% (docs/2028 #1)",
+    "fix": "ts3fixes MathScan.cs: consignfeedbackscale (+ consignfeedbackscalehh), default on, docs/2028",
+    "save": "Baseline-BP-Spring (any world; no consignment needed)",
+    "note": "Case trace: OnDailyAlarm walks sConsignedObjects, skips Sims not in the active household, and per sale calls InterpolatedChance(threshold, 1, kQualityMinimum/MaximumChanceOfPositiveFeedback, quality) (Born Salesman: the TraitTuning pair); InterpolatedChance is LinearInterpolate then RandomChance (GetFloat(0,100) < c), and no other path rolls the bonus. The fix sets the four values to percent around EA's method (per alarm, both switches, since only household Sims roll). The force step calls EA's ConsignmentRegister.OnDailyAlarm directly with sConsignedObjects / sConsignAttempts swapped for empty tables for the call (nothing sold or returned), and reads the tunables before and after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22522 up; on fixed 22521 up; errors 22520 = 0.",
+    "switches": [
+      "consignfeedbackscale",
+      "consignfeedbackscalehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": false
+        },
+        "mustMatch": "\"consignfeedbackscale\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: consignment register tunables read"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's ConsignmentRegister.OnDailyAlarm, consignments swapped out for the call"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result consignfeedbackscale"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": true,
+          "consignfeedbackscalehh": true
+        },
+        "mustMatch": "\"consignfeedbackscale\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: only active-household Sims roll, so the fix needs both switches)"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: consignment register tunables read"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's ConsignmentRegister.OnDailyAlarm, consignments swapped out for the call"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result consignfeedbackscale"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": true,
+          "consignfeedbackscalehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": true,
+          "consignfeedbackscalehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "consignfeedbackscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consignfeedbackscale result (switch off): would 22522=1, fixed 22521=0, errors 22520=0"
+        ],
+        "noMatch": [
+          "consignfeedbackscale result (switch off): would 22522=0, fixed 22521=0, errors 22520=0",
+          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=0"
+        ],
+        "noMatch": [
+          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=0, errors 22520=0",
+          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=2",
+          "consignfeedbackscale result (switch off): would 22522=1, fixed 22521=1, errors 22520=0"
+        ]
+      },
+      "\"consignfeedbackscale\":false": {
+        "match": [
+          "{\"consignfeedbackscale\":false}"
+        ],
+        "noMatch": [
+          "{\"consignfeedbackscale\":true}"
+        ]
+      },
+      "\"consignfeedbackscale\":true": {
+        "match": [
+          "{\"consignfeedbackscale\":true,\"consignfeedbackscalehh\":true}"
+        ],
+        "noMatch": [
+          "{\"consignfeedbackscale\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hecklefailscale-force",
+    "bug": "PerformanceCareer.ChanceOfHeckleFail is 0-1 (kChangeOfHeckleFail 0.1) but SingAGram, BoxOfDanger.DoTrick and BoxOfMystery.PerformTrick add it to a 0-100 chance: a heckled performer fails 0.1 points more instead of 10 (docs/2028 #2)",
+    "fix": "ts3fixes MathScan.cs: hecklefailscale (+ hecklefailscalehh), default on, docs/2028",
+    "save": "Baseline-BP-Spring (any world with an NPC teen or older)",
+    "note": "Case trace: the getter returns kChangeOfHeckleFail when FeelingHeckled, else 0; SingAGram.Run (two rolls), DoTrick.Run (two) and PerformTrick (one) add it to a RandomChance (0-100) value, the other three sites (FrontStageKit, GiantRingOfFire, BalancingBall) use it as 0-1 or x100 themselves, so the fix scales only while the performer's current interaction (InteractionQueue head, active) is one of the three. The force step gives an NPC a detached SingerCareer (OwnerDescription set, FeelingHeckled true), reads the getter with no performance (control), then with a SingAGram instance at the head of the NPC's queue for that one read (removed right after, no yield in between). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22524 up; on fixed 22523 up; errors 22520 = 0.",
+    "switches": [
+      "hecklefailscale",
+      "hecklefailscalehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hecklefailscale": false
+        },
+        "mustMatch": "\"hecklefailscale\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC teen or older"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: detached heckled SingerCareer, getter read with SingAGram at the queue head"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result hecklefailscale"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hecklefailscale": true,
+          "hecklefailscalehh": true
+        },
+        "mustMatch": "\"hecklefailscale\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: same arm for every scope (the Sim is an NPC))"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC teen or older"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: detached heckled SingerCareer, getter read with SingAGram at the queue head"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result hecklefailscale"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hecklefailscale": true,
+          "hecklefailscalehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hecklefailscale": true,
+          "hecklefailscalehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "hecklefailscale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hecklefailscale result (switch off): would 22524=1, fixed 22523=0, errors 22520=0"
+        ],
+        "noMatch": [
+          "hecklefailscale result (switch off): would 22524=0, fixed 22523=0, errors 22520=0",
+          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=0"
+        ],
+        "noMatch": [
+          "hecklefailscale result (switch on): would 22524=1, fixed 22523=0, errors 22520=0",
+          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=2",
+          "hecklefailscale result (switch off): would 22524=1, fixed 22523=1, errors 22520=0"
+        ]
+      },
+      "\"hecklefailscale\":false": {
+        "match": [
+          "{\"hecklefailscale\":false}"
+        ],
+        "noMatch": [
+          "{\"hecklefailscale\":true}"
+        ]
+      },
+      "\"hecklefailscale\":true": {
+        "match": [
+          "{\"hecklefailscale\":true,\"hecklefailscalehh\":true}"
+        ],
+        "noMatch": [
+          "{\"hecklefailscale\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsethoughtballoon-force",
+    "bug": "Sim.FeedHarvestable.StartFeedHarvestable rolls RandomChance01 (0-1) with kThoughtBalloonChance (shipped 75, a percent): the 'about to eat' balloon always shows (docs/2028 #4)",
+    "fix": "ts3fixes MathScan.cs: horsethoughtballoon (+ horsethoughtballoonhh), default on, docs/2028",
+    "save": "Baseline-BP-Spring (any world with two NPCs; a horse is used as target when there is one)",
+    "note": "Case trace: StartFeedHarvestable's only branch is RandomChance01(kThoughtBalloonChance) (GetFloat(0,1) < c), always true for 75; on a pass it reads harvestable.GetThumbnailKey() for the balloon, then adds the eat-effect handler to the state machine. The force step calls it 40 times for two NPCs with a probe harvestable whose GetThumbnailKey counts the passes (its key is invalid, so ShowBalloon shows nothing) and a detached StateMachineClient (never acquired, finalizer suppressed). With the fix (0.75) all 40 pass with p about 1e-5. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22528 up; on fixed 22527 up; errors 22520 = 0.",
+    "switches": [
+      "horsethoughtballoon",
+      "horsethoughtballoonhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethoughtballoon": false
+        },
+        "mustMatch": "\"horsethoughtballoon\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs (a horse as target when there is one)"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's StartFeedHarvestable x40 with a counting probe harvestable"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result horsethoughtballoon"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethoughtballoon": true,
+          "horsethoughtballoonhh": true
+        },
+        "mustMatch": "\"horsethoughtballoon\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: same arm for every scope (both Sims are NPCs))"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs (a horse as target when there is one)"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's StartFeedHarvestable x40 with a counting probe harvestable"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result horsethoughtballoon"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethoughtballoon": true,
+          "horsethoughtballoonhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethoughtballoon": true,
+          "horsethoughtballoonhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "horsethoughtballoon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsethoughtballoon result (switch off): would 22528=1, fixed 22527=0, errors 22520=0"
+        ],
+        "noMatch": [
+          "horsethoughtballoon result (switch off): would 22528=0, fixed 22527=0, errors 22520=0",
+          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=0"
+        ],
+        "noMatch": [
+          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=0, errors 22520=0",
+          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=2",
+          "horsethoughtballoon result (switch off): would 22528=1, fixed 22527=1, errors 22520=0"
+        ]
+      },
+      "\"horsethoughtballoon\":false": {
+        "match": [
+          "{\"horsethoughtballoon\":false}"
+        ],
+        "noMatch": [
+          "{\"horsethoughtballoon\":true}"
+        ]
+      },
+      "\"horsethoughtballoon\":true": {
+        "match": [
+          "{\"horsethoughtballoon\":true,\"horsethoughtballoonhh\":true}"
+        ],
+        "noMatch": [
+          "{\"horsethoughtballoon\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ufogemweights-force",
+    "bug": "CarUFO.TravelTo.GiveReward picks the space gem with the 5 metal weights, so only the first 5 of the 10 gems ever come (docs/2028 #3)",
+    "fix": "ts3fixes MathScan.cs: ufogemweights (+ ufogemweightshh), default on, docs/2028",
+    "save": "Baseline-BP-Spring (any world; a selected human teen or older)",
+    "note": "Case trace: GiveReward draws the reward type with the location's weights, and for Gem indexes kTravelToSpaceGemRewardGuids (10) with GetWeightedIndex(kTravelToSpaceMetalRewardWeights) (5), so index 5-9 never comes; the other branches do not touch gems. The force step makes a CarUFO.TravelTo instance with the selected Sim as actor (location Moon), sets the Moon reward weights to Gem only for the step, calls EA's private GiveReward 20 times and reads each new gem from that Sim's inventory (then removes and destroys it). P(no late gem in 20 fixed draws) is about 1e-6. 12-21 load: an NPC actor got 0 of 40 gems because EA's Inventory.AddInternal destroys anything TryToAdd puts in an NPC's inventory (testPurge, Owner IsNPC), so the actor is now the selected Sim (in scope only with ufogemweightshh, which the on arm sets). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22526 up; on fixed 22525 up; errors 22520 = 0.",
+    "switches": [
+      "ufogemweights",
+      "ufogemweightshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufogemweights": false
+        },
+        "mustMatch": "\"ufogemweights\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim (teen or older)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result ufogemweights"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufogemweights": true,
+          "ufogemweightshh": true
+        },
+        "mustMatch": "\"ufogemweights\":true",
+        "waitS": 1,
+        "note": "arm on (hh too: the actor is the selected Sim)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim (teen or older)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "result ufogemweights"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufogemweights": true,
+          "ufogemweightshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ufogemweights": true,
+          "ufogemweightshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "ufogemweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ufogemweights result (switch off): would 22526=1, fixed 22525=0, errors 22520=0"
+        ],
+        "noMatch": [
+          "ufogemweights result (switch off): would 22526=0, fixed 22525=0, errors 22520=0",
+          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=0"
+        ],
+        "noMatch": [
+          "ufogemweights result (switch on): would 22526=1, fixed 22525=0, errors 22520=0",
+          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=2",
+          "ufogemweights result (switch off): would 22526=1, fixed 22525=1, errors 22520=0"
+        ]
+      },
+      "\"ufogemweights\":false": {
+        "match": [
+          "{\"ufogemweights\":false}"
+        ],
+        "noMatch": [
+          "{\"ufogemweights\":true}"
+        ]
+      },
+      "\"ufogemweights\":true": {
+        "match": [
+          "{\"ufogemweights\":true,\"ufogemweightshh\":true}"
+        ],
+        "noMatch": [
+          "{\"ufogemweights\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,837 +274695,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "consignfeedbackscale-force",
-    "bug": "ConsignmentRegister (and the potion / bot shop registers) roll the positive-feedback bonus of a sale with RandomUtil.InterpolatedChance (a 0-100 roll) between 0-1 tunables (shipped 0.2 / 0.6, Born Salesman 0.3 / 0.7): 0.2% to 0.7% (docs/2028 #1)",
-    "fix": "ts3fixes MathScan.cs: consignfeedbackscale (+ consignfeedbackscalehh), default on, docs/2028",
-    "save": "Baseline-BP-Spring (any world; no consignment needed)",
-    "note": "Case trace: OnDailyAlarm walks sConsignedObjects, skips Sims not in the active household, and per sale calls InterpolatedChance(threshold, 1, kQualityMinimum/MaximumChanceOfPositiveFeedback, quality) (Born Salesman: the TraitTuning pair); InterpolatedChance is LinearInterpolate then RandomChance (GetFloat(0,100) < c), and no other path rolls the bonus. The fix sets the four values to percent around EA's method (per alarm, both switches, since only household Sims roll). The force step calls EA's ConsignmentRegister.OnDailyAlarm directly with sConsignedObjects / sConsignAttempts swapped for empty tables for the call (nothing sold or returned), and reads the tunables before and after. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22522 up; on fixed 22521 up; errors 22520 = 0.",
-    "switches": [
-      "consignfeedbackscale",
-      "consignfeedbackscalehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignfeedbackscale": false
-        },
-        "mustMatch": "\"consignfeedbackscale\":false",
-        "waitS": 1,
-        "note": "arm off (runtime switch)"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: consignment register tunables read"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "off arm: EA's ConsignmentRegister.OnDailyAlarm, consignments swapped out for the call"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result consignfeedbackscale"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignfeedbackscale": true,
-          "consignfeedbackscalehh": true
-        },
-        "mustMatch": "\"consignfeedbackscale\":true",
-        "waitS": 1,
-        "note": "arm on (hh too: only active-household Sims roll, so the fix needs both switches)"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: consignment register tunables read"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "on arm: EA's ConsignmentRegister.OnDailyAlarm, consignments swapped out for the call"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result consignfeedbackscale"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignfeedbackscale": true,
-          "consignfeedbackscalehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "consignfeedbackscale": true,
-          "consignfeedbackscalehh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "consignfeedbackscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"consignfeedbackscale force (switch off): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 0.2 to 0.6 (0.2% to 0.6%), tunables after 0.2/0.6; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"consignfeedbackscale force (switch on): EA's ConsignmentRegister.OnDailyAlarm (consignments swapped out for the call): positive feedback chance 0.2 to 0.6 on the 0-100 roll, alarm ran with 20 to 60 (percent), tunables after 0.2/0.6; would 0, fixed 1, errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "consignfeedbackscale result (switch off): would 22522=1, fixed 22521=0, errors 22520=0"
-        ],
-        "noMatch": [
-          "consignfeedbackscale result (switch off): would 22522=0, fixed 22521=0, errors 22520=0",
-          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=0"
-        ],
-        "noMatch": [
-          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=0, errors 22520=0",
-          "consignfeedbackscale result (switch on): would 22522=1, fixed 22521=1, errors 22520=2",
-          "consignfeedbackscale result (switch off): would 22522=1, fixed 22521=1, errors 22520=0"
-        ]
-      },
-      "\"consignfeedbackscale\":false": {
-        "match": [
-          "{\"consignfeedbackscale\":false}"
-        ],
-        "noMatch": [
-          "{\"consignfeedbackscale\":true}"
-        ]
-      },
-      "\"consignfeedbackscale\":true": {
-        "match": [
-          "{\"consignfeedbackscale\":true,\"consignfeedbackscalehh\":true}"
-        ],
-        "noMatch": [
-          "{\"consignfeedbackscale\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hecklefailscale-force",
-    "bug": "PerformanceCareer.ChanceOfHeckleFail is 0-1 (kChangeOfHeckleFail 0.1) but SingAGram, BoxOfDanger.DoTrick and BoxOfMystery.PerformTrick add it to a 0-100 chance: a heckled performer fails 0.1 points more instead of 10 (docs/2028 #2)",
-    "fix": "ts3fixes MathScan.cs: hecklefailscale (+ hecklefailscalehh), default on, docs/2028",
-    "save": "Baseline-BP-Spring (any world with an NPC teen or older)",
-    "note": "Case trace: the getter returns kChangeOfHeckleFail when FeelingHeckled, else 0; SingAGram.Run (two rolls), DoTrick.Run (two) and PerformTrick (one) add it to a RandomChance (0-100) value, the other three sites (FrontStageKit, GiantRingOfFire, BalancingBall) use it as 0-1 or x100 themselves, so the fix scales only while the performer's current interaction (InteractionQueue head, active) is one of the three. The force step gives an NPC a detached SingerCareer (OwnerDescription set, FeelingHeckled true), reads the getter with no performance (control), then with a SingAGram instance at the head of the NPC's queue for that one read (removed right after, no yield in between). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22524 up; on fixed 22523 up; errors 22520 = 0.",
-    "switches": [
-      "hecklefailscale",
-      "hecklefailscalehh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hecklefailscale": false
-        },
-        "mustMatch": "\"hecklefailscale\":false",
-        "waitS": 1,
-        "note": "arm off (runtime switch)"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC teen or older"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "off arm: detached heckled SingerCareer, getter read with SingAGram at the queue head"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result hecklefailscale"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hecklefailscale": true,
-          "hecklefailscalehh": true
-        },
-        "mustMatch": "\"hecklefailscale\":true",
-        "waitS": 1,
-        "note": "arm on (hh too: same arm for every scope (the Sim is an NPC))"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC teen or older"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "on arm: detached heckled SingerCareer, getter read with SingAGram at the queue head"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result hecklefailscale"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hecklefailscale": true,
-          "hecklefailscalehh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hecklefailscale": true,
-          "hecklefailscalehh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "hecklefailscale_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hecklefailscale force (switch off): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0 with no performance, 0.1 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"hecklefailscale force (switch on): Ann Lee (heckled, detached SingerCareer): ChanceOfHeckleFail 0.1 with no performance, 10 with SingAGram at the queue head (EA's kChangeOfHeckleFail 0.1, added to a 0-100 chance); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hecklefailscale result (switch off): would 22524=1, fixed 22523=0, errors 22520=0"
-        ],
-        "noMatch": [
-          "hecklefailscale result (switch off): would 22524=0, fixed 22523=0, errors 22520=0",
-          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=0"
-        ],
-        "noMatch": [
-          "hecklefailscale result (switch on): would 22524=1, fixed 22523=0, errors 22520=0",
-          "hecklefailscale result (switch on): would 22524=1, fixed 22523=1, errors 22520=2",
-          "hecklefailscale result (switch off): would 22524=1, fixed 22523=1, errors 22520=0"
-        ]
-      },
-      "\"hecklefailscale\":false": {
-        "match": [
-          "{\"hecklefailscale\":false}"
-        ],
-        "noMatch": [
-          "{\"hecklefailscale\":true}"
-        ]
-      },
-      "\"hecklefailscale\":true": {
-        "match": [
-          "{\"hecklefailscale\":true,\"hecklefailscalehh\":true}"
-        ],
-        "noMatch": [
-          "{\"hecklefailscale\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "horsethoughtballoon-force",
-    "bug": "Sim.FeedHarvestable.StartFeedHarvestable rolls RandomChance01 (0-1) with kThoughtBalloonChance (shipped 75, a percent): the 'about to eat' balloon always shows (docs/2028 #4)",
-    "fix": "ts3fixes MathScan.cs: horsethoughtballoon (+ horsethoughtballoonhh), default on, docs/2028",
-    "save": "Baseline-BP-Spring (any world with two NPCs; a horse is used as target when there is one)",
-    "note": "Case trace: StartFeedHarvestable's only branch is RandomChance01(kThoughtBalloonChance) (GetFloat(0,1) < c), always true for 75; on a pass it reads harvestable.GetThumbnailKey() for the balloon, then adds the eat-effect handler to the state machine. The force step calls it 40 times for two NPCs with a probe harvestable whose GetThumbnailKey counts the passes (its key is invalid, so ShowBalloon shows nothing) and a detached StateMachineClient (never acquired, finalizer suppressed). With the fix (0.75) all 40 pass with p about 1e-5. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22528 up; on fixed 22527 up; errors 22520 = 0.",
-    "switches": [
-      "horsethoughtballoon",
-      "horsethoughtballoonhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "horsethoughtballoon": false
-        },
-        "mustMatch": "\"horsethoughtballoon\":false",
-        "waitS": 1,
-        "note": "arm off (runtime switch)"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs (a horse as target when there is one)"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "off arm: EA's StartFeedHarvestable x40 with a counting probe harvestable"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result horsethoughtballoon"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "horsethoughtballoon": true,
-          "horsethoughtballoonhh": true
-        },
-        "mustMatch": "\"horsethoughtballoon\":true",
-        "waitS": 1,
-        "note": "arm on (hh too: same arm for every scope (both Sims are NPCs))"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs (a horse as target when there is one)"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "on arm: EA's StartFeedHarvestable x40 with a counting probe harvestable"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result horsethoughtballoon"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "horsethoughtballoon": true,
-          "horsethoughtballoonhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "horsethoughtballoon": true,
-          "horsethoughtballoonhh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "horsethoughtballoon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"horsethoughtballoon force (switch off): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 40/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"horsethoughtballoon force (switch on): EA's StartFeedHarvestable x40, Ann Lee feeding Rex (horse True): balloon roll passed 29/40 (kThoughtBalloonChance 75 on a 0-1 roll); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "horsethoughtballoon result (switch off): would 22528=1, fixed 22527=0, errors 22520=0"
-        ],
-        "noMatch": [
-          "horsethoughtballoon result (switch off): would 22528=0, fixed 22527=0, errors 22520=0",
-          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=0"
-        ],
-        "noMatch": [
-          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=0, errors 22520=0",
-          "horsethoughtballoon result (switch on): would 22528=1, fixed 22527=1, errors 22520=2",
-          "horsethoughtballoon result (switch off): would 22528=1, fixed 22527=1, errors 22520=0"
-        ]
-      },
-      "\"horsethoughtballoon\":false": {
-        "match": [
-          "{\"horsethoughtballoon\":false}"
-        ],
-        "noMatch": [
-          "{\"horsethoughtballoon\":true}"
-        ]
-      },
-      "\"horsethoughtballoon\":true": {
-        "match": [
-          "{\"horsethoughtballoon\":true,\"horsethoughtballoonhh\":true}"
-        ],
-        "noMatch": [
-          "{\"horsethoughtballoon\":false}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "ufogemweights-force",
-    "bug": "CarUFO.TravelTo.GiveReward picks the space gem with the 5 metal weights, so only the first 5 of the 10 gems ever come (docs/2028 #3)",
-    "fix": "ts3fixes MathScan.cs: ufogemweights (+ ufogemweightshh), default on, docs/2028",
-    "save": "Baseline-BP-Spring (any world; a selected human teen or older)",
-    "note": "Case trace: GiveReward draws the reward type with the location's weights, and for Gem indexes kTravelToSpaceGemRewardGuids (10) with GetWeightedIndex(kTravelToSpaceMetalRewardWeights) (5), so index 5-9 never comes; the other branches do not touch gems. The force step makes a CarUFO.TravelTo instance with the selected Sim as actor (location Moon), sets the Moon reward weights to Gem only for the step, calls EA's private GiveReward 20 times and reads each new gem from that Sim's inventory (then removes and destroys it). P(no late gem in 20 fixed draws) is about 1e-6. 12-21 load: an NPC actor got 0 of 40 gems because EA's Inventory.AddInternal destroys anything TryToAdd puts in an NPC's inventory (testPurge, Owner IsNPC), so the actor is now the selected Sim (in scope only with ufogemweightshh, which the on arm sets). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22526 up; on fixed 22525 up; errors 22520 = 0.",
-    "switches": [
-      "ufogemweights",
-      "ufogemweightshh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ufogemweights": false
-        },
-        "mustMatch": "\"ufogemweights\":false",
-        "waitS": 1,
-        "note": "arm off (runtime switch)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the selected Sim (teen or older)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "off arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result ufogemweights"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ufogemweights": true,
-          "ufogemweightshh": true
-        },
-        "mustMatch": "\"ufogemweights\":true",
-        "waitS": 1,
-        "note": "arm on (hh too: the actor is the selected Sim)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the selected Sim (teen or older)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "on arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MathScanCheck",
-          "args": [
-            "result ufogemweights"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ufogemweights": true,
-          "ufogemweightshh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ufogemweights": true,
-          "ufogemweightshh": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "ufogemweights_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ufogemweights force (switch off): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 0 of them from the last 5 of the 10 (none); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"ufogemweights force (switch on): EA's CarUFO.TravelTo.GiveReward x40 for Ann Lee (Moon weights gems only): 40 gems, 21 of them from the last 5 of the 10 (Diamond,Pink); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ufogemweights result (switch off): would 22526=1, fixed 22525=0, errors 22520=0"
-        ],
-        "noMatch": [
-          "ufogemweights result (switch off): would 22526=0, fixed 22525=0, errors 22520=0",
-          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=0"
-        ],
-        "noMatch": [
-          "ufogemweights result (switch on): would 22526=1, fixed 22525=0, errors 22520=0",
-          "ufogemweights result (switch on): would 22526=1, fixed 22525=1, errors 22520=2",
-          "ufogemweights result (switch off): would 22526=1, fixed 22525=1, errors 22520=0"
-        ]
-      },
-      "\"ufogemweights\":false": {
-        "match": [
-          "{\"ufogemweights\":false}"
-        ],
-        "noMatch": [
-          "{\"ufogemweights\":true}"
-        ]
-      },
-      "\"ufogemweights\":true": {
-        "match": [
-          "{\"ufogemweights\":true,\"ufogemweightshh\":true}"
-        ],
-        "noMatch": [
-          "{\"ufogemweights\":false}"
-        ]
-      }
-    }
   }
 ]
