@@ -72,7 +72,7 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sSkfMade != null; SkfUndo(); Dictionary<string, object> u = Util.Obj(); u["puppy_removed"] = had; return u; }
+            if (op == "undo") { bool had = sSkfMade != null; SkfUndo1411(); Dictionary<string, object> u = Util.Obj(); u["puppy_removed"] = had; return u; }
             if (op == "setup")
             {
                 SkfReadRadius();
@@ -104,9 +104,9 @@ namespace Ts3Agent
                     sSkfMade = pup;
                     Vector3 p = sSkfSim.Position;
                     Sim ps = pup.Instantiate(new Vector3(p.x + 1.5f, p.y, p.z));
-                    if (ps == null) { SkfUndo(); throw new McpException("streakpets_force: the puppy did not instantiate"); }
+                    if (ps == null) { SkfUndo1411(); throw new McpException("streakpets_force: the puppy did not instantiate"); }
                     sSkfPet = SkfNear(sSkfSim, false);
-                    if (sSkfPet == null) { SkfUndo(); throw new McpException("streakpets_force: the new puppy is not within " + sSkfRadius + " m of " + sSkfSim.FullName); }
+                    if (sSkfPet == null) { SkfUndo1411(); throw new McpException("streakpets_force: the new puppy is not within " + sSkfRadius + " m of " + sSkfSim.FullName); }
                 }
                 sSkfBase = (int[])SkfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
@@ -142,7 +142,7 @@ namespace Ts3Agent
             return res;
         }
 
-        static void SkfUndo()
+        static void SkfUndo1411()
         {
             try { if (sSkfSim != null && !sSkfSim.HasBeenDestroyed && sSkfSim.InteractionQueue != null) sSkfSim.InteractionQueue.CancelAllInteractions(); } catch (Exception) { }
             if (sSkfMade != null)
