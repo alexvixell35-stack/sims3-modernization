@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "boardinggifts-force",
+    "bug": "BoardingSchool.RemoveCommon puts the gifts into the inventory and then calls OnRemovedFromSchool, which empties that inventory before it puts the stored one back (docs/8702)",
+    "fix": "ts3fixes BoardingReturn.cs: boardinggifts (default on, EA bug fix), docs/8702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every student who learned guitar, bass, drums, piano or photography there: he comes home with the skill but never with the instrument or the camera. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74060 up). on: 'verdict: FIXED' (fixed 74061 up). errors 74062 = 0.",
+    "switches": [
+      "boardinggifts"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardinggifts": false
+        },
+        "mustMatch": "\"boardinggifts\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC whose belongings are stored as for boarding school"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: gives him the guitar of a new Guitar skill and lets him leave the school"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardinggiftsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardinggifts": true
+        },
+        "mustMatch": "\"boardinggifts\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC whose belongings are stored as for boarding school"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: gives him the guitar of a new Guitar skill and lets him leave the school"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardinggiftsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardinggifts": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardinggifts": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardinggifts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boardinggifts\":false": {
+        "match": [
+          "{\"boardinggifts\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardinggifts\":true}"
+        ]
+      },
+      "\"boardinggifts\":true": {
+        "match": [
+          "{\"boardinggifts\":true}"
+        ],
+        "noMatch": [
+          "{\"boardinggifts\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0"
+        ],
+        "noMatch": [
+          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0",
+          "boardinggifts result (switch off): would 74060=0, fixed 74061=0, errors 74062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0"
+        ],
+        "noMatch": [
+          "boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0",
+          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=2",
+          "boardinggifts result (switch on): would 74060=1, fixed 74061=0, errors 74062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "inventoryrefused-force",
+    "bug": "Inventory.RestoreInventoryFromList destroys whatever the Sim cannot carry, and a teen cannot carry the bicycle of a child (docs/8702)",
+    "fix": "ts3fixes BoardingReturn.cs: inventoryrefused (default on, EA bug fix), docs/8702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child goes to boarding school with a bicycle and comes home as a teen: the bicycle is gone, without a notice. The same loop gives back the belongings after a free vacation and a trip as a performer. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74063 up). on: 'verdict: FIXED' (fixed 74064 up). errors 74065 = 0.",
+    "switches": [
+      "inventoryrefused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventoryrefused": false
+        },
+        "mustMatch": "\"inventoryrefused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a child bicycle"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: gives his stored belongings back with the bicycle among them"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventoryrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventoryrefused": true
+        },
+        "mustMatch": "\"inventoryrefused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a child bicycle"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: gives his stored belongings back with the bicycle among them"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventoryrefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventoryrefused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inventoryrefused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "inventoryrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"inventoryrefused\":false": {
+        "match": [
+          "{\"inventoryrefused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"inventoryrefused\":true}"
+        ]
+      },
+      "\"inventoryrefused\":true": {
+        "match": [
+          "{\"inventoryrefused\":true}"
+        ],
+        "noMatch": [
+          "{\"inventoryrefused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "inventoryrefused result (switch off): would 74063=1, fixed 74064=0, errors 74065=0"
+        ],
+        "noMatch": [
+          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=0",
+          "inventoryrefused result (switch off): would 74063=0, fixed 74064=0, errors 74065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=0"
+        ],
+        "noMatch": [
+          "inventoryrefused result (switch off): would 74063=1, fixed 74064=0, errors 74065=0",
+          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=2",
+          "inventoryrefused result (switch on): would 74063=1, fixed 74064=0, errors 74065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scavengeragain-force",
+    "bug": "the hunt alarm belongs to the Sim object, but AddSimToManager looks only for the entry in its list, which stays when the object goes (docs/8702)",
+    "fix": "ts3fixes BoardingReturn.cs: scavengeragain (default on, EA bug fix), docs/8702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child comes home from boarding school (or is removed and made again in the same town in another way): no scavenger hunt is ever offered again until the game is loaded anew. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74069 up). on: 'verdict: FIXED' (fixed 74070 up). errors 74071 = 0.",
+    "switches": [
+      "scavengeragain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengeragain": false
+        },
+        "mustMatch": "\"scavengeragain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim of the played household"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: removes the alarm as the end of his Sim object does and lets him come back"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengeragainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengeragain": true
+        },
+        "mustMatch": "\"scavengeragain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim of the played household"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: removes the alarm as the end of his Sim object does and lets him come back"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengeragainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengeragain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengeragain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "scavengeragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"scavengeragain\":false": {
+        "match": [
+          "{\"scavengeragain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"scavengeragain\":true}"
+        ]
+      },
+      "\"scavengeragain\":true": {
+        "match": [
+          "{\"scavengeragain\":true}"
+        ],
+        "noMatch": [
+          "{\"scavengeragain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scavengeragain result (switch off): would 74069=1, fixed 74070=0, errors 74071=0"
+        ],
+        "noMatch": [
+          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=0",
+          "scavengeragain result (switch off): would 74069=0, fixed 74070=0, errors 74071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=0"
+        ],
+        "noMatch": [
+          "scavengeragain result (switch off): would 74069=1, fixed 74070=0, errors 74071=0",
+          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=2",
+          "scavengeragain result (switch on): would 74069=1, fixed 74070=0, errors 74071=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "boardinggifts-force",
-    "bug": "BoardingSchool.RemoveCommon puts the gifts into the inventory and then calls OnRemovedFromSchool, which empties that inventory before it puts the stored one back (docs/8702)",
-    "fix": "ts3fixes BoardingReturn.cs: boardinggifts (default on, EA bug fix), docs/8702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every student who learned guitar, bass, drums, piano or photography there: he comes home with the skill but never with the instrument or the camera. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74060 up). on: 'verdict: FIXED' (fixed 74061 up). errors 74062 = 0.",
-    "switches": [
-      "boardinggifts"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardinggifts": false
-        },
-        "mustMatch": "\"boardinggifts\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC whose belongings are stored as for boarding school"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: gives him the guitar of a new Guitar skill and lets him leave the school"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardinggiftsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardinggifts": true
-        },
-        "mustMatch": "\"boardinggifts\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC whose belongings are stored as for boarding school"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: gives him the guitar of a new Guitar skill and lets him leave the school"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardinggiftsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardinggifts": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "boardinggifts": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "boardinggifts_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardinggifts force (switch off): the guitar he earned is still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"boardinggifts force (switch on): the guitar he earned is still his False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"boardinggifts\":false": {
-        "match": [
-          "{\"boardinggifts\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"boardinggifts\":true}"
-        ]
-      },
-      "\"boardinggifts\":true": {
-        "match": [
-          "{\"boardinggifts\":true}"
-        ],
-        "noMatch": [
-          "{\"boardinggifts\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0"
-        ],
-        "noMatch": [
-          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0",
-          "boardinggifts result (switch off): would 74060=0, fixed 74061=0, errors 74062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=0"
-        ],
-        "noMatch": [
-          "boardinggifts result (switch off): would 74060=1, fixed 74061=0, errors 74062=0",
-          "boardinggifts result (switch on): would 74060=1, fixed 74061=1, errors 74062=2",
-          "boardinggifts result (switch on): would 74060=1, fixed 74061=0, errors 74062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "inventoryrefused-force",
-    "bug": "Inventory.RestoreInventoryFromList destroys whatever the Sim cannot carry, and a teen cannot carry the bicycle of a child (docs/8702)",
-    "fix": "ts3fixes BoardingReturn.cs: inventoryrefused (default on, EA bug fix), docs/8702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child goes to boarding school with a bicycle and comes home as a teen: the bicycle is gone, without a notice. The same loop gives back the belongings after a free vacation and a trip as a performer. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74063 up). on: 'verdict: FIXED' (fixed 74064 up). errors 74065 = 0.",
-    "switches": [
-      "inventoryrefused"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inventoryrefused": false
-        },
-        "mustMatch": "\"inventoryrefused\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a child bicycle"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: gives his stored belongings back with the bicycle among them"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InventoryrefusedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inventoryrefused": true
-        },
-        "mustMatch": "\"inventoryrefused\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a child bicycle"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: gives his stored belongings back with the bicycle among them"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InventoryrefusedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "inventoryrefused": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "inventoryrefused": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "inventoryrefused_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"inventoryrefused force (switch off): the bicycle he has outgrown is still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"inventoryrefused force (switch on): the bicycle he has outgrown is still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"inventoryrefused\":false": {
-        "match": [
-          "{\"inventoryrefused\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"inventoryrefused\":true}"
-        ]
-      },
-      "\"inventoryrefused\":true": {
-        "match": [
-          "{\"inventoryrefused\":true}"
-        ],
-        "noMatch": [
-          "{\"inventoryrefused\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "inventoryrefused result (switch off): would 74063=1, fixed 74064=0, errors 74065=0"
-        ],
-        "noMatch": [
-          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=0",
-          "inventoryrefused result (switch off): would 74063=0, fixed 74064=0, errors 74065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=0"
-        ],
-        "noMatch": [
-          "inventoryrefused result (switch off): would 74063=1, fixed 74064=0, errors 74065=0",
-          "inventoryrefused result (switch on): would 74063=1, fixed 74064=1, errors 74065=2",
-          "inventoryrefused result (switch on): would 74063=1, fixed 74064=0, errors 74065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "scavengeragain-force",
-    "bug": "the hunt alarm belongs to the Sim object, but AddSimToManager looks only for the entry in its list, which stays when the object goes (docs/8702)",
-    "fix": "ts3fixes BoardingReturn.cs: scavengeragain (default on, EA bug fix), docs/8702",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child comes home from boarding school (or is removed and made again in the same town in another way): no scavenger hunt is ever offered again until the game is loaded anew. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74069 up). on: 'verdict: FIXED' (fixed 74070 up). errors 74071 = 0.",
-    "switches": [
-      "scavengeragain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "scavengeragain": false
-        },
-        "mustMatch": "\"scavengeragain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Sim of the played household"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: removes the alarm as the end of his Sim object does and lets him come back"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ScavengeragainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "scavengeragain": true
-        },
-        "mustMatch": "\"scavengeragain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Sim of the played household"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: removes the alarm as the end of his Sim object does and lets him come back"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ScavengeragainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "scavengeragain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "scavengeragain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "scavengeragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"scavengeragain force (switch off): a child who came back gets a next scavenger hunt False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"scavengeragain force (switch on): a child who came back gets a next scavenger hunt False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"scavengeragain\":false": {
-        "match": [
-          "{\"scavengeragain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"scavengeragain\":true}"
-        ]
-      },
-      "\"scavengeragain\":true": {
-        "match": [
-          "{\"scavengeragain\":true}"
-        ],
-        "noMatch": [
-          "{\"scavengeragain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "scavengeragain result (switch off): would 74069=1, fixed 74070=0, errors 74071=0"
-        ],
-        "noMatch": [
-          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=0",
-          "scavengeragain result (switch off): would 74069=0, fixed 74070=0, errors 74071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=0"
-        ],
-        "noMatch": [
-          "scavengeragain result (switch off): would 74069=1, fixed 74070=0, errors 74071=0",
-          "scavengeragain result (switch on): would 74069=1, fixed 74070=1, errors 74071=2",
-          "scavengeragain result (switch on): would 74069=1, fixed 74070=0, errors 74071=0"
-        ]
-      }
-    }
   }
 ]
