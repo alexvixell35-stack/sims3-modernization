@@ -33,6 +33,7 @@ namespace Ts3Agent
         static List<Sim> sFokReacted;
         static bool sFokWasGhost, sFokPut, sFokBug, sFokCtl, sFokRead;
         static ReactionBroadcaster sFokCast;
+        static GameObject sFokPhone;
         static InteractionInstance sFokWatch, sFokOrdered, sFokClick, sFokClick2;
         static int[] sFokBase;
         static string sFokWhat, sFokKind;
@@ -293,6 +294,10 @@ namespace Ts3Agent
                     Sim c = sFokSims[2];
                     if (FokWaits(a) != 2 || FokWaits(b) != 2 || c.InteractionQueue.RunningInteraction == null) throw new McpException("setup: the test orders are not there");
                     FokCast(c);
+                    // EA's Watch is only taken for a phone somebody is using, and he only stands and waits
+                    sFokPhone = c.Inventory.Find<IPhoneSmart>() as GameObject;
+                    if (sFokPhone == null) throw new McpException("setup: the phone is gone");
+                    if (!sFokPhone.IsActorUsingMe(c)) sFokPhone.AddToUseList(c); else sFokPhone = null;
                     FokVideo v = (FokVideo)Delegate.CreateDelegate(typeof(FokVideo), c, typeof(Sim).GetMethod("ReactToSmartPhoneVideo", kFokAll));  // bind-ok: Sim.ReactToSmartPhoneVideo is concrete
                     v(a, sFokCast, WatchReactions.WatchAndFeelPositive); v(b, sFokCast, WatchReactions.WatchAndFeelPositive);
                     // EA puts it at the head, or behind a locked head: before the last order either way
@@ -363,6 +368,7 @@ namespace Ts3Agent
         static void FokUndo()
         {
             if (sFokCast != null) sFokCast.Dispose();
+            if (sFokPhone != null && !sFokPhone.HasBeenDestroyed && sFokSims.Count > 2) sFokPhone.RemoveFromUseList(sFokSims[2]);
             if (sFokGhost != null && !sFokGhost.HasBeenDestroyed) { sFokGhost.SimDescription.IsGhost = sFokWasGhost; sFokGhost.SimsReactedToGhost = sFokReacted; }
             foreach (Sim s in sFokSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
             TstgBack();
@@ -375,7 +381,7 @@ namespace Ts3Agent
             }
             foreach (GameObject g in sFokMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFokSims.Clear(); sFokMade.Clear();
-            sFokDog = null; sFokGhost = null; sFokReacted = null; sFokCast = null; sFokWatch = sFokOrdered = sFokClick = sFokClick2 = null; sFokBase = null; sFokWhat = null;
+            sFokDog = null; sFokGhost = null; sFokReacted = null; sFokCast = null; sFokPhone = null; sFokWatch = sFokOrdered = sFokClick = sFokClick2 = null; sFokBase = null; sFokWhat = null;
             sFokBug = sFokCtl = sFokRead = sFokWasGhost = false;
             sFokBaseAtSetup = (AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[] ?? new int[0]).Clone() as int[];
         }
