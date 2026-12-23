@@ -147,6 +147,7 @@ namespace Ts3Fixes
                 case "castintreset": return EpLive(typeof(CasTintHook), 2);
                 case "castquick": return EpLive(typeof(CastFillHook), 1);
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
+                case "catfishpresent": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PtlAskHook), 0), EpLive(typeof(PtlFishHook), 0)), EpLive(typeof(PtlHouseHook), 0)), EpLive(typeof(PtlLoyalHook), 0, "sPtlBase", sPtlBase, null, "sPtlBase", sPtlBase, "static"));
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);

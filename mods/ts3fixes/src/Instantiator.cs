@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kCatFishPresent = true;  // ON by default; catfishpresent (docs/12360): a cat sent to fish by a Sim brings the fish to him and learns with the Cat Person factor
+        [Tunable] public static bool kAlphaFish = true;  // ON by default; alphafish (docs/12360): the Alpha Pet reward counts when a cat fishes
+        [Tunable] public static bool kLoyalDog = true;  // ON by default; loyaldog (docs/12360): a Loyal pet becomes a best friend at the lower limit EA wrote for friendly or loyal pets
+        [Tunable] public static bool kCatFishMeal = true;  // ON by default; catfishmeal (docs/12360): a hungry cat that eats its catch at the water gets the moodlet for an eaten fish
+        [Tunable] public static bool kPetSingMore = true;  // ON by default; petsingmore (docs/12360): pets can sing along to the party music of a fairy house
 
         public const string Version = "0.1.1";
 
