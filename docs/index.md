@@ -713,3 +713,4 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - `docs/handoff/v036-final-candidate-1221.md` (2026-12-21): v0.3.6 final candidate state (merge/v036-candidate-1220): snap-out household switches OFF, sets v036final-1221-steam167 / -ea169, queues v036-steam/ea-v036final-1221, what was verified and what was not.
 - `docs/handoff/auto-handoff-v2-1220.md`: auto-handoff hook v2: measured hook inputs (session_crons, PostToolUse, SessionEnd time), design, mod interface, results, open live cases; driver `tools/claude-handoff-lab/`.
 - `docs/12224-after-death-2.md` (2026-12-23, decompiled, built, NOT RUN): Sims won back from Death: `savedsimkeep` (114200-114202, ON). Repros `<switch>-force`, queues `force-<switch>-1223`.
+- `docs/12224-after-death-2.md` (2026-12-23, decompiled, built, NOT RUN): a second death: `secondgrief` (114203-114205, ON). Repros `<switch>-force`, queues `force-<switch>-1223`.
