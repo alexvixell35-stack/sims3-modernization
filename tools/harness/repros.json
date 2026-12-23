@@ -270881,20 +270881,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is busy, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is busy, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is busy, still waiting False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is busy, still waiting False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is passed out, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is passed out, still waiting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"spellwaitcap force (switch off): autonomous cast on a Sim that is busy, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spellwaitcap force (switch on): autonomous cast on a Sim that is busy, still waiting True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"spellwaitcap\":false": {

@@ -18,11 +18,11 @@ namespace Ts3Agent
 {
     // Forced repros for docs/6301 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    //   spellwaitcap_force:  a witch NPC with a wand next to an NPC that is passed out for four hours; trigger queues an autonomous
+    //   spellwaitcap_force:  a witch NPC with a wand next to an NPC kept busy by an action of our own that never ends (a pass-out ended or was overtaken, run r22-asn3); trigger queues an autonomous
     //                        Good Luck Charm. EA's limit (kNumMinToWaitOnPreSync) is 3 minutes until undo. BROKEN = still waiting.
     //                        EA refuses the charm below its Spellcasting level (kSpellLevels, 1), and a new witch has no skill at all
     //                        (run r22-q3): the step gives her that level. Autonomous on purpose: a player's cast waits as in EA's code.
-    //                        op ready: both Sims are free; op over: the limit has passed and was counted.
+    //                        op ready: the witch is free and the other one is held; op over: the limit has passed and was counted.
     //   spelltips_force:     a witch NPC; trigger asks EA's PracticeSpellCasting entry for its pie menu choices. BROKEN = no tips one.
     //   fireblastbake_force: CastFireBlast's preparation for a cast that simply failed. BROKEN = the target has an open outfit change.
     // undo takes back the occult, skill, wand, field and interactions made for the test.
@@ -91,6 +91,8 @@ namespace Ts3Agent
             if (k.SkillLevel < MagicWand.kSpellLevels[0]) k.ForceSkillLevelUp(MagicWand.kSpellLevels[0]);
             a.Autonomy.IncrementAutonomyDisabled(); b.Autonomy.IncrementAutonomyDisabled(); sWlfHeld = true;
             if (!GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(b.Position), false)) throw new McpException("spellwaitcap_force: no free spot next to " + b.FullName);
+            if (!ForceHelp.Unfog(b)) throw new McpException("spellwaitcap_force: " + b.FullName + " is in an unexplored room");
+            ForceHelp.Push("spellwaitcap", b, ForceHelp.Hold(b));
             FieldInfo f = WlfLimitField();
             sWlfLimit = f.GetValue(null);
             f.SetValue(null, 3);
@@ -112,11 +114,8 @@ namespace Ts3Agent
             if (part == 0)
             {
                 sWlfCast = MagicWand.CastGoodLuckCharm.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
+                if (!(b.CurrentInteraction is ForceHelp.Held)) throw new McpException("spellwaitcap_force: " + b.FullName + " is not held any more (" + b.CurrentInteraction + ")");
                 WlfPush(a, sWlfCast);
-                BuffExhausted.PassOut busy = BuffExhausted.PassOut.Singleton.CreateInstance(b, b, new InteractionPriority(InteractionPriorityLevel.High), false, false) as BuffExhausted.PassOut;
-                busy.IgnoreExhaustedBuff = true;
-                busy.PassOutMinutesOverride = 240f;
-                WlfPush(b, busy);
             }
             else if (part == 1)
             {
@@ -170,7 +169,7 @@ namespace Ts3Agent
             if (sWlfA == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "ready")
             {
-                r["ready"] = part != 0 || sWlfA.InteractionQueue.Count == 0 && sWlfB.InteractionQueue.Count == 0;
+                r["ready"] = part != 0 || sWlfA.InteractionQueue.Count == 0 && sWlfB.CurrentInteraction is ForceHelp.Held;
                 r["sim"] = "" + sWlfA.CurrentInteraction; r["sim2"] = "" + sWlfB.CurrentInteraction;
                 return r;
             }
@@ -190,6 +189,7 @@ namespace Ts3Agent
                 bool over = sWlfDone;
                 if (part == 0) over = now[at] > sWlfBase[at] || now[at + 2] > sWlfBase[at + 2] || now[at + 1] > sWlfBase[at + 1] && sWlfA.CurrentInteraction != sWlfCast;
                 r["over"] = over;
+                r["cast"] = sWlfCast == null ? "" : sWlfA.CurrentInteraction == sWlfCast ? "runs" : "not running";
                 r["sim"] = "" + sWlfA.CurrentInteraction; r["sim2"] = "" + sWlfB.CurrentInteraction;
                 return r;
             }
@@ -199,7 +199,7 @@ namespace Ts3Agent
             {
                 bool waits = sWlfA.CurrentInteraction == sWlfCast;
                 sWlfBroken = waits; sWlfOk = !waits;
-                sWlfDetail = "autonomous cast on a Sim that is passed out, still waiting " + waits;
+                sWlfDetail = "autonomous cast on a Sim that is busy, still waiting " + waits;
             }
             else if (part == 2)
             {

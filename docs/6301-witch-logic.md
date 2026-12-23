@@ -69,7 +69,7 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 
 | Repro | What it does |
 |---|---|
-| `spellwaitcap-force` | An autonomous Good Luck Charm on an NPC that is passed out. EA's limit is 3 minutes during the test only. |
+| `spellwaitcap-force` | An autonomous Good Luck Charm on an NPC that is kept busy. EA's limit is 3 minutes during the test only. |
 | `spelltips-force` | Asks EA's practice entry for a witch NPC's pie menu choices. |
 | `fireblastbake-force` | Runs the preparation of a Fire Blast that simply failed. |
 
