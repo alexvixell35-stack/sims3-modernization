@@ -619,6 +619,7 @@ namespace Ts3Fixes
                 case "iafailmemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "icecreamdirect": return EpLive(typeof(IceCreamHook), 1);
                 case "igloohelper": return EpLive(typeof(SmpIglooHook), 0);
+                case "icemeltkeep": return EpLive(typeof(HscViewHook), 0);
                 case "igloolookats": return EpLive(typeof(B12IlHook), 1, "sIlIgloo", sIlIgloo, null);
                 case "indoorcap": return EpLive(typeof(IndoorPositionsHook), 1);
                 case "infantexitfair": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ChcAttackWithClawHook), 0), EpLive(typeof(ChcChairHook), 0)), EpLive(typeof(ChcCribHook), 0)), EpLive(typeof(ChcExitHook), 0)), EpLive(typeof(ChcInChairHook), 0)), EpLive(typeof(ChcInCribHook), 0)), EpLive(typeof(ChcPickHook), 0)), EpLive(typeof(ChcPlayPeekAbooHook), 0)), EpLive(typeof(ChcPlayWithHook), 0)), EpLive(typeof(ChcShelfHook), 0)), EpLive(typeof(ChcSnuggleHook), 0)), EpLive(typeof(ChcStealCandyHook), 0)), EpLive(typeof(ChcTakeHook), 0)), EpLive(typeof(ChcTeachToTalkHook), 0)), EpLive(typeof(ChcTeachToWalkHook), 0)), EpLive(typeof(ChcTickleHook), 0)), EpLive(typeof(ChcToddlerHugHook), 0)), EpLive(typeof(ChcTossInAirHook), 0));
@@ -860,6 +861,7 @@ namespace Ts3Fixes
                 case "npcloopexit": return EpLive(typeof(NleLoopHook), 0);
                 case "npcmoveinbusy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SmlAskHook), 0, "sSmlSocialSim", sSmlSocialSim, null), EpLive(typeof(SmlCouponHook), 0)), EpLive(typeof(SmlHarpHook), 0, "sSmlInstrument", sSmlInstrument, null, "sSmlJig", sSmlJig, null)), EpLive(typeof(SmlLargeDogHook), 0)), EpLive(typeof(SmlSmallPetHook), 0)), EpLive(typeof(SmlTubHook), 0));
                 case "npcpopcensus": return EpJoin(EpJoin(EpLive(typeof(NpcPopInstHook), 0), EpLive(typeof(NpcPopRoleHook), 0)), EpLive(typeof(NpcPopTaskHook), 0));
+                case "npcsculptsell": return EpJoin(EpLive(typeof(HscSellHook), 0), EpLive(typeof(HscViewHook), 0));
                 case "npcseasonalparty": return EpLive(typeof(SeasonalPartyHook), 1);
                 case "npcshowstuck": return EpLive(typeof(NpcShowHook), 1);
                 case "npcstallend": return EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null);
@@ -1149,7 +1151,11 @@ namespace Ts3Fixes
                 case "schoolstaylate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SdyHelpHook), 0), EpLive(typeof(SdyLateHook), 0)), EpLive(typeof(SdyMoveHook), 0)), EpLive(typeof(SdyWithHook), 0));
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "scratchwear": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DnwArboretumHook), 1), EpLive(typeof(DnwArenaHook), 1)), EpLive(typeof(DnwCaravanHook), 1)), EpLive(typeof(DnwCityHallHook), 1)), EpLive(typeof(DnwEiffelHook), 1)), EpLive(typeof(DnwMausoleumHook), 1)), EpLive(typeof(DnwMilitaryHook), 1)), EpLive(typeof(DnwScienceHook), 1)), EpLive(typeof(DnwScratchHook), 0)), EpLive(typeof(DnwStellarHook), 1)), EpLive(typeof(DnwTheatreHook), 1)), EpLive(typeof(DnwVaultHook), 1)), EpLive(typeof(DnwWearHook), 0));
+                case "sculptclockreset": return EpJoin(EpLive(typeof(HscClockHook), 0), EpLive(typeof(HscViewHook), 0));
+                case "sculptfinishedkeep": return EpJoin(EpLive(typeof(HscKeepHook), 0, "sHscMelting", sHscMelting, null), EpLive(typeof(HscViewHook), 0));
+                case "sculptopppay": return EpJoin(EpLive(typeof(HscPayHook), 1, "sHscPay", sHscPay, typeof(float), "sHscPay", sHscPay, "static"), EpLive(typeof(HscViewHook), 0));
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
+                case "sculptstuckdone": return EpJoin(EpLive(typeof(HscStuckHook), 0), EpLive(typeof(HscViewHook), 0));
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));
                 case "seasonimposter": return EpLive(typeof(SeasonImposterHook), 1);

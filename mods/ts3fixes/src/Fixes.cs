@@ -468,6 +468,7 @@ namespace Ts3Fixes
             ApplyOwnBedScore();  // OwnBed.cs (docs/9901): the bed score of otherownerbed / lastnightbed, before EA binds the scoring functions
             ApplyBookInterest();  // BookHabits.cs (docs/10103): the book score of readwritten, before EA binds the scoring functions
             ApplyToddlerCribScore();  // ToddlerBed.cs (docs/10400): the crib score of floortocrib, on top of the one above
+            ApplySculptureReward();  // Sculpture.cs (docs/8200): the hand-in pay of sculptopppay, before EA binds the variable rewards
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -867,6 +868,7 @@ namespace Ts3Fixes
             ApplyBookHabits();         // BookHabits.cs (docs/10103): booksputaway, bookreturn, readstarted, readwritten; hooks only when on at load
             ApplyChildCare();          // ChildCare.cs (docs/10400): infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast; hooks only when on at load
             ApplyToddlerBed();         // ToddlerBed.cs (docs/10400): floortocrib; hooks only when on at load
+            ApplySculpture();          // Sculpture.cs (docs/8200): sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2305,6 +2307,7 @@ namespace Ts3Fixes
         // [88060-88071] booksputaway / bookreturn / readstarted / readwritten (BookHabits.cs, docs/10103; block 88060-88079): would / fixed / errors each, in that order.
         // [91000-91017] infantexitfair / letthemsleep / servefoodhungry / cribchoice / toddlerbookgone / nokidsfast (ChildCare.cs, docs/10400; block 91000-91059): would / fixed / errors each, in that order.
         // [91020-91022] floortocrib (ToddlerBed.cs, docs/10400; block 91020-91059): would / fixed / errors each, in that order.
+        // [69000-69017] sculptopppay / sculptfinishedkeep / icemeltkeep / sculptstuckdone / sculptclockreset / npcsculptsell (Sculpture.cs, docs/8200; block 69000-69029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3552,6 +3555,12 @@ namespace Ts3Fixes
                 case "toddlerbookgone": return Instantiator.kToddlerbookgone;  // ChildCare.cs (docs/10400): reading to a toddler ends when somebody else took the book, ON (EA bug fix)
                 case "nokidsfast": return Instantiator.kNokidsfast;  // ChildCare.cs (docs/10400): a Sim without small children is told so without building a list, ON (same answers, less work)
                 case "floortocrib": return Instantiator.kFloortocrib;  // ToddlerBed.cs (docs/10400): a toddler asleep on the floor at home is carried to a free crib and sleeps on there, ON (logic improvement)
+                case "sculptopppay": return Instantiator.kSculptopppay;  // Sculpture.cs (docs/8200): an opportunity that wants sculptures pays 1.25 times the value of every piece handed in, whatever object it is, ON (EA bug fix)
+                case "sculptfinishedkeep": return Instantiator.kSculptfinishedkeep;  // Sculpture.cs (docs/8200): a sculpture that went through a trip, the library or the bin is still finished: it can be viewed, named and sold, ON (EA bug fix)
+                case "icemeltkeep": return Instantiator.kIcemeltkeep;  // Sculpture.cs (docs/8200): an ice sculpture that was melting goes on melting after a trip, ON (EA bug fix)
+                case "sculptstuckdone": return Instantiator.kSculptstuckdone;  // Sculpture.cs (docs/8200): a sculpture whose Sim was reset in the last seconds is finished, and the station is free again, ON (EA bug fix)
+                case "sculptclockreset": return Instantiator.kSculptclockreset;  // Sculpture.cs (docs/8200): a new sculpture starts with a full first stage of its own material, ON (EA bug fix)
+                case "npcsculptsell": return Instantiator.kNpcsculptsell;  // Sculpture.cs (docs/8200): an NPC who finishes a sculpture on a community station sells it, as NPC painters do at an easel, ON (logic improvement)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

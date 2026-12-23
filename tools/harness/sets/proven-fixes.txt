@@ -236,6 +236,7 @@ reachmemofirehh
 # babyneedfirst, babyoneclaim, babywalkone, backtobed (docs/9600), built 2026-12-22: default ON, so not listed.
 # ownbedside, otherownerbed, borrowbed, lastnightbed (docs/9901), built 2026-12-22: default ON, so not listed.
 # booksputaway, bookreturn, readstarted, readwritten (docs/10103), built 2026-12-22: default ON, so not listed.
+# sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell (docs/8200), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

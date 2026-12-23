@@ -525,6 +525,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBookreturn value="True" />
     <kReadstarted value="True" />
     <kReadwritten value="True" />
+    <kSculptopppay value="True" />
+    <kSculptfinishedkeep value="True" />
+    <kIcemeltkeep value="True" />
+    <kSculptstuckdone value="True" />
+    <kSculptclockreset value="True" />
+    <kNpcsculptsell value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

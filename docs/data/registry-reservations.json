@@ -17195,6 +17195,26 @@
       "what": "infantexitfair 91000-91002, letthemsleep 91003-91005, servefoodhungry 91006-91008, cribchoice 91009-91011, toddlerbookgone 91012-91014, nokidsfast 91015-91017, its shadow count 91018-91019, floortocrib 91020-91022, the rest spare",
       "at": "2026-12-22T19:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-8200",
+      "kind": "doc",
+      "from": 8200,
+      "to": 8200,
+      "by": "hobbies-build-1222",
+      "what": "sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-69000",
+      "kind": "fixes",
+      "from": 69000,
+      "to": 69029,
+      "by": "hobbies-build-1222",
+      "what": "sculptopppay 69000-69002, sculptfinishedkeep 69003-69005, icemeltkeep 69006-69008, sculptstuckdone 69009-69011, sculptclockreset 69012-69014, npcsculptsell 69015-69017, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
