@@ -54,16 +54,15 @@ namespace Ts3Fixes
         static void ApplyPhoneDates()
         {
             Type[] step = { typeof(Sim), typeof(float) };
-            Type trip = typeof(InviteToLotSituation.BothGoToLot);
             bool word = ShortcutOn("datenoword") && DtbHave("datenoword", sDtbReason, "GroupingSituation.GetSoftRejectReasons");
             bool stop = ShortcutOn("datetripcancel") && DtbHave("datetripcancel", sDtbTripFails, "BothGoToLot.mNumFails") && DtbHave("datetripcancel", sDtbChatFails, "MeetUp.mNumFails");
             if (word)
             {
                 Patch(typeof(InviteToLotSituation.HangingOut), "Init", new Type[] { typeof(InviteToLotSituation) }, typeof(DtbBeginHook), "InitHook", "InitOrig");
                 Patch(typeof(InviteToLotSituation), "Pulse", Type.EmptyTypes, typeof(DtbPulseHook), "PulseHook", "PulseOrig");
-                Patch(trip, "TimeOut", Type.EmptyTypes, typeof(DtbLateHook), "LateHook", "LateOrig");
+                Patch(typeof(InviteToLotSituation.BothGoToLot), "TimeOut", Type.EmptyTypes, typeof(DtbLateHook), "LateHook", "LateOrig");
             }
-            if (word || stop) Patch(trip, "OnRouteToLotFailed", step, typeof(DtbTripHook), "TripHook", "TripOrig");
+            if (word || stop) Patch(typeof(InviteToLotSituation.BothGoToLot), "OnRouteToLotFailed", step, typeof(DtbTripHook), "TripHook", "TripOrig");
             if (stop) Patch(typeof(InviteToLotSituation.MeetUp), "OnSocialFailed", step, typeof(DtbChatHook), "ChatHook", "ChatOrig");
             if (ShortcutOn("datemovingon"))
                 Patch(typeof(InviteToLotSituation), "ShowMessageActorLeft", new Type[] { typeof(Sim), typeof(Sim) }, typeof(DtbLeftHook), "LeftHook", "LeftOrig");
