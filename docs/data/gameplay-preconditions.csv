@@ -969,3 +969,6 @@ showerwoohoofail_force,ForcePetShowerHandlers,Live,none: WooHoo in the shower is
 eggcancelkeep_force,ForceEggHuntHandlers,Live,"none: the active Sim is sent to an egg of the Easter hunt and the walk is cancelled (docs/12311 repro)",stress,,handler,none
 egghuntlate_force,ForceEggHuntHandlers,Live,"none: an empty community lot is made a spring festival lot and the clock is moved through the daily clean-up and the hour of the refill (docs/12311 repro)",stress,,handler,none
 petadoptteen_force,ForcePetAdoptTeenHandlers,Live,"none: EA's pet adoption visit runs for a family made for the test, everybody away (docs/12313 repro)",stress,,handler,live
+minifridgeline_force,ForceFestLinesHandlers,Live,none: the active Sim and a townie get real orders (docs/12312 repro),stress,,handler,none
+deskline_force,ForceFestLinesHandlers,Live,none: the active Sim and two townies get real orders (docs/12312 repro),stress,,handler,none
+facepainttrip_force,ForceFestLinesHandlers,Live,none: face paint on the active Sim and the two parts of the fix called for him without a trip (docs/12312 repro),stress,,handler,none

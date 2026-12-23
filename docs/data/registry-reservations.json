@@ -17565,6 +17565,26 @@
       "what": "petadoptteen 116713-116716 (would / fixed / errors / nobody named), the rest spare",
       "at": "2026-12-23T20:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12312",
+      "kind": "doc",
+      "from": 12312,
+      "to": 12312,
+      "by": "festlines-build-1223",
+      "what": "minifridgeline, deskline, facepainttrip",
+      "at": "2026-12-23T18:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116683",
+      "kind": "fixes",
+      "from": 116683,
+      "to": 116712,
+      "by": "festlines-build-1223",
+      "what": "minifridgeline 116683-116685, deskline 116686-116688, facepainttrip 116692-116694, the rest spare",
+      "at": "2026-12-23T18:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

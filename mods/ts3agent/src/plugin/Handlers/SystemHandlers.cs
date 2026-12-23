@@ -174,6 +174,7 @@ namespace Ts3Agent
             RegisterForceGenieLamp(); // ForceGenieLampHandlers.cs, repros lampkeep-force, itemstatekeep-force, showlampgift-force, lampquestagain-force, raisedeadlist-force, ltrorder-force, geniefreehome-force (docs/7200)
             RegisterForceTermFixes(); // ForceTermFixesHandlers.cs, repros gradestuck-force, techgown-force, latestgown-force, gradfinale-force, gradcleanup-force, degreeage-force, examskipped-force (docs/8500)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
+            RegisterForceFestLines(); // ForceFestLinesHandlers.cs, forced repros of docs/12312
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

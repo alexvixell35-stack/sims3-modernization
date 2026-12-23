@@ -583,6 +583,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kDegreeage = true;  // ON by default (EA bug fix); degreeage (docs/8500): only Sims from young adult up get degrees from story progression
         [Tunable] public static bool kClasstoolate = true;  // ON by default (EA bug fix); classtoolate (docs/8500): a Sim still on the way when the class or exam ends turns back, and the class counts as missed
         [Tunable] public static bool kExamskipped = true;  // ON by default (EA bug fix); examskipped (docs/8500): an exam a Sim sits does not count as a skipped class
+        [Tunable] public static bool kMinifridgeline = true;  // ON (EA bug fix); minifridgeline (docs/12312): a snack at the mini fridge that ends early gives the place in line back
+        [Tunable] public static bool kDeskline = true;  // ON (EA bug fix); deskline (docs/12312): a customer of the kissing booth or the resort front desk whose attendant left gives the place in line back
+        [Tunable] public static bool kFacepainttrip = true;  // ON (EA bug fix); facepainttrip (docs/12312): face paint keeps its timer, with the time that was left, over a trip
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
