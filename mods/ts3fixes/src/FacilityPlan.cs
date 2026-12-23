@@ -592,6 +592,14 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { FpError(e); }
             }
+            public void BeginHook_v036()  // released body, kept for saved stacks
+            {
+                BeginOrig();
+                if (FpIaKind(this) < 0) return;
+                try { FpBegin(this); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { FpError(e); }
+            }
             public void BeginOrig() { }  // receives InteractionInstance.BeginCommodityUpdates's original body
             public void EndHook(bool succeeded)
             {
