@@ -1,7 +1,7 @@
 # 9700. The way of working the player chose (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WorkTone.cs`, checks in `WorkToneChecks.cs`. A swap is installed, with an
-original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WorkTone.cs`, checks in `WorkToneChecks.cs`. The swaps of `worktonekeep` are
+installed only when it is on at load; those of the class (`classtonekeep`, `cheatnextclass`) always, and the switch is read at each call. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 What is in the save: EA's field `Career.LastTone` holds one extra EA tone object whose name carries the choice. It is in no list, so a game without the mod shows "business as usual" for it, as it does today after every load. A trip adds one string to the exported career; EA skips keys it does not know.
@@ -12,8 +12,9 @@ NPCs: nobody picks a tone for them, so only the two trait tones run, as before.
 |---|---|---|---|
 | `worktonekeep` | on | 84000 / 84001 / 84002 | the work or school tone the player chose stays until the player changes it |
 | `classtonekeep` | on | 84003 / 84004 / 84005 | the tone the player chose for university classes is kept over a load |
+| `cheatnextclass` | on | 84006 / 84007 / 84008 | cheating in an exam ends with that exam: the next class starts in the normal way |
 
-84006-84019 are spare.
+84009-84019 are spare.
 
 ## worktonekeep
 
@@ -26,6 +27,15 @@ NPCs: nobody picks a tone for them, so only the two trait tones run, as before.
 - Cause: the student remembers the tone as an object; a load makes a copy of it, and the copy is not in the list of tones.
 - When: Same shape as `worktonekeep`: after each load the student sits in class in the normal way until the player picks the tone again.
 - Fix: the tone with the same key is taken from the list. EA's own tests still decide whether it is allowed.
+
+## cheatnextclass
+
+- Cause: a class starts with the tone used last. EA allows "Cheat" only in exams, but does not ask that test when it takes over the last tone, and the class then rolls for being caught whether it is an exam or not. The text of this tone for ordinary classes is a note to the translators: nobody was meant to see it.
+- When: the player lets a student cheat in the exam on Friday of the first week of a two-week term. On Monday the student cheats on in an ordinary class: the grade rises three times as fast (shipped factor), and he can be caught where there is no test. Then he is thrown out and the class does not count. How often he is caught in a class was not measured.
+- Fix: when the order of an exam ends and the exam is over (its end hour is there, or he was caught), the remembered cheat is dropped, so the next class or exam starts in the normal way. An ordinary class that still finds a remembered cheat (a save from before, or an exam he left early) drops it at its start. The rule of one Sim minute around the end hour is our own margin.
+- Stays as it is: a cheat chosen for a running exam. An exam order that is stopped before the end hour and given again goes on cheating, also after a load, with `classtonekeep`. Every other tone is remembered as before.
+- What gets smaller: a player who wants to cheat in two exams picks it in each.
+- Two exams on one day: the second one starts honestly, too. That follows from "ends with that exam" and is our reading; EA carries the cheat over.
 
 ## Overlap
 

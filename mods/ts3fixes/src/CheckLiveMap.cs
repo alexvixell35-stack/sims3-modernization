@@ -158,7 +158,6 @@ namespace Ts3Fixes
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
-                case "classtonekeep": return EpJoin(EpJoin(EpLive(typeof(WtkClassHook), 0), EpLive(typeof(WtkSchoolHook), 0)), EpLive(typeof(WtkWorkHook), 0));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -1077,7 +1076,7 @@ namespace Ts3Fixes
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
-                case "worktonekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(WtkPickHook), 0), EpLive(typeof(WtkSchoolHook), 0)), EpLive(typeof(WtkSetHook), 0)), EpLive(typeof(WtkToneHook), 0)), EpLive(typeof(WtkTripHook), 0)), EpLive(typeof(WtkWorkHook), 0));
+                case "worktonekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(WtkClassHook), 0), EpLive(typeof(WtkPickHook), 0)), EpLive(typeof(WtkSchoolHook), 0)), EpLive(typeof(WtkSetHook), 0)), EpLive(typeof(WtkToneHook), 0)), EpLive(typeof(WtkTripHook), 0)), EpLive(typeof(WtkWorkHook), 0));
                 case "wwagonexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "xplossbuffs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "xplossbuffshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));

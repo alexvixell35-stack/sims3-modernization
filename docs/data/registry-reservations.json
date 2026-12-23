@@ -14168,7 +14168,7 @@
       "from": 9700,
       "to": 9700,
       "by": "sjobs-build-1222",
-      "what": "worktonekeep, classtonekeep",
+      "what": "worktonekeep, classtonekeep, cheatnextclass",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 84000,
       "to": 84019,
       "by": "sjobs-build-1222",
-      "what": "worktonekeep 84000-84002, classtonekeep 84003-84005, the rest spare",
+      "what": "worktonekeep 84000-84002, classtonekeep 84003-84005, cheatnextclass 84006-84008, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

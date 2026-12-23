@@ -28,10 +28,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("worktonekeep_force", delegate (Args a) { return FwtRun(a, 0); });
             Dispatcher.Register("classtonekeep_force", delegate (Args a) { return FwtRun(a, 1); });
+            Dispatcher.Register("cheatnextclass_force", delegate (Args a) { return FwtRun(a, 2); });
         }
 
-        static readonly string[] kFwtSwitch = { "worktonekeep", "classtonekeep" };
-        static readonly int[] kFwtWould = { 84000, 84003 };
+        static readonly string[] kFwtSwitch = { "worktonekeep", "classtonekeep", "cheatnextclass" };
+        static readonly int[] kFwtWould = { 84000, 84003, 84006 };
         const BindingFlags kFwtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFwtBase;
         static bool sFwtSet;
@@ -104,7 +105,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFwtSet; FwtUndo(); return r; }
             if (!sFwtSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 84005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 84008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFwtBase = (int[])c.Clone(); FwtTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFwtBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -113,7 +114,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FwtRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || detail.Contains("control failed") || detail.Contains("HALF") ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -132,15 +133,16 @@ namespace Ts3Agent
                     break;
                 }
                 case "classtonekeep":
+                case "cheatnextclass":
                 {
                     Sim s = FwtWorker(false);
                     sFwtSim = s; sFwtJob = s.Occupation;
                     Occupation o = CareerManager.GetStaticOccupation(OccupationNames.AcademicCareer);
-                    if (o == null) throw new McpException("classtonekeep_force: University Life is not installed");
+                    if (o == null) throw new McpException(sw + "_force: University Life is not installed");
                     sFwtHole = s.OccupationAsCareer.CareerLoc.Owner;
                     AcademicCareer a = (AcademicCareer)o.Clone();
                     a.OwnerDescription = s.SimDescription;
-                    a.LastAcademicTone = new AcademicCourse.FunAcademicTone("TakeItEasyName", "TakeItEasyDescription", 1f, 1f, false);  // what a load makes of the kept tone
+                    if (sw == "classtonekeep") a.LastAcademicTone = new AcademicCourse.FunAcademicTone("TakeItEasyName", "TakeItEasyDescription", 1f, 1f, false);  // what a load makes of the kept tone
                     FwtSet(s.CareerManager, typeof(CareerManager), "mJob", a);
                     break;
                 }
@@ -178,8 +180,67 @@ namespace Ts3Agent
                     sFwtWhat = "the chosen tone is gone after a load " + sFwtBug;
                     break;
                 }
+                case "cheatnextclass":
+                {
+                    AcademicCareer a = sFwtSim.Occupation as AcademicCareer;
+                    AcademicCourse.AcademicCourseTone cheat = null, easy = null;
+                    foreach (Tone t in (List<Tone>)typeof(AcademicCourse).GetField("sClassToneList", kFwtAll).GetValue(null))
+                    {
+                        AcademicCourse.AcademicCourseTone k = t as AcademicCourse.AcademicCourseTone;
+                        if (k != null && k.GetToneKeyName() == "CheatName") cheat = k;
+                        if (k != null && k.GetToneKeyName() == "TakeItEasyName") easy = k;
+                    }
+                    if (a == null || cheat == null || easy == null) throw new McpException("cheatnextclass_force: setup: no student or no such tones");
+                    sFwtDay = typeof(AcademicCourse).GetField("kTestDay", kFwtAll);
+                    if (sFwtDayWas == null) sFwtDayWas = sFwtDay.GetValue(null);
+                    DaysOfTheWeek today = SimClock.CurrentDayOfWeek, other = today == DaysOfTheWeek.Sunday ? DaysOfTheWeek.Monday : DaysOfTheWeek.Sunday;
+                    // Controls: an exam that still runs keeps the cheat, also when its order ends early and is given again; an
+                    // ordinary tone stays over the end of an exam and into an ordinary class.
+                    sFwtDay.SetValue(null, today);
+                    a.LastAcademicTone = cheat;
+                    AcademicCourse.AttendUniversityClassInRabbitHole o = FwtClass(1f);
+                    bool keeps = o.CurrentTone == cheat;
+                    o.Cleanup();
+                    keeps = keeps && a.LastAcademicTone == cheat && FwtClass(1f).CurrentTone == cheat;
+                    a.LastAcademicTone = easy;
+                    FwtClass(-2f).Cleanup();
+                    keeps = keeps && a.LastAcademicTone == easy;
+                    sFwtDay.SetValue(null, other);
+                    keeps = keeps && FwtClass(1f).CurrentTone == easy;
+                    // Monday: an ordinary class after the exam.
+                    a.LastAcademicTone = cheat;
+                    bool monday = FwtClass(1f).CurrentTone == cheat;
+                    // The exam is over (its two hours began three hours ago), then the next exam.
+                    sFwtDay.SetValue(null, today);
+                    a.LastAcademicTone = cheat;
+                    FwtClass(-3f).Cleanup();
+                    bool next = FwtClass(1f).CurrentTone == cheat;
+                    sFwtDay.SetValue(null, sFwtDayWas);
+                    sFwtBug = monday && next || !keeps;
+                    sFwtWhat = "an ordinary class starts cheating " + monday + ", the next exam starts cheating " + next + "; control " + (keeps ? "ok" : "failed");
+                    if (monday != next) sFwtWhat += "; HALF";
+                    break;
+                }
             }
         }
+
+        // A class or exam order of the test student that never runs; its two hours start in `start` hours.
+        static AcademicCourse.AttendUniversityClassInRabbitHole FwtClass(float start)
+        {
+            AcademicCourse.AttendUniversityClassInRabbitHole c = new AcademicCourse.AttendUniversityClassInRabbitHole();
+            InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(WorkInRabbitHole.Singleton, sFwtHole), sFwtSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            c.Init(ref q);
+            JobCreationSpec j = new JobCreationSpec(OccupationNames.AcademicCareer, JobId.Invalid);
+            j.mStartTime = SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, start);
+            j.mHoursAvailable = 2;
+            AcademicCourse k = new AcademicCourse();
+            FwtSet(k, typeof(Job), "Specification", j);
+            FwtSet(c, typeof(AcademicCourse.AttendUniversityClassInRabbitHole), "mCourse", k);
+            c.ConfigureInteraction();
+            return c;
+        }
+        static FieldInfo sFwtDay;
+        static object sFwtDayWas;
 
         static string FwtRead(int part, out bool bug)
         {
@@ -189,6 +250,8 @@ namespace Ts3Agent
 
         static void FwtUndo()
         {
+            if (sFwtDay != null && sFwtDayWas != null) sFwtDay.SetValue(null, sFwtDayWas);
+            sFwtDayWas = null;
             if (sFwtCareer != null) sFwtCareer.LastTone = sFwtWas;
             if (sFwtSim != null && sFwtJob != null) FwtSet(sFwtSim.CareerManager, typeof(CareerManager), "mJob", sFwtJob);
             sFwtSim = null; sFwtCareer = null; sFwtWas = null; sFwtJob = null; sFwtHole = null; sFwtWhat = null; sFwtBug = false;

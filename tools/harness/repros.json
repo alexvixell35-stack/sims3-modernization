@@ -271087,6 +271087,210 @@
     }
   },
   {
+    "id": "cheatnextclass-force",
+    "bug": "a student who cheated in an exam starts the next ordinary class and the next exam cheating: EA does not ask the test of the remembered tone (docs/9700)",
+    "fix": "ts3fixes WorkTone.cs: cheatnextclass (default on, EA bug fix), docs/9700",
+    "save": "Baseline-BP-Spring",
+    "note": "Controls in both arms: a running exam keeps the cheat, also when its order ends early and is given again; Take It Easy stays. The test moves EA's test day for the moment of the trigger; the classes never run, so being caught is not shown. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84006 up). on: 'verdict: FIXED' (fixed 84007 up). errors 84008 = 0.",
+    "switches": [
+      "cheatnextclass"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatnextclass": false
+        },
+        "mustMatch": "\"cheatnextclass\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC student"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts an ordinary class and the next exam after an exam with Cheat"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheatnextclassCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatnextclass": true
+        },
+        "mustMatch": "\"cheatnextclass\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC student"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts an ordinary class and the next exam after an exam with Cheat"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheatnextclassCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatnextclass": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheatnextclass": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cheatnextclass_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cheatnextclass force (switch off): an ordinary class starts cheating True, the next exam starts cheating True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheatnextclass force (switch on): an ordinary class starts cheating False, the next exam starts cheating False; control ok; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cheatnextclass force (switch off): an ordinary class starts cheating True, the next exam starts cheating True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cheatnextclass force (switch on): an ordinary class starts cheating False, the next exam starts cheating False; control ok; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheatnextclass force (switch off): an ordinary class starts cheating True, the next exam starts cheating True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cheatnextclass force (switch on): an ordinary class starts cheating False, the next exam starts cheating False; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cheatnextclass\":false": {
+        "match": [
+          "{\"cheatnextclass\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cheatnextclass\":true}"
+        ]
+      },
+      "\"cheatnextclass\":true": {
+        "match": [
+          "{\"cheatnextclass\":true}"
+        ],
+        "noMatch": [
+          "{\"cheatnextclass\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cheatnextclass result (switch off): would 84006=1, fixed 84007=0, errors 84008=0"
+        ],
+        "noMatch": [
+          "cheatnextclass result (switch on): would 84006=1, fixed 84007=1, errors 84008=0",
+          "cheatnextclass result (switch off): would 84006=0, fixed 84007=0, errors 84008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cheatnextclass result (switch on): would 84006=1, fixed 84007=1, errors 84008=0"
+        ],
+        "noMatch": [
+          "cheatnextclass result (switch off): would 84006=1, fixed 84007=0, errors 84008=0",
+          "cheatnextclass result (switch on): would 84006=1, fixed 84007=1, errors 84008=2",
+          "cheatnextclass result (switch on): would 84006=1, fixed 84007=0, errors 84008=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

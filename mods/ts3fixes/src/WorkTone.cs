@@ -6,24 +6,26 @@ using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CustomContent;
 using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // The way of working the player chose for a Sim (docs/9700). Two switches, ON by default. No tuning value changes.
+    // The way of working the player chose for a Sim (docs/9700). Three switches, ON by default. No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   worktonekeep      [84000-84002] the work or school tone the player chose stays until the player changes it
     //   classtonekeep     [84003-84005] the same for university classes after a load
+    //   cheatnextclass    [84006-84008] cheating in an exam ends with that exam: the next class starts in the normal way
     //
     // Where the choice is kept: in EA's own field Career.LastTone, as a TakeItEasyTone that is in no list, whose name holds the
     // key of the chosen tone and of the one before it. It is an EA type in an EA field, so a save opened without the mod reads
     // it and shows Neutral, as EA does after every load.
     public static partial class Fixes
     {
-        const int kWtkWork = 84000, kWtkClass = 84003;
+        const int kWtkWork = 84000, kWtkClass = 84003, kWtkCheat = 84006;
         const uint kWtkKey = 0x54334B54u;  // property of an exported career (trip); EA skips keys it does not know
         const string kWtkMark = "Ts3Tone:", kWtkNeutral = "-";
         static bool sWtkPicking;
@@ -46,7 +48,8 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static readonly FieldInfo sWtkList = typeof(InteractionInstance).GetField("mAvailableTones", kWtkAll), sWtkClassList = typeof(AcademicCourse).GetField("sClassToneList", kWtkAll);
+        static readonly FieldInfo sWtkList = typeof(InteractionInstance).GetField("mAvailableTones", kWtkAll), sWtkClassList = typeof(AcademicCourse).GetField("sClassToneList", kWtkAll),
+            sWtkCaught = typeof(AcademicCourse.AttendUniversityClassInRabbitHole).GetField("mCaughtCheating", kWtkAll), sWtkSpec = typeof(Job).GetField("Specification", kWtkAll);
 
         static void ApplyWorkTone()
         {
@@ -61,8 +64,11 @@ namespace Ts3Fixes
                 Patch(typeof(Career), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(WtkTripHook), "OutHook", "OutOrig");
                 Patch(typeof(Career), "ImportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, typeof(WtkTripHook), "InHook", "InOrig");
             }
-            if (ShortcutOn("classtonekeep") && WtkHave("classtonekeep", sWtkClassList, "AcademicCourse.sClassToneList"))
+            // Class hooks go in always; the switches are read at each call.
+            if (WtkHave("classtonekeep", sWtkClassList, "AcademicCourse.sClassToneList"))
                 Patch(typeof(AcademicCourse.AttendUniversityClassInRabbitHole), "ConfigureInteraction", Type.EmptyTypes, typeof(WtkClassHook), "ReadyHook", "ReadyOrig");
+            if (WtkHave("cheatnextclass", sWtkCaught, "AttendUniversityClassInRabbitHole.mCaughtCheating") && WtkHave("cheatnextclass", sWtkSpec, "Job.Specification"))
+                Patch(typeof(AcademicCourse.AttendUniversityClassInRabbitHole), "Cleanup", Type.EmptyTypes, typeof(WtkClassHook), "OverHook", "OverOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -289,6 +295,22 @@ namespace Ts3Fixes
             public bool InOrig(ResKeyTable keys, ObjectIdTable ids, IPropertyStreamReader reader) { return false; }
         }
 
+        // ---- cheatnextclass ----------------------------------------------------------------------------------------------
+
+        // Pure: does the remembered tone go when a class starts (over = false) or when its order ends (over = true)?
+        // A cheat stays while its exam runs, also when the order is stopped and given again before the end hour.
+        internal static bool WtkCheatGoes(string key, bool exam, bool over) { return key == "CheatName" && (over || !exam); }
+
+        // The exam of this order is done: caught, timed out, or its end hour is there. EA sets HasTimedOut only for ordinary
+        // classes (an exam's order has another definition than the one it looks for), so the hour is asked, too. One Sim
+        // minute (our own margin): the order can end a moment before the clock shows the hour.
+        static bool WtkExamOver(AcademicCourse.AttendUniversityClassInRabbitHole i)
+        {
+            if ((bool)sWtkCaught.GetValue(i) || i.Course.HasTimedOut) return true;
+            JobCreationSpec j = (JobCreationSpec)sWtkSpec.GetValue(i.Course);
+            return SimClock.HoursUntil(SimClock.Add(j.mStartTime, TimeUnit.Hours, j.mHoursAvailable)) <= 1f / 60f;
+        }
+
         // ---- classtonekeep -------------------------------------------------------------------------------------------------
 
         public class WtkClassHook
@@ -301,7 +323,16 @@ namespace Ts3Fixes
                     InteractionInstance i = (InteractionInstance)(object)this;
                     AcademicCareer c = i.InstanceActor.CareerManager.OccupationAsAcademicCareer;
                     AcademicCourse.AcademicCourseTone last = c == null ? null : c.LastAcademicTone;
-                    if (last == null || i.CurrentTone != null) return;
+                    if (last == null) return;
+                    // After a load the remembered tone is a copy, and EA starts normally (CurrentTone null): nothing to do then.
+                    if (i.CurrentTone != null && WtkCheatGoes(last.GetToneKeyName(), ((AcademicCourse.AttendUniversityClassInRabbitHole)i).Course.IsTest(), false) && WtkTry("cheatnextclass", kWtkCheat))
+                    {
+                        c.LastAcademicTone = null;
+                        i.CurrentTone = null;  // the normal tone: it is in no list, so EA's setter makes it null as well
+                        WtkDone(i.CurrentTone == null, kWtkCheat);
+                        return;
+                    }
+                    if (i.CurrentTone != null) return;
                     foreach (Tone o in (List<Tone>)sWtkClassList.GetValue(null))
                     {
                         AcademicCourse.AcademicCourseTone t = o as AcademicCourse.AcademicCourseTone;
@@ -317,6 +348,26 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kWtkClass + 2]++; }
             }
             public void ReadyOrig() { }
+
+            // The order of an exam is gone. EA has just remembered its tone for the next class.
+            public void OverHook()
+            {
+                try
+                {
+                    AcademicCourse.AttendUniversityClassInRabbitHole i = (AcademicCourse.AttendUniversityClassInRabbitHole)(object)this;
+                    AcademicCareer c = i.InstanceActor == null || i.InstanceActor.CareerManager == null ? null : i.InstanceActor.CareerManager.OccupationAsAcademicCareer;
+                    if (c != null && c.LastAcademicTone != null && i.Course != null && i.Course.IsTest() && WtkCheatGoes(c.LastAcademicTone.GetToneKeyName(), true, WtkExamOver(i))
+                        && WtkTry("cheatnextclass", kWtkCheat))
+                    {
+                        c.LastAcademicTone = null;
+                        WtkDone(c.LastAcademicTone == null, kWtkCheat);
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kWtkCheat + 2]++; }
+                OverOrig();
+            }
+            public void OverOrig() { }
         }
     }
 }
