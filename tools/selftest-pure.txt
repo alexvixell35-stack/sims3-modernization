@@ -144,6 +144,7 @@ tools/selftest/horseshoesolo/run.ts
 tools/selftest/householdtoo/run.ts
 tools/selftest/jazzparam/run.ts
 tools/selftest/lanea/run.ts
+tools/selftest/lanegone/run.ts PURE
 tools/selftest/lanesnap/run.ts
 tools/selftest/lanewaitspot/run.ts
 tools/selftest/lineswitch/run.ts
