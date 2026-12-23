@@ -26,6 +26,10 @@ namespace Ts3Fixes
     // (InteractionQueue.CancelInteraction(head, false): CanceledByScript on the actor, the interaction's own exit runs, so
     // postures, animations, linked partners (FinishLinkedInteraction) and commodity updates clean up as for a player cancel).
     // Never twice on one instance: a cancel that did not take is counted and left to the watchdog's sim-day reset.
+    // docs/998: "did not take" is said only when the same head is still there NpcStallEndCore.kTriedGraceMinutes (30) after
+    // the cancel. One pass (10) was too early: a cancelled strength workout finishes its repetition and plays its exit
+    // first, and 18 of 95 were counted as failures although the Sim left (5 soaks, 2026-12-05). A head that leaves more
+    // than 10 sim-minutes after the cancel is counted as a slow exit [7373], with the minutes and the target in the log.
     // Left alone: the allowed kinds of NpcStallEndCore.Kind (sleep, work or school, performing, service roles, fishing,
     // reading, watching), Sims routing, in a rabbit hole posture, parented (vehicle, boat, helm, carried), with a role, babies
     // and toddlers, and Sims whose task is inside an outfit wait (outfitwaitend's).
@@ -45,7 +49,8 @@ namespace Ts3Fixes
     {
         const int kNse = 4100;
         const int kNsf = 9620;  // npcstallfinished (docs/2004): held / would hold (off) / cut after the hold / held stalls that left the head
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; public long FinishedAt = -1; public bool FinHeld; }
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since, TriedAt; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; public long FinishedAt = -1; public bool FinHeld; public string What; }
+        const int kNseSlowExit = 7373;
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -112,7 +117,17 @@ namespace Ts3Fixes
                 sNse.Remove(id);
                 return;
             }
-            bool same = known && t.Head != null && object.ReferenceEquals(t.Head.Target, head);
+            bool same = known && head != null && t.Head != null && object.ReferenceEquals(t.Head.Target, head);
+            if (known && t.Tried && t.Verdict != NpcStallEndCore.kTried)
+            {
+                double left = SimClock.ConvertFromTicks(now - t.TriedAt, TimeUnit.Minutes);
+                if (NpcStallEndCore.SlowExit(true, same, left))
+                {
+                    c[kNseSlowExit]++;
+                    NseLog(s.FullName + " " + t.What + " left " + left.ToString("0") + " sim-min after the cancel (slow exit)");
+                }
+            }
+            if (head == null) { sNse.Remove(id); return; }
             if (!known || NpcStallEndCore.Progress(same, (s.Position - t.Pos).Length()) || t.Since > now)
             {
                 if (known && t.FinHeld && !t.Tried) c[kNsf + 3]++;  // npcstallfinished: a held stall that ended without our cut
@@ -147,7 +162,8 @@ namespace Ts3Fixes
             SimDescription d = s.SimDescription;
             bool busy = s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow;
             bool outfit = sNseOutfitWait.ContainsKey(id);
-            int v = NpcStallEndCore.Decide(household, ordered, hours, limit, NpcStallEndCore.Kind(def), busy, outfit, t.Tried);
+            int v = NpcStallEndCore.Decide(household, ordered, hours, limit, NpcStallEndCore.Kind(def), busy, outfit, t.Tried,
+                t.Tried ? SimClock.ConvertFromTicks(now - t.TriedAt, TimeUnit.Minutes) : 0);
             if (v == NpcStallEndCore.kWait) return;
             string who = "; " + (household ? "household" : "NPC") + ", priority " + prio + ", limit " + NpcStallEndCore.LimitFor(household, limit).ToString("0.#") + " h";
             if (v == NpcStallEndCore.kEnd)
@@ -169,6 +185,8 @@ namespace Ts3Fixes
                 if (fin == NpcStallEndCore.kFinWould) c[kNsf + 1]++;
                 else if (fin == NpcStallEndCore.kFinCutAfter) c[kNsf + 2]++;
                 t.Tried = true;
+                t.TriedAt = now;
+                t.What = def + NseTarget(head);
                 t.Verdict = v;
                 if (helmLog) HbhStall(s, head, hours, true);  // log only, before the cancel changes the state
                 string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
@@ -176,7 +194,7 @@ namespace Ts3Fixes
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
                 NslAfter(step, s, head);
                 c[kNse]++;
-                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended"
+                NseLog(s.FullName + " " + def + NseTarget(head) + " stuck " + hours.ToString("0.0") + " sim-h, ended"
                     + (fin == NpcStallEndCore.kFinNone ? "" : fin == NpcStallEndCore.kFinWould ? " (in EA's exit: Finished flag set, npcstallfinished off)" : " (Finished flag seen past the limit too)") + why + who);
                 return;
             }
@@ -192,9 +210,17 @@ namespace Ts3Fixes
                 case NpcStallEndCore.kSkipOutfit: c[kNse + 5]++; break;
                 case NpcStallEndCore.kTried:
                     c[kNse + 4]++;
-                    NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take (left to the watchdog)" + who);
+                    NseLog(s.FullName + " " + def + NseTarget(head) + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take (left to the watchdog): cancelled flag "
+                        + head.Cancelled + ", exit reasons " + s.ExitReason + (s.IsRouting ? ", routing" : "") + who);
                     break;
             }
+        }
+
+        // " target <type>" for the log (docs/998: which object a stall is at)
+        static string NseTarget(InteractionInstance head)
+        {
+            try { return head.Target == null ? "" : " target " + head.Target.GetType().Name; }
+            catch (Exception) { return ""; }
         }
 
         // Player-ordered read of one interaction (NpcStallEndCore.Ordered); the priority text is for the log.

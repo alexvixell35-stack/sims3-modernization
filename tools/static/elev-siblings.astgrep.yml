@@ -1,0 +1,38 @@
+# docs/996 sibling rules (ast-grep; semgrep's C# parser reads only about a quarter of the decompiled code and missed the known case).
+#   ast-grep scan -r tools/static/elev-siblings.astgrep.yml game-copy/decompiled/Sims3GameplaySystems game-copy/decompiled/Sims3GameplayObjects mods/
+id: wait-then-clear-all-exit-reasons
+language: csharp
+severity: warning
+message: A wait whose refusal path clears every exit reason; a cancel that arrived during the wait is lost (docs/996 elevcancelkeep).
+rule:
+  pattern: $S.ClearExitReasons()
+  inside:
+    kind: method_declaration
+    stopBy: end
+    has:
+      stopBy: end
+      any:
+        - pattern: $Q.WaitForTurn($$$)
+        - pattern: $Q.WaitForExitReason($$$)
+        - pattern: $Q.WaitForExitReasons($$$)
+---
+id: simqueue-field
+language: csharp
+severity: info
+message: A SimQueue field; check whether its records are removed when a holder is reset outside its interaction (docs/996 elevgone).
+rule:
+  pattern: new SimQueue($$$)
+  inside: { kind: field_declaration, stopBy: end }
+---
+id: route-action-state-freed-only-in-onreset
+language: csharp
+severity: info
+message: A route action's OnReset frees per-Sim portal state; RoutingComponent.OnReset calls it only for the current action (docs/996).
+rule:
+  any:
+    - pattern: $P.OnPortalActionReset($$$)
+    - pattern: $P.FreeRoutingLane($$$)
+  inside:
+    stopBy: end
+    kind: method_declaration
+    has: { kind: identifier, regex: '^OnReset$' }

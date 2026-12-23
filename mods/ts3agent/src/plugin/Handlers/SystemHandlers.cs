@@ -169,6 +169,7 @@ namespace Ts3Agent
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
+            RegisterForceElev(); // ForceElevHandlers.cs (repros elevgone-force, elevcancelkeep-force)
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
             RegisterForceLeadfix(); // ForceLeadfixHandlers.cs, forced repros of docs/929 (missingkeyremove, emptylistguard, emptypickend)

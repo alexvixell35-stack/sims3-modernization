@@ -775,3 +775,5 @@ foalstallhungry_force,ForcePetStallHandlers,Live,"none (forced repro, test set-u
 missingkeyremove_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
 emptylistguard_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
 emptypickend_force,ForceLeadfixHandlers,Live,none: test step of the docs/929 repro; it sets up the case and makes EA's own call,stress,,handler,none
+elevgone_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live
+elevcancelkeep_force,ForceElevHandlers,Live,none: test step of the docs/996 repro; it sets up the case and makes EA's own call,stress,,handler,live

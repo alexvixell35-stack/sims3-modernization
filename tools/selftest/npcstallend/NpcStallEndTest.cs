@@ -9,14 +9,14 @@ static class NpcStallEndTest
 
     static int D(bool household, double h, string def, bool busy, bool outfit, bool tried, bool ordered = false)
     {
-        return NpcStallEndCore.Decide(household, ordered, h, 3, NpcStallEndCore.Kind(def), busy, outfit, tried);
+        return NpcStallEndCore.Decide(household, ordered, h, 3, NpcStallEndCore.Kind(def), busy, outfit, tried, 1000);
     }
 
     // the call site's inputs: scope as Fixes.IsPlayerSim reads it, the head's priority level (1 Autonomous, 2 NonCriticalNPCBehavior, 3 UserDirected) and UserDirected flag
     static int Site(bool unknown, bool selected, bool member, bool readable, int level, bool flag, double h)
     {
         bool household = PlayerScopeCore.PlayerSim(false, unknown, selected, member, false);
-        return NpcStallEndCore.Decide(household, NpcStallEndCore.Ordered(readable, level, 3, flag), h, 3, null, false, false, false);
+        return NpcStallEndCore.Decide(household, NpcStallEndCore.Ordered(readable, level, 3, flag), h, 3, null, false, false, false, 0);
     }
 
     static void Main()
@@ -96,7 +96,7 @@ static class NpcStallEndTest
             {
                 bool hh = selfHh, o = selfOrd;
                 NpcStallEndCore.WithLink(link, linkOrd, ref hh, ref o);
-                return NpcStallEndCore.Decide(hh, o, 20, 3, null, false, false, false);
+                return NpcStallEndCore.Decide(hh, o, 20, 3, null, false, false, false, 0);
             };
             Check(L(false, false, NpcStallEndCore.kLinkPlayer, true) == NpcStallEndCore.kExempt, "NPC with ordered household partner: kept");
             Check(L(false, true, NpcStallEndCore.kLinkPlayer, false) == End, "NPC with autonomous household partner: ends (NPC's own order is not the player's)");
@@ -105,7 +105,7 @@ static class NpcStallEndTest
             Check(L(false, false, NpcStallEndCore.kLinkUnreadable, false) == NpcStallEndCore.kExempt, "NPC with unreadable link: kept");
             Check(L(true, true, NpcStallEndCore.kLinkPlayer, false) == NpcStallEndCore.kExempt, "household own order with household partner: kept");
             Check(L(true, false, NpcStallEndCore.kLinkPlayer, true) == NpcStallEndCore.kExempt, "household partner's order keeps a household Sim's autonomous half");
-            Check(L(false, false, NpcStallEndCore.kLinkPlayer, true) != End && NpcStallEndCore.Decide(true, false, 5, 3, null, false, false, false) == Wait, "household partner: 12 h limit, not 3 h");
+            Check(L(false, false, NpcStallEndCore.kLinkPlayer, true) != End && NpcStallEndCore.Decide(true, false, 5, 3, null, false, false, false, 0) == Wait, "household partner: 12 h limit, not 3 h");
         }
         // busy (routing, rabbit hole, parented, role, baby or toddler) and outfit waits are left alone
         Check(D(false, 20, catchDef, true, false, false) == NpcStallEndCore.kSkipKind, "mid-route or busy: skipped");
@@ -115,7 +115,7 @@ static class NpcStallEndTest
         // tuning bounds
         Check(NpcStallEndCore.Limit(0) == 3 && NpcStallEndCore.Limit(-1) == 3 && NpcStallEndCore.Limit(double.NaN) == 3 && NpcStallEndCore.Limit(5000) == 3, "bad tuning: 3 h");
         Check(NpcStallEndCore.Limit(0.2) == 1 && NpcStallEndCore.Limit(6) == 6, "tuning floor 1 h, else as set");
-        Check(NpcStallEndCore.Decide(false, false, 5.9, 6, null, false, false, false) == Wait && NpcStallEndCore.Decide(false, false, 6.1, 6, null, false, false, false) == End, "custom 6 h mark");
+        Check(NpcStallEndCore.Decide(false, false, 5.9, 6, null, false, false, false, 0) == Wait && NpcStallEndCore.Decide(false, false, 6.1, 6, null, false, false, false, 0) == End, "custom 6 h mark");
         // progress
         Check(!NpcStallEndCore.Progress(true, 0.5f), "same head, within 1 m: no progress");
         Check(NpcStallEndCore.Progress(true, 1.5f), "moved: progress");
@@ -133,8 +133,16 @@ static class NpcStallEndTest
         // exhaustive: an ordered household interaction is never ended, whatever the other inputs
         int ends = 0;
         for (int m = 0; m < 64; m++)
-            if (NpcStallEndCore.Decide(true, true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0) == End) ends++;
+            if (NpcStallEndCore.Decide(true, true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0, (m & 32) != 0 ? 1000 : 0) == End) ends++;
         Check(ends == 0, "ordered household never ended (" + ends + ")");
+        // docs/998: the "did not take" verdict waits for the exit to play
+        Check(NpcStallEndCore.Decide(false, false, 3.3, 3, null, false, false, true, 10) == Wait, "10 min after the cancel: still waiting, no verdict");
+        Check(NpcStallEndCore.Decide(false, false, 3.5, 3, null, false, false, true, 29.9) == Wait, "29.9 min: still waiting");
+        Check(NpcStallEndCore.Decide(false, false, 3.6, 3, null, false, false, true, 30) == NpcStallEndCore.kTried, "30 min with the same head: did not take");
+        Check(NpcStallEndCore.Decide(false, false, 3.6, 3, null, true, false, true, 30) == NpcStallEndCore.kTried, "tried wins over busy (never cancelled twice)");
+        Check(NpcStallEndCore.Decide(false, false, 3.6, 3, null, false, false, true, 5) != End, "never a second cancel inside the grace");
+        Check(!NpcStallEndCore.SlowExit(true, false, 10) && NpcStallEndCore.SlowExit(true, false, 10.5) && NpcStallEndCore.SlowExit(true, false, 25), "slow exit: head left more than one pass after the cancel");
+        Check(!NpcStallEndCore.SlowExit(true, true, 25) && !NpcStallEndCore.SlowExit(false, false, 25), "same head or no cancel: not a slow exit");
         Check(NpcStallEndCore.Name(End) == "ended" && NpcStallEndCore.Name(NpcStallEndCore.kTried) == "cancel did not take", "names");
         // npcstallfinished (docs/2004): the limit counts from EA's Finished flag (0x40) when it is set
         const int FNone = NpcStallEndCore.kFinNone, FHold = NpcStallEndCore.kFinHold, FCut = NpcStallEndCore.kFinCutAfter, FWould = NpcStallEndCore.kFinWould;

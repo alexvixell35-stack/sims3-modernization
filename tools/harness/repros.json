@@ -381231,5 +381231,593 @@
         "note": "the new read tells the two apart, the old one throws"
       }
     ]
+  },
+  {
+    "id": "elevgone-force",
+    "bug": "A Sim reset or destroyed outside its elevator portal action keeps its row in the elevator doors' lane table (RoutingComponent.OnReset resets only the current route action; the cleanup hangs on the portal action). An elevator door has one lane and its LaneInfo.ElevatorDoor flag makes GetFreeRoutingLane refuse it to everybody while the row stays (docs/996)",
+    "fix": "ts3fixes ElevGone.cs: elevgone (NPC askers) / elevgonehh (household, selected), default off: before GetFreeRoutingLane (ShareLanes.cs FreeLaneHook) left-over lane rows, car use-list entries and line records of gone Sims are removed with the game's own calls",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled PortalComponent / ElevatorDoors): LockRoutingLane adds the holder's row; only FreeRoutingLane, FreeAllRoutingLanes and the portal action's OnPortalActionReset remove it, and a Sim's destroy runs none of them. GetFreeRoutingLane refuses a lane with any row whose LaneInfo.ElevatorDoor is set, whatever the start slot, and ElevatorDoorsPortalComponent has one lane, so there is no other slot or lane to fall back to (DoAdditionalLaneChecks / the obstructed fallback only run for a lane without a row). The force step makes a temporary adult at the lowest elevator doors with a car, locks the lane with EA's LockRoutingLane, destroys it, then runs EA's private GetFreeRoutingLane for the asker (hooked: elevgone looks before EA searches; a destroyed holder needs no second look). elevskip and crowdport are off (they would answer the refusal). Arms: NPC off, NPC on, household with elevgonehh off (exempt), household with it on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. elevgone_would >= 1, elevgone_fixed >= 2 (npc + household), elevgone_exempt >= 1",
+    "switches": [
+      "elevgone",
+      "elevgonehh",
+      "elevskip",
+      "crowdport",
+      "elevcancelkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks the elevator doors and the asker itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevgone": false,
+          "elevgonehh": false,
+          "elevskip": false,
+          "crowdport": false,
+          "elevcancelkeep": false
+        },
+        "mustMatch": "\"elevgone\":false",
+        "note": "elevskip and crowdport off in every arm: they answer the elevator line / lane themselves and may move the asker; the sibling elevator switch off"
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevgone result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevgone": true
+        },
+        "mustMatch": "\"elevgone\":true"
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevgone result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevgone result \\(switch on\\): .*exempt \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevgonehh": true
+        },
+        "mustMatch": "\"elevgonehh\":true"
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevgone result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevgone": false,
+          "elevgonehh": true,
+          "elevskip": true,
+          "crowdport": true
+        },
+        "mustMatch": "\"elevgone\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elevgone": false,
+          "elevgonehh": true,
+          "elevskip": true,
+          "crowdport": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"elevgone\":false": {
+        "match": [
+          "{\"applied\":1,\"elevgone\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevgone\":true}"
+        ]
+      },
+      "\"elevgone\":true": {
+        "match": [
+          "{\"applied\":1,\"elevgone\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevgone\":false}"
+        ]
+      },
+      "\"elevgonehh\":true": {
+        "match": [
+          "{\"applied\":1,\"elevgonehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevgonehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "elevgone force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +1 fixed +0 exempt +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "elevgone force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED",
+          "elevgone force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +0 fixed +0 exempt +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "elevgone force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "elevgone force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +1 fixed +0 exempt +0 errors +0; verdict: BROKEN",
+          "elevgone force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "elevgone force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "elevgone force (switch on): hh on, Gus Wainwright (household) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED",
+          "elevgone force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "elevgone force (switch on): hh on, Gus Wainwright (household) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "elevgone force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane refused, destroyed holder's row still there, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN",
+          "elevgone force (switch on): hh on, Gus Wainwright (npc) at ElevatorDoors level 0: temporary holder lane locked, destroyed; asker lane given, destroyed holder's row freed, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "elevgone result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elevgone result (switch off): would 7364=1, fixed 7362=0, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ],
+        "noMatch": [
+          "elevgone result (switch off): would 7364=0, fixed 7362=0, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off",
+          "elevgone result (switch on): would 7364=1, fixed 7362=0, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ]
+      },
+      "elevgone result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=1, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ],
+        "noMatch": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=0, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off",
+          "elevgone result (switch on): would 7364=1, fixed 7362=1, errors 7366=1, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ]
+      },
+      "elevgone result \\(switch on\\): .*exempt \\d+=[1-9]": {
+        "match": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=1, errors 7366=0, exempt 7365=1, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ],
+        "noMatch": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=1, errors 7366=0, exempt 7365=0, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off"
+        ]
+      },
+      "elevgone result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=2, errors 7366=0, exempt 7365=1, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh on"
+        ],
+        "noMatch": [
+          "elevgone result (switch on): would 7364=1, fixed 7362=1, errors 7366=0, exempt 7365=1, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh on",
+          "elevgone result (switch on): would 7364=1, fixed 7362=2, errors 7366=0, exempt 7365=1, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh off",
+          "elevgone result (switch on): would 7364=1, fixed 7362=2, errors 7366=2, exempt 7365=1, line records 7361=0, use list 7363=0, destroyed 7367=1, first looks 7368=0; hh on"
+        ]
+      }
+    }
+  },
+  {
+    "id": "elevcancelkeep-force",
+    "bug": "AcquireLaneRouteAction.WaitInLine calls Sim.ClearExitReasons() after the elevator doors' line answers no, so a cancel that arrived while the Sim stood in the line (player X, script cancel, push) is lost and the walk runs on (docs/996)",
+    "fix": "ts3fixes ElevGone.cs: elevcancelkeep (NPCs) / elevcancelkeephh (household, selected), default off: the reasons other than the line's own (ObjectInUse, TimedOut, MidRoutePushRequested) are remembered at the refusal (ShareLanes.cs LdsQueueHook) and put back at the lane search of the same tick (FreeLaneHook)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled PortalComponent.AcquireLaneRouteAction.WaitInLine, SimQueue.WaitForTurn): WaitInLine calls doors.Line.WaitForTurn(CurrentInteraction, doors, DontPlayRouteFail|OrderByProximity, Default|MidRoutePushRequested, ...); a Sim already in the line behind its head gets false at once (no route-fail with DontPlayRouteFail). After false, only a TimedOut reason (teleport skip) or a MidRoutePushRequested reason leave without clearing; every other refusal runs ClearExitReasons and AcquireLane then asks GetFreeRoutingLane in the same tick. The force step puts a second NPC's record at the head and the asker's behind it, gives the asker UserCanceled, calls EA's WaitForTurn (hooked) with WaitInLine's arguments, runs WaitInLine's ClearExitReasons and then EA's private GetFreeRoutingLane (hooked) as AcquireLane does, and reads whether UserCanceled is back. elevskip and crowdport are off (they answer the line themselves), elevgone off. Arms: NPC off, NPC on, household with elevcancelkeephh off (exempt), household with it on. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. elevcancelkeep_would >= 1, elevcancelkeep_fixed >= 2 (npc + household), elevcancelkeep_exempt >= 1",
+    "switches": [
+      "elevcancelkeep",
+      "elevcancelkeephh",
+      "elevskip",
+      "crowdport",
+      "elevgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force step picks the elevator doors and the asker itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevcancelkeep": false,
+          "elevcancelkeephh": false,
+          "elevskip": false,
+          "crowdport": false,
+          "elevgone": false
+        },
+        "mustMatch": "\"elevcancelkeep\":false",
+        "note": "elevskip and crowdport off in every arm: they answer the elevator line / lane themselves and may move the asker; the sibling elevator switch off"
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevcancelkeep result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevcancelkeep": true
+        },
+        "mustMatch": "\"elevcancelkeep\":true"
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevcancelkeep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevcancelkeep result \\(switch on\\): .*exempt \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevcancelkeephh": true
+        },
+        "mustMatch": "\"elevcancelkeephh\":true"
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "elevcancelkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElevCancelKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "elevcancelkeep result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "elevcancelkeep": false,
+          "elevcancelkeephh": true,
+          "elevskip": true,
+          "crowdport": true
+        },
+        "mustMatch": "\"elevcancelkeep\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "elevcancelkeep": false,
+          "elevcancelkeephh": true,
+          "elevskip": true,
+          "crowdport": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"elevcancelkeep\":false": {
+        "match": [
+          "{\"applied\":1,\"elevcancelkeep\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevcancelkeep\":true}"
+        ]
+      },
+      "\"elevcancelkeep\":true": {
+        "match": [
+          "{\"applied\":1,\"elevcancelkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevcancelkeep\":false}"
+        ]
+      },
+      "\"elevcancelkeephh\":true": {
+        "match": [
+          "{\"applied\":1,\"elevcancelkeephh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"elevcancelkeephh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "elevcancelkeep force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +1 fixed +0 exempt +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED",
+          "elevcancelkeep force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +0 fixed +0 exempt +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "elevcancelkeep force (switch off): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +1 fixed +0 exempt +0 errors +0; verdict: BROKEN",
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "elevcancelkeep force (switch on): hh on, Gus Wainwright (household) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED",
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "elevcancelkeep force (switch on): hh on, Gus Wainwright (household) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "elevcancelkeep force (switch on): hh off, Gus Wainwright (household) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel lost, counters would +0 fixed +0 exempt +1 errors +0; verdict: BROKEN",
+          "elevcancelkeep force (switch on): hh on, Gus Wainwright (npc) at ElevatorDoors level 0: line refused behind Nora Wainwright, UserCanceled set in the line, after ClearExitReasons and the lane search (lane refused): cancel kept, counters would +0 fixed +1 exempt +0 errors +0; verdict: FIXED"
+        ]
+      },
+      "elevcancelkeep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "elevcancelkeep result (switch off): would 7370=1, fixed 7369=0, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off"
+        ],
+        "noMatch": [
+          "elevcancelkeep result (switch off): would 7370=0, fixed 7369=0, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off",
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=0, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off"
+        ]
+      },
+      "elevcancelkeep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=1, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off"
+        ],
+        "noMatch": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=0, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off",
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=1, errors 7366=1, exempt 7371=0, dropped 7372=0; hh off"
+        ]
+      },
+      "elevcancelkeep result \\(switch on\\): .*exempt \\d+=[1-9]": {
+        "match": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=1, errors 7366=0, exempt 7371=1, dropped 7372=0; hh off"
+        ],
+        "noMatch": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=1, errors 7366=0, exempt 7371=0, dropped 7372=0; hh off"
+        ]
+      },
+      "elevcancelkeep result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=2, errors 7366=0, exempt 7371=1, dropped 7372=0; hh on"
+        ],
+        "noMatch": [
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=1, errors 7366=0, exempt 7371=1, dropped 7372=0; hh on",
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=2, errors 7366=0, exempt 7371=1, dropped 7372=0; hh off",
+          "elevcancelkeep result (switch on): would 7370=1, fixed 7369=2, errors 7366=2, exempt 7371=1, dropped 7372=0; hh on"
+        ]
+      }
+    }
   }
 ]

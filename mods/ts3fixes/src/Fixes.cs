@@ -2244,6 +2244,9 @@ namespace Ts3Fixes
         // [7600-7602] fvstandpick, [7605-7609] missingkeyremove, [7612-7618] emptylistguard, [7620-7630] emptypickend (docs/929). 7603-7604, 7610-7611, 7619, 7631-7659 spare (post/leadfix-1205).
         // [9620-9623] npcstallfinished (NpcStallEnd.cs, docs/2004; reservation fixes-9620): cuts held while EA's Finished flag is set /
         //   cuts into EA's exit with the switch off / cuts after the hold / held stalls that left the head without our cut.
+        // [7360-7373] elevgone / elevcancelkeep (ElevGone.cs, docs/996; block 7360-7399): looks with left-over state / line records out / lane rows
+        // freed / use-list entries out / would (off) / exempt / errors / of destroyed Sims / first looks; reasons kept / would / exempt / dropped;
+        // [7373] npcstallend slow exits (docs/998).
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2526,6 +2529,10 @@ namespace Ts3Fixes
                 case "celebimpresshh": return Instantiator.kCelebImpressHousehold;  // CelebrityImpress.cs: the same with a household or selected Sim (needs celebimpress), off
                 case "autographfanhh": return Instantiator.kAutographFanHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too
+                case "elevgone": return Instantiator.kElevGone;  // ElevGone.cs (docs/996): left-over elevator line records, lane rows and car users are removed
+                case "elevgonehh": return Instantiator.kElevGoneHousehold;  // ElevGone.cs: elevgone when the asking Sim is a household or selected Sim (ON, acts only with elevgone)
+                case "elevcancelkeep": return Instantiator.kElevCancelKeep;  // ElevGone.cs (docs/996): a cancel is kept through the elevator line
+                case "elevcancelkeephh": return Instantiator.kElevCancelKeepHousehold;  // ElevGone.cs: elevcancelkeep for household and selected Sims (ON, acts only with elevcancelkeep)
                 case "spatialcache": return Instantiator.kSpatialCache;
                 case "routablecache": return Instantiator.kRoutableCache;
                 case "stuckcheckbusy": return Instantiator.kStuckCheckBusy;
