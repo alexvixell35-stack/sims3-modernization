@@ -270679,6 +270679,152 @@
     ]
   },
   {
+    "id": "fairyauraoverlap-force",
+    "bug": "BuffFairyAuraProjecting.BuffAuraInstanceBase.OnExitBroadcastCallback removes the aura effect buff unconditionally, so a Sim covered by two fairies' same aura loses it when leaving one, until the other's next 20-minute pulse (docs/3300)",
+    "fix": "ts3fixes FairyAuraOverlap.cs: fairyauraoverlap (default on), docs/3300",
+    "save": "Baseline-BP-Spring (any world with three instantiated NPC adults)",
+    "note": "Case trace: ReactionBroadcaster.PulseSims and Dispose call the exit callback; with ReactOnRepeatedEntry True a broadcaster's SimsAlreadyConsidered holds exactly the Sims inside. The force step gives two NPCs EA's Creative aura (BuffManager.AddElement), gives a third EA's effect buff, puts it into the second aura's held set and runs the first aura's own exit callback for it. All undone after the read.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 33401 up; on fixed 33400 up; errors 33402 = 0.",
+    "switches": [
+      "fairyauraoverlap"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairyauraoverlap": false
+        },
+        "mustMatch": "\"fairyauraoverlap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's exit removes the buff"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairyauraoverlap": true
+        },
+        "mustMatch": "\"fairyauraoverlap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the buff stays while the other aura holds the Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairyauraoverlap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairyauraoverlap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: FIXED",
+          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: BROKEN",
+          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"fairyauraoverlap\":false": {
+        "match": [
+          "{\"fairyauraoverlap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairyauraoverlap\":true}"
+        ]
+      },
+      "\"fairyauraoverlap\":true": {
+        "match": [
+          "{\"fairyauraoverlap\":true}"
+        ],
+        "noMatch": [
+          "{\"fairyauraoverlap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairyauraoverlap result (switch off): would 33401=3, fixed 33400=0, errors 33402=0"
+        ],
+        "noMatch": [
+          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=0",
+          "fairyauraoverlap result (switch off): would 33401=0, fixed 33400=0, errors 33402=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=0"
+        ],
+        "noMatch": [
+          "fairyauraoverlap result (switch off): would 33401=3, fixed 33400=0, errors 33402=0",
+          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=2",
+          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=0, errors 33402=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,151 +274009,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fairyauraoverlap-force",
-    "bug": "BuffFairyAuraProjecting.BuffAuraInstanceBase.OnExitBroadcastCallback removes the aura effect buff unconditionally, so a Sim covered by two fairies' same aura loses it when leaving one, until the other's next 20-minute pulse (docs/3300)",
-    "fix": "ts3fixes FairyAuraOverlap.cs: fairyauraoverlap (default on), docs/3300",
-    "save": "Baseline-BP-Spring (any world with three instantiated NPC adults)",
-    "note": "Case trace: ReactionBroadcaster.PulseSims and Dispose call the exit callback; with ReactOnRepeatedEntry True a broadcaster's SimsAlreadyConsidered holds exactly the Sims inside. The force step gives two NPCs EA's Creative aura (BuffManager.AddElement), gives a third EA's effect buff, puts it into the second aura's held set and runs the first aura's own exit callback for it. All undone after the read.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 33401 up; on fixed 33400 up; errors 33402 = 0.",
-    "switches": [
-      "fairyauraoverlap"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fairyauraoverlap": false
-        },
-        "mustMatch": "\"fairyauraoverlap\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: EA's exit removes the buff"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fairyauraoverlap": true
-        },
-        "mustMatch": "\"fairyauraoverlap\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: the buff stays while the other aura holds the Sim"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FairyAuraOverlapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fairyauraoverlap": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fairyauraoverlap": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: FIXED",
-          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "fairyauraoverlap force (switch off): Ann Lee in two Creative auras, A's exit callback ran: effect buff removed; would 33401 +1, fixed 33400 +0, errors 33402 +0; verdict: BROKEN",
-          "fairyauraoverlap force (switch on): Ann Lee in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 +0; verdict: UNEXPECTED"
-        ]
-      },
-      "\"fairyauraoverlap\":false": {
-        "match": [
-          "{\"fairyauraoverlap\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fairyauraoverlap\":true}"
-        ]
-      },
-      "\"fairyauraoverlap\":true": {
-        "match": [
-          "{\"fairyauraoverlap\":true}"
-        ],
-        "noMatch": [
-          "{\"fairyauraoverlap\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fairyauraoverlap result (switch off): would 33401=3, fixed 33400=0, errors 33402=0"
-        ],
-        "noMatch": [
-          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=0",
-          "fairyauraoverlap result (switch off): would 33401=0, fixed 33400=0, errors 33402=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=0"
-        ],
-        "noMatch": [
-          "fairyauraoverlap result (switch off): would 33401=3, fixed 33400=0, errors 33402=0",
-          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=3, errors 33402=2",
-          "fairyauraoverlap result (switch on): would 33401=3, fixed 33400=0, errors 33402=0"
-        ]
-      }
-    }
   }
 ]
