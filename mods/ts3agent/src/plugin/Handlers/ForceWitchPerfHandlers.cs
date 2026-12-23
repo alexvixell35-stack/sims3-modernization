@@ -28,21 +28,21 @@ namespace Ts3Agent
     {
         static void RegisterForceWitchPerf()
         {
-            Dispatcher.Register("witchspellgate_force", delegate (Args a) { return WpfRun(a, 0); });
-            Dispatcher.Register("haswandfast_force", delegate (Args a) { return WpfRun(a, 1); });
+            Dispatcher.Register("witchspellgate_force", delegate (Args a) { return WpfwRun(a, 0); });
+            Dispatcher.Register("haswandfast_force", delegate (Args a) { return WpfwRun(a, 1); });
         }
 
-        static readonly string[] kWpfSwitch = { "witchspellgate", "haswandfast" };
-        static readonly int[] kWpfWould = { 51060, 51063 };
-        const BindingFlags kWpfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sWpfBase;
-        static bool sWpfSet;
-        static Sim sWpfA, sWpfB;
-        static bool sWpfWitch, sWpfWith, sWpfWithout;
-        static string sWpfResult = "", sWpfGated = "";
-        static long sWpfMs;
+        static readonly string[] kWpfwSwitch = { "witchspellgate", "haswandfast" };
+        static readonly int[] kWpfwWould = { 51060, 51063 };
+        const BindingFlags kWpfwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sWpfwBase;
+        static bool sWpfwSet;
+        static Sim sWpfwA, sWpfwB;
+        static bool sWpfwWitch, sWpfwWith, sWpfwWithout;
+        static string sWpfwResult = "", sWpfwGated = "";
+        static long sWpfwMs;
 
-        static Sim WpfNpc(Sim not)
+        static Sim WpfwNpc(Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
@@ -51,7 +51,7 @@ namespace Ts3Agent
             throw new McpException("force: not enough adult NPCs without an occult, a wand and a broom");
         }
 
-        static string WpfSync()
+        static string WpfwSync()
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -62,23 +62,23 @@ namespace Ts3Agent
             throw new McpException("witchspellgate_force: Ts3Fixes.Fixes.WitchSpellGateSync not found");
         }
 
-        static object WpfRun(Args a, int part)
+        static object WpfwRun(Args a, int part)
         {
             RequireLive();
-            string sw = kWpfSwitch[part], op = a.Str("op", "read");
+            string sw = kWpfwSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { WpfUndo(); sWpfSet = true; WpfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sWpfSet; WpfUndo(); return r; }
-            if (!sWpfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { WpfwUndo(); sWpfwSet = true; WpfwSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sWpfwSet; WpfwUndo(); return r; }
+            if (!sWpfwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 51065) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sWpfBase = (int[])c.Clone(); WpfTrigger(part, r); return r; }
+            if (op == "trigger") { sWpfwBase = (int[])c.Clone(); WpfwTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sWpfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kWpfWould[part];
-            int would = c[ws] - sWpfBase[ws], fixd = c[ws + 1] - sWpfBase[ws + 1], err = c[ws + 2] - sWpfBase[ws + 2];
+            if (sWpfwBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kWpfwWould[part];
+            int would = c[ws] - sWpfwBase[ws], fixd = c[ws + 1] - sWpfwBase[ws + 1], err = c[ws + 2] - sWpfwBase[ws + 2];
             bool bug;
-            string detail = WpfRead(part, out bug);
+            string detail = WpfwRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -86,69 +86,69 @@ namespace Ts3Agent
             return r;
         }
 
-        static void WpfSetup(int part, Dictionary<string, object> r)
+        static void WpfwSetup(int part, Dictionary<string, object> r)
         {
-            sWpfA = WpfNpc(null);
-            r["sim"] = sWpfA.FullName;
-            if (part == 0) { sWpfB = WpfNpc(sWpfA); r["target"] = sWpfB.FullName; return; }
-            if (!sWpfA.OccultManager.AddOccultType(OccultTypes.Witch, false, false, false)) throw new McpException("haswandfast_force: could not make the NPC a witch for the test");
-            sWpfWitch = true;
-            if (sWpfA.Inventory.AmountIn<MagicWand>() == 0) throw new McpException("haswandfast_force: the new witch has no wand");
+            sWpfwA = WpfwNpc(null);
+            r["sim"] = sWpfwA.FullName;
+            if (part == 0) { sWpfwB = WpfwNpc(sWpfwA); r["target"] = sWpfwB.FullName; return; }
+            if (!sWpfwA.OccultManager.AddOccultType(OccultTypes.Witch, false, false, false)) throw new McpException("haswandfast_force: could not make the NPC a witch for the test");
+            sWpfwWitch = true;
+            if (sWpfwA.Inventory.AmountIn<MagicWand>() == 0) throw new McpException("haswandfast_force: the new witch has no wand");
         }
 
-        static void WpfTrigger(int part, Dictionary<string, object> r)
+        static void WpfwTrigger(int part, Dictionary<string, object> r)
         {
             StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             if (part == 0)
             {
-                sWpfGated = WpfSync();
+                sWpfwGated = WpfwSync();
                 InteractionDefinition def = MagicWand.CastGoodLuckCharm.Singleton;
-                InteractionObjectPair iop = new InteractionObjectPair(def, sWpfB);
-                InteractionInstanceParameters p = new InteractionInstanceParameters(iop, sWpfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionObjectPair iop = new InteractionObjectPair(def, sWpfwB);
+                InteractionInstanceParameters p = new InteractionInstanceParameters(iop, sWpfwA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 GreyedOutTooltipCallback tip = null;
                 w.Start();
-                for (int i = 0; i < 200; i++) sWpfResult = def.Test(ref p, ref tip).ToString();
+                for (int i = 0; i < 200; i++) sWpfwResult = def.Test(ref p, ref tip).ToString();
                 w.Stop();
-                sWpfMs = (long)(w.GetElapsedTimeFloat() / 1000f); w.Dispose(); r["result"] = sWpfResult; r["ms"] = sWpfMs;
+                sWpfwMs = (long)(w.GetElapsedTimeFloat() / 1000f); w.Dispose(); r["result"] = sWpfwResult; r["ms"] = sWpfwMs;
                 return;
             }
             w.Start();
-            for (int i = 0; i < 500; i++) sWpfWith = MagicWand.HasWand(sWpfA);
+            for (int i = 0; i < 500; i++) sWpfwWith = MagicWand.HasWand(sWpfwA);
             w.Stop();
-            sWpfMs = (long)(w.GetElapsedTimeFloat() / 1000f); w.Dispose(); r["ms"] = sWpfMs;
-            List<MagicWand> all = sWpfA.Inventory.FindAll<MagicWand>(false);
-            foreach (MagicWand x in all) sWpfA.Inventory.RemoveByForce(x);
-            try { sWpfWithout = MagicWand.HasWand(sWpfA); }
-            finally { foreach (MagicWand x in all) sWpfA.Inventory.ForceAdd(x); }
+            sWpfwMs = (long)(w.GetElapsedTimeFloat() / 1000f); w.Dispose(); r["ms"] = sWpfwMs;
+            List<MagicWand> all = sWpfwA.Inventory.FindAll<MagicWand>(false);
+            foreach (MagicWand x in all) sWpfwA.Inventory.RemoveByForce(x);
+            try { sWpfwWithout = MagicWand.HasWand(sWpfwA); }
+            finally { foreach (MagicWand x in all) sWpfwA.Inventory.ForceAdd(x); }
         }
 
-        static string WpfRead(int part, out bool bug)
+        static string WpfwRead(int part, out bool bug)
         {
             if (part == 0)
             {
-                bug = sWpfResult != "Tuning_OccultTypeNotAllowed";
-                if (sWpfResult == "Pass") throw new McpException("witchspellgate_force: a Sim that is no witch passed the spell's Test");
-                return sWpfA.FullName + " on " + sWpfB.FullName + ": " + sWpfResult + ", 200 tests " + sWpfMs + " ms, " + sWpfGated;
+                bug = sWpfwResult != "Tuning_OccultTypeNotAllowed";
+                if (sWpfwResult == "Pass") throw new McpException("witchspellgate_force: a Sim that is no witch passed the spell's Test");
+                return sWpfwA.FullName + " on " + sWpfwB.FullName + ": " + sWpfwResult + ", 200 tests " + sWpfwMs + " ms, " + sWpfwGated;
             }
-            if (!sWpfWith || sWpfWithout) throw new McpException("haswandfast_force: wrong answer, with a wand " + sWpfWith + ", without " + sWpfWithout);
+            if (!sWpfwWith || sWpfwWithout) throw new McpException("haswandfast_force: wrong answer, with a wand " + sWpfwWith + ", without " + sWpfwWithout);
             bug = ModOn("haswandfast") != true;
-            return sWpfA.FullName + ": with a wand " + sWpfWith + ", without " + sWpfWithout + ", 500 calls " + sWpfMs + " ms, list built " + bug;
+            return sWpfwA.FullName + ": with a wand " + sWpfwWith + ", without " + sWpfwWithout + ", 500 calls " + sWpfwMs + " ms, list built " + bug;
         }
 
-        static void WpfUndo()
+        static void WpfwUndo()
         {
-            if (sWpfB != null) WpfSync();
-            if (sWpfWitch && !sWpfA.HasBeenDestroyed)
+            if (sWpfwB != null) WpfwSync();
+            if (sWpfwWitch && !sWpfwA.HasBeenDestroyed)
             {
                 List<GameObject> made = new List<GameObject>();  // it had none of these before the test
-                foreach (MagicBroom b in sWpfA.Inventory.FindAll<MagicBroom>(false)) made.Add(b);
-                foreach (MagicWand x in sWpfA.Inventory.FindAll<MagicWand>(false)) made.Add(x);
-                sWpfA.OccultManager.RemoveOccultType(OccultTypes.Witch);
+                foreach (MagicBroom b in sWpfwA.Inventory.FindAll<MagicBroom>(false)) made.Add(b);
+                foreach (MagicWand x in sWpfwA.Inventory.FindAll<MagicWand>(false)) made.Add(x);
+                sWpfwA.OccultManager.RemoveOccultType(OccultTypes.Witch);
                 foreach (GameObject o in made)
-                    if (!o.HasBeenDestroyed) { if (sWpfA.Inventory.Contains(o)) sWpfA.Inventory.RemoveByForce(o); o.Destroy(); }
+                    if (!o.HasBeenDestroyed) { if (sWpfwA.Inventory.Contains(o)) sWpfwA.Inventory.RemoveByForce(o); o.Destroy(); }
             }
-            sWpfA = sWpfB = null; sWpfWitch = sWpfWith = sWpfWithout = false; sWpfResult = sWpfGated = "";
-            sWpfSet = false; sWpfBase = null;
+            sWpfwA = sWpfwB = null; sWpfwWitch = sWpfwWith = sWpfwWithout = false; sWpfwResult = sWpfwGated = "";
+            sWpfwSet = false; sWpfwBase = null;
         }
     }
 }
