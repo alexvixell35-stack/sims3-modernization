@@ -30,7 +30,8 @@ namespace Ts3Agent
         static readonly int[] kFlsoWould = { 115613, 115616 };
         const BindingFlags kFlsoAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFlsoBase;
-        static bool sFlsoSet, sFlsoGenius, sFlsoRan, sFlsoEnded;
+        static bool sFlsoSet, sFlsoRan, sFlsoEnded;
+        static Sims3.Gameplay.Function sFlsoGenius;  // takes the lent trait back
         static int sFlsoSeen, sFlsoRound;
         static float sFlsoDna, sFlsoChance;
         static Sim sFlsoOne, sFlsoTwo;
@@ -49,6 +50,27 @@ namespace Ts3Agent
                     && !s.IsSleeping && s.Household != null && s.Parent == null && !s.BuffManager.HasElement(BuffNames.Servitude) && (on != null ? s.LotCurrent == on : not != null || s.LotHome != null && s.LotCurrent == s.LotHome))
                     return s;
             return null;
+        }
+
+        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
+        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
+        static Sims3.Gameplay.Function FlsoTrait(TraitManager m, TraitNames t)
+        {
+            List<TraitNames> own = new List<TraitNames>();
+            Sims3.Gameplay.Function back = delegate
+            {
+                if (m.HasElement(t)) m.RemoveElement(t);
+                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
+            };
+            while (!m.AddElement(t))
+            {
+                Trait other;
+                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
+                if (other == null || own.Count == 3) { back(); return null; }
+                own.Add(other.Guid);
+                m.RemoveElement(other.Guid);
+            }
+            return back;
         }
 
         static void FlsoSetup(int part)
@@ -83,7 +105,7 @@ namespace Ts3Agent
             {
                 sFlsoOne.SkillManager.AddElement(SkillNames.Science);
                 // a Genius always likes a theory (first rule in the social's data)
-                sFlsoGenius = !sFlsoTwo.TraitManager.HasElement(TraitNames.Genius) && sFlsoTwo.TraitManager.AddHiddenElement(TraitNames.Genius);
+                if (!sFlsoTwo.TraitManager.HasElement(TraitNames.Genius) && (sFlsoGenius = FlsoTrait(sFlsoTwo.TraitManager, TraitNames.Genius)) == null) throw new McpException("setup: the trait was refused");
             }
         }
 
@@ -182,13 +204,13 @@ namespace Ts3Agent
                 if (!sFlsoOne.HasBeenDestroyed) { sFlsoOne.InteractionQueue.CancelAllInteractions(); sFlsoOne.SimDescription.SetAlienDNAPercentage(sFlsoDna); }
                 if (sFlsoTwo != null && !sFlsoTwo.HasBeenDestroyed)
                 {
-                    if (sFlsoGenius) sFlsoTwo.TraitManager.RemoveElement(TraitNames.Genius);
+                    if (sFlsoGenius != null) sFlsoGenius();
                     sFlsoTwo.BuffManager.RemoveElement(BuffNames.Servitude);
                 }
             }
             for (int k = sFlsoFrom.Count - 1; k >= 0; k--) if (!sFlsoFrom[k].Key.HasBeenDestroyed) sFlsoFrom[k].Key.SetPosition(sFlsoFrom[k].Value);  // back where they came from
             sFlsoFrom.Clear();
-            sFlsoGenius = sFlsoSet = sFlsoGreeted = false; sFlsoLot = null;
+            sFlsoGenius = null; sFlsoSet = sFlsoGreeted = false; sFlsoLot = null;
             sFlsoOne = sFlsoTwo = null; sFlsoSocial = null; sFlsoBase = null;
         }
     }
