@@ -206,6 +206,24 @@ namespace Ts3Fixes
             public bool ImportOrig(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader) { return false; }
         }
 
+        // ---- Ts3Fixes.Fixes.MoveKeepsWorkCheck run: both hooks are in and every field was found. result: one counter line per switch (also to ts3native.log).
+        public static object MoveKeepsWorkCheck(string what)
+        {
+            if (what == "result") return MvwLine("muralmove", kMvwMural) + "\n" + MvwLine("certificatekeep", kMvwCert) + "\n" + MvwLine("beeboxmove", kMvwBee);
+            if (what != "run") return "movekeepswork <run|result>";
+            int hooks = EpSwapCount(typeof(MvwStreamHook));
+            bool ok = hooks == 2 && sMvwMuralOk && sMvwBeeOk;
+            return "movekeepswork check: hooks " + hooks + " of 2; mural fields " + sMvwMuralOk + ", bee box fields " + sMvwBeeOk + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
+        }
+
+        static string MvwLine(string sw, int slot)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + slot + "=" + c[slot] + ", fixed " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+            DiagLine(line);
+            return line;
+        }
+
         static void MvwFailed(object o, Exception e)
         {
             if (o is Certificate) MvwError("certificatekeep", kMvwCert, e);

@@ -1,0 +1,253 @@
+{
+  "note": "docs/12359: three forced repros in one session (each off then on), then the save test in a session of its own. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-muralmove",
+      "note": "[est 4 min] muralmove off then on (runtime switch, default on): buy mode's copy and an export without our keys stay blank (controls), then packing, one thing's export as an inventory makes it, and the export of the home lot; off = BROKEN (would 118261), on = FIXED (118262). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "muralmove-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMuralMove(, |$)": 1,
+        "^ts3fixes: muralmove result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: muralmove result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMuralMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMuralMove, kZzz",
+            "ts3fixes: settings on: kMuralMove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMuralMoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: muralmove result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: muralmove result (switch off): would 118261=1, fixed 118262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: muralmove result (switch off): would 118261=0, fixed 118262=0",
+            "ts3fixes: muralmove result (switch on): would 118261=1, fixed 118262=1",
+            "muralmove result (switch off): would 118261=1, fixed 118262=0"
+          ]
+        },
+        "^ts3fixes: muralmove result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: muralmove result (switch on): would 118261=1, fixed 118262=1"
+          ],
+          "noMatch": [
+            "ts3fixes: muralmove result (switch on): would 118261=1, fixed 118262=0",
+            "ts3fixes: muralmove result (switch off): would 118261=1, fixed 118262=1",
+            "muralmove result (switch on): would 118261=1, fixed 118262=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-certificatekeep",
+      "note": "[est 4 min] certificatekeep off then on (runtime switch, default on): packing inside the town carries the certificate itself, an export without our keys stays blank, an unknown owner (controls), then one thing's export as an inventory makes it, and the export of the home lot; off = BROKEN (would 118264), on = FIXED (118265). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "certificatekeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCertificateKeep(, |$)": 1,
+        "^ts3fixes: certificatekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: certificatekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCertificateKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCertificateKeep, kZzz",
+            "ts3fixes: settings on: kCertificateKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCertificateKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: certificatekeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: certificatekeep result (switch off): would 118264=1, fixed 118265=0"
+          ],
+          "noMatch": [
+            "ts3fixes: certificatekeep result (switch off): would 118264=0, fixed 118265=0",
+            "ts3fixes: certificatekeep result (switch on): would 118264=1, fixed 118265=1",
+            "certificatekeep result (switch off): would 118264=1, fixed 118265=0"
+          ]
+        },
+        "^ts3fixes: certificatekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: certificatekeep result (switch on): would 118264=1, fixed 118265=1"
+          ],
+          "noMatch": [
+            "ts3fixes: certificatekeep result (switch on): would 118264=1, fixed 118265=0",
+            "ts3fixes: certificatekeep result (switch off): would 118264=1, fixed 118265=1",
+            "certificatekeep result (switch on): would 118264=1, fixed 118265=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-beeboxmove",
+      "note": "[est 4 min] beeboxmove off then on (runtime switch, default on): buy mode's copy and an export without our keys stay new, a full box has one alarm (controls), then packing, one thing's export as an inventory makes it, and the export of the home lot; off = BROKEN (would 118267), on = FIXED (118268). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "beeboxmove-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": 1,
+        "^ts3fixes: beeboxmove result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: beeboxmove result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMove, kZzz",
+            "ts3fixes: settings on: kBeeBoxMove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: beeboxmove result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: beeboxmove result (switch off): would 118267=1, fixed 118268=0"
+          ],
+          "noMatch": [
+            "ts3fixes: beeboxmove result (switch off): would 118267=0, fixed 118268=0",
+            "ts3fixes: beeboxmove result (switch on): would 118267=1, fixed 118268=1",
+            "beeboxmove result (switch off): would 118267=1, fixed 118268=0"
+          ]
+        },
+        "^ts3fixes: beeboxmove result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: beeboxmove result (switch on): would 118267=1, fixed 118268=1"
+          ],
+          "noMatch": [
+            "ts3fixes: beeboxmove result (switch on): would 118267=1, fixed 118268=0",
+            "ts3fixes: beeboxmove result (switch off): would 118267=1, fixed 118268=1",
+            "beeboxmove result (switch on): would 118267=1, fixed 118268=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "movekeeps-save",
+      "note": "[est 8 min] saves a game with packed murals, certificates and beekeeping boxes, loads it, compares. Alone and last: it loads another save. Not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movekeeps-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMove, kZzz",
+            "ts3fixes: settings on: kBeeBoxMove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

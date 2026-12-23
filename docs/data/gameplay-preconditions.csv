@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+muralmove_force,ForceMoveKeepsWorkHandlers,Live,"none (forced repro, test set-up): a mural made for the test and its copies; undo destroys them",stress,,handler,live
+certificatekeep_force,ForceMoveKeepsWorkHandlers,Live,"none (forced repro, test set-up): a certificate made for the test and its copies; undo destroys them",stress,,handler,live
+beeboxmove_force,ForceMoveKeepsWorkHandlers,Live,"none (forced repro, test set-up): a beekeeping box made for the test and its copies; undo destroys them",stress,,handler,live
+movekeeps_save,ForceMoveKeepsWorkHandlers,Live,"none (forced repro, test set-up): a mural, a certificate and a beekeeping box in the family inventory; they stay there",stress,,handler,live
