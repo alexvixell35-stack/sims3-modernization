@@ -61,3 +61,6 @@ picker and keep rules). `wishltwpicker` and `wishkeepswitchhh` are exempt in `fi
 Sims, which test tooling does not touch; the picker is a modal).
 
 Not yet run in game.
+
+`wishltwpicker` asks once per Sim. The notes (who was asked, who waits, the alarm) are dropped when the world is left: another save, or an
+earlier one, has the same Sims not asked yet. Read in the code, not run in game.

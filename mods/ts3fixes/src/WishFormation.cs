@@ -88,6 +88,7 @@ namespace Ts3Fixes
         {
             bool poss = ShortcutOn("wishpossiblenow"), dedup = ShortcutOn("wishdedupmeaning"), mem = ShortcutOn("wishrecentmemory"),
                 rel = ShortcutOn("wishrelevance"), away = ShortcutOn("wishretestaway"), ltw = ShortcutOn("wishltwpicker"), keep = ShortcutOn("wishkeepswitchhh");
+            World.OnWorldQuitEventHandler += delegate { WfLtwWorldQuit(); };
             if (!(poss || dedup || mem || rel || away || ltw || keep)) return;
             if (sWfDreamNodes == null || sWfDisplayed == null || sWfPromise == null || sWfRetestFlag == null || sWfMgrActor == null || sWfRetestNode == null)
             { AppliedLog().Add("wishformation: DreamsAndPromisesManager members not found, not patched"); return; }
@@ -407,6 +408,14 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kWfLtwErr]++; }
+        }
+
+        // An earlier save has the same Sims, not asked yet. An alarm number left set would also keep the pass from ever starting again.
+        static void WfLtwWorldQuit()
+        {
+            if (sWfLtwAlarm != AlarmHandle.kInvalidHandle && AlarmManager.Global != null) AlarmManager.Global.RemoveAlarm(sWfLtwAlarm);
+            sWfLtwAlarm = AlarmHandle.kInvalidHandle;
+            sWfLtwAsked.Clear(); sWfLtwBatch.Clear(); sWfLtwQueue.Clear();
         }
 
         static void WfLtwArm(float minutes)
