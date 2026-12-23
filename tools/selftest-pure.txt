@@ -191,6 +191,7 @@ tools/selftest/rhhousehold/run.ts SLOW
 tools/selftest/rhlive/run.ts SLOW
 tools/selftest/rhquery/run.ts SLOW
 tools/selftest/routerelax/run.ts
+tools/selftest/rslot/run.ts PURE
 tools/selftest/savecleanup/run.ts
 tools/selftest/savercount/run.ts
 tools/selftest/screenfit/run.ts
