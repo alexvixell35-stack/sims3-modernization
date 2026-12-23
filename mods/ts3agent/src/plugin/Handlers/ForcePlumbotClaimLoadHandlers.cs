@@ -25,32 +25,32 @@ namespace Ts3Agent
     {
         static void RegisterForcePlumbotClaimLoad() { Dispatcher.Register("plumbotclaimload_force", ForcePlumbotClaimLoad); }
 
-        static UniqueObject sPcfObj;
-        static Sim sPcfSim;
-        static UniqueObjectKey sPcfFlags;
-        static int[] sPcfBase, sPcfAfter;
-        const int kPcfFixed = 29401, kPcfWould = 29402, kPcfErr = 29403;
-        const BindingFlags kPcfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        static UniqueObject sPcfwObj;
+        static Sim sPcfwSim;
+        static UniqueObjectKey sPcfwFlags;
+        static int[] sPcfwBase, sPcfwAfter;
+        const int kPcfwFixed = 29401, kPcfwWould = 29402, kPcfwErr = 29403;
+        const BindingFlags kPcfwAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static int[] PcfCounters()
+        static int[] PcfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kPcfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kPcfwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static EventListener PcfListener()
+        static EventListener PcfwListener()
         {
-            FieldInfo f = typeof(UniqueObject).GetField("mEventListener", kPcfAll);
+            FieldInfo f = typeof(UniqueObject).GetField("mEventListener", kPcfwAll);
             if (f == null) throw new McpException("plumbotclaimload_force: UniqueObject.mEventListener not found");
-            return f.GetValue(sPcfObj) as EventListener;
+            return f.GetValue(sPcfwObj) as EventListener;
         }
 
-        static void PcfUndo()
+        static void PcfwUndo()
         {
-            if (sPcfObj != null && !sPcfObj.HasBeenDestroyed) sPcfObj.Destroy();
-            if (sPcfSim != null && !sPcfSim.HasBeenDestroyed && sPcfSim.Household != null) sPcfSim.Household.UniqueObjectsObtained = sPcfFlags;
-            sPcfObj = null;
+            if (sPcfwObj != null && !sPcfwObj.HasBeenDestroyed) sPcfwObj.Destroy();
+            if (sPcfwSim != null && !sPcfwSim.HasBeenDestroyed && sPcfwSim.Household != null) sPcfwSim.Household.UniqueObjectsObtained = sPcfwFlags;
+            sPcfwObj = null;
         }
 
         static object ForcePlumbotClaimLoad(Args a)
@@ -60,32 +60,32 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo")
             {
-                bool had = sPcfObj != null;
-                PcfUndo();
-                sPcfSim = null;
+                bool had = sPcfwObj != null;
+                PcfwUndo();
+                sPcfwSim = null;
                 r["undone"] = had;
                 return r;
             }
             if (op == "setup")
             {
-                PcfUndo(); // the other arm's axe
-                if (sPcfSim == null || sPcfSim.HasBeenDestroyed || sPcfSim.Household == null) sPcfSim = TbNpc(delegate(Sim s) { return s.Household != null && s.SimDescription != null; });
-                if (sPcfSim == null) throw new McpException("plumbotclaimload_force: no uncontrolled NPC with a household in the world");
-                sPcfFlags = sPcfSim.Household.UniqueObjectsObtained;
-                sPcfObj = GlobalFunctions.CreateObjectOutOfWorld("PanguAxe") as UniqueObject;
-                if (sPcfObj == null) throw new McpException("plumbotclaimload_force: could not create a Pangu's Axe (World Adventures not installed?)");
-                MethodInfo claim = typeof(UniqueObject).GetMethod("Claim", kPcfAll, null, new Type[] { typeof(Sim) }, null);
+                PcfwUndo(); // the other arm's axe
+                if (sPcfwSim == null || sPcfwSim.HasBeenDestroyed || sPcfwSim.Household == null) sPcfwSim = TbNpc(delegate(Sim s) { return s.Household != null && s.SimDescription != null; });
+                if (sPcfwSim == null) throw new McpException("plumbotclaimload_force: no uncontrolled NPC with a household in the world");
+                sPcfwFlags = sPcfwSim.Household.UniqueObjectsObtained;
+                sPcfwObj = GlobalFunctions.CreateObjectOutOfWorld("PanguAxe") as UniqueObject;
+                if (sPcfwObj == null) throw new McpException("plumbotclaimload_force: could not create a Pangu's Axe (World Adventures not installed?)");
+                MethodInfo claim = typeof(UniqueObject).GetMethod("Claim", kPcfwAll, null, new Type[] { typeof(Sim) }, null);
                 if (claim == null) throw new McpException("plumbotclaimload_force: UniqueObject.Claim not found");
-                claim.Invoke(sPcfObj, new object[] { sPcfSim });
-                EventListener l = PcfListener();
+                claim.Invoke(sPcfwObj, new object[] { sPcfwSim });
+                EventListener l = PcfwListener();
                 if (l == null || !EventTracker.ContainsListener(l)) throw new McpException("plumbotclaimload_force: EA's Claim registered no listener");
                 EventTracker.RemoveListener(l); // the field keeps the object, the tracker does not: as after a load
-                sPcfBase = (int[])PcfCounters().Clone();
-                sPcfAfter = null;
-                r["sim"] = sPcfSim.FullName;
+                sPcfwBase = (int[])PcfwCounters().Clone();
+                sPcfwAfter = null;
+                r["sim"] = sPcfwSim.FullName;
                 return r;
             }
-            if (sPcfObj == null || sPcfObj.HasBeenDestroyed || sPcfBase == null) throw new McpException("plumbotclaimload_force: run op setup first");
+            if (sPcfwObj == null || sPcfwObj.HasBeenDestroyed || sPcfwBase == null) throw new McpException("plumbotclaimload_force: run op setup first");
             if (op == "trigger")
             {
                 MethodInfo check = null;
@@ -96,19 +96,19 @@ namespace Ts3Agent
                     if (check != null) break;
                 }
                 if (check == null) throw new McpException("plumbotclaimload_force: ts3fixes with PlumbotClaimLoadCheck not loaded");
-                sPcfBase = (int[])PcfCounters().Clone();
+                sPcfwBase = (int[])PcfwCounters().Clone();
                 r["pass"] = check.Invoke(null, new object[] { "pass" });
-                sPcfAfter = (int[])PcfCounters().Clone();
+                sPcfwAfter = (int[])PcfwCounters().Clone();
                 return r;
             }
             if (op != "read") throw new McpException("plumbotclaimload_force: op setup|trigger|read|undo");
-            if (sPcfAfter == null) throw new McpException("plumbotclaimload_force: run op trigger before read");
-            EventListener now = PcfListener();
+            if (sPcfwAfter == null) throw new McpException("plumbotclaimload_force: run op trigger before read");
+            EventListener now = PcfwListener();
             bool live = now != null && EventTracker.ContainsListener(now);
-            int would = sPcfAfter[kPcfWould] - sPcfBase[kPcfWould], fixedN = sPcfAfter[kPcfFixed] - sPcfBase[kPcfFixed], err = sPcfAfter[kPcfErr] - sPcfBase[kPcfErr];
+            int would = sPcfwAfter[kPcfwWould] - sPcfwBase[kPcfwWould], fixedN = sPcfwAfter[kPcfwFixed] - sPcfwBase[kPcfwFixed], err = sPcfwAfter[kPcfwErr] - sPcfwBase[kPcfwErr];
             bool? on = ModOn("plumbotclaimload");
             string verdict = err > 0 || now == null ? "UNEXPECTED" : !live && would >= 1 && fixedN == 0 ? "BROKEN" : live && fixedN >= 1 && would == 0 ? "FIXED" : "UNEXPECTED";
-            r["line"] = "plumbotclaimload force (switch " + (on == true ? "on" : "off") + "): Pangu's Axe claimed by " + sPcfSim.FullName + ", after the world-load pass: claim listener "
+            r["line"] = "plumbotclaimload force (switch " + (on == true ? "on" : "off") + "): Pangu's Axe claimed by " + sPcfwSim.FullName + ", after the world-load pass: claim listener "
                 + (live ? "registered" : "dead") + "; left dead " + would + ", registered again " + fixedN + ", errors " + err + "; verdict: " + verdict;
             r["would_29402"] = would; r["fixed_29401"] = fixedN; r["errors_29403"] = err;
             return r;
