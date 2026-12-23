@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro upgradewait-force (2026-12-23): upgradewait off then on (runtime switch, default on): an NPC is entered as user of the jukebox, and the active Sim is ordered to upgrade it; off = BROKEN (would 114730), on = FIXED (fixed 114731). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-upgradewait",
+      "note": "[est 8 min] upgradewait off then on (runtime switch, default on): an NPC is entered as user of the jukebox, and the active Sim is ordered to upgrade it; off = BROKEN (would 114730), on = FIXED (fixed 114731).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "upgradewait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUpgradewait(, |$)": 1,
+        "^ts3fixes: upgradewait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: upgradewait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: upgradewait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUpgradewait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUpgradewait, kZzz",
+            "ts3fixes: settings on: kUpgradewait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUpgradewaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: upgradewait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradewait result (switch off): would 114730=0, fixed 114731=0, errors 114732=0",
+            "ts3fixes: upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0",
+            "upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0"
+          ]
+        },
+        "^ts3fixes: upgradewait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradewait result (switch on): would 114730=1, fixed 114731=0, errors 114732=0",
+            "ts3fixes: upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0",
+            "upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0"
+          ]
+        },
+        "^ts3fixes: upgradewait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=2"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0",
+            "ts3fixes: upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

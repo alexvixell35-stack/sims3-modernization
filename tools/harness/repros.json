@@ -273863,5 +273863,236 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "upgradewait-force",
+    "bug": "the menu test of these upgrades says no without a reason while anybody uses the object, so the entry is gone. Other upgrades (computer, bathtub) are offered all the time, and dishwasher and nectar maker show a greyed entry with a reason (docs/12234)",
+    "fix": "ts3fixes UpgradeWait.cs: upgradewait (default on, fewer clicks), docs/12234",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim sings, throws darts, sets a playlist, draws from the keg, cooks or bowls, and the player looks for the upgrade. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114730 up). on: 'verdict: FIXED' (fixed 114731 up). errors 114732 = 0.",
+    "switches": [
+      "upgradewait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed: the wait is counted in sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradewait": false
+        },
+        "mustMatch": "\"upgradewait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a new jukebox beside the active Sim, whose Handiness is raised to 10"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: an NPC is entered as user of the jukebox, and the active Sim is ordered to upgrade it"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "do",
+          "what": "free"
+        },
+        "waitS": 15,
+        "note": "the user leaves the jukebox"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradewaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradewait": true
+        },
+        "mustMatch": "\"upgradewait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a new jukebox beside the active Sim, whose Handiness is raised to 10"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: an NPC is entered as user of the jukebox, and the active Sim is ordered to upgrade it"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "do",
+          "what": "free"
+        },
+        "waitS": 15,
+        "note": "the user leaves the jukebox"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradewaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradewait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradewait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "upgradewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"upgradewait force (switch off): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"upgradewait force (switch on): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"upgradewait force (switch off): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"upgradewait force (switch on): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"upgradewait force (switch off): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"upgradewait force (switch on): upgrade of a jukebox in use: offered False, waited beside it False, started when it was free False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"upgradewait\":false": {
+        "match": [
+          "{\"upgradewait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"upgradewait\":true}"
+        ]
+      },
+      "\"upgradewait\":true": {
+        "match": [
+          "{\"upgradewait\":true}"
+        ],
+        "noMatch": [
+          "{\"upgradewait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0"
+        ],
+        "noMatch": [
+          "upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0",
+          "upgradewait result (switch off): would 114730=0, fixed 114731=0, errors 114732=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=0"
+        ],
+        "noMatch": [
+          "upgradewait result (switch off): would 114730=1, fixed 114731=0, errors 114732=0",
+          "upgradewait result (switch on): would 114730=1, fixed 114731=1, errors 114732=2",
+          "upgradewait result (switch on): would 114730=1, fixed 114731=0, errors 114732=0"
+        ]
+      }
+    }
   }
 ]
