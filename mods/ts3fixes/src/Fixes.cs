@@ -774,6 +774,7 @@ namespace Ts3Fixes
             ApplyPlantBirth();         // PlantBirth.cs (docs/12231): plantbareripe, birthbabyshow, piefacefresh, mushroomrevive; hooks only when on at load
             ApplyComplaints3();        // Complaints3.cs (docs/12235): adoptpetarrive, newsimvoice; hooks only when on at load
             ApplyUpgradeWait();        // UpgradeWait.cs (docs/12234): upgradewait; hooks only when on at load
+            ApplyLongSaves();          // LongSaves.cs (docs/12302): teddylimit, unicornfoalkeep, elderoffworld, elderservice, nomausoleumdead, minisimhome; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2187,6 +2188,7 @@ namespace Ts3Fixes
         // [114600-114611] plantbareripe / birthbabyshow / piefacefresh / mushroomrevive (PlantBirth.cs, docs/12231; block 114600-114649): would / fixed / errors each, in that order.
         // [114760-114765] adoptpetarrive / newsimvoice (Complaints3.cs, docs/12235; block 114760-114799): would / fixed / errors each, in that order.
         // [114730-114732] upgradewait (UpgradeWait.cs, docs/12234; block 114730-114759): would / fixed / errors each, in that order.
+        // [110060-110077] teddylimit / unicornfoalkeep / elderoffworld / elderservice / nomausoleumdead / minisimhome (LongSaves.cs, docs/12302; block 110060-110089): would / fixed / errors each, in that order.
         const int kCounterSlots = 114920;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3090,6 +3092,12 @@ namespace Ts3Fixes
                 case "adoptpetarrive": return Instantiator.kAdoptpetarrive;  // Complaints3.cs (docs/12235): an adopted pet arrives when the social worker cannot get through, and a promised pet is not given away at midnight, ON (EA bug fix)
                 case "newsimvoice": return Instantiator.kNewsimvoice;  // Complaints3.cs (docs/12235): Sims the game makes get one of the three voices and a pitch of their own, off
                 case "upgradewait": return Instantiator.kUpgradewait;  // UpgradeWait.cs (docs/12234): upgrades of an object in use stay in the menu; the Sim waits beside it, ON (fewer clicks)
+                case "teddylimit": return Instantiator.kTeddylimit;  // LongSaves.cs (docs/12302): the Transfigurator works again after the last mummy teddy bear, ON (EA bug fix)
+                case "unicornfoalkeep": return Instantiator.kUnicornfoalkeep;  // LongSaves.cs (docs/12302): a mare that is packed or moves to another town keeps the chance of a unicorn foal, ON (EA bug fix)
+                case "elderoffworld": return Instantiator.kElderoffworld;  // LongSaves.cs (docs/12302): aliens and mermaids of the hidden households die of old age, off
+                case "elderservice": return Instantiator.kElderservice;  // LongSaves.cs (docs/12302): retired service Sims die of old age, off
+                case "nomausoleumdead": return Instantiator.kNomausoleumdead;  // LongSaves.cs (docs/12302): dead Sims without a grave that nobody of the family is tied to leave the save, off
+                case "minisimhome": return Instantiator.kMinisimhome;  // LongSaves.cs (docs/12302): records of gone Sims of the home world that nobody is tied to leave the save, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

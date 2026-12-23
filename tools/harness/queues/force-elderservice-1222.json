@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro elderservice-force (2026-12-22): elderservice off then on (runtime switch, default off, turned on at load for the job): his last day comes; off = BROKEN (would 110069), on = FIXED (fixed 110070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-elderservice",
+      "note": "[est 8 min] elderservice off then on (runtime switch, default off, turned on at load for the job): his last day comes; off = BROKEN (would 110069), on = FIXED (fixed 110070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "elderservice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kElderservice(, |$)": 1,
+        "^ts3fixes: elderservice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: elderservice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: elderservice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kElderservice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kElderservice, kZzz",
+            "ts3fixes: settings on: kElderservice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kElderserviceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: elderservice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elderservice result (switch off): would 110069=0, fixed 110070=0, errors 110071=0",
+            "ts3fixes: elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0",
+            "elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0"
+          ]
+        },
+        "^ts3fixes: elderservice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: elderservice result (switch on): would 110069=1, fixed 110070=0, errors 110071=0",
+            "ts3fixes: elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0",
+            "elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0"
+          ]
+        },
+        "^ts3fixes: elderservice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: elderservice result (switch on): would 110069=1, fixed 110070=1, errors 110071=0",
+            "ts3fixes: elderservice result (switch off): would 110069=1, fixed 110070=0, errors 110071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.longsaves",
+      "pinReason": "four switches are off by default and their hooks install only when they are on at load: package built with build-fixes.ts --on kElderoffworld,kElderservice,kNomausoleumdead,kMinisimhome"
+    }
+  ]
+}

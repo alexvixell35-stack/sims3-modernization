@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro teddylimit-force (2026-12-22): teddylimit off then on (runtime switch, default on): the metals are transfigured; off = BROKEN (would 110060), on = FIXED (fixed 110061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-teddylimit",
+      "note": "[est 8 min] teddylimit off then on (runtime switch, default on): the metals are transfigured; off = BROKEN (would 110060), on = FIXED (fixed 110061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "teddylimit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTeddylimit(, |$)": 1,
+        "^ts3fixes: teddylimit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: teddylimit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: teddylimit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTeddylimit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTeddylimit, kZzz",
+            "ts3fixes: settings on: kTeddylimit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTeddylimitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: teddylimit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teddylimit result (switch off): would 110060=0, fixed 110061=0, errors 110062=0",
+            "ts3fixes: teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0",
+            "teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0"
+          ]
+        },
+        "^ts3fixes: teddylimit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teddylimit result (switch on): would 110060=1, fixed 110061=0, errors 110062=0",
+            "ts3fixes: teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0",
+            "teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0"
+          ]
+        },
+        "^ts3fixes: teddylimit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: teddylimit result (switch on): would 110060=1, fixed 110061=1, errors 110062=0",
+            "ts3fixes: teddylimit result (switch off): would 110060=1, fixed 110061=0, errors 110062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

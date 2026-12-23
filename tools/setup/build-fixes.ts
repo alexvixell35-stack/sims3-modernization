@@ -208,6 +208,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAdoptpetarrive value="True" />
     <kNewsimvoice value="False" />
     <kUpgradewait value="True" />
+    <kTeddylimit value="True" />
+    <kUnicornfoalkeep value="True" />
+    <kElderoffworld value="False" />
+    <kElderservice value="False" />
+    <kNomausoleumdead value="False" />
+    <kMinisimhome value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

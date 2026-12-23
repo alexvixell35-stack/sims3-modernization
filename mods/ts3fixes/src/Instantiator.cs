@@ -191,6 +191,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kAdoptpetarrive = true;  // ON by default (EA bug fix); adoptpetarrive (docs/12235): an adopted pet arrives when the social worker cannot get through, and a promised pet is not given away at midnight
         [Tunable] public static bool kNewsimvoice = false;  // off by default; newsimvoice (docs/12235): Sims the game makes get one of the three voices and a pitch of their own
         [Tunable] public static bool kUpgradewait = true;  // ON by default (fewer clicks); upgradewait (docs/12234): upgrades of an object in use stay in the menu; the Sim waits beside it
+        [Tunable] public static bool kTeddylimit = true;  // ON by default (EA bug fix); teddylimit (docs/12302): the Transfigurator works again after the last mummy teddy bear
+        [Tunable] public static bool kUnicornfoalkeep = true;  // ON by default (EA bug fix); unicornfoalkeep (docs/12302): a mare that is packed or moves to another town keeps the chance of a unicorn foal
+        [Tunable] public static bool kElderoffworld = false;  // off by default; elderoffworld (docs/12302): aliens and mermaids of the hidden households die of old age
+        [Tunable] public static bool kElderservice = false;  // off by default; elderservice (docs/12302): retired service Sims die of old age
+        [Tunable] public static bool kNomausoleumdead = false;  // off by default; nomausoleumdead (docs/12302): dead Sims without a grave that nobody of the family is tied to leave the save
+        [Tunable] public static bool kMinisimhome = false;  // off by default; minisimhome (docs/12302): records of gone Sims of the home world that nobody is tied to leave the save
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

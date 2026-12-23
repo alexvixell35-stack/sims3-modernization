@@ -293,6 +293,8 @@ namespace Ts3Fixes
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
                 case "electricianshock": return EpLive(typeof(HrpShockHook), 0, "sHrpDone", sHrpDone, typeof(int));
+                case "elderoffworld": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
+                case "elderservice": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "elevatorkitten": return EpLive(typeof(BEkHook), 1);
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
                 case "elevatorresetriders": return EpLive(typeof(BErHook), 1);
@@ -619,6 +621,7 @@ namespace Ts3Fixes
                 case "midlifeuiending": return EpLive(typeof(BMuHook), 1, "sMuOwner", sMuOwner, null, "sMuLength", sMuLength, typeof(float), "sMuLength", sMuLength, "static", "sMcDate", sMcDate, null);
                 case "midlifewishsave": return EpLive(typeof(BMcHook), 2, "sMcWishes", sMcWishes, typeof(uint), "sMcDate", sMcDate, null, "sMcWishes", sMcWishes, null);
                 case "minihomelot": return EpLive(typeof(MiniHomeLotHook), 1);
+                case "minisimhome": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "modsubclass": return EpLive(typeof(SvcRunHook), 1);
                 case "moneytreeseed": return EpLive(typeof(MtrJournalHook), 0);
                 case "mooddrift": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
@@ -676,6 +679,7 @@ namespace Ts3Fixes
                 case "nocityhallreward": return EpJoin(EpJoin(EpJoin(EpLive(typeof(OddCelebrateHook), 0), EpLive(typeof(OddDayHook), 0, "sOddDesc", sOddDesc, null, "sOddList", sOddList, null, "sOddList", sOddList, "static")), EpLive(typeof(OddDeliverHook), 0)), EpLive(typeof(OddMessageHook), 0));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
                 case "noschoolgraduate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(OddCelebrateHook), 0), EpLive(typeof(OddDayHook), 0, "sOddDesc", sOddDesc, null, "sOddList", sOddList, null, "sOddList", sOddList, "static")), EpLive(typeof(OddDeliverHook), 0)), EpLive(typeof(OddMessageHook), 0));
+                case "nomausoleumdead": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
@@ -1064,6 +1068,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
+                case "teddylimit": return EpJoin(EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngMetalHook), 0, "sLngLimits", sLngLimits, null)), EpLive(typeof(LngPregnancyHook), 0));
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "telescopequeued": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BkoBeamHook), 0), EpLive(typeof(BkoBoothHook), 0, "sBkoHooer", sBkoHooer, null)), EpLive(typeof(BkoCosmicHook), 0)), EpLive(typeof(BkoDominoHook), 0)), EpLive(typeof(BkoDrillHook), 0)), EpLive(typeof(BkoGazeHook), 0)), EpLive(typeof(BkoPetsHook), 0)), EpLive(typeof(BkoPutOutHook), 0)), EpLive(typeof(BkoSearchHook), 0));
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
@@ -1123,6 +1128,7 @@ namespace Ts3Fixes
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
+                case "unicornfoalkeep": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);
                 case "unigradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));

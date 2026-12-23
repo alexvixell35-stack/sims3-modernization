@@ -1,0 +1,39 @@
+{
+  "note": "save-longsaves (2026-12-22): One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "save-longsaves",
+      "note": "[est 20 min] One case of each switch is made, then saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships, family links, urns and records must be the same before the save and after the load. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "save-longsaves"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.longsaves",
+      "pinReason": "four switches are off by default and their hooks install only when they are on at load: package built with build-fixes.ts --on kElderoffworld,kElderservice,kNomausoleumdead,kMinisimhome"
+    }
+  ]
+}
