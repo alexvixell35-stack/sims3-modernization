@@ -34,7 +34,8 @@ merchants, tattoo artist, stylist and so on), when he is on another lot and neit
 4. A free spot in the room of the workplace, when that room is not hidden and he can leave it on his own rights.
 
 Then the code that was there already: he stands still for the walk time, everything is checked again (a Sim or spot that has come into view
-stays as it is), he is placed, and a real plan covers the rest. When nothing is found, one line `rolecutarrive: ... no arrival place`
+stays as it is), he is placed, and a real plan covers the rest. The switch is read a second time after that wait: when
+`rolecutarrive` was turned off meanwhile, he is not placed and the cut plan stands. When nothing is found, one line `rolecutarrive: ... no arrival place`
 names the reason per place.
 
 Not tried when no land path is proven, when the plan cannot run off the sim thread, or when the workplace's lot is in view. Those cases go
