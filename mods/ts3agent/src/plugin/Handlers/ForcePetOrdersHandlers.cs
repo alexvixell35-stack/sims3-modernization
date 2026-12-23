@@ -24,11 +24,14 @@ namespace Ts3Agent
     // Every case: a family made for the test in a free furnished house, one adult and its pets, without autonomy.
     // guardasleep {case: asleep|awake}: two cats and a kitty bag; EA's list of pets that can guard it. The sleep is only the state
     //   EA's sleep orders set, for the length of that one call.
+    // borrowhorse {case: pregnant|control}: the selected Sim's order "Ask Permission to Ride" on the test family's mare. The pregnancy
+    //   is EA's own, for the length of that one call. The part about swimmers has no repro.
     public static partial class Handlers
     {
         static void RegisterForcePetOrders()
         {
             Dispatcher.Register("guardasleep_force", delegate (Args a) { return FporRun(a, 0); });
+            Dispatcher.Register("borrowhorse_force", delegate (Args a) { return FporRun(a, 1); });
         }
 
         static readonly string[] kFporSwitch = { "guardasleep", "borrowhorse", "lureempty", "guardhouseroute" };
@@ -38,6 +41,7 @@ namespace Ts3Agent
         delegate void FporVoid();
         delegate bool FporTest();
         delegate List<Sim> FporGuards(Sim actor, GameObject target);
+        delegate bool FporAsk(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why);
 
         static int sFporPart = -1, sFporGen;
         static bool sFporReady, sFporDone;
@@ -96,6 +100,14 @@ namespace Ts3Agent
             FporFamily();
             switch (part)
             {
+                case 1:
+                {
+                    Sim mare = FporPet(CASAgeGenderFlags.Horse, "Mare");
+                    mare.TraitManager.RemoveElement(TraitNames.UntrainedHorse);  // a random trait; EA greys the order out for it
+                    SimDescription sire = FporPetDesc(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Male, "Sire");  // no body needed
+                    if (sire.CreatedSim != null) sire.CreatedSim.Destroy();
+                    return FporWaitHome;
+                }
                 default:
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporPet(CASAgeGenderFlags.Cat, "Two"); FporBuyBag();
                     return FporWaitHome;
@@ -106,6 +118,7 @@ namespace Ts3Agent
         {
             switch (part)
             {
+                case 1: return FporTrigBorrow;
                 default: return FporTrigGuards;
             }
         }
@@ -231,6 +244,32 @@ namespace Ts3Agent
             sFporBad = sleep && a && b;
             sFporGood = b && a == !sleep;
             sFporLine = "pets to choose from " + got.Count + ", first cat (" + (sleep ? "asleep" : "awake") + ") listed " + (a ? "yes" : "no") + ", second cat (awake) listed " + (b ? "yes" : "no");
+        }
+
+        // ---- borrowhorse
+        static void FporTrigBorrow()
+        {
+            Sim me = Sim.ActiveActor, mare = sFporPets[0];
+            if (me == null || !me.IsHuman) throw new McpException("the selected Sim must be human");
+            object def = BorrowHorseSituation.AskForPermissionToRideHorse.Singleton;
+            FporAsk test = (FporAsk)Delegate.CreateDelegate(typeof(FporAsk), def, def.GetType().GetMethod("Test", kFporAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));  // bind-ok: harness only
+            GreyedOutTooltipCallback why = null;
+            bool pregnant = sFporCase == "pregnant", offered, begun = false;
+            if (pregnant && (!Pregnancy.Start(mare, sFporMade[2]) || !mare.SimDescription.IsPregnant)) throw new McpException("the mare did not become pregnant");
+            try
+            {
+                offered = test(me, mare, false, ref why);
+                if (pregnant && ModOn("borrowhorse") == true)  // the last gate: an order given before the pregnancy
+                {
+                    BorrowHorseSituation b = BorrowHorseSituation.Create(me, mare);
+                    begun = b != null;
+                    if (begun) b.Exit();
+                }
+            }
+            finally { if (pregnant) mare.SimDescription.ClearPregnancyData(); }
+            sFporBad = pregnant && offered;
+            sFporGood = pregnant ? !offered && why == null && !begun : offered;
+            sFporLine = "mare pregnant " + (pregnant ? "yes" : "no") + ", order offered " + (offered ? "yes" : "no") + ", greyed out with a reason " + (why != null ? "yes" : "no") + ", borrow begun " + (begun ? "yes" : "no");
         }
 
         // ---- undo
