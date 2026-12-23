@@ -66,11 +66,11 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T WpfqObj<T>(params string[] names) where T : GameObject
+        static T WpfqObj<T>(ProductVersion pack, params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, pack) as GameObject;
                 T t = g as T;
                 if (t != null) { sWpfqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
@@ -223,7 +223,7 @@ namespace Ts3Agent
                 case "photoworldname":
                 {
                     if (GameUtils.GetCurrentWorld() == WorldName.China) throw new McpException("photoworldname_force: run it in the home world");
-                    Photograph p = WpfqObj<Photograph>("PhotographFrameSmall", "PhotographFrame");
+                    Photograph p = WpfqObj<Photograph>(ProductVersion.BaseGame, "PhotographFrameSmall", "PhotographFrame");
                     if (!sWpfqMade.Contains(p)) throw new McpException("photoworldname_force: no photo object could be made");
                     WpfqSet(p, typeof(Photograph), "mWorldOfOrigin", WorldName.China);
                     WpfqSet(p, typeof(Photograph), "mWorldOfOriginString", null);
@@ -234,7 +234,7 @@ namespace Ts3Agent
                 }
                 case "photosubjectgone":
                 {
-                    Photograph p = WpfqObj<Photograph>("PhotographFrameSmall", "PhotographFrame");
+                    Photograph p = WpfqObj<Photograph>(ProductVersion.BaseGame, "PhotographFrameSmall", "PhotographFrame");
                     if (!sWpfqMade.Contains(p)) throw new McpException("photosubjectgone_force: no photo object could be made");
                     WpfqSet(p, typeof(Photograph), "mKeySims", new ulong[] { 1uL, s.SimDescription.SimDescriptionId });
                     List<Sims3.Gameplay.CAS.SimDescription> l = p.GetSubjectSims();
@@ -285,7 +285,7 @@ namespace Ts3Agent
                     WpfqSet(p, sWpfqSk, "mOppPhotogCompleted", false);
                     SubjectDefinition d = null;
                     foreach (SubjectDefinition x in PhotographySubjects.sSubjectDefinitions.Values) if (!x.Hidden && !x.Bonus && x.Key != "Nothing" && x.Collection != null) { d = x; break; }
-                    Sims3.Gameplay.Objects.HobbiesSkills.Camera cam = WpfqObj<Sims3.Gameplay.Objects.HobbiesSkills.Camera>("Camera");
+                    Sims3.Gameplay.Objects.HobbiesSkills.Camera cam = WpfqObj<Sims3.Gameplay.Objects.HobbiesSkills.Camera>(ProductVersion.EP1, "cameraMedium");
                     int value; bool isNew, today;
                     p.OnPhotoTakenPreInstantiate(s, cam, new ScreenGrab(ResourceKey.kInvalidResourceKey, 100u, 100u, 1u, PaintingStyle.PhotoPlain), d, new SubjectScoringFunctionResult(1f), false, out value, out isNew, out today);
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
