@@ -39,6 +39,7 @@ namespace Ts3Agent
             RegisterForceJobBits(); // ForceJobBitsHandlers.cs, repros meetingunlockall-force, fakesickfired-force, jobpayevent-force, casesolvedtext-force, investwhy-force, drugstextsim-force, careeruiskip-force (docs/9703)
             RegisterForceWaitTurn(); // ForceWaitTurnHandlers.cs, repros evictwait-force, cookwait-force, cookotherstove-force (docs/12170)
             RegisterForceGradStuck(); // ForceGradStuckHandlers.cs, repros gradstuckbatch-force (docs/12301)
+            RegisterForceEmptyRows(); // ForceEmptyRowsHandlers.cs, repros futuretub-force, holoforum-force, teddyauto-force (docs/12180)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
