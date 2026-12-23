@@ -429,12 +429,13 @@ namespace Ts3Agent
         static void HidCutUndo()
         {
             sHidCutRun++;
-            if (sHidCutPick != null)
+            WindowBase modal = UIManager.GetModalWindow();
+            if (modal != null && sHidCutStarted && !sHidCutDone)
             {
-                WindowBase modal = UIManager.GetModalWindow();
-                if (modal != null && modal.GetChildByID(1u, false) is ItemGrid) HidPress(modal, 3u);  // the picker is still up: cancel
-                sHidCutPick = null;
+                ObjectListPickerDialog picker = DgOwner(modal) as ObjectListPickerDialog;
+                if (picker != null) RunAsync("gemcutown_force cancel", delegate { picker.OnTriggerCancel(); });  // the picker is still up: EA's own cancel
             }
+            sHidCutPick = null;
             if (sHidCutters != null)
             {
                 OwnDialogs(false);

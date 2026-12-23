@@ -1012,3 +1012,9 @@ departguard_force,ForceDepartGuardHandlers,Live,none: EA's loop over the town be
 examcheatfreeze_force,ForceUniEndHandlers,Live,none: EA's end of a course for a test Sim with EA's enrolment (docs/12307 repro),stress,,handler,none
 termdonefee_force,ForceUniEndHandlers,Live,none: EA's leaving of the university for a test Sim (docs/12307 repro),stress,,handler,none
 dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's van order for a test Sim who dropped out; its meeting point cannot be reached (docs/12307 repro; scratch save only),stress,University Life; ops setup to undo in the university town,handler,live
+antitvorder_force,ForceAntiTvOrderHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+ltrupdates_force,ForceLtrUpdatesHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+overtimetone_force,ForceOvertimeToneHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+ptopayevent_force,ForcePtoPayEventHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+repro_svcleavealarm,ReproSvcLeaveAlarmHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+workleadclamp_force,ForceWorkLeadClampHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
