@@ -270679,6 +270679,73 @@
     ]
   },
   {
+    "id": "age-up-recheck",
+    "bug": "AgingManager.DayPassedCallback arms the no-cake age-up / old-age death alarm when a Sim's stage is over; the callback never re-checks the age, so Ambrosia, gourmet food, mud bath or Fountain of Youth taken after 00:06 on the birthday still ages (or kills) the Sim that day (docs/2190)",
+    "fix": "ts3fixes AgeUpRecheck.cs: ageuprecheck + ageuprecheckhh (default off), docs/2190",
+    "save": "any world (pure check; the live line counts armed no-cake alarms and stale ones)",
+    "note": "AgeUpRecheckCheck 'run' evaluates the skip decision for NPC and household Sims with controls and the stale test (read-only).",
+    "expect": "off: 'verdict: BROKEN'. on (both switches): 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuprecheck": false,
+          "ageuprecheckhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuprecheck": true,
+          "ageuprecheckhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: stale alarms skipped"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageuprecheck": false,
+          "ageuprecheckhh": false
+        },
+        "note": "back to the default"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,72 +273930,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "age-up-recheck",
-    "bug": "AgingManager.DayPassedCallback arms the no-cake age-up / old-age death alarm when a Sim's stage is over; the callback never re-checks the age, so Ambrosia, gourmet food, mud bath or Fountain of Youth taken after 00:06 on the birthday still ages (or kills) the Sim that day (docs/2190)",
-    "fix": "ts3fixes AgeUpRecheck.cs: ageuprecheck + ageuprecheckhh (default off), docs/2190",
-    "save": "any world (pure check; the live line counts armed no-cake alarms and stale ones)",
-    "note": "AgeUpRecheckCheck 'run' evaluates the skip decision for NPC and household Sims with controls and the stale test (read-only).",
-    "expect": "off: 'verdict: BROKEN'. on (both switches): 'verdict: FIXED'.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuprecheck": false,
-          "ageuprecheckhh": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 2,
-        "note": "off: EA's path"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuprecheck": true,
-          "ageuprecheckhh": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 2,
-        "note": "on: stale alarms skipped"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AgeUpRecheckCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ageuprecheck": false,
-          "ageuprecheckhh": false
-        },
-        "note": "back to the default"
-      }
-    ]
   }
 ]
