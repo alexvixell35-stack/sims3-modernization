@@ -270679,6 +270679,217 @@
     ]
   },
   {
+    "id": "oceanswimtired-force",
+    "bug": "An exhausted Sim on a beach lot can autonomously pick SwimAroundInOcean and starts drowning at once; GetInPool refuses the same Sim (Fatigued / Exhausted / ExhaustedPet) at a pool (docs/2690)",
+    "fix": "ts3fixes OceanSwimTired.cs: oceanswimtired (default on, restores EA intent), docs/2690",
+    "save": "Baseline-IP-Spring (a beach community lot, e.g. Sparkling Sands Beach)",
+    "note": "Case trace: SwimAroundInOcean.Definition.Test passes for any human Sim standing on a kBeach lot within 500 m of the ocean; only its ITUN's Hydrophobic exclusion applies. The force step calls EA's own definition Test(ref parameters) with autonomous true for an NPC made Exhausted on the beach lot, the call autonomy makes; no fallback refuses a tired Sim on this path.",
+    "expect": "off: 'verdict: BROKEN' (EA's test passes, would 28952 up). on: 'verdict: FIXED' (refused, fixed 28950 up). errors 28953 = 0.",
+    "switches": [
+      "oceanswimtired"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "an NPC teleported (EA's Teleport Me Here) to the first community lot of subtype kBeach, autonomy off"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "status"
+        },
+        "setup": true,
+        "waitS": 1,
+        "until": {
+          "cmd": "oceanswimtired_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "on_lot",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "note": "wait until the NPC stands on the beach lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanswimtired": false
+        },
+        "mustMatch": "\"oceanswimtired\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Exhausted, EA's autonomous SwimAroundInOcean test"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OceanSwimTiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanswimtired": true
+        },
+        "mustMatch": "\"oceanswimtired\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Exhausted, EA's autonomous SwimAroundInOcean test"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OceanSwimTiredCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanswimtired": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oceanswimtired": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oceanswimtired_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "Exhausted off, Energy full"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "note": "autonomy back for the Sim setup turned off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_28952\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 1, errors 0; verdict: FIXED\",\"would_28952\":0}",
+          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 0, errors 0; verdict: NOBUG\",\"would_28952\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 1, errors 0; verdict: FIXED\",\"would_28952\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_28952\":1}",
+          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 0, refused 0, errors 0; verdict: NOBUG\",\"would_28952\":0}"
+        ]
+      },
+      "\"oceanswimtired\":false": {
+        "match": [
+          "{\"oceanswimtired\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oceanswimtired\":true}"
+        ]
+      },
+      "\"oceanswimtired\":true": {
+        "match": [
+          "{\"oceanswimtired\":true}"
+        ],
+        "noMatch": [
+          "{\"oceanswimtired\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+        ],
+        "noMatch": [
+          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0",
+          "oceanswimtired result (switch off): would 28952=0, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0"
+        ],
+        "noMatch": [
+          "oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0",
+          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=2",
+          "oceanswimtired result (switch on): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,216 +274074,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "oceanswimtired-force",
-    "bug": "An exhausted Sim on a beach lot can autonomously pick SwimAroundInOcean and starts drowning at once; GetInPool refuses the same Sim (Fatigued / Exhausted / ExhaustedPet) at a pool (docs/2690)",
-    "fix": "ts3fixes OceanSwimTired.cs: oceanswimtired (default on, restores EA intent), docs/2690",
-    "save": "Baseline-IP-Spring (a beach community lot, e.g. Sparkling Sands Beach)",
-    "note": "Case trace: SwimAroundInOcean.Definition.Test passes for any human Sim standing on a kBeach lot within 500 m of the ocean; only its ITUN's Hydrophobic exclusion applies. The force step calls EA's own definition Test(ref parameters) with autonomous true for an NPC made Exhausted on the beach lot, the call autonomy makes; no fallback refuses a tired Sim on this path.",
-    "expect": "off: 'verdict: BROKEN' (EA's test passes, would 28952 up). on: 'verdict: FIXED' (refused, fixed 28950 up). errors 28953 = 0.",
-    "switches": [
-      "oceanswimtired"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 11
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "setup"
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "an NPC teleported (EA's Teleport Me Here) to the first community lot of subtype kBeach, autonomy off"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "status"
-        },
-        "setup": true,
-        "waitS": 1,
-        "until": {
-          "cmd": "oceanswimtired_force",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "on_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90
-        },
-        "note": "wait until the NPC stands on the beach lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanswimtired": false
-        },
-        "mustMatch": "\"oceanswimtired\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Exhausted, EA's autonomous SwimAroundInOcean test"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OceanSwimTiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanswimtired": true
-        },
-        "mustMatch": "\"oceanswimtired\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Exhausted, EA's autonomous SwimAroundInOcean test"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OceanSwimTiredCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanswimtired": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "oceanswimtired": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "oceanswimtired_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "Exhausted off, Energy full"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "note": "autonomy back for the Sim setup turned off"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_28952\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 1, errors 0; verdict: FIXED\",\"would_28952\":0}",
-          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 0, errors 0; verdict: NOBUG\",\"would_28952\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = GenericFail; would 0, refused 1, errors 0; verdict: FIXED\",\"would_28952\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"oceanswimtired force (switch off): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_28952\":1}",
-          "{\"line\":\"oceanswimtired force (switch on): Ann Lee on Sparkling Sands Beach, Exhausted, autonomous SwimAroundInOcean test = Pass; would 0, refused 0, errors 0; verdict: NOBUG\",\"would_28952\":0}"
-        ]
-      },
-      "\"oceanswimtired\":false": {
-        "match": [
-          "{\"oceanswimtired\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"oceanswimtired\":true}"
-        ]
-      },
-      "\"oceanswimtired\":true": {
-        "match": [
-          "{\"oceanswimtired\":true}"
-        ],
-        "noMatch": [
-          "{\"oceanswimtired\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
-        ],
-        "noMatch": [
-          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0",
-          "oceanswimtired result (switch off): would 28952=0, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=0"
-        ],
-        "noMatch": [
-          "oceanswimtired result (switch off): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0",
-          "oceanswimtired result (switch on): would 28952=1, fixed 28950=1, fixed hh 28951=0, errors 28953=2",
-          "oceanswimtired result (switch on): would 28952=1, fixed 28950=0, fixed hh 28951=0, errors 28953=0"
-        ]
-      }
-    }
   }
 ]
