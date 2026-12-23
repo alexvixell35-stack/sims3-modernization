@@ -183,6 +183,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFelinefisher value="False" />
     <kFireflycatch value="False" />
     <kNeverrefuse value="False" />
+    <kStorebuffload value="True" />
+    <kResortweddingload value="True" />
+    <kSpawnerwaitload value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

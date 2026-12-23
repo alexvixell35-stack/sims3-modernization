@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro spawnerwaitload-force (2026-12-23): spawnerwaitload off then on (runtime switch, default on): it has 3 hours left and is loaded; off = BROKEN (would 114506), on = FIXED (fixed 114507). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spawnerwaitload",
+      "note": "[est 8 min] spawnerwaitload off then on (runtime switch, default on): it has 3 hours left and is loaded; off = BROKEN (would 114506), on = FIXED (fixed 114507).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "spawnerwaitload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpawnerwaitload(, |$)": 1,
+        "^ts3fixes: spawnerwaitload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spawnerwaitload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spawnerwaitload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpawnerwaitload(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpawnerwaitload, kZzz",
+            "ts3fixes: settings on: kSpawnerwaitload"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpawnerwaitloadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: spawnerwaitload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spawnerwaitload result (switch off): would 114506=0, fixed 114507=0, errors 114508=0",
+            "ts3fixes: spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0",
+            "spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0"
+          ]
+        },
+        "^ts3fixes: spawnerwaitload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spawnerwaitload result (switch on): would 114506=1, fixed 114507=0, errors 114508=0",
+            "ts3fixes: spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0",
+            "spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0"
+          ]
+        },
+        "^ts3fixes: spawnerwaitload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0",
+            "ts3fixes: spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

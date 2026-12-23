@@ -166,6 +166,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kFelinefisher = false;  // off by default; felinefisher (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches
         [Tunable] public static bool kFireflycatch = false;  // off by default; fireflycatch (docs/12226): Firefly Collector: catching an insect never fails
         [Tunable] public static bool kNeverrefuse = false;  // off by default; neverrefuse (docs/12226): Frequent Flyer: the horse refuses no jump
+        [Tunable] public static bool kStorebuffload = true;  // ON by default (EA bug fix); storebuffload (docs/12229): moodlets from the Store and the SpellBook curse work again after a load, and more than one Sim can be cursed at a time
+        [Tunable] public static bool kResortweddingload = true;  // ON by default (EA bug fix); resortweddingload (docs/12229): the wedding of the day at a resort still takes place after a load, as long as its hour has not come
+        [Tunable] public static bool kSpawnerwaitload = true;  // ON by default (EA bug fix); spawnerwaitload (docs/12229): the places where gems, insects, seeds and other collectables appear go on with their wait after a load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
