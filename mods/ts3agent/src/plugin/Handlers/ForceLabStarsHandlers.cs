@@ -139,7 +139,7 @@ namespace Ts3Agent
             {
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     if (sFlbSim == null && s.InWorld && s.IsHuman && s.IsAtHome && s.IsOutside && s.LotCurrent != null && s.LotCurrent.Household == s.Household && VisitSituation_None(s)) sFlbSim = s;
-                if (sFlbSim == null) throw FlbStop("nobody is outside at home");
+                if (sFlbSim == null) sFlbSim = FlbBringOut();
                 sFlbLot = sFlbSim.LotCurrent;
                 foreach (Sim s in sFlbSim.Household.Sims)
                     if (s.IsAtHome && s.IsOutside && !s.IsSleeping) { FlbPut(s, typeof(Sim), "mIsSleeping", true); sFlbAsleep.Add(s); }
@@ -287,6 +287,28 @@ namespace Ts3Agent
             sFlbWhat = "the order to go on may still start after the potion is finished " + sFlbBug;
         }
 
+        // Nobody of a household is outside at his home: one resident NPC (idle, no visit) is put on the lot's outside ground; undo puts him back.
+        static Sim FlbBringOut()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.IsAtHome || s.IsOutside || s.Household == null || s.Household.IsSpecialHousehold || s.LotCurrent == null
+                    || s.LotCurrent.IsWorldLot || s.Service != null || s.SimDescription.AssignedRole != null || !VisitSituation_None(s) || s.Posture != s.Standing) continue;
+                Vector3 old = s.Position, at = s.LotCurrent.EntryPoint(), to = Vector3.UnitZ;
+                s.InteractionQueue.CancelAllInteractions();
+                if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to) || !World.IsPositionOutside(at)) continue;
+                s.SetPosition(at);
+                s.SetForward(to);
+                if (!s.IsOutside || s.LotCurrent != s.LotHome) { s.SetPosition(old); continue; }
+                sFlbMoved = s; sFlbMovedFrom = old;
+                return s;
+            }
+            throw FlbStop("nobody is outside at home, and no idle resident NPC could be put outside");
+        }
+
+        static Sim sFlbMoved;
+        static Vector3 sFlbMovedFrom;
+
         static void FlbYard()
         {
             Sim host = sFlbLot.CheckForHostWhenVisiting(sFlbSim, sFlbLot, null, null);
@@ -296,6 +318,8 @@ namespace Ts3Agent
 
         static void FlbUndo()
         {
+            if (sFlbMoved != null && !sFlbMoved.HasBeenDestroyed) sFlbMoved.SetPosition(sFlbMovedFrom);
+            sFlbMoved = null;
             foreach (Sim s in sFlbAsleep) if (!s.HasBeenDestroyed) FlbPut(s, typeof(Sim), "mIsSleeping", false);
             sFlbAsleep.Clear();
             foreach (object[] o in sFlbTuned) ((FieldInfo)o[0]).SetValue(null, o[1]);
