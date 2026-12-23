@@ -43,6 +43,19 @@ namespace Ts3Fixes
             sSfrAlarm = AlarmHandle.kInvalidHandle;
         }
 
+        // Nobody is on the lot: a townsperson from elsewhere is put near the selected Sim.
+        static Sim SfrFetch(Sim me)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && !IsPlayerSim(s) && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsPregnant && s.Parent == null && s.Household != null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    if (Sims3.Gameplay.Utilities.GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(me.Position), false)) return s;
+                }
+            return null;
+        }
+
         public static object ServiceFadeReaperForce(string what)
         {
             try
@@ -58,6 +71,7 @@ namespace Ts3Fixes
                         float d = (s.Position - me.Position).LengthSqr();
                         if (d < best) { best = d; dead = s; }
                     }
+                    if (dead == null) dead = SfrFetch(me);
                     if (dead == null) return "reaper kill: no adult townsperson on the lot verdict: SETUP";
                     SfrStop();
                     sSfrReaper = null; sSfrMin = 0f; sSfrLeft = sSfrGone = -1f;
@@ -65,7 +79,7 @@ namespace Ts3Fixes
                     bool ok = dead.Kill(SimDescription.DeathType.OldAge);
                     if (!ok) return "reaper kill: EA refused the death verdict: SETUP";
                     sSfrAlarm = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, SfrTick, 0.25f, TimeUnit.Minutes, "ts3fixes reaper repro", AlarmType.NeverPersisted, null);
-                    return "reaper kill: done, " + (float)Math.Sqrt(best) + " m away";
+                    return "reaper kill: done, " + (dead.Position - me.Position).Length() + " m away";
                 }
                 int walked = PatchCounters()[8714] - sSfrWalked;
                 string r = "reaper state: seen " + (sSfrReaper != null) + ", situation over at " + sSfrLeft + ", object gone at " + sSfrGone + " (now " + sSfrMin
