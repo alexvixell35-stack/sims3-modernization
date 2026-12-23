@@ -1,8 +1,7 @@
 # 2078. Travel import: wait for a Sim target that is not loaded yet (`vacimportfix`)
 
 2026-12-18. Built from code, not yet run in game. Part of the existing switch `vacimportfix` (tuning `kVacImportFix`,
-default off everywhere: `Instantiator.cs`, `build-fixes.ts`, no experimental or player set turns it on, so no
-sub-switch). Counters 9905-9909 (registry `fixes-9900`). Code: `mods/ts3fixes/src/EaVacation.cs` (vacimportfix
+ON by default since 2026-12-23, no sub-switch). Counters 9905-9909 (registry `fixes-9900`). Code: `mods/ts3fixes/src/EaVacation.cs` (vacimportfix
 defer), rule `EaVacationCore.DeferVerdict` / `Combine`. Builds on docs/210 row 7.
 
 Claim marks: **[verified]** = read in the decompiled game code; **[inferred]** = our reading, not checked in game.
@@ -34,6 +33,12 @@ finds no object, and whose description exists, is alive and has no Sim (`DeferVe
   imports a Sim of another world (the stale id dropped, [9908]); a description that is gone or dead gets EA's cancel,
   the only case that is "truly gone".
 
+The travel export has no key for `ExpirationTime` [verified], so an imported entry gets the time it was read at. After a
+wait that looks expired and EA fails the opportunity. An entry that had not expired when it was held is therefore imported
+without that check (`HeldNotExpired`). Its own time limit is set up by EA in the import.
+
+With `questsimspawn` (docs/12395) the missing Sim is brought in during the wait.
+
 Ids that find an object, other worlds and missing ids are EA's code (or row 7's refresh) as before. In memory only:
 a save inside the wait does not keep the deferred import (at most 30 sim-minutes; a limit, listed for the game run).
 Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9907] final tries, [9908] ids dropped
@@ -41,7 +46,7 @@ Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9
 
 ## 3. Checks
 
-- Self-test `node tools/selftest/vacation/run.ts`: `DeferVerdict` and `Combine` rows; mutants
+- Self-test `node tools/selftest/vacation/run.ts`: `DeferVerdict`, `Combine` and `HeldNotExpired` rows; mutants
   (`node tools/harness/run-mutants.ts mods/ts3fixes/src/EaVacationCore.cs --check "node tools/selftest/vacation/run.ts"`):
   2 killed, 0 survived.
 - Repro `vacimportdefer-check`: hook and switch read back, waiting imports and counters (`Fixes.VacImportDeferCheck`).
@@ -51,5 +56,5 @@ Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9
   `vacimportfix_force` calls EA's `AddOpportunityFromTravel` for the active Sim with the export info `TravelFixup` would
   see: a target id that finds nothing and a living target description with no Sim. Off: EA drops it as a missing target
   and the new would counter [25120] goes up (the test runs read-only with the switch off). On: [9905] goes up and the
-  import waits; the step then takes the test entry off again. `VacImportDeferCheck("result")` writes one line to
+  import waits; then the test Sim (made by the setup) is placed and the active Sim must hold the opportunity. `VacImportDeferCheck("result")` writes one line to
   ts3native.log. Built from code, not yet run in game.

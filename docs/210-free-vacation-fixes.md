@@ -37,7 +37,7 @@ from the code but not seen by us in a run; **community** = the reporter's run ev
 | 7a | `OriginalTarget` keeps the object id from acceptance; `TryResumeOpportunity` moves `TargetObject` to a re-created Sim but not `OriginalTarget`, so the import drops the opportunity | **verified** | `Opportunity.TryResumeOpportunity` sets `TargetObject` only. `AddOpportunityFromTravel` prefers `OriginalTarget.ObjectId` in the same world (`ConvertGuidToObject`), and a null result with a valid id and the same world goes to `mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget` (dropped). Any townie whose Sim object was re-created since acceptance hits this, with or without `TryResume` |
 | 7b | `ExpirationTime` is exported from `TimeoutTime`, set only for time-based timeouts, so every other opportunity imports as expired | **verified** | `mTimeoutTime` is set only through `SetTime(.., bTimeout: true)` from the time-based branch of `CreateTimeoutListener`. Otherwise it stays `default` (tick 0). `AcceptOpportunityFromTravel` ends with `if (exportInfo.ExpirationTime < SimClock.CurrentTime()) FailOpportunity`. This also affects EA's own vacation return |
 
-## 3. Fixes (all default off, one switch per row)
+## 3. Fixes (default off, `vacimportfix` ON since 2026-12-23; one switch per row)
 
 | Switch | Hook | What it does |
 |---|---|---|

@@ -1,6 +1,6 @@
 # A quest goes on when a Sim that only a later step needs is not here yet (built 2026-12-23, not run in game)
 
-Switch `questchainkeep`, ON. From a player report: on arrival in France the step "To France!" and its ruby were gone, with no message. Read in the decompiled code and the shipped opportunity tables.
+Switches `questchainkeep` and `questsimspawn`, both ON. From a player report: on arrival in France the step "To France!" and its ruby were gone, with no message. Read in the decompiled code and the shipped opportunity tables.
 
 **EA:** `OpportunityManager.UpdateOpportunities` ends the finished step (and deletes its item when the table says so), removes it, and only then calls `AddOpportunityNow` for the next step. That asks `Opportunity.IsAvailable`, and `CheckAllRequirements` goes on through **every later step** of the quest whose world is the current one. If one line fails, the add returns false. Nobody looks at that: no message, no second try, the quest is gone.
 
@@ -11,13 +11,32 @@ For the reported step (`EP1_Quest_Necteaux11` -> `11a`) the later steps ask for 
 **Now:** only for a step that follows a finished one. When EA's test refuses it, and accepts it without the two kinds of line (`WorldHasSimInRole`, `HasVacationLocal`) of the later steps, the step is added. The lines are taken out of the later steps' lists while EA's method runs, and put back right after (also after an error). All other lines count as before.
 
 - New offers (phone, job board, newspaper, computer) keep EA's full test.
-- The step's own lines stay. Every later step gets its full test when its turn comes.
+- The step's own lines stay (see `questsimspawn` below). Every later step gets its full test when its turn comes.
 
 **How many quests:** of 159 quests with several steps in the tables, 21 have such a step (18 World Adventures, 3 Ambitions), 130 steps in all. 5 of them start on an arrival in another world.
 
-## Not covered
+## The step's own Sim is missing (`questsimspawn`, ON; built 2026-12-23, no repro yet, not run in game)
 
-**The step whose own Sim is missing is still lost, as in EA's game.** In this quest that is step 20: if no nectar merchant is in France at that moment, the quest ends there without a word. It is less likely than on arrival, because EA does not remove a merchant's Sim at the end of his shift, so he is there from his first shift on. A town without a nectar shop never has one. Holding the finished step until the Sim comes was not built: the step would stay open in the save after its item was handed in, and its time limit would go on.
+`mods/ts3fixes/src/QuestSimSpawn.cs`. EA drops a step whose own merchant or local is not in the world. Now the step waits and the Sim is brought in:
+
+1. A Sim who exists as a description only is placed. A merchant in his shift: EA's own role start. Before his shift, or a local: at home, or on a random lot as EA's role start does it. A Sim who is already in the world is never made again.
+2. An empty role: EA's role task is asked to run now. It still fills roles only in the shop's hours, and EA chooses the Sim.
+3. After a trip, a target who is dead or gone, when the quest asked for a role or for any local: EA's own target setup picks another one, and the text names him. A quest that asked for this one Sim ends with EA's message, as before. The same goes for a quest whose source is gone.
+4. Otherwise a new try every 15 sim-minutes, for 24 sim-hours. Then the quest ends with EA's message. **Both numbers are ours.**
+
+Never placed: played Sims, service Sims, dead Sims, Sims at boarding school or away by passport, time travellers, imaginary friends.
+
+**Save and load.** Nothing of ours is saved. After a load the waiting steps are read from EA's own data:
+
+- A step after a finished one comes back only if EA gives the finished step once (`Never`, `OncePerHousehold`), this Sim finished it himself, nothing was given to him in that category after it, and the next step was never given. A quest that was finished, refused, cancelled or failed is not found by this: its last step was given.
+- **Lost by a save during the wait:** of the 113 steps in the tables that need such a Sim, 24. 14 follow a step that can be repeated, 10 follow the first step of a once-per-household quest (EA then notes only that somebody in the household did it).
+- The 24 hours start again after a load. The former source and target are not known any more, EA picks them by the quest's original kind.
+- A step that EA lost in this way before the fix was installed can come back too, when nothing was given in its category since.
+- An import from a trip that waits is EA's own history entry, so it is found again.
+
+A step that names one living Sim who is not in the world is covered on arrival only, not after a finished step. A town without such a shop never gets the merchant: the quest ends after the 24 hours, with the message.
+
+Counters 119456-119464: would, held, errors, Sims placed, role starts, role task asked, other target picked, held step added, given up.
 
 An opportunity that ends with "one of the targets is no longer available" on arrival is another fault: `vacimportfix` (docs/210, docs/2078).
 
@@ -25,9 +44,13 @@ An opportunity that ends with "one of the targets is no longer available" on arr
 
 simler90's core replaces `CheckAllRequirements`. The difference: a first step must belong to the current world, also when it is only tested. The walk through the later steps is the same, so the fault is there too. We call the installed method and copy nothing.
 
+`questsimspawn` calls `AddOpportunityNow` and `AddOpportunityFromTravel` as installed. Whether simler90 changes those two was not looked at.
+
 Nothing of ours goes into the save. The added step is the one EA gives when the merchant is there.
 
 ## Repro
+
+`questsimspawn` has none yet. The repro below runs with it off.
 
 `questchainkeep-force` (queue `questchain-1223`), without a trip: a quest of the tables gets "a nectar merchant is here" on a later step, in a town that has none. Then EA's own chained add runs, off and on. Controls: own merchant missing = refused, new offer = refused, nothing missing = added, lists put back. Not shown: a real arrival in France.
 
