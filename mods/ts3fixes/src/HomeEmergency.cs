@@ -281,7 +281,7 @@ namespace Ts3Fixes
         {
             public static bool PuddleHook(ulong lotId, LotLocation location, CompassDirection origin, ref int depth, float timeout, ref LotLocation made, ushort mask)
             {
-                if (SeasonsManager.Enabled && SeasonsManager.DisallowOutdoorPuddles || sHemFull(lotId, location, mask) || PuddleManager.IsValidPuddleLocation(lotId, location) || !HemTry("puddlestep", kHemPuddle))
+                if (SeasonsManager.Enabled && SeasonsManager.DisallowOutdoorPuddles && !SeasonsManager.IsShelteredFromPrecipitation(lotId, location) || sHemFull(lotId, location, mask) || PuddleManager.IsValidPuddleLocation(lotId, location) || !HemTry("puddlestep", kHemPuddle))
                     return PuddleOrig(lotId, location, origin, ref depth, timeout, ref made, mask);
                 depth++;
                 if (depth > Math.Min((int)sHemRadius.GetValue(null), (int)sHemDepth.GetValue(null))) return false;
