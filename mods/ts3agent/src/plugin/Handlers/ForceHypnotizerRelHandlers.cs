@@ -20,6 +20,7 @@ namespace Ts3Agent
     // BROKEN = the liking did not move; FIXED = it rose by EA's kLTRIncreaseOnSuccess (or hit the cap); NOBUG = not triggered.
     public static partial class Handlers
     {
+        delegate void FhrStageFn(Sims3.SimIFace.StateMachineClient smc, Sims3.SimIFace.IEvent evt);
         static void RegisterForceHypnotizerRel() { Dispatcher.Register("hypnotizerrel_force", ForceHypnotizerRel); }
 
         static readonly int[] kFhrSlots = { 14350, 13730, 13731, 13732 };
@@ -81,7 +82,7 @@ namespace Ts3Agent
                 MethodInfo ev = typeof(Hypnotizer.PerformTrick).GetMethod("SuccessStageEvent", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (ev == null) throw new McpException("hypnotizerrel_force: PerformTrick.SuccessStageEvent missing");
                 sFhrBefore = FhrLiking();
-                ev.Invoke(pt, new object[] { null, null });
+                ((FhrStageFn)Delegate.CreateDelegate(typeof(FhrStageFn), pt, ev))(null, null);  // bind-ok: concrete; hooked, so Invoke would throw
                 sFhrAfter = FhrLiking();
                 sFhrTriggered = true;
                 r["before"] = sFhrBefore; r["after"] = sFhrAfter;
