@@ -20,6 +20,7 @@ using Sims3.Gameplay.Objects.Seating;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
+using EaCounter = Sims3.Gameplay.Objects.Counters.Counter;
 
 namespace Ts3Agent
 {
@@ -155,7 +156,7 @@ namespace Ts3Agent
             if (part == 0)
             {
                 Sim cat = sFpfdSims[0] = FpfdPick(true);
-                Counter counter = FpfdBuy<Counter>("counter", cat);
+                EaCounter counter = FpfdBuy<EaCounter>("counter", cat);
                 sFpfdMeal = FpfdCook(false, Recipe.MealQuantity.Group);
                 sFpfdMeal.AddToWorld();
                 sFpfdMeal.ParentToSlot(counter, Cabinetry.kContainmentSlotCenterBase);
