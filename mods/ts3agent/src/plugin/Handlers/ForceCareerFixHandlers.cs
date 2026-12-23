@@ -65,6 +65,7 @@ namespace Ts3Agent
             return m;
         }
 
+        delegate void CfxVoidFn();
         delegate float CfxFloatFn();  // EA's protected GetCurrentLevelGoalXp called like the game calls it, so the swapped hook runs
 
         static float CfxGoalXp(MethodInfo goalM, XpBasedCareer c)
@@ -253,7 +254,7 @@ namespace Ts3Agent
                 List<CareerLevel> levels = RakLevels(j);
                 if (levels.Count == 0) throw new McpException("reportsalarmkeep_force: no Journalism level with the stories-and-reviews metric");
                 setLevel.Invoke(j, new object[] { levels[0] });
-                if ((AlarmHandle)h.GetValue(j) == AlarmHandle.kInvalidHandle) update.Invoke(j, null);  // EA's add (CanInterview at this level)
+                if ((AlarmHandle)h.GetValue(j) == AlarmHandle.kInvalidHandle) ((CfxVoidFn)Delegate.CreateDelegate(typeof(CfxVoidFn), j, update))();  // bind-ok: private concrete; hooked (CareerFix), so Invoke would throw. EA's add (CanInterview at this level)
                 if ((AlarmHandle)h.GetValue(j) == AlarmHandle.kInvalidHandle) throw new McpException("reportsalarmkeep_force: the reports alarm is not live after setup");
                 sRakCareer = j;
                 sRakNext = levels.Count > 1 ? levels[1] : levels[0];
