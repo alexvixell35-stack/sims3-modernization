@@ -12,7 +12,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = "storyaddsim result (switch " + (ShortcutOn("storyaddsim") ? "on" : "off") + "): would " + kSasWould + "=" + c[kSasWould]
-                    + ", fixed " + kSasFixed + "=" + c[kSasFixed] + ", errors " + kSasErrors + "=" + c[kSasErrors] + ", stood down " + kSasStoodDown + "=" + c[kSasStoodDown];
+                    + ", fixed " + kSasFixed + "=" + c[kSasFixed] + ", errors " + kSasErrors1597 + "=" + c[kSasErrors1597] + ", stood down " + kSasStoodDown + "=" + c[kSasStoodDown];
                 DiagLine(line);
                 return line;
             }

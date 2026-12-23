@@ -33,7 +33,7 @@ namespace Ts3Fixes
     // Check: StoryAddSimChecks.cs.
     public static partial class Fixes
     {
-        const int kSasFixed = 43600, kSasWould = 43601, kSasErrors = 43602, kSasStoodDown = 43603;
+        const int kSasFixed = 43600, kSasWould = 43601, kSasErrors1597 = 43602, kSasStoodDown = 43603;
         internal static readonly Type sSasType = typeof(Lot).Assembly.GetType("Sims3.Gameplay.StoryProgression.AddSim");
 
         internal static BodyOf SasBody() { return BodyOwner(sSasType, "CanParticipateInPregnancy", new Type[] { typeof(SimDescription), typeof(bool), typeof(bool) }); }
@@ -97,7 +97,7 @@ namespace Ts3Fixes
                     return r;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kSasErrors]++; }
+                catch (Exception) { c[kSasErrors1597]++; }
                 return CanOrig(sim, checkPartner, forcePartner);
             }
             public static bool CanOrig(SimDescription sim, bool checkPartner, bool forcePartner) { return false; } // AddSim.CanParticipateInPregnancy

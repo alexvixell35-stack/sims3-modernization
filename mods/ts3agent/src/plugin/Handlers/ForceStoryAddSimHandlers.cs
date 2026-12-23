@@ -19,16 +19,16 @@ namespace Ts3Agent
     {
         static void RegisterForceStoryAddSim() { Dispatcher.Register("storyaddsim_force", ForceStoryAddSim); }
 
-        const int kSafFixed = 43600, kSafWould = 43601, kSafErr = 43602, kSafStood = 43603;
-        static int[] sSafBase, sSafAfter;
-        static int sSafTries, sSafValid;
-        static object sSafFirst;
-        static string sSafExec = "";
+        const int kSafqFixed = 43600, kSafqWould = 43601, kSafqErr = 43602, kSafqStood = 43603;
+        static int[] sSafqBase, sSafqAfter;
+        static int sSafqTries, sSafqValid;
+        static object sSafqFirst;
+        static string sSafqExec = "";
 
-        static int[] SafCounters()
+        static int[] SafqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSafStood) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kSafqStood) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -46,45 +46,45 @@ namespace Ts3Agent
                     if (ci.GetParameters().Length == 2) ctor = ci;
                 MethodInfo valid = t.GetMethod("IsValid", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (ctor == null || valid == null) throw new McpException("storyaddsim_force: AddSim(bool, ActionTuning) or IsValid not found");
-                sSafBase = (int[])SafCounters().Clone();
-                sSafTries = 0; sSafValid = 0; sSafFirst = null; sSafExec = "";
+                sSafqBase = (int[])SafqCounters().Clone();
+                sSafqTries = 0; sSafqValid = 0; sSafqFirst = null; sSafqExec = "";
                 for (int i = 0; i < n; i++)
                 {
                     object act = ctor.Invoke(new object[] { false, null });  // the tuning is only stored; IsValid does not read it
-                    sSafTries++;
-                    if ((bool)valid.Invoke(act, null)) { sSafValid++; if (sSafFirst == null) sSafFirst = act; }
+                    sSafqTries++;
+                    if ((bool)valid.Invoke(act, null)) { sSafqValid++; if (sSafqFirst == null) sSafqFirst = act; }
                 }
-                sSafAfter = (int[])SafCounters().Clone();
+                sSafqAfter = (int[])SafqCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
-                r["tries"] = sSafTries; r["valid"] = sSafValid;
+                r["tries"] = sSafqTries; r["valid"] = sSafqValid;
                 return r;
             }
             if (op == "execute")
             {
-                if (sSafFirst == null) throw new McpException("storyaddsim_force: no valid action from the last trigger");
+                if (sSafqFirst == null) throw new McpException("storyaddsim_force: no valid action from the last trigger");
                 FieldInfo hh = t.GetField("mHouseholdId", BindingFlags.Instance | BindingFlags.NonPublic), mom = t.GetField("mMom", BindingFlags.Instance | BindingFlags.NonPublic);
-                Household h = Household.Find((ulong)hh.GetValue(sSafFirst));
-                SimDescription m = SimDescription.Find((ulong)mom.GetValue(sSafFirst));
+                Household h = Household.Find((ulong)hh.GetValue(sSafqFirst));
+                SimDescription m = SimDescription.Find((ulong)mom.GetValue(sSafqFirst));
                 int before = h != null ? h.NumMembers : -1;
                 bool pregBefore = m != null && m.IsPregnant;
-                t.GetMethod("Execute", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(sSafFirst, null);
+                t.GetMethod("Execute", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(sSafqFirst, null);
                 int after = h != null ? h.NumMembers : -1;
                 bool preg = m != null && m.IsPregnant;
-                sSafExec = "execute: household members " + before + " -> " + after + ", mom pregnant " + pregBefore + " -> " + preg
+                sSafqExec = "execute: household members " + before + " -> " + after + ", mom pregnant " + pregBefore + " -> " + preg
                     + (after > before || (preg && !pregBefore) ? " (made)" : " (nothing made)");
                 Dictionary<string, object> e = Util.Obj();
-                e["line"] = "storyaddsim force " + sSafExec;
+                e["line"] = "storyaddsim force " + sSafqExec;
                 return e;
             }
             if (op != "read") throw new McpException("storyaddsim_force: op trigger|execute|read");
-            if (sSafAfter == null) throw new McpException("storyaddsim_force: run op trigger before read");
-            int[] c = sSafAfter;
-            int would = c[kSafWould] - sSafBase[kSafWould], fixd = c[kSafFixed] - sSafBase[kSafFixed], err = c[kSafErr] - sSafBase[kSafErr];
+            if (sSafqAfter == null) throw new McpException("storyaddsim_force: run op trigger before read");
+            int[] c = sSafqAfter;
+            int would = c[kSafqWould] - sSafqBase[kSafqWould], fixd = c[kSafqFixed] - sSafqBase[kSafqFixed], err = c[kSafqErr] - sSafqBase[kSafqErr];
             bool? on = ModOn("storyaddsim");
-            string verdict = err > 0 || c[kSafStood] != 0 ? "NOCASE" : sSafValid == 0 && would > 0 && fixd == 0 ? "BROKEN" : sSafValid > 0 && fixd > 0 && would == 0 ? "FIXED" : "NOCASE";
+            string verdict = err > 0 || c[kSafqStood] != 0 ? "NOCASE" : sSafqValid == 0 && would > 0 && fixd == 0 ? "BROKEN" : sSafqValid > 0 && fixd > 0 && would == 0 ? "FIXED" : "NOCASE";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "storyaddsim force (switch " + (on == true ? "on" : "off") + "): " + sSafTries + " tries, " + sSafValid + " valid; refused by EA's inverted test "
-                + would + ", accepted by the fix " + fixd + ", errors " + err + ", stood down " + c[kSafStood] + (sSafExec.Length > 0 ? "; " + sSafExec : "") + "; verdict: " + verdict;
+            res["line"] = "storyaddsim force (switch " + (on == true ? "on" : "off") + "): " + sSafqTries + " tries, " + sSafqValid + " valid; refused by EA's inverted test "
+                + would + ", accepted by the fix " + fixd + ", errors " + err + ", stood down " + c[kSafqStood] + (sSafqExec.Length > 0 ? "; " + sSafqExec : "") + "; verdict: " + verdict;
             res["would_43601"] = would; res["fixed_43600"] = fixd; res["errors_43602"] = err;
             return res;
         }
