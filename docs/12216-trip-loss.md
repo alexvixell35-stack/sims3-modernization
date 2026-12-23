@@ -53,3 +53,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+First run in game (2026-12-23): `dischold-force` kept only the disc of the sold holder. That was the test: `Destroy` ends only after the call, and by then the test had switched buy mode off again. The mode now stays on until the holder is gone. `selfregnohall-force` found nobody without a job and with a phone; it now sets a job aside and gives a phone, and undoes both. Neither has a result with the switch on yet.

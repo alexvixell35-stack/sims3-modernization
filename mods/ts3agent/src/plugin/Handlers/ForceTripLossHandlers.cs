@@ -64,6 +64,9 @@ namespace Ts3Agent
 
         static Sim sFtlSim;
         static string sFtlDone;
+        static Occupation sFtlJob;  // set aside for the test, put back by undo
+        static Phone sFtlPhone;     // given for the test
+        static FieldInfo FtlJobField() { return typeof(CareerManager).GetField("mJob", kFtlAll); }
 
         // The game's lookup, except that the town has no city hall.
         class FtlNoHall : IQueries
@@ -160,8 +163,23 @@ namespace Ts3Agent
                 case "selfregnohall":
                 {
                     sFtlSim = null;
-                    foreach (Sim s in Household.ActiveHousehold.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.Occupation == null && s.Inventory.Find<Phone>() != null) { sFtlSim = s; break; }
-                    if (sFtlSim == null) throw new McpException("no grown-up of the active household without a job and with a phone");
+                    // Best: without a job. Otherwise the first grown-up, whose job is set aside until undo.
+                    foreach (Sim s in Household.ActiveHousehold.Sims)
+                        if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && (sFtlSim == null || sFtlSim.Occupation != null && s.Occupation == null)) sFtlSim = s;
+                    if (sFtlSim == null) throw new McpException("setup: no grown-up human in the active household");
+                    r["jobSetAside"] = sFtlSim.Occupation != null;
+                    if (sFtlSim.Occupation != null)
+                    {
+                        sFtlJob = sFtlSim.Occupation;
+                        FtlJobField().SetValue(sFtlSim.SimDescription.CareerManager, null);
+                        if (sFtlSim.Occupation != null) throw new McpException("setup: the job could not be set aside");
+                    }
+                    r["phoneGiven"] = sFtlSim.Inventory.Find<Phone>() == null;
+                    if (sFtlSim.Inventory.Find<Phone>() == null)
+                    {
+                        sFtlPhone = GlobalFunctions.CreateObjectOutOfWorld("PhoneCell") as Phone;
+                        if (sFtlPhone == null || !sFtlSim.Inventory.TryToAddTemporary(sFtlPhone) || sFtlSim.Inventory.Find<Phone>() == null) throw new McpException("setup: the Sim has no phone and did not take one");
+                    }
                     sFtlDone = "not finished";
                     r["cityHalls"] = Sims3.Gameplay.Queries.GetObjects<CityHall>().Length;
                     break;
@@ -216,11 +234,24 @@ namespace Ts3Agent
                 }
                 case "dischold":
                 {
-                    bool was = LotManager.sIsBuildBuyModeOn;
-                    LotManager.sIsBuildBuyModeOn = true;
-                    try { sFtlBox[0].Destroy(); }
-                    finally { LotManager.sIsBuildBuyModeOn = was; }
-                    sFtlBox[1].SellBase(0);
+                    // Destroy ends only after the call: the mode stays on until the holder is gone, then the other one is sold in live mode.
+                    DataDiscStorage bought = sFtlBox[0], pocket = sFtlBox[1];
+                    sFtlDone = "the mode ended before the holder was gone";
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        bool was = LotManager.sIsBuildBuyModeOn;
+                        LotManager.sIsBuildBuyModeOn = true;
+                        try
+                        {
+                            bought.Destroy();
+                            for (int i = 0; i < 60 && !bought.HasBeenDestroyed; i++) Simulator.Sleep(0u);
+                            Simulator.Sleep(0u);
+                            if (bought.HasBeenDestroyed) sFtlDone = "finished";
+                        }
+                        catch (Exception x) { sFtlDone = x.GetType().Name; }
+                        finally { LotManager.sIsBuildBuyModeOn = was; }
+                        pocket.SellBase(0);
+                    }));
                     break;
                 }
             }
@@ -248,6 +279,7 @@ namespace Ts3Agent
                 }
                 case "dischold":
                 {
+                    if (sFtlDone != "finished") throw new McpException("setup: the delete in buy mode: " + sFtlDone);
                     if (!sFtlBox[0].HasBeenDestroyed || !sFtlBox[1].HasBeenDestroyed) throw new McpException("a holder is still there");
                     sFtlBug = !FtlSaved(0) && !FtlSaved(1);
                     sFtlWhat = "disc of the holder deleted in buy mode in the family inventory " + FtlSaved(0) + ", of the holder sold from a pocket " + FtlSaved(1);
@@ -272,6 +304,9 @@ namespace Ts3Agent
             }
             sFtlId = 0;
             if (sFtlSim != null && sFtlSim.Occupation != null && sFtlSim.Occupation.Guid == OccupationNames.Painter) sFtlSim.Occupation.LeaveJob(false, Career.LeaveJobReason.kNone);
+            if (sFtlSim != null && sFtlJob != null && sFtlSim.Occupation == null) FtlJobField().SetValue(sFtlSim.SimDescription.CareerManager, sFtlJob);
+            if (sFtlPhone != null && !sFtlPhone.HasBeenDestroyed) sFtlPhone.Destroy();
+            sFtlJob = null; sFtlPhone = null; sFtlDone = null;
             sFtlSim = null;
             for (int i = 0; i < 2; i++)
             {

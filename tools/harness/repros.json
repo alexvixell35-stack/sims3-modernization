@@ -302495,7 +302495,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a grown-up of the household without a job, with a phone"
+        "note": "off arm: a grown-up of the household; a job is set aside and a missing phone given, both undone by op undo"
       },
       {
         "cmd": "selfregnohall_force",
@@ -302547,7 +302547,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a grown-up of the household without a job, with a phone"
+        "note": "on arm: a grown-up of the household; a job is set aside and a missing phone given, both undone by op undo"
       },
       {
         "cmd": "selfregnohall_force",
