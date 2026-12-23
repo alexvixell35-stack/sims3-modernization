@@ -66,3 +66,5 @@ The same check works for the zombie rise with a forced `BeReanimatedSolo`. 9993 
 ## 6. Proof status
 
 Built from code, not run in game. The offline rule checks (13 rows, 7 mutants) and the wiring checks are in `tools/selftest/outfitwaitcap/run.ts`.
+
+Two runs of `outfitwaitcap-forced` (2026-12-21 and 12-22) showed no wait at all. The likely reason, from the code: `moonzombie` (docs/2087) has been on by default since 12-21 and skips the rise of a Sim who is a zombie already, which is what the repro forces. Both arms now turn it off, and the last step says whether EA's rise got as far as its spot. The changed repro has not run in game.

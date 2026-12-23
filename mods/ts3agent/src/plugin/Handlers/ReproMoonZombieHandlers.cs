@@ -19,7 +19,7 @@ namespace Ts3Agent
     //     (reflection Invoke, so ts3fixes' hook judges it), then Sim.BeReanimatedSolo.Singleton is pushed at
     //     CriticalNPCBehavior (AddNext), whatever IsZombifiable said, so the Run hook is reached too.
     //     Answer {"phase":"rise","has_buff":true,"zombifiable":<bool>,"queued":true}.
-    //   end: {"phase":"end","stuck":<the Sim's CurrentInteraction is still BeReanimatedSolo>}; then
+    //   end: {"phase":"end","stuck":<the Sim's CurrentInteraction is still BeReanimatedSolo>, and what tells why not}; then
     //     the Sim's queue is cancelled and the Sim destroyed (test cleanup).
     //   The switch is flipped by the repro's `patches` steps, never here.
     public static partial class Handlers
@@ -27,6 +27,7 @@ namespace Ts3Agent
         static void RegisterReproMoonZombie() { Dispatcher.Register("repro_moonzombie", ReproMoonZombie); }
 
         static Sim sRmzSim;
+        static Vector3 sRmzAt;
 
         static object ReproMoonZombie(Args a)
         {
@@ -54,12 +55,18 @@ namespace Ts3Agent
                 r["zombifiable"] = (bool)ok.Invoke(null, new object[] { sRmzSim.SimDescription });
                 InteractionInstance ii = Sim.BeReanimatedSolo.Singleton.CreateInstance(sRmzSim, sRmzSim,
                     new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
+                sRmzAt = sRmzSim.Position;
                 r["queued"] = ii != null && sRmzSim.InteractionQueue.AddNext(ii);
                 return r;
             }
             if (phase != "end") throw new McpException("repro_moonzombie: phase make|rise|end");
             InteractionInstance cur = sRmzSim.CurrentInteraction;
             r["stuck"] = cur is Sim.BeReanimatedSolo;
+            // why it is not: EA's Run moves the Sim to its spot before it adds the buff; moonzombie skips the whole Run
+            r["doing"] = cur != null ? cur.GetType().Name : "nothing";
+            r["moved_to_spot"] = (sRmzSim.Position - sRmzAt).Length() > 0.1f;
+            r["exit_reason"] = sRmzSim.ExitReason.ToString();
+            r["moonzombie_on"] = ModOn("moonzombie") == true;
             try { sRmzSim.InteractionQueue.CancelAllInteractions(); } catch (Exception) { }
             try { sRmzSim.Destroy(); } catch (Exception) { }
             sRmzSim = null;
