@@ -25,28 +25,28 @@ namespace Ts3Agent
     //   {op: "undo"}    EA's weights back, ShellsCollected back to its setup value, the items the calls gave removed.
     public static partial class Handlers
     {
-        const int kSsfFixed = 28656, kSsfWould = 28657, kSsfErr = 28658;
-        delegate void SsfGiveFn();
-        static Sim sSsfSim;
-        static IGameObject sSsfLoc;
-        static float[] sSsfWeights;   // EA's array, set aside while the repro forces Rock
-        static int sSsfShellsSetup, sSsfShellsBase, sSsfShellsAfter;
-        static List<IGameObject> sSsfItemsBefore;
-        static int[] sSsfBase, sSsfAfter;
-        static string sSsfFacts;
+        const int kSsfqFixed = 28656, kSsfqWould = 28657, kSsfqErr = 28658;
+        delegate void SsfqGiveFn();
+        static Sim sSsfqSim;
+        static IGameObject sSsfqLoc;
+        static float[] sSsfqWeights;   // EA's array, set aside while the repro forces Rock
+        static int sSsfqShellsSetup, sSsfqShellsBase, sSsfqShellsAfter;
+        static List<IGameObject> sSsfqItemsBefore;
+        static int[] sSsfqBase, sSsfqAfter;
+        static string sSsfqFacts;
 
         static void RegisterForceSnorkelShellCount() { Dispatcher.Register("snorkelshellcount_force", ForceSnorkelShellCount); }
 
-        static Type SsfType() { return typeof(Ocean).Assembly.GetType("Sims3.Gameplay.Pools.Snorkeling"); }
+        static Type SsfqType() { return typeof(Ocean).Assembly.GetType("Sims3.Gameplay.Pools.Snorkeling"); }
 
-        static int[] SsfCounters()
+        static int[] SsfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSsfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or a package without SnorkelShellCount.cs counters)");
+            if (c == null || c.Length <= kSsfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or a package without SnorkelShellCount.cs counters)");
             return c;
         }
 
-        static ScubaDivingSkill SsfSkill(Sim s)
+        static ScubaDivingSkill SsfqSkill(Sim s)
         {
             return s == null || s.SkillManager == null ? null : s.SkillManager.GetElement(SkillNames.ScubaDiving) as ScubaDivingSkill;
         }
@@ -55,23 +55,23 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            Type t = SsfType();
+            Type t = SsfqType();
             FieldInfo wf = t == null ? null : t.GetField("kObjectTypeWeights", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             if (op == "undo")
             {
                 Dictionary<string, object> u = Util.Obj();
-                if (sSsfWeights != null && wf != null) { wf.SetValue(null, sSsfWeights); u["weights_restored"] = true; }
-                sSsfWeights = null;
+                if (sSsfqWeights != null && wf != null) { wf.SetValue(null, sSsfqWeights); u["weights_restored"] = true; }
+                sSsfqWeights = null;
                 int removed = 0;
-                if (sSsfSim != null && !sSsfSim.HasBeenDestroyed)
+                if (sSsfqSim != null && !sSsfqSim.HasBeenDestroyed)
                 {
-                    ScubaDivingSkill sk = SsfSkill(sSsfSim);
-                    if (sk != null) sk.ShellsCollected = sSsfShellsSetup;
-                    if (sSsfItemsBefore != null && sSsfSim.Inventory != null)
-                        foreach (IGameObject o in sSsfSim.Inventory.FindAll<IGameObject>(false))
-                            if (o != null && !sSsfItemsBefore.Contains(o) && sSsfSim.Inventory.TryToRemove(o)) { o.Destroy(); removed++; }
+                    ScubaDivingSkill sk = SsfqSkill(sSsfqSim);
+                    if (sk != null) sk.ShellsCollected = sSsfqShellsSetup;
+                    if (sSsfqItemsBefore != null && sSsfqSim.Inventory != null)
+                        foreach (IGameObject o in sSsfqSim.Inventory.FindAll<IGameObject>(false))
+                            if (o != null && !sSsfqItemsBefore.Contains(o) && sSsfqSim.Inventory.TryToRemove(o)) { o.Destroy(); removed++; }
                 }
-                sSsfItemsBefore = null; sSsfAfter = null;
+                sSsfqItemsBefore = null; sSsfqAfter = null;
                 u["items_removed"] = removed;
                 return u;
             }
@@ -83,49 +83,49 @@ namespace Ts3Agent
                 IGameObject loc = Ocean.Singleton;
                 if (loc == null) foreach (Pool p in Sims3.Gameplay.Queries.GetObjects<Pool>()) { loc = p; break; }
                 if (loc == null) throw new McpException("snorkelshellcount_force: no ocean and no pool in this world");
-                ScubaDivingSkill sk = SsfSkill(sim);
+                ScubaDivingSkill sk = SsfqSkill(sim);
                 bool added = false;
                 if (sk == null) { sk = sim.SkillManager.AddElement(SkillNames.ScubaDiving) as ScubaDivingSkill; added = sk != null; }
                 if (sk == null) throw new McpException("snorkelshellcount_force: the game refused the ScubaDiving skill");
-                sSsfSim = sim; sSsfLoc = loc; sSsfShellsSetup = sk.ShellsCollected; sSsfBase = null; sSsfAfter = null;
-                sSsfItemsBefore = sim.Inventory.FindAll<IGameObject>(false);
-                if (sSsfWeights == null) sSsfWeights = wf.GetValue(null) as float[];
+                sSsfqSim = sim; sSsfqLoc = loc; sSsfqShellsSetup = sk.ShellsCollected; sSsfqBase = null; sSsfqAfter = null;
+                sSsfqItemsBefore = sim.Inventory.FindAll<IGameObject>(false);
+                if (sSsfqWeights == null) sSsfqWeights = wf.GetValue(null) as float[];
                 wf.SetValue(null, new float[] { 1f, 0f, 0f, 0f, 0f });  // Rock, Gem, Shell, Object, Gnome: Rock only (repro)
                 Dictionary<string, object> r0 = Util.Obj();
                 r0["sim"] = sim.FullName; r0["location"] = loc.GetType().Name; r0["skill_added"] = added; r0["shells_collected"] = sk.ShellsCollected;
                 return r0;
             }
-            if (sSsfSim == null || sSsfSim.HasBeenDestroyed) throw new McpException("snorkelshellcount_force: run op setup first");
+            if (sSsfqSim == null || sSsfqSim.HasBeenDestroyed) throw new McpException("snorkelshellcount_force: run op setup first");
             if (op == "trigger")
             {
                 FieldInfo single = t.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 InteractionDefinition def = single == null ? null : single.GetValue(null) as InteractionDefinition;
                 MethodInfo give = t.GetMethod("GiveObject", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (def == null || give == null) throw new McpException("snorkelshellcount_force: Snorkeling.Singleton or GiveObject not found");
-                InteractionInstance inst = def.CreateInstance(sSsfLoc, sSsfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionInstance inst = def.CreateInstance(sSsfqLoc, sSsfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 if (inst == null) throw new McpException("snorkelshellcount_force: Snorkeling.Singleton made no instance");
-                SsfGiveFn fn = (SsfGiveFn)Delegate.CreateDelegate(typeof(SsfGiveFn), inst, give);  // bind-ok: Snorkeling's own (DeclaredOnly) method; Invoke on the swapped body throws TargetException
-                ScubaDivingSkill sk = SsfSkill(sSsfSim);
-                sSsfShellsBase = sk == null ? -1 : sk.ShellsCollected;
-                sSsfBase = (int[])SsfCounters().Clone();
+                SsfqGiveFn fn = (SsfqGiveFn)Delegate.CreateDelegate(typeof(SsfqGiveFn), inst, give);  // bind-ok: Snorkeling's own (DeclaredOnly) method; Invoke on the swapped body throws TargetException
+                ScubaDivingSkill sk = SsfqSkill(sSsfqSim);
+                sSsfqShellsBase = sk == null ? -1 : sk.ShellsCollected;
+                sSsfqBase = (int[])SsfqCounters().Clone();
                 fn();
-                sSsfAfter = (int[])SsfCounters().Clone();
-                sSsfShellsAfter = sk == null ? -1 : sk.ShellsCollected;
-                sSsfFacts = "location " + sSsfLoc.GetType().Name + ", find forced to Rock, ShellsCollected " + sSsfShellsBase + " -> " + sSsfShellsAfter;
+                sSsfqAfter = (int[])SsfqCounters().Clone();
+                sSsfqShellsAfter = sk == null ? -1 : sk.ShellsCollected;
+                sSsfqFacts = "location " + sSsfqLoc.GetType().Name + ", find forced to Rock, ShellsCollected " + sSsfqShellsBase + " -> " + sSsfqShellsAfter;
                 Dictionary<string, object> tr = Util.Obj();
-                tr["facts"] = sSsfFacts;
+                tr["facts"] = sSsfqFacts;
                 return tr;
             }
             if (op != "read") throw new McpException("snorkelshellcount_force: op setup|trigger|read|undo");
-            if (sSsfAfter == null) throw new McpException("snorkelshellcount_force: run op trigger before read");
-            int would = sSsfAfter[kSsfWould] - sSsfBase[kSsfWould], fixd = sSsfAfter[kSsfFixed] - sSsfBase[kSsfFixed], err = sSsfAfter[kSsfErr] - sSsfBase[kSsfErr];
-            int shells = sSsfShellsAfter - sSsfShellsBase;
+            if (sSsfqAfter == null) throw new McpException("snorkelshellcount_force: run op trigger before read");
+            int would = sSsfqAfter[kSsfqWould] - sSsfqBase[kSsfqWould], fixd = sSsfqAfter[kSsfqFixed] - sSsfqBase[kSsfqFixed], err = sSsfqAfter[kSsfqErr] - sSsfqBase[kSsfqErr];
+            int shells = sSsfqShellsAfter - sSsfqShellsBase;
             bool? on = ModOn("snorkelshellcount");
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && shells == 1 ? "BROKEN" : fixd > 0 && would == 0 && shells == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "snorkelshellcount force (switch " + (on == true ? "on" : "off") + "): " + sSsfSim.FullName + ", " + sSsfFacts
+            res["line"] = "snorkelshellcount force (switch " + (on == true ? "on" : "off") + "): " + sSsfqSim.FullName + ", " + sSsfqFacts
                 + "; rock counted as a shell " + would + ", fix uncounted " + fixd + ", errors " + err + "; verdict: " + verdict;
-            res["would_" + kSsfWould] = would; res["fixed_" + kSsfFixed] = fixd; res["errors_" + kSsfErr] = err; res["shells_delta"] = shells;
+            res["would_" + kSsfqWould] = would; res["fixed_" + kSsfqFixed] = fixd; res["errors_" + kSsfqErr] = err; res["shells_delta"] = shells;
             return res;
         }
     }
