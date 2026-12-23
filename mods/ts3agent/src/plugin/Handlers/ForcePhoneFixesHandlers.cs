@@ -68,7 +68,16 @@ namespace Ts3Agent
         delegate void FpnVoidFn();
         static object FpnGet(object o, Type t, string f) { return t.GetField(f, kFpnAll).GetValue(o); }
         static void FpnSet(object o, Type t, string f, object v) { t.GetField(f, kFpnAll).SetValue(o, v); }
-        static Delegate FpnFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFpnAll)); }  // bind-ok: EA's concrete methods
+        // With the parameters of the delegate: EA has two methods called Test, and the name alone is ambiguous.
+        static Delegate FpnFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] ps = d.GetMethod("Invoke").GetParameters();
+            Type[] types = new Type[ps.Length];
+            for (int i = 0; i < ps.Length; i++) types[i] = ps[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kFpnAll, null, types, null);
+            if (f == null) throw new McpException("force step: " + t.FullName + "." + m + " with these parameters not found");
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
         static InteractionInstance FpnMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFpnAll | BindingFlags.DeclaredOnly).GetValue(null);
