@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -19,7 +20,7 @@ namespace Ts3Agent
     {
         static void RegisterForceSpaceRidePay()
         {
-            Dispatcher.Register("spacesimpay_force", delegate (Args a) { return FsprdRun(a); });
+            Dispatcher.Register("spacesimpay_force", FsprdRun);
         }
 
         const BindingFlags kFsprdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
