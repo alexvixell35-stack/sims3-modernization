@@ -602,6 +602,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kCloudraystay = true;  // ON (EA bug fix); cloudraystay (docs/12322): a Cloud Ray cloud goes when the shot ends without a panic order that has it
         [Tunable] public static bool kSurgeryexact = true;  // ON (EA bug fix); surgeryexact (docs/12322): plastic surgery with exactly the price is carried out, and a refusal for want of money says so
         [Tunable] public static bool kZapself = true;  // ON (EA bug fix); zapself (docs/12322): zapping oneself into the nude with the Moodlet Manager is carried out instead of waiting for oneself
+        [Tunable] public static bool kExamcheatfreeze = true;  // ON by default (EA bug fix); examcheatfreeze (docs/12307): a Sim caught cheating in the last exam keeps his grade, as after any other last exam
+        [Tunable] public static bool kTermdonefee = true;  // ON by default (EA bug fix); termdonefee (docs/12307): leaving university after the term was counted costs no scholarship
+        [Tunable] public static bool kDropoutfail = true;  // ON by default (EA bug fix); dropoutfail (docs/12307): a failed way to the moving van is tried again from where the Sim stands, then he is taken home
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

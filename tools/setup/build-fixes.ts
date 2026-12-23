@@ -597,6 +597,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMummybearname value="True" />
     <kNanitescreen value="True" />
     <kArcadeseat value="True" />
+    <kExamcheatfreeze value="True" />
+    <kTermdonefee value="True" />
+    <kDropoutfail value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

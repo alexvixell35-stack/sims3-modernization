@@ -893,6 +893,7 @@ namespace Ts3Fixes
             ApplyTermFixes();          // TermFixes.cs (docs/8500): gradestuck, techgown, latestgown, gradfinale, gradcleanup, degreeage, examskipped, classtoolate; hooks only when on at load, the last two always
             ApplyProclaim();           // ProclaimFix.cs (docs/12315): proclaimwait, proclaimaway, lecturelisten; hooks always go in, the switches are read per call
             ApplyArcadeEffects();      // ArcadeEffectsFix.cs (docs/12321): arcadefx, gumballexact, mummybearname, nanitescreen, arcadeseat; the hooks always go in, switches read per call
+            ApplyUniEnd();             // UniEnd.cs (docs/12307): examcheatfreeze, termdonefee, dropoutfail; always patched, switches read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyDepartGuard();        // DepartGuard.cs (docs/12309): departguard, ON; always patched, switch read per call
@@ -2251,6 +2252,7 @@ namespace Ts3Fixes
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [114350-114361] occultbabypool 114350 / prefbikegroup 114356 / swimwearplaces 114359 (CrossPack.cs, docs/12227; block 114350-114399): would / fixed / errors each; 114353-114355 unused.
         // [116643-116652] departguard (DepartGuard.cs, docs/12309): 116643 would (switch off: a step of the loop over all Sims threw), 116644 fixed (that Sim skipped), 116645 errors, 116646 mini record threw, 116647 baby step threw, 116648 mother without a Sim object, 116649 empty parent entries met, 116650 export of the family threw, 116651 Sims seen by the loop; 116652 spare
+        // [116603-116611] examcheatfreeze / termdonefee / dropoutfail (UniEnd.cs, docs/12307; block 116603-116629): would / fixed / errors each, in that order.
         const int kCounterSlots = 117056;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2498,6 +2500,9 @@ namespace Ts3Fixes
                 case "scratchwear": return Instantiator.kScratchwear;  // DoneOnly.cs (docs/12293): a cancelled scratch does not wear the scratching post, ON (EA bug fix)
                 case "autospeedswitch": return Instantiator.kAutospeedswitch;  // NightSpeed.cs (docs/12305): after a switch of the family or a load the automatic night speed belongs to the family that is played now, ON (EA bug fix)
                 case "alarmpartner": return Instantiator.kAlarmpartner;  // NightSpeed.cs (docs/12305): the alarm clock of a Sim who is up and at home doesn't wake the others in its room, OFF (EA meant it; the player decides)
+                case "examcheatfreeze": return Instantiator.kExamcheatfreeze;  // UniEnd.cs (docs/12307): a Sim caught cheating in the last exam keeps his grade, as after any other last exam, ON (EA bug fix)
+                case "termdonefee": return Instantiator.kTermdonefee;  // UniEnd.cs (docs/12307): leaving university after the term was counted costs no scholarship, ON (EA bug fix)
+                case "dropoutfail": return Instantiator.kDropoutfail;  // UniEnd.cs (docs/12307): a failed way to the moving van is tried again from where the Sim stands, then he is taken home, ON (EA bug fix)
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;

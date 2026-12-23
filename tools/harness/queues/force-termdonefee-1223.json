@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro termdonefee-force (2026-12-23): termdonefee off then on (runtime switch, default on): A Sim who leaves university after his term was already counted has to pay his scholarship back (docs/12307); off = BROKEN (would 116606), on = FIXED (fixed 116607). Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The full scholarship is set for the one call and put back at once, and so is the household's money. The Sim is sent away by EA's own drop-out call, first in a running term (control: EA takes the money back, that must stay) and then without a term. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-termdonefee",
+      "note": "[est 9 min] termdonefee off then on (runtime switch, default on): A Sim who leaves university after his term was already counted has to pay his scholarship back (docs/12307); off = BROKEN (would 116606), on = FIXED (fixed 116607). Forced: the term is EA's own enrolment, but made in the home world, not in the university town. The full scholarship is set for the one call and put back at once, and so is the household's money. The Sim is sent away by EA's own drop-out call, first in a running term (control: EA takes the money back, that must stay) and then without a term. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "repro": "termdonefee-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTermdonefee(, |$)": 1,
+        "^ts3fixes: termdonefee result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: termdonefee result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: termdonefee result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTermdonefee(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTermdonefee, kZzz",
+            "ts3fixes: settings on: kTermdonefee"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTermdonefeeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: termdonefee result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: termdonefee result (switch off): would 116606=1, fixed 116607=0, errors 116608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: termdonefee result (switch off): would 116606=0, fixed 116607=0, errors 116608=0",
+            "ts3fixes: termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0",
+            "termdonefee result (switch off): would 116606=1, fixed 116607=0, errors 116608=0"
+          ]
+        },
+        "^ts3fixes: termdonefee result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: termdonefee result (switch on): would 116606=1, fixed 116607=0, errors 116608=0",
+            "ts3fixes: termdonefee result (switch off): would 116606=1, fixed 116607=0, errors 116608=0",
+            "termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0"
+          ]
+        },
+        "^ts3fixes: termdonefee result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=2"
+          ],
+          "noMatch": [
+            "ts3fixes: termdonefee result (switch on): would 116606=1, fixed 116607=1, errors 116608=0",
+            "ts3fixes: termdonefee result (switch off): would 116606=1, fixed 116607=0, errors 116608=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ]
+    }
+  ]
+}

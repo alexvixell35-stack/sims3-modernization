@@ -2808,3 +2808,6 @@ DpgMiniHook.BabyHook,MiniSimDescription,FixUpForeignPregnantSims,DepartGuard.cs,
 DpgTreeHook.FatherHook,Genealogy,IsFatherSideUncle,DepartGuard.cs,FatherOrig,?,not recomputed (no call graph here),departguard (docs/12309): a parent entry with no Sim is passed over,keep
 DpgTreeHook.MotherHook,Genealogy,IsMotherSideUncle,DepartGuard.cs,MotherOrig,?,not recomputed (no call graph here),departguard (docs/12309): a parent entry with no Sim is passed over,keep
 DpgBinHook.ExportHook,Bin,ExportHouseholdForTravel,DepartGuard.cs,ExportOrig,?,not recomputed (no call graph here),departguard (docs/12309): an error in the export of the family is logged and passed on,"keep, stub remap (SavedStacks.cs)"
+UenJobHook.RemoveHook,AcademicCareer,RemoveJob,UniEnd.cs,RemoveOrig,?,not recomputed (no call graph here),examcheatfreeze (docs/12307): the grade stands still once the last exam is over also for a Sim thrown out of it,keep
+UenDropHook.DropHook,AcademicDegreeManager,DropOut,UniEnd.cs,DropOrig,?,not recomputed (no call graph here),termdonefee (docs/12307): leaving after the term was counted costs no scholarship,keep
+UenVanHook.RunHook,TravelUtil.SitInMovingVanToTriggerTravelHome,Run,UniEnd.cs,RunOrig,?,not recomputed (no call graph here),dropoutfail (docs/12307): a failed way to the moving van is tried again,"keep, stub remap (SavedStacks.cs)"
