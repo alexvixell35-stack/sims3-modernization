@@ -443632,6 +443632,727 @@
     }
   },
   {
+    "id": "groupexit-begin-check",
+    "bug": "open question, no fix: does each group activity of the groupexit checks begin at all",
+    "fix": "none: a measurement only",
+    "save": "Baseline-BP-Spring",
+    "note": "Free NPCs are put on free ground and begin each activity by EA's own orders, two tries at most. 'setup:' = it did not begin; the line says why.",
+    "expect": "one line per activity: 'groupexit <activity> begin: OK'",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the usual speed"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "foosball",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a foosball game of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "foosball",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a foosball game of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "chat",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a chat of two: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "chat",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a chat of two: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "pool",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a pool game of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "pool",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a pool game of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three in a hot tub: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three in a hot tub: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "waterfight",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a water balloon fight of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "waterfight",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a water balloon fight of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "party",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a house party with two guests: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "party",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a house party with two guests: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "note": "stop and tidy up"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stop and tidy up"
+      }
+    ],
+    "regexCases": {
+      "groupexit \\w+ \\w+: (OK|STUCK)": {
+        "match": [
+          "groupexit group begin: OK | it began after 3 Sim minutes"
+        ],
+        "noMatch": [
+          "groupexit pool begin: setup: the activity did not begin"
+        ]
+      }
+    }
+  },
+  {
     "id": "groupexit-group-check",
     "bug": "open question, no fix: does everybody get out of a group outing of three when it is broken off",
     "fix": "none: a measurement only",
@@ -443643,11 +444364,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -443673,6 +444394,80 @@
         "args": {
           "op": "start",
           "activity": "group",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a group outing of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "group",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -443691,7 +444486,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443728,7 +444523,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443765,7 +444560,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443802,7 +444597,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443839,7 +444634,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443895,11 +444690,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -443925,6 +444720,80 @@
         "args": {
           "op": "start",
           "activity": "date",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a date: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "date",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -443943,7 +444812,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -443980,7 +444849,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444017,7 +444886,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444054,7 +444923,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444091,7 +444960,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444147,11 +445016,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -444177,6 +445046,80 @@
         "args": {
           "op": "start",
           "activity": "foosball",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a foosball game of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "foosball",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a foosball game of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "foosball",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -444195,7 +445138,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444232,7 +445175,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444269,7 +445212,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444306,7 +445249,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444343,7 +445286,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444399,11 +445342,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -444429,6 +445372,80 @@
         "args": {
           "op": "start",
           "activity": "chat",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a chat of two: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "chat",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a chat of two: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "chat",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -444447,7 +445464,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444484,7 +445501,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444521,7 +445538,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444558,7 +445575,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444614,11 +445631,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -444644,6 +445661,80 @@
         "args": {
           "op": "start",
           "activity": "pool",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a pool game of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "pool",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a pool game of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "pool",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -444662,7 +445753,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444699,7 +445790,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444736,7 +445827,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444773,7 +445864,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444810,7 +445901,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444866,11 +445957,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -444896,6 +445987,80 @@
         "args": {
           "op": "start",
           "activity": "hottub",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three in a hot tub: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three in a hot tub: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -444914,7 +446079,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444951,7 +446116,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -444988,7 +446153,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445025,7 +446190,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445062,7 +446227,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445118,11 +446283,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -445148,6 +446313,80 @@
         "args": {
           "op": "start",
           "activity": "party",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a house party with two guests: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "party",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a house party with two guests: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "party",
           "brk": "reset"
         },
         "timeoutS": 60,
@@ -445166,7 +446405,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445203,7 +446442,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445240,7 +446479,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445296,11 +446535,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -445326,6 +446565,80 @@
         "args": {
           "op": "start",
           "activity": "waterfight",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a water balloon fight of three: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "waterfight",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a water balloon fight of three: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "waterfight",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -445344,7 +446657,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445381,7 +446694,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445418,7 +446731,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445455,7 +446768,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445511,11 +446824,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -445541,6 +446854,80 @@
         "args": {
           "op": "start",
           "activity": "dance",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "two dancing together: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "dance",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "two dancing together: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "dance",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -445559,7 +446946,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445596,7 +446983,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445633,7 +447020,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445670,7 +447057,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445707,7 +447094,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445763,11 +447150,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -445793,6 +447180,80 @@
         "args": {
           "op": "start",
           "activity": "firepit",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three around a fire pit: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "firepit",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "three around a fire pit: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "firepit",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -445811,7 +447272,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445848,7 +447309,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445885,7 +447346,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445922,7 +447383,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -445959,7 +447420,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -446015,11 +447476,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 11
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims are out"
+        "note": "midday, everybody is awake"
       },
       {
         "cmd": "autopilot",
@@ -446045,6 +447506,80 @@
         "args": {
           "op": "start",
           "activity": "jam",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a jam session of two: it has to begin",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "jam",
+          "brk": "begin"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a jam session of two: second try, answers at once when the first one began",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 380
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "jam",
           "brk": "cancel"
         },
         "timeoutS": 60,
@@ -446063,7 +447598,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -446100,7 +447635,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -446137,7 +447672,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -446174,7 +447709,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
@@ -446211,7 +447746,7 @@
             }
           ],
           "everyS": 4,
-          "maxS": 290
+          "maxS": 380
         }
       },
       {
