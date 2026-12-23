@@ -274110,7 +274110,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 2,
+        "waitS": 8,
         "note": "off arm: orders him to go on with it"
       },
       {
@@ -274162,7 +274162,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 2,
+        "waitS": 8,
         "note": "on arm: orders him to go on with it"
       },
       {

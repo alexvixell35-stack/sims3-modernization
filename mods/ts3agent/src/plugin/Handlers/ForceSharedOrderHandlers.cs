@@ -78,7 +78,25 @@ namespace Ts3Agent
         delegate void ShfVoidFn();
         static object ShfGet(object o, Type t, string f) { return t.GetField(f, kShfAll).GetValue(o); }
         static void ShfSet(object o, Type t, string f, object v) { t.GetField(f, kShfAll).SetValue(o, v); }
-        static Delegate ShfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kShfAll)); }  // bind-ok: EA's concrete methods
+        // The method with exactly the delegate's parameters: a definition has two methods called Test.
+        static Delegate ShfFn(Type d, object o, Type t, string m)
+        {
+            ParameterInfo[] ps = d.GetMethod("Invoke").GetParameters();
+            Type[] types = new Type[ps.Length];
+            for (int i = 0; i < ps.Length; i++) types[i] = ps[i].ParameterType;
+            MethodInfo f = t.GetMethod(m, kShfAll, null, types, null);
+            if (f == null) throw new McpException("force step: " + t.FullName + "." + m + " with these parameters not found");
+            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
+        }
+        // AddNext answers no without a word: ask EA's test first and tell its reason.
+        static void ShfPush(Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i))
+                throw new McpException("force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
+        }
         static InteractionInstance ShfMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kShfAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -146,6 +164,12 @@ namespace Ts3Agent
                     sShfLab.SetPosition(pos); sShfLab.SetForward(fwd); sShfLab.AddToWorld();
                     ShfSet(sShfLab, typeof(ChemistryLab), "mPotionProgress", 0.5f);
                     ShfSet(sShfLab, typeof(ChemistryLab), "mCurrentPotionType", LogicSkill.PotionType.StinkJuice);
+                    // EA lets a Sim go on only with a potion he knows
+                    LogicSkill k = s.SkillManager.AddElement(SkillNames.Logic) as LogicSkill;
+                    sShfKnown = k.DiscoveredPotionTypes ?? new List<LogicSkill.PotionType>();
+                    k.DiscoveredPotionTypes = new List<LogicSkill.PotionType>(new LogicSkill.PotionType[] { LogicSkill.PotionType.StinkJuice });
+                    int price = Potion.GetPotionTypeCost(s, LogicSkill.PotionType.StinkJuice);
+                    if (price <= 0) throw new McpException("potioncontinuepay_force: the potion costs " + s.FullName + " nothing, so no case");
                     sShfFunds = s.Household.FamilyFunds;
                     s.Household.SetFamilyFunds(0);
                     break;
@@ -189,7 +213,7 @@ namespace Ts3Agent
                     Type make = typeof(ChemistryLab).GetNestedType("MakePotion", kShfAll);
                     InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(make.GetNestedType("Definition", kShfAll), new object[] { LogicSkill.PotionType.StinkJuice, true });
                     sShfOrder = d.CreateInstance(sShfLab, sShfSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    sShfSims[0].InteractionQueue.AddNext(sShfOrder);
+                    ShfPush(sShfSims[0], sShfOrder);
                     break;
                 }
                 case "orderowncopy":
