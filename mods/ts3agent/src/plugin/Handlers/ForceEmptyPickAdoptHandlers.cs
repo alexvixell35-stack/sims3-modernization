@@ -117,7 +117,7 @@ namespace Ts3Agent
             s.SetPosition(away.EntryPoint());
 
             List<SimDescription> before = new List<SimDescription>((List<SimDescription>)typeof(Service).GetField("mPool", kFepaAll).GetValue(sFepaService));
-            sFepaWorkerDesc = ((FepaFind)Delegate.CreateDelegate(typeof(FepaFind), sFepaService, "FindSimForAssignment"))(sFepaLot);
+            sFepaWorkerDesc = ((FepaFind)Delegate.CreateDelegate(typeof(FepaFind), sFepaService, "FindSimForAssignment"))(sFepaLot);  // bind-ok: looked up from the service's own class, so an override is found
             if (sFepaWorkerDesc == null) throw new McpException("setup: the service has no worker");
             sFepaNewWorker = !before.Contains(sFepaWorkerDesc);
             sFepaWorker = sFepaService.CreateSim(sFepaLot, sFepaWorkerDesc);
@@ -169,7 +169,7 @@ namespace Ts3Agent
 
             SocialWorkerAdoptionSituation.InstantiateNewKid step = new SocialWorkerAdoptionSituation.InstantiateNewKid(sFepaVisit);
             sFepaVisit.SetState(step);  // the family is not played: EA queues her drive away, no window
-            ((FepaClear)Delegate.CreateDelegate(typeof(FepaClear), step, "ClearSituationSpecificInteractions"))();  // its callbacks go first, so taking it out ends nothing
+            ((FepaClear)Delegate.CreateDelegate(typeof(FepaClear), step, "ClearSituationSpecificInteractions"))();  // its callbacks go first, so taking it out ends nothing, bind-ok: looked up from the step's own class
             sFepaWorker.InteractionQueue.CancelAllInteractions();
             foreach (InteractionInstance i in sFepaWorker.InteractionQueue.InteractionList)
                 if (i is DriveAwayInServiceCar) throw new McpException("setup: the drive away could not be taken out of the worker's queue");
