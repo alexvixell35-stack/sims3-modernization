@@ -9,6 +9,9 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kPlatecancelspoil = true;  // ON by default (EA bug fix); platecancelspoil (docs/12258): a meal whose order is cancelled while it is plated gets its quality and spoils like any other
+        [Tunable] public static bool kPutawaynohome = true;  // ON by default (EA bug fix); putawaynohome (docs/12258): Put away leftovers is not offered where the fridge has no place for the food
+        [Tunable] public static bool kStovepotclear = false;  // OFF by default (EA excludes the stove on purpose); stovepotclear (docs/12258): anybody may clean a burnt pot, pan or baking dish off a stove
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

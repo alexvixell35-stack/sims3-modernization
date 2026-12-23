@@ -270679,6 +270679,750 @@
     ]
   },
   {
+    "id": "platecancelspoil-force",
+    "bug": "Grillable_Grill, Microwave_Cook and BowlLarge_Prepare test for a cancel between the plate in the hand and the call that sets the quality and starts the spoilage timer (docs/12258)",
+    "fix": "ts3fixes MealsLeft.cs: platecancelspoil (default on, EA bug fix), docs/12258",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the player clicks the cooking order away while the Sim plates the food; the meal is put down, stays fresh for good and has no quality from the cook. EA's own grill order runs; the cancel is set in the moment EA reports the food as grilled. A burnt or failed meal by chance is reported as a setup failure: run again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115430 up). on: 'verdict: FIXED' (fixed 115431 up). errors 115432 = 0.",
+    "switches": [
+      "platecancelspoil"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "platecancelspoil": false
+        },
+        "mustMatch": "\"platecancelspoil\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC with a grill, a group meal nearly done on it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: he grills it; his order is cancelled when the food is done and he plates it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlatecancelspoilCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "platecancelspoil": true
+        },
+        "mustMatch": "\"platecancelspoil\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC with a grill, a group meal nearly done on it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: he grills it; his order is cancelled when the food is done and he plates it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlatecancelspoilCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "platecancelspoil": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "platecancelspoil": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"platecancelspoil force (switch off): hours until it spoils -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"platecancelspoil force (switch on): hours until it spoils 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"platecancelspoil force (switch off): hours until it spoils -1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"platecancelspoil force (switch on): hours until it spoils 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"platecancelspoil force (switch off): hours until it spoils -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"platecancelspoil force (switch on): hours until it spoils 8; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"platecancelspoil\":false": {
+        "match": [
+          "{\"platecancelspoil\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"platecancelspoil\":true}"
+        ]
+      },
+      "\"platecancelspoil\":true": {
+        "match": [
+          "{\"platecancelspoil\":true}"
+        ],
+        "noMatch": [
+          "{\"platecancelspoil\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "platecancelspoil result (switch off): would 115430=1, fixed 115431=0, errors 115432=0"
+        ],
+        "noMatch": [
+          "platecancelspoil result (switch on): would 115430=1, fixed 115431=1, errors 115432=0",
+          "platecancelspoil result (switch off): would 115430=0, fixed 115431=0, errors 115432=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "platecancelspoil result (switch on): would 115430=1, fixed 115431=1, errors 115432=0"
+        ],
+        "noMatch": [
+          "platecancelspoil result (switch off): would 115430=1, fixed 115431=0, errors 115432=0",
+          "platecancelspoil result (switch on): would 115430=1, fixed 115431=1, errors 115432=2",
+          "platecancelspoil result (switch on): would 115430=1, fixed 115431=0, errors 115432=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "platecancelspoil-save",
+    "bug": "The spoilage timer of a meal that was finished by the fix has to be there after a save and a load (docs/12258)",
+    "fix": "ts3fixes MealsLeft.cs: platecancelspoil on (its default), docs/12258",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before and after the load: the dish has a running spoilage timer; no script error.",
+    "switches": [
+      "platecancelspoil"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "platecancelspoil": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "an idle NPC with a grill, a group meal nearly done on it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "he grills it; his order is cancelled when the food is done and he plates it"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "mark"
+        },
+        "waitS": 1,
+        "note": "before the save: the dish gets its marker",
+        "mustMatch": "hours until it spoils [1-9]"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-platecancel"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-platecancel.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-platecancel.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "platecancelspoil_force",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "after the load",
+        "mustMatch": "hours until it spoils [1-9]"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "hours until it spoils [1-9]": {
+        "match": [
+          "{\"line\": \"marked dish: hours until it spoils 7.6, quality Nice\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"marked dish: hours until it spoils -1, quality Neutral\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "putawaynohome-force",
+    "bug": "PutAwayLeftovers.Definition.Test asks only for a fridge on the lot; Run gives up at a fridge without a household after the dish was picked up (docs/12258)",
+    "fix": "ts3fixes MealsLeft.cs: putawaynohome (default on, EA bug fix), docs/12258",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: on a community lot with a fridge the order is offered; the Sim lifts the dish and puts it down again. The same dish on a lot with a household must stay allowed. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115433 up). on: 'verdict: FIXED' (fixed 115434 up). errors 115435 = 0.",
+    "switches": [
+      "putawaynohome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putawaynohome": false
+        },
+        "mustMatch": "\"putawaynohome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a group meal and a fridge on a community lot"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's test of Put away leftovers is asked there and on a household's lot"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutawaynohomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putawaynohome": true
+        },
+        "mustMatch": "\"putawaynohome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a group meal and a fridge on a community lot"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's test of Put away leftovers is asked there and on a household's lot"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutawaynohomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putawaynohome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "putawaynohome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "putawaynohome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"putawaynohome force (switch off): offered on the community lot True, on a household lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"putawaynohome force (switch on): offered on the community lot False, on a household lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"putawaynohome force (switch off): offered on the community lot True, on a household lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"putawaynohome force (switch on): offered on the community lot False, on a household lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"putawaynohome force (switch off): offered on the community lot True, on a household lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"putawaynohome force (switch on): offered on the community lot False, on a household lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"putawaynohome\":false": {
+        "match": [
+          "{\"putawaynohome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"putawaynohome\":true}"
+        ]
+      },
+      "\"putawaynohome\":true": {
+        "match": [
+          "{\"putawaynohome\":true}"
+        ],
+        "noMatch": [
+          "{\"putawaynohome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "putawaynohome result (switch off): would 115433=1, fixed 115434=0, errors 115435=0"
+        ],
+        "noMatch": [
+          "putawaynohome result (switch on): would 115433=1, fixed 115434=1, errors 115435=0",
+          "putawaynohome result (switch off): would 115433=0, fixed 115434=0, errors 115435=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "putawaynohome result (switch on): would 115433=1, fixed 115434=1, errors 115435=0"
+        ],
+        "noMatch": [
+          "putawaynohome result (switch off): would 115433=1, fixed 115434=0, errors 115435=0",
+          "putawaynohome result (switch on): would 115433=1, fixed 115434=1, errors 115435=2",
+          "putawaynohome result (switch on): would 115433=1, fixed 115434=0, errors 115435=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stovepotclear-force",
+    "bug": "Pot_CleanUp, FryingPan_CleanUp and BakingDish_CleanUp refuse everything that stands on a stove, and only a Sim with the skill for the recipe may take it up again (docs/12258)",
+    "fix": "ts3fixes MealsLeft.cs: stovepotclear (default off, EA excludes the stove on purpose), docs/12258",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the cook leaves, the pot burns on a fireproof stove, nobody else has an entry for it and nobody can cook there. Default OFF: the package has to be built with the switch on. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115436 up). on: 'verdict: FIXED' (fixed 115437 up). errors 115438 = 0.",
+    "switches": [
+      "stovepotclear"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stovepotclear": false
+        },
+        "mustMatch": "\"stovepotclear\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stove with a burnt pot of the hardest recipe near an NPC"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: EA's Clean Up is asked for the pot, and given when it is allowed; a pot that is not burnt is asked too"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StovepotclearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stovepotclear": true
+        },
+        "mustMatch": "\"stovepotclear\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stove with a burnt pot of the hardest recipe near an NPC"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: EA's Clean Up is asked for the pot, and given when it is allowed; a pot that is not burnt is asked too"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StovepotclearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stovepotclear": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stovepotclear": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stovepotclear_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stovepotclear force (switch off): allowed for the burnt pot False, for one that is not burnt False, stove free False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stovepotclear force (switch on): allowed for the burnt pot True, for one that is not burnt False, stove free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stovepotclear force (switch off): allowed for the burnt pot False, for one that is not burnt False, stove free False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stovepotclear force (switch on): allowed for the burnt pot True, for one that is not burnt False, stove free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stovepotclear force (switch off): allowed for the burnt pot False, for one that is not burnt False, stove free False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stovepotclear force (switch on): allowed for the burnt pot True, for one that is not burnt False, stove free True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stovepotclear\":false": {
+        "match": [
+          "{\"stovepotclear\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stovepotclear\":true}"
+        ]
+      },
+      "\"stovepotclear\":true": {
+        "match": [
+          "{\"stovepotclear\":true}"
+        ],
+        "noMatch": [
+          "{\"stovepotclear\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stovepotclear result (switch off): would 115436=1, fixed 115437=0, errors 115438=0"
+        ],
+        "noMatch": [
+          "stovepotclear result (switch on): would 115436=1, fixed 115437=1, errors 115438=0",
+          "stovepotclear result (switch off): would 115436=0, fixed 115437=0, errors 115438=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stovepotclear result (switch on): would 115436=1, fixed 115437=1, errors 115438=0"
+        ],
+        "noMatch": [
+          "stovepotclear result (switch off): would 115436=1, fixed 115437=0, errors 115438=0",
+          "stovepotclear result (switch on): would 115436=1, fixed 115437=1, errors 115438=2",
+          "stovepotclear result (switch on): would 115436=1, fixed 115437=0, errors 115438=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

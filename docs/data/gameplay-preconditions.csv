@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+platecancelspoil_force,ForceMealsLeftHandlers,Live,none: an NPC grills a meal at a grill placed for the test and his order is cancelled while he plates it (docs/12258 repro),stress,,handler,none
+putawaynohome_force,ForceMealsLeftHandlers,Live,none: a dish and a fridge are placed on a community lot and EA's test is asked (docs/12258 repro),stress,,handler,none
+stovepotclear_force,ForceMealsLeftHandlers,Live,none: a burnt pot is put on a stove placed near an NPC and EA's clean-up order is asked for and given (docs/12258 repro),stress,,handler,none
