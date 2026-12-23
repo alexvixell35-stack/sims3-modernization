@@ -92,3 +92,7 @@ upper-level spot skipped the door rule).
 Measured: s1202 (on, with petfloor's put-down and mailbox changes) had 4 failed GoHome plans in 30 min, and the memo
 recorded nothing (no repeated locked GoHome). s1201 (off) had 5, s1121 had 87. The Central Park loop did not recur in
 either 2026-12-03 rerun, so the memo itself is **not proven in game yet**. Build-checked only.
+
+## Another save in the same session
+
+The rows are emptied when the world is left. Before, an earlier save loaded afterwards could keep a pet from its trips until the clock had reached the old end of the row. Read in the code, not tried in the game.

@@ -96,6 +96,8 @@ namespace Ts3Fixes
 
         static string PlkLotName(Lot l) { return l == null ? "?" : "'" + l.Name + "'" + (l.IsCommunityLot ? " com" : " res"); }
 
+        static bool sPlkQuit;  // the two tables are emptied at every world quit
+
         // the trip hooks (Fixes.cs GoToLotHook / VisitCommunityLotHook / GoHomeHook), before EA's Run: true = end the trip now
         static bool PlkBefore(Sim s, Lot target, InteractionInstance ia, string kind)
         {
@@ -120,6 +122,7 @@ namespace Ts3Fixes
                     }
                     else c[5242]++;
                 }
+                if (!sPlkQuit) { sPlkQuit = true; Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sPlkRows.Clear(); sPlkRuns.Clear(); }; }  // locked ways of the game played before; an earlier save has an earlier clock
                 PlkRun run;
                 if (!sPlkRuns.TryGetValue(s.ObjectId.Value, out run)) { run = new PlkRun(); sPlkRuns[s.ObjectId.Value] = run; }
                 run.Locked = false; run.Blocker = null; run.BlockerId = 0;
