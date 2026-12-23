@@ -272006,7 +272006,7 @@
     "bug": "A save from before, with a gem in the world that an old chest still lists: EA puts it back into the old chest at the load (docs/12366)",
     "fix": "ts3fixes MoveChest.cs: packchestshare (default on, EA bug fix), docs/12366",
     "save": "Baseline-BP-Spring",
-    "note": "The gem stands on the lot in the save. Writes a save of its own (MoveChestWorldSave). Packed with the switch off, saved, loaded with it on, then the old chest is destroyed. Built 2026-12-23 from code, not yet run in game.",
+    "note": "The gem stands on the lot in the save. Writes a save of its own (MoveChestWorldSave). Packed with the switch off, saved, loaded with it on, then the old chest is destroyed. r22-mch2b failed (the gem was back in the old case); repaired since, not run again. Needs NRaas ErrorTrap in the game to cover that way; the load line then says 1 stood in the world and named the container.",
     "expect": "'verdict: OK' at plant, check and after.",
     "switches": [
       "packchestshare"
@@ -272134,7 +272134,7 @@
         },
         "timeoutS": 60,
         "mustMatch": "movechest save \\(check\\): .*verdict: OK",
-        "note": "repaired: the gem is only in the new chest"
+        "note": "repaired: the gem still stands on the lot and is on no list"
       },
       {
         "cmd": "movechest_save",

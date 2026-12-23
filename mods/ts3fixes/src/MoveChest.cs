@@ -34,6 +34,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sMchItems = typeof(Inventory).GetField("mItems", kMchAll), sMchOpps = typeof(Household).GetField("mCompletedHouseholdOpportunities", kMchAll),
             sMchLoadList = typeof(Inventory).GetField("sInventoryList", kMchAll);
         static uint sMchBreedKey;
+        static int sMchNamed;  // of the last load repair: things in the world that named the container (MchNamedOnly)
 
         static void ApplyMoveChest()
         {
@@ -47,7 +48,7 @@ namespace Ts3Fixes
             // the reader first: data nobody reads is harmless, but it would be useless
             if (Patch(typeof(PetManager), "ImportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, typeof(MchPetHook), "ImportHook", "ImportOrig"))
                 Patch(typeof(PetManager), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(MchPetHook), "ExportHook", "ExportOrig");
-            Patch(typeof(Inventory), "UpdateInventoryDataStructure", Type.EmptyTypes, typeof(MchLoadHook), "UpdateHook", "UpdateOrig");
+            Patch(typeof(LotManager), "CleanupObjectsNotOnLot", Type.EmptyTypes, typeof(MchLoadHook), "CleanupHook", "CleanupOrig");
             World.OnWorldLoadFinishedEventHandler -= MchLoaded;
             World.OnWorldLoadFinishedEventHandler += MchLoaded;
         }
@@ -117,9 +118,17 @@ namespace Ts3Fixes
             if (inv.EventCallback != null && !(inv.Owner is ITreasureChest)) inv.EventCallback(key, ev, o);
         }
 
+        // At a load only: the thing stands in the world, yet it names `inv`, which lists it, as its container. EA's AddInternal sets the InInventory flag and takes
+        // the thing out of the world, so no container of EA holds a thing like that. NRaas ErrorTrap and Overwatch (Inventories.CheckInventory) write
+        // this name for a listed thing that names nobody. Not for the pocket of a Sim: what he uses may stand in the world.
+        static bool MchNamedOnly(Inventory inv, GameObject o)
+        {
+            return o.ItemComp.InventoryParent == inv && o.InWorld && !o.InInventory && !(inv.Owner is Sim) && !(o.Parent is Sim) && o.Position != Vector3.OutOfWorld;
+        }
+
         // Returns how many things on the list of `inv` are certainly somewhere else: in another container, or standing in the world (EA empties
         // InventoryParent only when a thing leaves a container). With `act` they leave this list. `load`: a load without this fix may have named the
-        // container of an empty house as the holder (UpdateInventoryDataStructure, below); then the household's container keeps the thing.
+        // container of an empty house as the holder (UpdateInventoryDataStructure); then the household's container keeps the thing.
         static int MchLetGo(Inventory inv, bool act, bool load)
         {
             Dictionary<uint, InventoryStack> stacks = (Dictionary<uint, InventoryStack>)sMchItems.GetValue(inv);
@@ -133,9 +142,12 @@ namespace Ts3Fixes
                     GameObject o = i == null ? null : i.Object as GameObject;
                     if (o == null || o.HasBeenDestroyed || o.ItemComp == null) continue;
                     Inventory holder = MchHolder(inv, o);
-                    if (holder == null && (o.ItemComp.InventoryParent != null || o.InInventory || !o.InWorld)) continue;
+                    bool named = load && holder == null && MchNamedOnly(inv, o);
+                    if (holder == null && !named && (o.ItemComp.InventoryParent != null || o.InInventory || !o.InWorld)) continue;
                     n++;
+                    if (named) sMchNamed++;
                     if (!act) continue;
+                    if (named) o.ItemComp.InventoryParent = null;
                     if (holder != null && load && MchRank(inv) > MchRank(holder)) MchTakeOver(inv, holder, o);
                     else MchDrop(inv, kv.Key, kv.Value, i, o);
                 }
@@ -166,9 +178,11 @@ namespace Ts3Fixes
             }
         }
 
-        // Saves from before: once per load, right before EA's own look at all containers (Inventory.UpdateInventoryDataStructure, one of the
-        // PostWorldInitializers: every container is loaded, the tuning file is read). EA puts each listed thing whose InventoryParent is another one back
-        // into the list it reads: a gem on a table goes back into the old chest, and of two chests the one read last becomes the holder.
+        // Saves from before: once per load, right before EA's LotManager.CleanupObjectsNotOnLot, one of the PostWorldInitializers (every container is
+        // loaded, the tuning file is read). Two later steps of EA put a gem on a table back into the old chest: this one takes everything that names a container out
+        // of the world and flags it as lying in one (with ErrorTrap the gem names the old chest by now, MchNamedOnly); after it nothing tells the gem from
+        // one that was left in the chest. Inventory.UpdateInventoryDataStructure then puts each listed thing that names another container, or none, into
+        // the list it reads; of two chests the one read last becomes the holder.
         static void MchRepair()
         {
             try
@@ -176,6 +190,7 @@ namespace Ts3Fixes
                 if (sMchItems == null) return;
                 bool on = ShortcutOn("packchestshare");
                 int n = 0, boxes = 0;
+                sMchNamed = 0;
                 List<Inventory> all = sMchLoadList == null ? null : (List<Inventory>)sMchLoadList.GetValue(null);  // EA's list of what was loaded
                 if (all != null) all = new List<Inventory>(all);
                 else
@@ -193,7 +208,7 @@ namespace Ts3Fixes
                 }
                 if (n == 0) return;
                 PatchCounters()[on ? kMchChest + 1 : kMchChest] += n;
-                DiagLine("packchestshare load: " + n + " things on the lists of " + boxes + " containers are somewhere else" + (on ? ", cleared" : ", switch off"));
+                DiagLine("packchestshare load: " + n + " things on the lists of " + boxes + " containers are somewhere else (" + sMchNamed + " stood in the world and named the container)" + (on ? ", cleared" : ", switch off"));
             }
             catch (ResetException) { throw; }
             catch (Exception e) { MchError("packchestshare", kMchChest, e); }
@@ -204,8 +219,8 @@ namespace Ts3Fixes
 
         public static class MchLoadHook
         {
-            public static void UpdateHook() { MchRepair(); UpdateOrig(); }
-            public static void UpdateOrig() { }
+            public static void CleanupHook() { MchRepair(); CleanupOrig(); }
+            public static void CleanupOrig() { }
         }
 
         public static class MchPackHook

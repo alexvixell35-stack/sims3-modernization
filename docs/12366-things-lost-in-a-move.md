@@ -1,6 +1,6 @@
 # 12366: things that vanish when a household moves or merges
 
-2026-12-23, read in EA's code and built, **not run in game**. Code: `mods/ts3fixes/src/MoveChest.cs`. Four switches, all on by default (EA bug
+2026-12-23, read in EA's code and built, **run in game in part** (last section). Code: `mods/ts3fixes/src/MoveChest.cs`. Four switches, all on by default (EA bug
 fixes). Counters are would / fixed / errors. No number of our own.
 
 ## `packchestshare` (118501-118503)
@@ -14,9 +14,16 @@ fixes). Counters are would / fixed / errors. No number of our own.
 - Fix: when `PackFurniture` returns, the old container drops each thing that certainly lies in another one: `InventoryParent` names a living
   container that lists it. The steps are those of EA's `RemoveInternal`, without the ones that act on the thing (flag, scene, `InventoryParent`,
   "taken out" event). Fish tanks and open windows are told; a treasure chest is not, its listener hands out finds.
-- Old saves: once per load, right before EA's `Inventory.UpdateInventoryDataStructure` (a post-world initializer). That step puts every listed
-  thing whose `InventoryParent` is another container back into the list it reads: a gem on a table returns to the old chest, and of two chests
-  the one read last becomes the holder. The old chest therefore also drops a thing that stands in the world (no container, not in an inventory).
+- Old saves: once per load, right before EA's `LotManager.CleanupObjectsNotOnLot` (a post-world initializer). Two EA steps bring a gem on a table back
+  into the old chest, also without any mod:
+  - `Inventory.UpdateInventoryDataStructure` puts every listed thing whose `InventoryParent` is another container, or none, back into the list
+    it reads. Of two chests the one read last becomes the holder.
+  - `CleanupObjectsNotOnLot`, earlier, takes everything that names a container out of the world and flags it as lying in one. With NRaas ErrorTrap
+    the gem does name the old chest by then: `CheckGameObject` -> `Inventories.CheckInventory` runs for each object as it is loaded and gives a listed thing
+    without an `InventoryParent` the listing one. Overwatch's nightly inventory cleanup does the same in a running game.
+- The old chest therefore drops a thing that stands in the world: no container, or this very chest although the thing is in the world and lacks the
+  in-inventory flag (EA's `AddInternal` never leaves that state; a Sim's pocket is left out). The thing itself is only told that it is in no container.
+- Once a load without the fix has put the gem back, it is saved like one the player left in the chest. Such saves can't be told apart and stay as they are.
 - If a load without the fix already named the chest of an empty house as holder, the household's own container keeps the thing (played family
   first, then any household, then nobody). A gem such a load already took off its table is only in the old chest and stays there.
 - EA never packs a treasure chest: it is a buydebug object and `Lot.CanObjBePackedOrSold` refuses it. It stays in the old house with all it holds, with
@@ -45,3 +52,11 @@ A single Sim split off in Edit Town to the clipboard as the last of the househol
 with them the things that came along; not touched. Household statistics of saved money (`mMoneySaved`) are not carried.
 
 Repros: queue `movechest-1223`; save tests `movechest-save`, `movechest-world-save`.
+
+## Game runs (2026-12-23)
+
+- `packchestshare-force`, `packchestshare-world-force` (r22-mch3) and `movechest-save` (r22-mch1b): passed.
+- `movechest-world-save` (r22-mch2b): **failed**, the gem was back in the old case and the repair wrote no line. The repair ran before
+  `UpdateInventoryDataStructure`, after ErrorTrap (loaded in that game) and `CleanupObjectsNotOnLot`, and took the gem for one that lies in the case. The order is
+  read from code; no run logged the gem's state at each step. Repaired by the earlier hook and the second condition above; **not run again yet**.
+- The test is right: a player gets the same save by setting up a moved gem and saving before the next load. It covers the way with ErrorTrap only.
