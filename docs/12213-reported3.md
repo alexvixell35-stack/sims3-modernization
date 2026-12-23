@@ -1,10 +1,10 @@
-# 12213. Five faults players have reported (2026-12-22)
+# 12213. Four faults players have reported and one side find (2026-12-22)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported3.cs`, checks in `Reported3Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Players have reported all five faults.
+Players have reported four of the five faults. `tubbrokenfx` was found while comparing the effect names of all fountains and hot tubs.
 
 **Two points are not proven until the game has run.**
 - `digslope`: that the engine refuses a slope without the flag AllowOnSlopes is [inferred] from the name of the flag. The forced repro looks for a place on a lot where the search fails without the flag and works with it. If it finds none, it stops with "the engine does not refuse slopes here", and this switch has to go.

@@ -21,7 +21,7 @@ using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
-    // Five faults players reported (docs/12213). All ON by default. No tuning value changes. [verified, decompiled].
+    // Four faults players reported and one side find, tubbrokenfx (docs/12213). All ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   digslope         [112600-112602] a dig site on a slope: a second search for a standing spot, with EA's AllowOnSlopes
