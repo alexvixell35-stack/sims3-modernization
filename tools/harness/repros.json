@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "influenceunlock-force",
+    "bug": "Social group (influence) unlock levels raised while the Sim is an NPC run their delegate once (InfluenceSkill.ExecuteUnlockDelegates): the Nerd console, Rebel phone skin and social-group trait picker need a selectable owner, the Rebel tag bag and megaphone a Sim object; EA's catch-up GrantUnlockObjects only calls CheckForUnlocks, which does nothing past the level, so a townie played later never gets them (docs/5301)",
+    "fix": "ts3fixes InfluenceUnlock.cs: influenceunlock (default on, restores EA intent), docs/5301",
+    "save": "Baseline-BP-Spring (an active household plus an instantiated human NPC, teen or older, whose household has another member; University Life installed)",
+    "note": "Case trace: Skill.ForceSkillLevelUp -> ForceGainPointsForLevelUp -> UpdateProgress -> InfluenceSkill.SkillLeveledUp -> CheckForUnlocks -> ExecuteUnlockDelegates, which sets mCurrentUnlockLevel = SkillLevel / 2 and runs only that level's delegate. Rebel level 1 gives its tag bag and megaphone to an instantiated owner; for a townie levelled while not instantiated they are never made, which the setup reproduces by destroying them. Nerd level 1 gives the console only when selectable, so the NPC never gets it. EA's move-in Household.AddSim runs Sim.OnBecameSelectable; OnBecameSelectable has no unlock step, and the only catch-up, IHasUnlockObjects.GrantUnlockObjects (Sim.GrantSpecialObjects), calls CheckForUnlocks, a no-op once num <= mCurrentUnlockLevel. No other EA path re-runs a delegate. Off: after AddSim the Sim has neither object (BROKEN, would 45413 up). On: both, and the console (FIXED, items 45410 up). The arms use two different NPCs (objects are given once per Sim per session). The hook is installed only when kInfluenceUnlock is True at load (the default); the arms flip the runtime switch. Undo moves the Sim back with EA's AddSim; the run is not saved.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45413 up; on items 45410 up; errors 45414 = 0.",
+    "switches": [
+      "influenceunlock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "influenceunlock": false
+        },
+        "mustMatch": "\"influenceunlock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC levels Rebel 6 / Nerd 2 through EA's ForceSkillLevelUp, its level-1 objects removed"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ActiveHousehold.AddSim (runs OnBecameSelectable)"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "influenceunlock": true
+        },
+        "mustMatch": "\"influenceunlock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC levels Rebel 6 / Nerd 2 through EA's ForceSkillLevelUp, its level-1 objects removed"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ActiveHousehold.AddSim (runs OnBecameSelectable)"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*items \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "influenceunlock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "influenceunlock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "influenceunlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the test state if left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: True; tag bag: False, megaphone: False, family console: False; would 45413 +1, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"influenceunlock force (switch on): Bob Lee; selectable after AddSim: True; tag bag: True, megaphone: True, family console: True; would 45413 +0, items 45410 +3, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: FIXED\"}",
+          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: False; tag bag: False, megaphone: False, family console: False; would 45413 +0, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"influenceunlock force (switch on): Bob Lee; selectable after AddSim: True; tag bag: True, megaphone: True, family console: True; would 45413 +0, items 45410 +3, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: True; tag bag: False, megaphone: False, family console: False; would 45413 +1, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: BROKEN\"}",
+          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: False; tag bag: False, megaphone: False, family console: False; would 45413 +0, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"influenceunlock\":false": {
+        "match": [
+          "{\"influenceunlock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"influenceunlock\":true}"
+        ]
+      },
+      "\"influenceunlock\":true": {
+        "match": [
+          "{\"influenceunlock\":true}"
+        ],
+        "noMatch": [
+          "{\"influenceunlock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "influenceunlock result (switch off): would 45413=1, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
+        ],
+        "noMatch": [
+          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=0",
+          "influenceunlock result (switch off): would 45413=0, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
+        ]
+      },
+      "\\(switch on\\): .*items \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=0"
+        ],
+        "noMatch": [
+          "influenceunlock result (switch off): would 45413=1, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0",
+          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=1",
+          "influenceunlock result (switch on): would 45413=0, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,209 +274067,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "influenceunlock-force",
-    "bug": "Social group (influence) unlock levels raised while the Sim is an NPC run their delegate once (InfluenceSkill.ExecuteUnlockDelegates): the Nerd console, Rebel phone skin and social-group trait picker need a selectable owner, the Rebel tag bag and megaphone a Sim object; EA's catch-up GrantUnlockObjects only calls CheckForUnlocks, which does nothing past the level, so a townie played later never gets them (docs/5301)",
-    "fix": "ts3fixes InfluenceUnlock.cs: influenceunlock (default on, restores EA intent), docs/5301",
-    "save": "Baseline-BP-Spring (an active household plus an instantiated human NPC, teen or older, whose household has another member; University Life installed)",
-    "note": "Case trace: Skill.ForceSkillLevelUp -> ForceGainPointsForLevelUp -> UpdateProgress -> InfluenceSkill.SkillLeveledUp -> CheckForUnlocks -> ExecuteUnlockDelegates, which sets mCurrentUnlockLevel = SkillLevel / 2 and runs only that level's delegate. Rebel level 1 gives its tag bag and megaphone to an instantiated owner; for a townie levelled while not instantiated they are never made, which the setup reproduces by destroying them. Nerd level 1 gives the console only when selectable, so the NPC never gets it. EA's move-in Household.AddSim runs Sim.OnBecameSelectable; OnBecameSelectable has no unlock step, and the only catch-up, IHasUnlockObjects.GrantUnlockObjects (Sim.GrantSpecialObjects), calls CheckForUnlocks, a no-op once num <= mCurrentUnlockLevel. No other EA path re-runs a delegate. Off: after AddSim the Sim has neither object (BROKEN, would 45413 up). On: both, and the console (FIXED, items 45410 up). The arms use two different NPCs (objects are given once per Sim per session). The hook is installed only when kInfluenceUnlock is True at load (the default); the arms flip the runtime switch. Undo moves the Sim back with EA's AddSim; the run is not saved.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45413 up; on items 45410 up; errors 45414 = 0.",
-    "switches": [
-      "influenceunlock"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "influenceunlock": false
-        },
-        "mustMatch": "\"influenceunlock\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC levels Rebel 6 / Nerd 2 through EA's ForceSkillLevelUp, its level-1 objects removed"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's ActiveHousehold.AddSim (runs OnBecameSelectable)"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: test state removed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "influenceunlock": true
-        },
-        "mustMatch": "\"influenceunlock\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC levels Rebel 6 / Nerd 2 through EA's ForceSkillLevelUp, its level-1 objects removed"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's ActiveHousehold.AddSim (runs OnBecameSelectable)"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: test state removed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*items \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "influenceunlock": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "influenceunlock": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "influenceunlock_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the test state if left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: True; tag bag: False, megaphone: False, family console: False; would 45413 +1, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"influenceunlock force (switch on): Bob Lee; selectable after AddSim: True; tag bag: True, megaphone: True, family console: True; would 45413 +0, items 45410 +3, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: FIXED\"}",
-          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: False; tag bag: False, megaphone: False, family console: False; would 45413 +0, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"influenceunlock force (switch on): Bob Lee; selectable after AddSim: True; tag bag: True, megaphone: True, family console: True; would 45413 +0, items 45410 +3, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: True; tag bag: False, megaphone: False, family console: False; would 45413 +1, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: BROKEN\"}",
-          "{\"line\":\"influenceunlock force (switch off): Ann Lee; selectable after AddSim: False; tag bag: False, megaphone: False, family console: False; would 45413 +0, items 45410 +0, skins 45411 +0, pickers 45412 +0, errors 45414 +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"influenceunlock\":false": {
-        "match": [
-          "{\"influenceunlock\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"influenceunlock\":true}"
-        ]
-      },
-      "\"influenceunlock\":true": {
-        "match": [
-          "{\"influenceunlock\":true}"
-        ],
-        "noMatch": [
-          "{\"influenceunlock\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "influenceunlock result (switch off): would 45413=1, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
-        ],
-        "noMatch": [
-          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=0",
-          "influenceunlock result (switch off): would 45413=0, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
-        ]
-      },
-      "\\(switch on\\): .*items \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=0"
-        ],
-        "noMatch": [
-          "influenceunlock result (switch off): would 45413=1, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0",
-          "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=1",
-          "influenceunlock result (switch on): would 45413=0, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
-        ]
-      }
-    }
   }
 ]
