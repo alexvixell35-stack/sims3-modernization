@@ -14188,7 +14188,7 @@
       "from": 12324,
       "to": 12324,
       "by": "waitcancel2-1223",
-      "what": "poolkeep ... fortuneodds (WaitCancelTwo.cs)",
+      "what": "poolkeep ... icecreamkeep (WaitCancelTwo.cs)",
       "at": "2026-12-23T14:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14198,7 +14198,7 @@
       "from": 116996,
       "to": 117025,
       "by": "waitcancel2-1223",
-      "what": "poolkeep, sparkeep, pingpongkeep, boardkeep, djsocialkeep, icecreamkeep, fortuneodds: three each; 117017-117025 spare",
+      "what": "poolkeep, sparkeep, pingpongkeep, boardkeep, djsocialkeep, icecreamkeep: three each; 117014-117025 spare",
       "at": "2026-12-23T14:00:00.000Z",
       "worktree": "<worktree>"
     }

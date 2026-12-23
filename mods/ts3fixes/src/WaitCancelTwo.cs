@@ -6,7 +6,6 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
-using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Vehicles;
@@ -27,19 +26,17 @@ namespace Ts3Fixes
     //   boardkeep    [117005-117007] cancelling a waiting board breaking order no longer destroys the boards in use and the call to watchers
     //   djsocialkeep [117008-117010] a DJ social cancelled while it waited no longer starts the wait time for the next one
     //   icecreamkeep [117011-117013] cancelling a waiting ice cream order no longer destroys the ice cream already bought, nor lets the truck leave a customer
-    //   fortuneodds  [117014-117016] the "always good fortune" upgrade no longer gives an unlucky Sim nothing but bad fortunes (not a Cleanup)
     //
     // Same rule as the first part: EA's Cleanup is skipped only when the order never started and there is something of another order to lose.
     // The base Cleanup always runs. What is kept belongs to an order that is still there and frees it in its own Cleanup.
     public static partial class Fixes
     {
-        const int kWc2Poolkeep = 116996, kWc2Sparkeep = 116999, kWc2Pingpongkeep = 117002, kWc2Boardkeep = 117005, kWc2Djsocialkeep = 117008, kWc2Icecreamkeep = 117011, kWc2Fortuneodds = 117014;
+        const int kWc2Poolkeep = 116996, kWc2Sparkeep = 116999, kWc2Pingpongkeep = 117002, kWc2Boardkeep = 117005, kWc2Djsocialkeep = 117008, kWc2Icecreamkeep = 117011;
         static readonly Type sWc2Pool = typeof(PoolTable).GetNestedType("PlayPool", kWcnAll);
         static readonly Type sWc2Spar = typeof(MartialArts).GetNestedType("Spar", kWcnAll);
         static readonly Type sWc2Ping = typeof(PingPongTable).GetNestedType("PlayPingPong", kWcnAll);
         static readonly Type sWc2Board = typeof(BoardBreaker).GetNestedType("Practice", kWcnAll);
         static readonly Type sWc2Ice = typeof(IceCreamTruck).GetNestedType("OrderIceCream", kWcnAll);
-        static readonly Type sWc2Cookie = typeof(FortuneCookieMaker).GetNestedType("EatCookie", kWcnAll);
         // a field that is missing: nothing counts as lost, EA's body runs
         static readonly FieldInfo sWc2PoolPlayers = typeof(PoolTable).GetField("mPlayers", kWcnAll);
         static readonly FieldInfo sWc2PoolExpected = typeof(PoolTable).GetField("mExpectedPlayers", kWcnAll);
@@ -49,8 +46,6 @@ namespace Ts3Fixes
         static readonly FieldInfo sWc2MixTimes = typeof(Sim.GiveTrackMix).GetField("mLastGiveTrackMixTimes", kWcnAll);
         static readonly FieldInfo sWc2AlbumTimes = typeof(Sim.SellRemixAlbum).GetField("mLastSellRemixAlbumTimes", kWcnAll);
         static readonly FieldInfo sWc2TalkTimes = typeof(Sim.TalkAboutDJSkill).GetField("mLastTalkAboutDJSkillTimes", kWcnAll);
-        static readonly FieldInfo sWc2Bad = typeof(FortuneCookieMaker).GetField("kChanceToGetBadFortune", kWcnAll);
-        static readonly FieldInfo sWc2Neutral = typeof(FortuneCookieMaker).GetField("kChanceToGetNeutralFortune", kWcnAll);
 
         static void ApplyWaitCancelTwo()
         {
@@ -62,7 +57,6 @@ namespace Ts3Fixes
             Patch(typeof(Sim.SellRemixAlbum), "Cleanup", Type.EmptyTypes, typeof(Wc2AlbumHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(Sim.TalkAboutDJSkill), "Cleanup", Type.EmptyTypes, typeof(Wc2TalkHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(IceCreamTruck).GetNestedType("OrderIceCream", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(Wc2IceHook), "CleanupHook", "CleanupOrig");
-            Patch(typeof(FortuneCookieMaker).GetNestedType("EatCookie", kWcnAll), "GetFortuneOutcome", new Type[] { typeof(string).MakeByRefType() }, typeof(Wc2CookieHook), "OutcomeHook", "OutcomeOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -70,9 +64,6 @@ namespace Ts3Fixes
         // The player's place in the game: kept while his other order is playing. A Sim still expected must be taken off that list by EA's body,
         // else the others wait for him for ever.
         internal static bool Wc2KeepPlayer(bool isPlayer, bool expected, bool otherPlays) { return isPlayer && !expected && otherPlays; }
-
-        // Only bad is left when good and neutral are both ruled out: unlucky, not lucky, and the upgrade is there.
-        internal static bool Wc2OnlyBad(bool unlucky, bool lucky, bool upgrade) { return unlucky && !lucky && upgrade; }
 
         // ---- shared --------------------------------------------------------------------------------------------------------
 
@@ -101,7 +92,7 @@ namespace Ts3Fixes
                 case "poolkeep": return Wc2PoolHarm(i, a);
                 case "sparkeep": return Wc2Learns(a, i) || Wc2Learns(i.Target as Sim, i);
                 case "pingpongkeep": return Wc2PingHarm(i, a);
-                case "boardkeep": return Wc2InUse(i, sWc2Board);
+                case "boardkeep": return Wc2InUse(i, sWc2Board) || Wc2Learns(a, i);  // EA's body also stops his Athletic and Martial Arts gain
                 case "djsocialkeep": return Wc2DjHarm(i, a);
                 case "icecreamkeep": return Wc2IceHarm(i, a);
                 default: return false;
@@ -147,7 +138,11 @@ namespace Ts3Fixes
             if (sWc2PingX == null || sWc2PingScore == null || sWc2PingX.GetValue(i) != null) return false;
             if (!i.Target.IsActorUsingMe(a)) return sWc2PingScore.GetValue(i.Target) != null && Wc2InUse(i, sWc2Ping);
             foreach (InteractionInstance o in a.InteractionQueue.InteractionList)
-                if (o != null && o != i && o.Target == i.Target && sWc2Ping.IsInstanceOfType(o) && sWc2PingX.GetValue(o) != null) return true;  // that one takes him off the list
+            {
+                if (o == null || o == i || o.Target != i.Target) continue;
+                PingPongTable.PlayJuicePong juice = o as PingPongTable.PlayJuicePong;  // the same table, the same use list
+                if (juice != null ? juice.Master != null : sWc2Ping.IsInstanceOfType(o) && sWc2PingX.GetValue(o) != null) return true;  // that one takes him off the list
+            }
             return false;
         }
 
@@ -216,44 +211,6 @@ namespace Ts3Fixes
             public void CleanupOrig() { }
         }
 
-        // ---- fortuneodds ---------------------------------------------------------------------------------------------------
-
-        // Would only bad fortunes be left for this Sim? Then bad and neutral get the weights they have on a machine without the upgrade.
-        static float[] Wc2Weights(object me)
-        {
-            try
-            {
-                InteractionInstance i = (InteractionInstance)me;
-                FortuneCookieMaker t = i.Target as FortuneCookieMaker;
-                Sim a = i.InstanceActor;
-                if (sWc2Bad == null || sWc2Neutral == null || t == null || t.Upgradable == null || a == null || a.BuffManager == null) return null;
-                if (!Wc2OnlyBad(a.BuffManager.HasUnluckyBuff() || a.HasTrait(TraitNames.Loser), a.BuffManager.HasLuckyBuff(), t.Upgradable.AlwaysGoodFortune)) return null;
-                if (!ShortcutOn("fortuneodds")) { PatchCounters()[kWc2Fortuneodds]++; return null; }
-                return new float[] { 0f, (float)sWc2Bad.GetValue(null), (float)sWc2Neutral.GetValue(null) };
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kWc2Fortuneodds + 2]++; }
-            return null;
-        }
-
-        public class Wc2CookieHook
-        {
-            // EA's body for this one case, with the neutral fortune left in. The machine itself is not touched: AddElement can wait, and a save may fall into it.
-            public FortuneCookieMaker.FortuneType OutcomeHook(out string fortune)
-            {
-                float[] w = Wc2Weights(this);
-                if (w == null) return OutcomeOrig(out fortune);
-                PatchCounters()[kWc2Fortuneodds + 1]++;
-                InteractionInstance i = (InteractionInstance)(object)this;
-                Sim a = i.InstanceActor;
-                FortuneCookieMaker.FortuneType r = (FortuneCookieMaker.FortuneType)RandomUtil.GetWeightedIndex(w);
-                if (r == FortuneCookieMaker.FortuneType.Bad) a.BuffManager.AddElement(BuffNames.ForebodingFortune, Origin.FromFortuneCookie);
-                fortune = ((FortuneCookieMaker)i.Target).GetRandomFortuneOfType(r);
-                return a.HasTrait(TraitNames.Insane) ? (FortuneCookieMaker.FortuneType)RandomUtil.GetInt(2) : r;  // the face an Insane Sim makes is EA's own draw
-            }
-            public FortuneCookieMaker.FortuneType OutcomeOrig(out string fortune) { fortune = null; return FortuneCookieMaker.FortuneType.Neutral; }
-        }
-
         // ---- harness checks (read-only) --------------------------------------------------------------------------------------
 
         public static object PoolkeepCheck(string what) { return Wc2Check("poolkeep", what, kWc2Poolkeep); }
@@ -262,15 +219,13 @@ namespace Ts3Fixes
         public static object BoardkeepCheck(string what) { return Wc2Check("boardkeep", what, kWc2Boardkeep); }
         public static object DjsocialkeepCheck(string what) { return Wc2Check("djsocialkeep", what, kWc2Djsocialkeep); }
         public static object IcecreamkeepCheck(string what) { return Wc2Check("icecreamkeep", what, kWc2Icecreamkeep); }
-        public static object FortuneoddsCheck(string what) { return Wc2Check("fortuneodds", what, kWc2Fortuneodds); }
 
         // <Name>Check run: the pure rows of this file; result: the line of WcnCheck
         static object Wc2Check(string sw, string what, int would)
         {
             if (what != "run") return WcnCheck(sw, what, would);
             bool rows = WcnNeverStarted(0) && !WcnNeverStarted(1)
-                && Wc2KeepPlayer(true, false, true) && !Wc2KeepPlayer(false, false, true) && !Wc2KeepPlayer(true, true, true) && !Wc2KeepPlayer(true, false, false)
-                && Wc2OnlyBad(true, false, true) && !Wc2OnlyBad(false, false, true) && !Wc2OnlyBad(true, true, true) && !Wc2OnlyBad(true, false, false);
+                && Wc2KeepPlayer(true, false, true) && !Wc2KeepPlayer(false, false, true) && !Wc2KeepPlayer(true, true, true) && !Wc2KeepPlayer(true, false, false);
             bool on = ShortcutOn(sw);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }

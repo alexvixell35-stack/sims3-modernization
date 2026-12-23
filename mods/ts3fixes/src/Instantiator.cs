@@ -24,7 +24,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoardkeep = true;  // ON by default (EA bug fix); boardkeep (docs/12324): cancelling a waiting board breaking order no longer destroys the boards in use
         [Tunable] public static bool kDjsocialkeep = true;  // ON by default (EA bug fix); djsocialkeep (docs/12324): a DJ social cancelled while it waited no longer starts the wait time for the next one
         [Tunable] public static bool kIcecreamkeep = true;  // ON by default (EA bug fix); icecreamkeep (docs/12324): cancelling a waiting ice cream order no longer destroys the ice cream already bought
-        [Tunable] public static bool kFortuneodds = true;  // ON by default (EA bug fix); fortuneodds (docs/12324): the always good fortune upgrade no longer gives an unlucky Sim only bad fortunes
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
