@@ -27,6 +27,8 @@ namespace Ts3Agent
     {
         static void RegisterForcePetAdoptTeen() { Dispatcher.Register("petadoptteen_force", FpdtRun); }
 
+        delegate ServiceSituation FpdtMakeVisit(Lot lot, Sim worker, int cost, ObjectGuid asker);
+        delegate void FpdtBook(Sim worker, Lot lot, ServiceSituation visit);
         const BindingFlags kFpdtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kFpdtFunds = 10000;  // our number: enough for the fee
         static int[] sFpdtBase;
@@ -133,9 +135,9 @@ namespace Ts3Agent
             sFpdtNewWorker = !before.Contains(sFpdtWorkerDesc);
             sFpdtWorker = sFpdtService.CreateSim(sFpdtLot, sFpdtWorkerDesc);
             sFpdtCost = sFpdtService.Cost();
-            sFpdtVisit = typeof(Service).GetMethod("CreateSituation", kFpdtAll).Invoke(sFpdtService, new object[] { sFpdtLot, sFpdtWorker, sFpdtCost, sFpdtChild.CreatedSim.ObjectId }) as SocialWorkerPetAdoptionSituation;
+            sFpdtVisit = ((FpdtMakeVisit)Delegate.CreateDelegate(typeof(FpdtMakeVisit), sFpdtService, typeof(Service).GetMethod("CreateSituation", kFpdtAll)))(sFpdtLot, sFpdtWorker, sFpdtCost, sFpdtChild.CreatedSim.ObjectId) as SocialWorkerPetAdoptionSituation;  // bind-ok: Service.CreateSituation is not virtual; Invoke throws once a fix hooks it
             if (sFpdtVisit == null) throw new McpException("setup: EA's service made no visit");
-            typeof(Service).GetMethod("AddAssignment", kFpdtAll).Invoke(sFpdtService, new object[] { sFpdtWorker, sFpdtLot, sFpdtVisit });
+            ((FpdtBook)Delegate.CreateDelegate(typeof(FpdtBook), sFpdtService, typeof(Service).GetMethod("AddAssignment", kFpdtAll)))(sFpdtWorker, sFpdtLot, sFpdtVisit);  // bind-ok: Service.AddAssignment is private, not virtual
             Vector3 at = SocialWorkerPetPutUpSituation.FindGoodPetPosOutside(sFpdtWorker, sFpdtLot);
             if (at == Vector3.Invalid) throw new McpException("setup: no free place outside the house for the worker");
             sFpdtWorker.SetPosition(at);
