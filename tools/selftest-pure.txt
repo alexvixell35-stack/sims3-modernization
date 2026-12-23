@@ -222,6 +222,7 @@ tools/selftest/tripstage/run.ts
 tools/selftest/typecache/run.ts SLOW
 tools/selftest/uniformbackup/run.ts
 tools/selftest/unseenboatwide/run.ts
+tools/selftest/unseenlotobj/run.ts PURE
 tools/selftest/unseenskip/run.ts
 tools/selftest/unstuck/run.ts
 tools/selftest/venuememo/run.ts
