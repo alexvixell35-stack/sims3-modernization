@@ -216,7 +216,7 @@ namespace Ts3Fixes
                     if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.SimDescriptionId == sNsaSim) { sim = s; break; }
                 bool off = sim != null && sim.Autonomy != null && sim.Autonomy.AutonomyDisabled;
                 int d = EpCareerCore.NpcDecide(ShortcutOn("npcshowautonomy"), ShortcutOn("npcshowautonomyhh"), true, SimClock.ElapsedTime(TimeUnit.Hours, sNsaStart),
-                    flag, sim != null, off, sim != null && HouseholdExempt(sim));
+                    flag, sim != null, off, false);  // docs/1024: EA bug fix for every Sim
                 if (d == EpCareerCore.kNpcWait) return;
                 sNsaSim = 0;
                 if (d == EpCareerCore.kNpcRelease) { sim.Autonomy.DecrementAutonomyDisabled(); c[kNsaReleased]++; }

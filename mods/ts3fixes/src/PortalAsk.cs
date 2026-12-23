@@ -81,7 +81,7 @@ namespace Ts3Fixes
                     // the switch table is read on the sim thread only; an ask on a worker uses the last value read there
                     if (!OnWorker()) { sPaOn = ShortcutOn("portalask"); sPaHh = ShortcutOn("portalaskhh"); }
                     bool on = sPaOn || sPaHh;
-                    bool exempt = on && PortalAskCore.ExemptFor(OnWorker(), OnWorker() ? IsPlayerSim(sim) : false, OnWorker() ? false : HouseholdExempt(sim));
+                    bool exempt = false;  // docs/1024: a cached planner answer applies to every Sim
                     if (PortalAskCore.Lock(true, false, exempt, on, sPaHh))
                     {
                         args.Locked = true;
