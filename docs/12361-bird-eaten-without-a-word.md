@@ -4,7 +4,7 @@
 
 ## birdeatennotice (118341-118343, Pets)
 
-- What the player sees: a cat attacks a bird in a bird tree or an open cage, catches it and eats it. The bird is gone and the game says nothing. A bird that dies of fright in a closed cage, of hunger or of age gets the message that it has died.
+- What the player sees: a cat attacks a bird in a bird tree or an open cage, catches it and eats it. The bird is gone and the game says nothing. A bird that dies of fright in a closed cage or of hunger gets the message that it has died.
 - Cause: `BirdCage.Attack.CatSwipesAtBirdCallback` notes the time of death and fades the bird out. It does not go through `Bird.FinalizeDeath`, where the game shows the message and, for a large bird, sends `kLargeBirdDied` to every Sim of the family. That event leads to the memory "Large Bird Died".
 - Fix: after EA's method, when the bird was alive before and is dead now, the game's own message is shown with its own sound. For a large bird the same event goes to the same Sims.
 - Left out on purpose: the mourning and the dirty cage of `FinalizeDeath`. A Sim mourns at a cage with the dead bird in it, and this bird is gone half a second later.

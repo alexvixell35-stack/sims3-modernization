@@ -270883,20 +270883,20 @@
       },
       "birdeatennotice force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"birdeatennotice force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"birdeatennotice force (switch off): large bird eaten in the tree: messages 0, events 0 for a family of 3, bird gone True; small bird eaten in the open cage: messages 0, large-bird events 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"birdeatennotice force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"birdeatennotice force (switch on): after a reset the plant without cake lures a newcomer False; a second lure ended the first True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"birdeatennotice force (switch off): large bird eaten in the tree: messages 0, events 0 for a family of 3, bird gone True; small bird eaten in the open cage: messages 0, large-bird events 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"birdeatennotice force (switch on): large bird eaten in the tree: messages 1, events 3 for a family of 3, bird gone True; small bird eaten in the open cage: messages 1, large-bird events 0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ]
       },
       "birdeatennotice force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"birdeatennotice force (switch on): after a reset the plant without cake lures a newcomer False; a second lure ended the first True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"birdeatennotice force (switch on): large bird eaten in the tree: messages 1, events 3 for a family of 3, bird gone True; small bird eaten in the open cage: messages 1, large-bird events 0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"birdeatennotice force (switch on): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"birdeatennotice force (switch off): after a reset the plant without cake lures a newcomer True; a second lure ended the first False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"birdeatennotice force (switch on): large bird eaten in the tree: messages 1, events 3 for a family of 3, bird gone True; small bird eaten in the open cage: messages 1, large-bird events 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"birdeatennotice force (switch off): large bird eaten in the tree: messages 0, events 0 for a family of 3, bird gone True; small bird eaten in the open cage: messages 0, large-bird events 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "birdeatennotice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
