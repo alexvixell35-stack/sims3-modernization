@@ -397815,5 +397815,1544 @@
         ]
       }
     }
+  },
+  {
+    "id": "freshforall-force",
+    "bug": "the bonus is given once and then marked as used for the whole household (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: freshforall (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In a family of six the first Sim who changes clothes gets the bonus, the other five do not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83150 up). on: 'verdict: FIXED' (fixed 83151 up). errors 83152 = 0.",
+    "switches": [
+      "freshforall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freshforall": false
+        },
+        "mustMatch": "\"freshforall\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two Sims of one family after a delicate wash"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives both the \"Fresh Clothing\" moodlet"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreshforallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freshforall": true
+        },
+        "mustMatch": "\"freshforall\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two Sims of one family after a delicate wash"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives both the \"Fresh Clothing\" moodlet"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreshforallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freshforall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "freshforall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "freshforall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"freshforall force (switch off): the second family member gets less mood from the same wash True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freshforall force (switch on): the second family member gets less mood from the same wash True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"freshforall force (switch off): the second family member gets less mood from the same wash True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"freshforall force (switch on): the second family member gets less mood from the same wash True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"freshforall force (switch off): the second family member gets less mood from the same wash True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"freshforall force (switch on): the second family member gets less mood from the same wash True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"freshforall\":false": {
+        "match": [
+          "{\"freshforall\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"freshforall\":true}"
+        ]
+      },
+      "\"freshforall\":true": {
+        "match": [
+          "{\"freshforall\":true}"
+        ],
+        "noMatch": [
+          "{\"freshforall\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freshforall result (switch off): would 83150=1, fixed 83151=0, errors 83152=0"
+        ],
+        "noMatch": [
+          "freshforall result (switch on): would 83150=1, fixed 83151=1, errors 83152=0",
+          "freshforall result (switch off): would 83150=0, fixed 83151=0, errors 83152=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "freshforall result (switch on): would 83150=1, fixed 83151=1, errors 83152=0"
+        ],
+        "noMatch": [
+          "freshforall result (switch off): would 83150=1, fixed 83151=0, errors 83152=0",
+          "freshforall result (switch on): would 83150=1, fixed 83151=1, errors 83152=2",
+          "freshforall result (switch on): would 83150=1, fixed 83151=0, errors 83152=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "binwait-force",
+    "bug": "a bag that has to go outside is dropped after one failed try, also when another Sim, a dog or a raccoon uses the can just then (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: binwait (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A bag lies next to the can, somebody has to be told to pick it up, and it may go back into the indoor bin. Same for the outdoor recycling bin and the waste chute. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83153 up). on: 'verdict: FIXED' (fixed 83154 up). errors 83155 = 0.",
+    "switches": [
+      "binwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TrashcanIndoor",
+          "name": "bin",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bin on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TrashcanOutside",
+          "name": "can",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a can on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binwait": false
+        },
+        "mustMatch": "\"binwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a full indoor bin, and somebody at the outdoor can"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: orders \"Empty Trash\" and frees the can two minutes after the Sim has come there"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BinwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binwait": true
+        },
+        "mustMatch": "\"binwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a full indoor bin, and somebody at the outdoor can"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: orders \"Empty Trash\" and frees the can two minutes after the Sim has come there"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BinwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "binwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "binwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "binwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"binwait\":false": {
+        "match": [
+          "{\"binwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"binwait\":true}"
+        ]
+      },
+      "\"binwait\":true": {
+        "match": [
+          "{\"binwait\":true}"
+        ],
+        "noMatch": [
+          "{\"binwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "binwait result (switch off): would 83153=1, fixed 83154=0, errors 83155=0"
+        ],
+        "noMatch": [
+          "binwait result (switch on): would 83153=1, fixed 83154=1, errors 83155=0",
+          "binwait result (switch off): would 83153=0, fixed 83154=0, errors 83155=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "binwait result (switch on): would 83153=1, fixed 83154=1, errors 83155=0"
+        ],
+        "noMatch": [
+          "binwait result (switch off): would 83153=1, fixed 83154=0, errors 83155=0",
+          "binwait result (switch on): would 83153=1, fixed 83154=1, errors 83155=2",
+          "binwait result (switch on): would 83153=1, fixed 83154=0, errors 83155=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondtrip-force",
+    "bug": "a stack that does not fit goes to the same list as one that cannot be reached, and the search for the next trip leaves that list out; for clothes there is no second trip at all (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: secondtrip (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim carries five plates away and leaves the stack of four on the table. Stacks appear each time somebody is called away while clearing the table. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83156 up). on: 'verdict: FIXED' (fixed 83157 up). errors 83158 = 0.",
+    "switches": [
+      "secondtrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Hamper",
+          "name": "hamper",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a hamper on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": false
+        },
+        "mustMatch": "\"secondtrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two piles of clothes, five and four"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: orders to pick up the first one"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondtripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "mustMatch": "\"secondtrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two piles of clothes, five and four"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: orders to pick up the first one"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondtripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"secondtrip force (switch off): the second pile is left on the floor True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondtrip force (switch on): the second pile is left on the floor True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"secondtrip force (switch off): the second pile is left on the floor True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"secondtrip force (switch on): the second pile is left on the floor True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondtrip force (switch off): the second pile is left on the floor True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"secondtrip force (switch on): the second pile is left on the floor True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"secondtrip\":false": {
+        "match": [
+          "{\"secondtrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"secondtrip\":true}"
+        ]
+      },
+      "\"secondtrip\":true": {
+        "match": [
+          "{\"secondtrip\":true}"
+        ],
+        "noMatch": [
+          "{\"secondtrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0"
+        ],
+        "noMatch": [
+          "secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0",
+          "secondtrip result (switch off): would 83156=0, fixed 83157=0, errors 83158=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0"
+        ],
+        "noMatch": [
+          "secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0",
+          "secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=2",
+          "secondtrip result (switch on): would 83156=1, fixed 83157=0, errors 83158=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondtrip-end-force",
+    "bug": "secondtrip sent a Sim to and fro between two piles for ever when no hamper took the clothes (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: secondtrip (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Repair of 2026-12-23, only the arm with the switch on: two piles, every hamper full, no free washer. Built from code, not yet run in game.",
+    "expect": "on: 'verdict: ENDS' (fixed 1, errors 0).",
+    "switches": [
+      "secondtrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Hamper",
+          "name": "hamper",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a hamper on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "mustMatch": "\"secondtrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "setup",
+          "case": "end"
+        },
+        "waitS": 1,
+        "note": "two piles, every hamper full, no free washer"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: orders to pick up the first one"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): orders over True.*verdict: ENDS",
+        "note": "the order comes to its end (fixed 1)"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondtrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"secondtrip\":true": {
+        "match": [
+          "{\"secondtrip\":true}"
+        ],
+        "noMatch": [
+          "{\"secondtrip\":false}"
+        ]
+      },
+      "\\(switch on\\): orders over True.*verdict: ENDS": {
+        "match": [
+          "{\"line\": \"secondtrip end (switch on): orders over True; would 0, fixed 1, errors 0; verdict: ENDS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"secondtrip end (switch on): orders over False; would 0, fixed 1, errors 0; verdict: RUNSON\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laundryskip-force",
+    "bug": "with clothes in his hands a Sim passes over a hamper or pile he cannot reach, but for the first one the reason of the failed walk stays and ends the order (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The nearest pile lies behind a locked door: nothing is washed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83159 up). on: 'verdict: FIXED' (fixed 83160 up). errors 83161 = 0.",
+    "switches": [
+      "laundryskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WashingMachine",
+          "name": "washer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a washer on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": false
+        },
+        "mustMatch": "\"laundryskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pile without a way to it next to the Sim, and one that can be reached"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: orders \"Do Laundry\""
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "mustMatch": "\"laundryskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pile without a way to it next to the Sim, and one that can be reached"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: orders \"Do Laundry\""
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laundryskip force (switch off): the pile that can be reached was not washed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryskip force (switch on): the pile that can be reached was not washed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"laundryskip force (switch off): the pile that can be reached was not washed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laundryskip force (switch on): the pile that can be reached was not washed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryskip force (switch off): the pile that can be reached was not washed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"laundryskip force (switch on): the pile that can be reached was not washed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"laundryskip\":false": {
+        "match": [
+          "{\"laundryskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryskip\":true}"
+        ]
+      },
+      "\"laundryskip\":true": {
+        "match": [
+          "{\"laundryskip\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "laundryskip result (switch off): would 83159=1, fixed 83160=0, errors 83161=0"
+        ],
+        "noMatch": [
+          "laundryskip result (switch on): would 83159=1, fixed 83160=1, errors 83161=0",
+          "laundryskip result (switch off): would 83159=0, fixed 83160=0, errors 83161=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "laundryskip result (switch on): would 83159=1, fixed 83160=1, errors 83161=0"
+        ],
+        "noMatch": [
+          "laundryskip result (switch off): would 83159=1, fixed 83160=0, errors 83161=0",
+          "laundryskip result (switch on): would 83159=1, fixed 83160=1, errors 83161=2",
+          "laundryskip result (switch on): would 83159=1, fixed 83160=0, errors 83161=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laundryskip-end-force",
+    "bug": "laundryskip took away the reason of a failed walk even for the last pile: the Sim went to the washer with empty hands and EA made a load out of nothing (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Repair of 2026-12-23, only the arm with the switch on: the only pile has no way to it. Built from code, not yet run in game.",
+    "expect": "on: 'verdict: ENDS' (fixed 0, errors 0).",
+    "switches": [
+      "laundryskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WashingMachine",
+          "name": "washer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a washer on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "mustMatch": "\"laundryskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "setup",
+          "case": "end"
+        },
+        "waitS": 1,
+        "note": "the only pile has no way to it"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: orders \"Do Laundry\""
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): orders over True.*verdict: ENDS",
+        "note": "the order comes to its end (fixed 0)"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laundryskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"laundryskip\":true": {
+        "match": [
+          "{\"laundryskip\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryskip\":false}"
+        ]
+      },
+      "\\(switch on\\): orders over True.*verdict: ENDS": {
+        "match": [
+          "{\"line\": \"laundryskip end (switch on): orders over True; would 0, fixed 0, errors 0; verdict: ENDS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryskip end (switch on): orders over False; would 0, fixed 0, errors 0; verdict: RUNSON\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toyskip-force",
+    "bug": "every toy that could not be picked up ends the round, and the round then counts as done (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: toyskip (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One ball behind the sofa, and the other toys stay on the floor. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83162 up). on: 'verdict: FIXED' (fixed 83163 up). errors 83164 = 0.",
+    "switches": [
+      "toyskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PetToyCrate",
+          "name": "crate",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a crate on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyskip": false
+        },
+        "mustMatch": "\"toyskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a toy crate and a toy that somebody holds"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sim put that toy away"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyskip": true
+        },
+        "mustMatch": "\"toyskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a toy crate and a toy that somebody holds"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sim put that toy away"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toyskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toyskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toyskip force (switch off): one toy that cannot be picked up ends the whole round True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyskip force (switch on): one toy that cannot be picked up ends the whole round True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toyskip force (switch off): one toy that cannot be picked up ends the whole round True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toyskip force (switch on): one toy that cannot be picked up ends the whole round True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyskip force (switch off): one toy that cannot be picked up ends the whole round True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toyskip force (switch on): one toy that cannot be picked up ends the whole round True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toyskip\":false": {
+        "match": [
+          "{\"toyskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toyskip\":true}"
+        ]
+      },
+      "\"toyskip\":true": {
+        "match": [
+          "{\"toyskip\":true}"
+        ],
+        "noMatch": [
+          "{\"toyskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toyskip result (switch off): would 83162=1, fixed 83163=0, errors 83164=0"
+        ],
+        "noMatch": [
+          "toyskip result (switch on): would 83162=1, fixed 83163=1, errors 83164=0",
+          "toyskip result (switch off): would 83162=0, fixed 83163=0, errors 83164=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toyskip result (switch on): would 83162=1, fixed 83163=1, errors 83164=0"
+        ],
+        "noMatch": [
+          "toyskip result (switch off): would 83162=1, fixed 83163=0, errors 83164=0",
+          "toyskip result (switch on): would 83162=1, fixed 83163=1, errors 83164=2",
+          "toyskip result (switch on): would 83162=1, fixed 83163=0, errors 83164=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "billaway-force",
+    "bug": "when the last step to the mailbox fails the payment ends without putting the bill away, which the two exits before it do (docs/9603)",
+    "fix": "ts3fixes ChoreFixes.cs: billaway (default on, EA bug fix), docs/9603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Somebody takes the mailbox in that moment: the next action drops the bill where the Sim stands. The same in \"Pay All Bills\", from the bill and from the mailbox. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83165 up). on: 'verdict: FIXED' (fixed 83166 up). errors 83167 = 0.",
+    "switches": [
+      "billaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billaway": false
+        },
+        "mustMatch": "\"billaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with a bill at the mailbox, which somebody else uses"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: lets the Sim pay"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billaway": true
+        },
+        "mustMatch": "\"billaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with a bill at the mailbox, which somebody else uses"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: lets the Sim pay"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "billaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "billaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"billaway force (switch off): the bill stays in the hand at a busy mailbox True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billaway force (switch on): the bill stays in the hand at a busy mailbox True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"billaway force (switch off): the bill stays in the hand at a busy mailbox True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"billaway force (switch on): the bill stays in the hand at a busy mailbox True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billaway force (switch off): the bill stays in the hand at a busy mailbox True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"billaway force (switch on): the bill stays in the hand at a busy mailbox True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"billaway\":false": {
+        "match": [
+          "{\"billaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"billaway\":true}"
+        ]
+      },
+      "\"billaway\":true": {
+        "match": [
+          "{\"billaway\":true}"
+        ],
+        "noMatch": [
+          "{\"billaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0"
+        ],
+        "noMatch": [
+          "billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0",
+          "billaway result (switch off): would 83165=0, fixed 83166=0, errors 83167=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0"
+        ],
+        "noMatch": [
+          "billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0",
+          "billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=2",
+          "billaway result (switch on): would 83165=1, fixed 83166=0, errors 83167=0"
+        ]
+      }
+    }
   }
 ]

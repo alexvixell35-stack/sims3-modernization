@@ -853,6 +853,7 @@ namespace Ts3Fixes
             ApplyMoonSmall();          // MoonSmall.cs (docs/6705): lunacywitness, moondiallight, harvestmoonwish; hooks only when on at load
             ApplyMoonPets();           // MoonPets.cs (docs/6703): skittishdoganim, skittishmoononly; hooks only when on at load
             ApplyQueuedCleanup();      // QueuedCleanup.cs (docs/8303): cprqueued, competitionqueued, hottubqueued, turnqueued; hooks only when on at load
+            ApplyChoreFixes();         // ChoreFixes.cs (docs/9603): freshforall, binwait, secondtrip, laundryskip, toyskip, billaway; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2282,6 +2283,7 @@ namespace Ts3Fixes
         // [56100-56108] lunacywitness / moondiallight / harvestmoonwish (MoonSmall.cs, docs/6705; block 56100-56119): would / fixed / errors each, in that order.
         // [56060-56065] skittishdoganim / skittishmoononly (MoonPets.cs, docs/6703; block 56060-56079): would / fixed / errors each, in that order.
         // [70090-70101] cprqueued / competitionqueued / hottubqueued / turnqueued (QueuedCleanup.cs, docs/8303; block 70090-70119): would / fixed / errors each, in that order.
+        // [83150-83167] freshforall / binwait / secondtrip / laundryskip / toyskip / billaway (ChoreFixes.cs, docs/9603; block 83150-83199): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3484,6 +3486,12 @@ namespace Ts3Fixes
                 case "competitionqueued": return Instantiator.kCompetitionqueued;  // QueuedCleanup.cs (docs/8303): a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes, ON (EA bug fix)
                 case "hottubqueued": return Instantiator.kHottubqueued;  // QueuedCleanup.cs (docs/8303): a second repair order does not open a hot tub that is being repaired, ON (EA bug fix)
                 case "turnqueued": return Instantiator.kTurnqueued;  // QueuedCleanup.cs (docs/8303): the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake, ON (EA bug fix)
+                case "freshforall": return Instantiator.kFreshforall;  // ChoreFixes.cs (docs/9603): the mood bonus of a delicate wash reaches every member of the family, ON (EA bug fix)
+                case "binwait": return Instantiator.kBinwait;  // ChoreFixes.cs (docs/9603): a Sim with a rubbish bag waits a moment for a busy outdoor bin instead of dropping the bag, ON (EA bug fix)
+                case "secondtrip": return Instantiator.kSecondtrip;  // ChoreFixes.cs (docs/9603): a stack of dishes or a pile of clothes that did not fit into the hands is fetched next, ON (EA bug fix)
+                case "laundryskip": return Instantiator.kLaundryskip;  // ChoreFixes.cs (docs/9603): one hamper or pile out of reach no longer ends the laundry order, ON (EA bug fix)
+                case "toyskip": return Instantiator.kToyskip;  // ChoreFixes.cs (docs/9603): one pet toy out of reach no longer ends putting the toys away, ON (EA bug fix)
+                case "billaway": return Instantiator.kBillaway;  // ChoreFixes.cs (docs/9603): a bill goes back to its place when the mailbox is busy, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

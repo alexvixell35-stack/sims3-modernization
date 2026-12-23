@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro billaway-force (2026-12-22): billaway off then on (runtime switch, default on): lets the Sim pay; off = BROKEN (would 83165), on = FIXED (fixed 83166). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-billaway",
+      "note": "[est 8 min] billaway off then on (runtime switch, default on): lets the Sim pay; off = BROKEN (would 83165), on = FIXED (fixed 83166).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "billaway-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBillaway(, |$)": 1,
+        "^ts3fixes: billaway result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: billaway result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: billaway result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBillaway(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBillaway, kZzz",
+            "ts3fixes: settings on: kBillaway"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBillawayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: billaway result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0"
+          ],
+          "noMatch": [
+            "ts3fixes: billaway result (switch off): would 83165=0, fixed 83166=0, errors 83167=0",
+            "ts3fixes: billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0",
+            "billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0"
+          ]
+        },
+        "^ts3fixes: billaway result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0"
+          ],
+          "noMatch": [
+            "ts3fixes: billaway result (switch on): would 83165=1, fixed 83166=0, errors 83167=0",
+            "ts3fixes: billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0",
+            "billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0"
+          ]
+        },
+        "^ts3fixes: billaway result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=2"
+          ],
+          "noMatch": [
+            "ts3fixes: billaway result (switch on): would 83165=1, fixed 83166=1, errors 83167=0",
+            "ts3fixes: billaway result (switch off): would 83165=1, fixed 83166=0, errors 83167=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

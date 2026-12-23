@@ -474,6 +474,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kCompetitionqueued = true;  // ON by default (EA bug fix); competitionqueued (docs/8303): a waiting competition entry that is cancelled does not end the panel and the state of the Sim who competes
         [Tunable] public static bool kHottubqueued = true;  // ON by default (EA bug fix); hottubqueued (docs/8303): a second repair order does not open a hot tub that is being repaired
         [Tunable] public static bool kTurnqueued = true;  // ON by default (EA bug fix); turnqueued (docs/8303): the same for the dance sphere, violin, massage table, chocolate fountain, anatomy skeleton, sleep pod and birthday cake
+        [Tunable] public static bool kFreshforall = true;  // ON by default (EA bug fix); freshforall (docs/9603): the mood bonus of a delicate wash reaches every member of the family
+        [Tunable] public static bool kBinwait = true;  // ON by default (EA bug fix); binwait (docs/9603): a Sim with a rubbish bag waits a moment for a busy outdoor bin instead of dropping the bag
+        [Tunable] public static bool kSecondtrip = true;  // ON by default (EA bug fix); secondtrip (docs/9603): a stack of dishes or a pile of clothes that did not fit into the hands is fetched next
+        [Tunable] public static bool kLaundryskip = true;  // ON by default (EA bug fix); laundryskip (docs/9603): one hamper or pile out of reach no longer ends the laundry order
+        [Tunable] public static bool kToyskip = true;  // ON by default (EA bug fix); toyskip (docs/9603): one pet toy out of reach no longer ends putting the toys away
+        [Tunable] public static bool kBillaway = true;  // ON by default (EA bug fix); billaway (docs/9603): a bill goes back to its place when the mailbox is busy
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

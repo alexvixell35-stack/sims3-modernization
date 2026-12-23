@@ -480,6 +480,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCompetitionqueued value="True" />
     <kHottubqueued value="True" />
     <kTurnqueued value="True" />
+    <kFreshforall value="True" />
+    <kBinwait value="True" />
+    <kSecondtrip value="True" />
+    <kLaundryskip value="True" />
+    <kToyskip value="True" />
+    <kBillaway value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />
