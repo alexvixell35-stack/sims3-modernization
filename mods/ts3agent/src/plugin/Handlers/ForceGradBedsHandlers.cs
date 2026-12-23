@@ -198,6 +198,13 @@ namespace Ts3Agent
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
             Sim s = sFgrbSim;
+            // EA lets nobody relax by himself in a room closed to him: then bed and Sim go into the open, which is closed to nobody.
+            if (!s.IsAllowedInRoom(bed.LotCurrent.LotId, bed.RoomId))
+            {
+                TstgHold(s, false);
+                TstgPlace(bed, bed.LotCurrent);
+                TstgBeside(s, bed, 6f);
+            }
             if (!bed.IsOpen) bed.IsOpen = true;
             s.InteractionQueue.CancelAllInteractions();
             InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous as in EA's WooHoo: its tuning allows no order of a player here
@@ -458,6 +465,7 @@ namespace Ts3Agent
         static void FgrbUndo()
         {
             sFgrbOrder = null;
+            TstgBack();
             if (sFgrbHalf != null && sFgrbSim != null && sFgrbHalf.ContainedSim == sFgrbSim) sFgrbHalf.SetContainedSim(null, sFgrbHalf.Container.PartComponent);
             foreach (Sim s in new Sim[] { sFgrbSim, sFgrbOther })
                 if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
