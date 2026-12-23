@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSimfestwishtown = true;  // ON by default (EA bug fix); simfestwishtown (docs/12141): the SimFest wishes are offered in every town that can hold a SimFest
+        [Tunable] public static bool kWishplaceexists = true;  // ON by default (EA bug fix); wishplaceexists (docs/12141): no new wish to visit or use a place this town does not have
+        [Tunable] public static bool kPetgnomedowntown = false;  // off by default; petgnomedowntown (docs/12141): the cat and dog gnomes can appear in Bridgeport too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

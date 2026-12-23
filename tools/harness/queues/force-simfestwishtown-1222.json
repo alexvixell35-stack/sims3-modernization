@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro simfestwishtown-force (2026-12-23): simfestwishtown off then on (runtime switch, default on): EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town; off = BROKEN (would 112800), on = FIXED (fixed 112801). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simfestwishtown",
+      "note": "[est 8 min] simfestwishtown off then on (runtime switch, default on): EA's own check functions of the three SimFest wishes are asked while the test says that the place is in town; off = BROKEN (would 112800), on = FIXED (fixed 112801).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "simfestwishtown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSimfestwishtown(, |$)": 1,
+        "^ts3fixes: simfestwishtown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simfestwishtown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simfestwishtown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSimfestwishtown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSimfestwishtown, kZzz",
+            "ts3fixes: settings on: kSimfestwishtown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSimfestwishtownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: simfestwishtown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestwishtown result (switch off): would 112800=0, fixed 112801=0, errors 112802=0",
+            "ts3fixes: simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0",
+            "simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0"
+          ]
+        },
+        "^ts3fixes: simfestwishtown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestwishtown result (switch on): would 112800=1, fixed 112801=0, errors 112802=0",
+            "ts3fixes: simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0",
+            "simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0"
+          ]
+        },
+        "^ts3fixes: simfestwishtown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=2"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestwishtown result (switch on): would 112800=1, fixed 112801=1, errors 112802=0",
+            "ts3fixes: simfestwishtown result (switch off): would 112800=1, fixed 112801=0, errors 112802=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
