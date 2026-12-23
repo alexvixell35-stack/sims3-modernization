@@ -347,4 +347,4 @@ doorbellstuck_force,ForceHeldFlagsHandlers,Live,none: two NPCs get an order on a
 icecreamstuck_force,ForceHeldFlagsHandlers,Live,none: a Store ice cream maker or a stand-in is reset while it churns (docs/12335 repro),stress,,handler,none
 slothackstuck_force,ForceHeldFlagsHandlers,Live,none: a Store slot machine or a stand-in is reset while hacked (docs/12335 repro),stress,,handler,none
 partyhostdied_force,ForceHeldFlagsHandlers,Live,none: an NPC gets a party without guests (docs/12335 repro),stress,,handler,none
-doorbellstuck_save,ForceHeldFlagsHandlers,Live,none: a door is left blocked and read again after a load (docs/12335 repro),stress,,handler,none
+doorbellstuck_save,ForceHeldFlagsHandlers,Live,none: a door is left blocked and read again after a load (docs/12335 repro),stress,,handler,live
