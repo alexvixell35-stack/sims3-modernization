@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "islandresortevent-force",
+    "bug": "the five-star award uses the overload of DiscoverByType for a household, and only the overload for a Sim sends kDiscoveredUnchartedIsland; that event is the only trigger of the wish (docs/8302)",
+    "fix": "ts3fixes IslandFixes.cs: islandresortevent (default on, EA bug fix), docs/8302",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Earn five stars as the last discovery: the household owns all islands and the lifetime wish is never paid. The same when the last missing island is bought back after a sale, because the wish is tested only at a discovery. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70060 up). on: 'verdict: FIXED' (fixed 70061 up). errors 70062 = 0.",
+    "switches": [
+      "islandresortevent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandresortevent": false
+        },
+        "mustMatch": "\"islandresortevent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a household"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives a hidden island to a household as the five-star award does"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandresorteventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandresortevent": true
+        },
+        "mustMatch": "\"islandresortevent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a household"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives a hidden island to a household as the five-star award does"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandresorteventCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandresortevent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "islandresortevent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "islandresortevent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"islandresortevent\":false": {
+        "match": [
+          "{\"islandresortevent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"islandresortevent\":true}"
+        ]
+      },
+      "\"islandresortevent\":true": {
+        "match": [
+          "{\"islandresortevent\":true}"
+        ],
+        "noMatch": [
+          "{\"islandresortevent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0"
+        ],
+        "noMatch": [
+          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0",
+          "islandresortevent result (switch off): would 70060=0, fixed 70061=0, errors 70062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0"
+        ],
+        "noMatch": [
+          "islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0",
+          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=2",
+          "islandresortevent result (switch on): would 70060=1, fixed 70061=0, errors 70062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "islandfogfade-force",
+    "bug": "right after the last discovery CheckIfAllMarkersDiscovered destroys every marker, also the one whose five-minute fade has just begun (docs/8302)",
+    "fix": "ts3fixes IslandFixes.cs: islandfogfade (default on, EA bug fix), docs/8302",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The fog of the last island pops away under the camera that has just flown there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70063 up). on: 'verdict: FIXED' (fixed 70064 up). errors 70065 = 0.",
+    "switches": [
+      "islandfogfade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandfogfade": false
+        },
+        "mustMatch": "\"islandfogfade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the check after the last discovery while the fog of that island still fades"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandfogfadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandfogfade": true
+        },
+        "mustMatch": "\"islandfogfade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the check after the last discovery while the fog of that island still fades"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandfogfadeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandfogfade": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "islandfogfade": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "islandfogfade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"islandfogfade\":false": {
+        "match": [
+          "{\"islandfogfade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"islandfogfade\":true}"
+        ]
+      },
+      "\"islandfogfade\":true": {
+        "match": [
+          "{\"islandfogfade\":true}"
+        ],
+        "noMatch": [
+          "{\"islandfogfade\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "islandfogfade result (switch off): would 70063=1, fixed 70064=0, errors 70065=0"
+        ],
+        "noMatch": [
+          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=0",
+          "islandfogfade result (switch off): would 70063=0, fixed 70064=0, errors 70065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=0"
+        ],
+        "noMatch": [
+          "islandfogfade result (switch off): would 70063=1, fixed 70064=0, errors 70065=0",
+          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=2",
+          "islandfogfade result (switch on): would 70063=1, fixed 70064=0, errors 70065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chestmapfrag-force",
+    "bug": "the bottle path sends kFoundMapFrag after the fragment, the chest path does not (docs/8302)",
+    "fix": "ts3fixes IslandFixes.cs: chestmapfrag (default on, EA bug fix), docs/8302",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: \"Find a Map Fragment\" and \"Find 3 Map Fragments\" stay open when the fragments come from chests. With a full inventory the chest also lists a fragment it has just destroyed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70066 up). on: 'verdict: FIXED' (fixed 70067 up). errors 70068 = 0.",
+    "switches": [
+      "chestmapfrag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestmapfrag": false
+        },
+        "mustMatch": "\"chestmapfrag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the NPC the content of a chest with a map fragment"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChestmapfragCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestmapfrag": true
+        },
+        "mustMatch": "\"chestmapfrag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the NPC the content of a chest with a map fragment"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChestmapfragCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestmapfrag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chestmapfrag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chestmapfrag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chestmapfrag\":false": {
+        "match": [
+          "{\"chestmapfrag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chestmapfrag\":true}"
+        ]
+      },
+      "\"chestmapfrag\":true": {
+        "match": [
+          "{\"chestmapfrag\":true}"
+        ],
+        "noMatch": [
+          "{\"chestmapfrag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chestmapfrag result (switch off): would 70066=1, fixed 70067=0, errors 70068=0"
+        ],
+        "noMatch": [
+          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=0",
+          "chestmapfrag result (switch off): would 70066=0, fixed 70067=0, errors 70068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=0"
+        ],
+        "noMatch": [
+          "chestmapfrag result (switch off): would 70066=1, fixed 70067=0, errors 70068=0",
+          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=2",
+          "chestmapfrag result (switch on): would 70066=1, fixed 70067=0, errors 70068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chestrefill-force",
+    "bug": "the handler OnHouseholdChanged refills every chest at each kHouseholdSelected, which PlumbBob also sends when the same household is selected again by force (docs/8302)",
+    "fix": "ts3fixes IslandFixes.cs: chestrefill (default on, EA bug fix; players lose a free refill), docs/8302",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A birthday of the selected Sim, a move or a visit to Edit Town closes and fills every treasure chest in the world. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 70069 up). on: 'verdict: FIXED' (fixed 70070 up). errors 70071 = 0.",
+    "switches": [
+      "chestrefill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestrefill": false
+        },
+        "mustMatch": "\"chestrefill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens a chest and selects the selected Sim again, as EA does at a birthday"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChestrefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestrefill": true
+        },
+        "mustMatch": "\"chestrefill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens a chest and selects the selected Sim again, as EA does at a birthday"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChestrefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chestrefill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chestrefill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chestrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chestrefill\":false": {
+        "match": [
+          "{\"chestrefill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chestrefill\":true}"
+        ]
+      },
+      "\"chestrefill\":true": {
+        "match": [
+          "{\"chestrefill\":true}"
+        ],
+        "noMatch": [
+          "{\"chestrefill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chestrefill result (switch off): would 70069=1, fixed 70070=0, errors 70071=0"
+        ],
+        "noMatch": [
+          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=0",
+          "chestrefill result (switch off): would 70069=0, fixed 70070=0, errors 70071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=0"
+        ],
+        "noMatch": [
+          "chestrefill result (switch off): would 70069=1, fixed 70070=0, errors 70071=0",
+          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=2",
+          "chestrefill result (switch on): would 70069=1, fixed 70070=0, errors 70071=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "islandresortevent-force",
-    "bug": "the five-star award uses the overload of DiscoverByType for a household, and only the overload for a Sim sends kDiscoveredUnchartedIsland; that event is the only trigger of the wish (docs/8302)",
-    "fix": "ts3fixes IslandFixes.cs: islandresortevent (default on, EA bug fix), docs/8302",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Earn five stars as the last discovery: the household owns all islands and the lifetime wish is never paid. The same when the last missing island is bought back after a sale, because the wish is tested only at a discovery. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70060 up). on: 'verdict: FIXED' (fixed 70061 up). errors 70062 = 0.",
-    "switches": [
-      "islandresortevent"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandresortevent": false
-        },
-        "mustMatch": "\"islandresortevent\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a household"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives a hidden island to a household as the five-star award does"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandresorteventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandresortevent": true
-        },
-        "mustMatch": "\"islandresortevent\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a household"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives a hidden island to a household as the five-star award does"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandresorteventCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandresortevent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "islandresortevent": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "islandresortevent_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"islandresortevent force (switch off): island ExplorersReward given to a household True, events 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"islandresortevent force (switch on): island ExplorersReward given to a household True, events 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"islandresortevent\":false": {
-        "match": [
-          "{\"islandresortevent\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"islandresortevent\":true}"
-        ]
-      },
-      "\"islandresortevent\":true": {
-        "match": [
-          "{\"islandresortevent\":true}"
-        ],
-        "noMatch": [
-          "{\"islandresortevent\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0"
-        ],
-        "noMatch": [
-          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0",
-          "islandresortevent result (switch off): would 70060=0, fixed 70061=0, errors 70062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0"
-        ],
-        "noMatch": [
-          "islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0",
-          "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=2",
-          "islandresortevent result (switch on): would 70060=1, fixed 70061=0, errors 70062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "islandfogfade-force",
-    "bug": "right after the last discovery CheckIfAllMarkersDiscovered destroys every marker, also the one whose five-minute fade has just begun (docs/8302)",
-    "fix": "ts3fixes IslandFixes.cs: islandfogfade (default on, EA bug fix), docs/8302",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: The fog of the last island pops away under the camera that has just flown there. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70063 up). on: 'verdict: FIXED' (fixed 70064 up). errors 70065 = 0.",
-    "switches": [
-      "islandfogfade"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandfogfade": false
-        },
-        "mustMatch": "\"islandfogfade\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the check after the last discovery while the fog of that island still fades"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandfogfadeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandfogfade": true
-        },
-        "mustMatch": "\"islandfogfade\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the check after the last discovery while the fog of that island still fades"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandfogfadeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandfogfade": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "islandfogfade": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "islandfogfade_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"islandfogfade force (switch off): the last island's fog is gone at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"islandfogfade force (switch on): the last island's fog is gone at once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"islandfogfade\":false": {
-        "match": [
-          "{\"islandfogfade\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"islandfogfade\":true}"
-        ]
-      },
-      "\"islandfogfade\":true": {
-        "match": [
-          "{\"islandfogfade\":true}"
-        ],
-        "noMatch": [
-          "{\"islandfogfade\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "islandfogfade result (switch off): would 70063=1, fixed 70064=0, errors 70065=0"
-        ],
-        "noMatch": [
-          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=0",
-          "islandfogfade result (switch off): would 70063=0, fixed 70064=0, errors 70065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=0"
-        ],
-        "noMatch": [
-          "islandfogfade result (switch off): would 70063=1, fixed 70064=0, errors 70065=0",
-          "islandfogfade result (switch on): would 70063=1, fixed 70064=1, errors 70065=2",
-          "islandfogfade result (switch on): would 70063=1, fixed 70064=0, errors 70065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "chestmapfrag-force",
-    "bug": "the bottle path sends kFoundMapFrag after the fragment, the chest path does not (docs/8302)",
-    "fix": "ts3fixes IslandFixes.cs: chestmapfrag (default on, EA bug fix), docs/8302",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: \"Find a Map Fragment\" and \"Find 3 Map Fragments\" stay open when the fragments come from chests. With a full inventory the chest also lists a fragment it has just destroyed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70066 up). on: 'verdict: FIXED' (fixed 70067 up). errors 70068 = 0.",
-    "switches": [
-      "chestmapfrag"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestmapfrag": false
-        },
-        "mustMatch": "\"chestmapfrag\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the NPC the content of a chest with a map fragment"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChestmapfragCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestmapfrag": true
-        },
-        "mustMatch": "\"chestmapfrag\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the NPC the content of a chest with a map fragment"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChestmapfragCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestmapfrag": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "chestmapfrag": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "chestmapfrag_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chestmapfrag force (switch off): map fragments from the chest 1, events for the wishes 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"chestmapfrag force (switch on): map fragments from the chest 1, events for the wishes 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"chestmapfrag\":false": {
-        "match": [
-          "{\"chestmapfrag\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"chestmapfrag\":true}"
-        ]
-      },
-      "\"chestmapfrag\":true": {
-        "match": [
-          "{\"chestmapfrag\":true}"
-        ],
-        "noMatch": [
-          "{\"chestmapfrag\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "chestmapfrag result (switch off): would 70066=1, fixed 70067=0, errors 70068=0"
-        ],
-        "noMatch": [
-          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=0",
-          "chestmapfrag result (switch off): would 70066=0, fixed 70067=0, errors 70068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=0"
-        ],
-        "noMatch": [
-          "chestmapfrag result (switch off): would 70066=1, fixed 70067=0, errors 70068=0",
-          "chestmapfrag result (switch on): would 70066=1, fixed 70067=1, errors 70068=2",
-          "chestmapfrag result (switch on): would 70066=1, fixed 70067=0, errors 70068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "chestrefill-force",
-    "bug": "the handler OnHouseholdChanged refills every chest at each kHouseholdSelected, which PlumbBob also sends when the same household is selected again by force (docs/8302)",
-    "fix": "ts3fixes IslandFixes.cs: chestrefill (default on, EA bug fix; players lose a free refill), docs/8302",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: A birthday of the selected Sim, a move or a visit to Edit Town closes and fills every treasure chest in the world. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 70069 up). on: 'verdict: FIXED' (fixed 70070 up). errors 70071 = 0.",
-    "switches": [
-      "chestrefill"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestrefill": false
-        },
-        "mustMatch": "\"chestrefill\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the selected Sim"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: opens a chest and selects the selected Sim again, as EA does at a birthday"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChestrefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestrefill": true
-        },
-        "mustMatch": "\"chestrefill\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the selected Sim"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: opens a chest and selects the selected Sim again, as EA does at a birthday"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChestrefillCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chestrefill": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "chestrefill": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "chestrefill_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chestrefill force (switch off): the opened chest is full again after the same Sim was selected again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"chestrefill force (switch on): the opened chest is full again after the same Sim was selected again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"chestrefill\":false": {
-        "match": [
-          "{\"chestrefill\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"chestrefill\":true}"
-        ]
-      },
-      "\"chestrefill\":true": {
-        "match": [
-          "{\"chestrefill\":true}"
-        ],
-        "noMatch": [
-          "{\"chestrefill\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "chestrefill result (switch off): would 70069=1, fixed 70070=0, errors 70071=0"
-        ],
-        "noMatch": [
-          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=0",
-          "chestrefill result (switch off): would 70069=0, fixed 70070=0, errors 70071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=0"
-        ],
-        "noMatch": [
-          "chestrefill result (switch off): would 70069=1, fixed 70070=0, errors 70071=0",
-          "chestrefill result (switch on): would 70069=1, fixed 70070=1, errors 70071=2",
-          "chestrefill result (switch on): would 70069=1, fixed 70070=0, errors 70071=0"
-        ]
-      }
-    }
   }
 ]
