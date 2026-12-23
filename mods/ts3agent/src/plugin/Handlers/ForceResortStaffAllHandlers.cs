@@ -26,36 +26,36 @@ namespace Ts3Agent
     {
         static void RegisterForceResortStaffAll() { Dispatcher.Register("resortstaffall_force", ForceResortStaffAll); }
 
-        const BindingFlags kRsfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        static Lot sRsfLot;
-        static List<ObjectGuid> sRsfObjs;
-        static int sRsfBefore, sRsfAfter, sRsfHires;
-        static int[] sRsfBase, sRsfEnd;
-        static readonly int[] kRsfSlots = { 30170, 30171, 30172, 30173, 30174, 30360, 30361, 30362 };
+        const BindingFlags kRsalAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        static Lot sRsalLot;
+        static List<ObjectGuid> sRsalObjs;
+        static int sRsalBefore, sRsalAfter, sRsalHires;
+        static int[] sRsalBase, sRsalEnd;
+        static readonly int[] kRsalSlots = { 30170, 30171, 30172, 30173, 30174, 30360, 30361, 30362 };
 
-        static int[] RsfCounters()
+        static int[] RsalCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 30362) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static Dictionary<ObjectGuid, ResortWorker.WorkerInfo> RsfInfo()
+        static Dictionary<ObjectGuid, ResortWorker.WorkerInfo> RsalInfo()
         {
             ResortWorker rw = ResortWorker.Instance;
             if (rw == null) throw new McpException("resortstaffall_force: no ResortWorker service (Island Paradise not installed or not loaded)");
-            FieldInfo f = typeof(ResortWorker).GetField("mWorkerInfo", kRsfAll);
+            FieldInfo f = typeof(ResortWorker).GetField("mWorkerInfo", kRsalAll);
             Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = f != null ? f.GetValue(rw) as Dictionary<ObjectGuid, ResortWorker.WorkerInfo> : null;
             if (d == null) throw new McpException("resortstaffall_force: ResortWorker.mWorkerInfo not found");
             return d;
         }
 
         // objects of the ResortWorker service in the current shift on open resorts, by lot
-        static Dictionary<Lot, List<ObjectGuid>> RsfByLot()
+        static Dictionary<Lot, List<ObjectGuid>> RsalByLot()
         {
             SetHoursDialog.Shifts shift = ResortWorker.GetShiftForTime(SimClock.CurrentTime());
             Dictionary<Lot, List<ObjectGuid>> by = new Dictionary<Lot, List<ObjectGuid>>();
-            foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> kv in RsfInfo())
+            foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> kv in RsalInfo())
             {
                 GameObject go = GameObject.GetObject(kv.Key);
                 if (go == null || !go.InWorld) continue;
@@ -69,11 +69,11 @@ namespace Ts3Agent
             return by;
         }
 
-        static int RsfStaffed()
+        static int RsalStaffed()
         {
-            Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsfInfo();
+            Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsalInfo();
             int n = 0;
-            foreach (ObjectGuid id in sRsfObjs)
+            foreach (ObjectGuid id in sRsalObjs)
             {
                 ResortWorker.WorkerInfo i;
                 if (d.TryGetValue(id, out i) && i != null && i.Situation != null) n++;
@@ -89,50 +89,50 @@ namespace Ts3Agent
             {
                 Sim aa = Sim.ActiveActor;
                 if (aa == null) throw new McpException("resortstaffall_force: no active Sim");
-                sRsfLot = null; sRsfObjs = null;
-                foreach (KeyValuePair<Lot, List<ObjectGuid>> kv in RsfByLot())
-                    if (kv.Value.Count >= 2 && (sRsfObjs == null || kv.Value.Count > sRsfObjs.Count)) { sRsfLot = kv.Key; sRsfObjs = kv.Value; }
-                if (sRsfLot == null) throw new McpException("resortstaffall_force: no open resort with 2+ objects staffed by ResortWorker in this shift (needs Island Paradise's world)");
-                if (aa.LotCurrent != sRsfLot)
+                sRsalLot = null; sRsalObjs = null;
+                foreach (KeyValuePair<Lot, List<ObjectGuid>> kv in RsalByLot())
+                    if (kv.Value.Count >= 2 && (sRsalObjs == null || kv.Value.Count > sRsalObjs.Count)) { sRsalLot = kv.Key; sRsalObjs = kv.Value; }
+                if (sRsalLot == null) throw new McpException("resortstaffall_force: no open resort with 2+ objects staffed by ResortWorker in this shift (needs Island Paradise's world)");
+                if (aa.LotCurrent != sRsalLot)
                 {
                     aa.InteractionQueue.CancelAllInteractions();
-                    aa.SetPosition(Service.GetPositionInRandomLot(sRsfLot));
+                    aa.SetPosition(Service.GetPositionInRandomLot(sRsalLot));
                 }
-                MethodInfo end = typeof(ResortWorker).GetMethod("EndService", kRsfAll);
+                MethodInfo end = typeof(ResortWorker).GetMethod("EndService", kRsalAll);
                 if (end == null) throw new McpException("resortstaffall_force: ResortWorker.EndService not found");
-                Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsfInfo();
-                foreach (ObjectGuid id in sRsfObjs) end.Invoke(ResortWorker.Instance, new object[] { d[id] });
-                sRsfBase = null; sRsfEnd = null;
+                Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsalInfo();
+                foreach (ObjectGuid id in sRsalObjs) end.Invoke(ResortWorker.Instance, new object[] { d[id] });
+                sRsalBase = null; sRsalEnd = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["lot"] = sRsfLot.Name; r["objects"] = sRsfObjs.Count; r["staffed_after_end"] = RsfStaffed(); r["active_on_lot"] = aa.LotCurrent == sRsfLot;
+                r["lot"] = sRsalLot.Name; r["objects"] = sRsalObjs.Count; r["staffed_after_end"] = RsalStaffed(); r["active_on_lot"] = aa.LotCurrent == sRsalLot;
                 return r;
             }
-            if (sRsfLot == null || sRsfObjs == null) throw new McpException("resortstaffall_force: run op setup first");
+            if (sRsalLot == null || sRsalObjs == null) throw new McpException("resortstaffall_force: run op setup first");
             if (op == "trigger")
             {
-                MethodInfo cfa = typeof(Service).GetMethod("CheckForAssignment", kRsfAll);
+                MethodInfo cfa = typeof(Service).GetMethod("CheckForAssignment", kRsalAll);
                 if (cfa == null) throw new McpException("resortstaffall_force: Service.CheckForAssignment not found");
-                sRsfBefore = RsfStaffed();
-                sRsfBase = (int[])RsfCounters().Clone();
+                sRsalBefore = RsalStaffed();
+                sRsalBase = (int[])RsalCounters().Clone();
                 ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), ResortWorker.Instance, cfa))();  // bind-ok: concrete; hooked, so Invoke would throw
-                sRsfEnd = (int[])RsfCounters().Clone();
-                sRsfAfter = RsfStaffed();
-                sRsfHires = sRsfAfter - sRsfBefore;
+                sRsalEnd = (int[])RsalCounters().Clone();
+                sRsalAfter = RsalStaffed();
+                sRsalHires = sRsalAfter - sRsalBefore;
                 Dictionary<string, object> t = Util.Obj();
-                t["before"] = sRsfBefore; t["after"] = sRsfAfter; t["objects"] = sRsfObjs.Count;
+                t["before"] = sRsalBefore; t["after"] = sRsalAfter; t["objects"] = sRsalObjs.Count;
                 return t;
             }
             if (op != "read") throw new McpException("resortstaffall_force: op setup|trigger|read");
-            if (sRsfEnd == null) throw new McpException("resortstaffall_force: run op trigger before read");
-            int[] dl = new int[kRsfSlots.Length];
-            for (int i = 0; i < kRsfSlots.Length; i++) dl[i] = sRsfEnd[kRsfSlots[i]] - sRsfBase[kRsfSlots[i]];
+            if (sRsalEnd == null) throw new McpException("resortstaffall_force: run op trigger before read");
+            int[] dl = new int[kRsalSlots.Length];
+            for (int i = 0; i < kRsalSlots.Length; i++) dl[i] = sRsalEnd[kRsalSlots[i]] - sRsalBase[kRsalSlots[i]];
             bool? on = ModOn("resortstaffall");
-            int n = sRsfObjs.Count;
-            string verdict = dl[4] > 0 || dl[7] > 0 ? "NOBUG" : on != true && dl[0] > 0 && sRsfAfter < n ? "BROKEN"
-                : on == true && dl[1] > 0 && sRsfAfter == n ? "FIXED" : "NOBUG";
+            int n = sRsalObjs.Count;
+            string verdict = dl[4] > 0 || dl[7] > 0 ? "NOBUG" : on != true && dl[0] > 0 && sRsalAfter < n ? "BROKEN"
+                : on == true && dl[1] > 0 && sRsalAfter == n ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "resortstaffall force (switch " + (on == true ? "on" : "off") + "): one ResortWorker pass on " + sRsfLot.Name + ": " + n
-                + " objects in this shift, staffed " + sRsfBefore + " -> " + sRsfAfter + "; would " + dl[0] + ", extra rounds " + dl[1] + ", desk first " + dl[2]
+            res["line"] = "resortstaffall force (switch " + (on == true ? "on" : "off") + "): one ResortWorker pass on " + sRsalLot.Name + ": " + n
+                + " objects in this shift, staffed " + sRsalBefore + " -> " + sRsalAfter + "; would " + dl[0] + ", extra rounds " + dl[1] + ", desk first " + dl[2]
                 + ", capped " + dl[3] + ", errors " + dl[4] + ", valid would " + dl[5] + ", valid saved " + dl[6] + ", valid errors " + dl[7] + "; verdict: " + verdict;
             res["would_30170"] = dl[0]; res["extra_30171"] = dl[1]; res["errors_30174"] = dl[4]; res["valid_saved_30361"] = dl[6];
             return res;
