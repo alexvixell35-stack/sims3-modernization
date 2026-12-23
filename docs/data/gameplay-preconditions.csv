@@ -85,6 +85,7 @@ go_here,ControlHandlers,Live,Go Here on terrain / lot,natural,active household S
 cheat,ControlHandlers,Live,cheat console (Ctrl+Shift+C),cheat,,handler,none
 save_game,ControlHandlers,Live;Build;Buy,Save / Save As (Options menu; also open in Build / Buy),natural,not while traveling to or from another world,handler,none
 pending_dialogs,ControlHandlers,Any,none (read),harness,,handler,none
+dialog_guard,DialogGuardHandlers,Any,none (cancels a window a repro left open),harness,,handler,none
 respond_dialog,ControlHandlers,Any,clicking a dialog button,natural,,handler,none
 catalog_search,ControlHandlers,Any,none (read),harness,,handler,none
 buy_object,ControlHandlers,Live;Buy,buying one object in Buy mode (agent places it without opening Buy mode),natural,home lot of the active household; enough funds (free = cheat),handler + R-MODE-3,live-or-buy

@@ -73,6 +73,27 @@ export const stepFailText = (cmd: string, error: unknown): string => {
 };
 // "soft": true on a repro step (docs/370 §37): its failure is recorded and the repro goes on, so one run reaches save, reload and the
 // round trip and reports every difference. softGate returns true (recorded) for a soft step, false for a hard one (the caller stops).
+// after a repro's last step and cleanup: closes the modal windows it left open by their cancel path (agent dialog_guard; never OK or Yes) and
+// returns their classes, so the repro counts as faulty. A popup of the game itself is gone within 3 s (autopilot): only a window of the
+// same class at both looks counts. An agent without the command changes nothing.
+export async function dialogGuard(ag: (c: string, a?: object) => Promise<any>, sleep: (ms: number) => Promise<unknown>, log: (l: string) => void): Promise<string[]> {
+  const left: string[] = [];
+  for (let i = 0; i < 8; i++) { // EA's modal stack holds 8
+    const a = await ag('dialog_guard');
+    if (!a?.ok || !a.result.open) break;
+    await sleep(3000);
+    const b = await ag('dialog_guard');
+    if (!b?.ok || !b.result.open) break;
+    if (b.result.class !== a.result.class) continue;
+    const c = await ag('dialog_guard', { close: true });
+    if (!c?.ok || !c.result.open) break;
+    left.push(c.result.class);
+    log(`window left open: ${c.result.class}${c.result.closing ? '' : ` (not closed: ${c.result.cancel})`}`);
+    if (!c.result.closing) break;
+    await sleep(1000);
+  }
+  return left;
+}
 export const softGate = (fails: string[], s: { soft?: boolean; cmd?: string }, i: number, msg: string): boolean => {
   if (!s.soft) return false;
   fails.push(`step ${i} ${s.cmd}: ${msg.replace(/^(\S+ )?FAIL: /, '')}`.slice(0, 700));
@@ -460,6 +481,24 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   const steps = (count?: LoopStep['count']): LoopStep[] => [{ cmd: 'patches', args: { overwatchspread: '$on' }, waitS: 1, note: 'arm' }, { cmd: 'fire', args: ['all', 1], waitS: 45, note: 'fire', ...(count && { count }) }];
   const L = (until: Until, count?: LoopStep['count'], maxMinutes?: number) => checkLoop({ steps: steps(count), arms: ['off', 'on', 'on', 'off'], until, maxMinutes });
 
+  // dialogGuard: closes a window and the one under it, leaves a popup that goes by itself, stops at a window without a cancel, old agent
+  {
+    const run = async (open: string[], o: { gone?: boolean; noCancel?: boolean; old?: boolean } = {}) => {
+      const lines: string[] = [];
+      const left = await dialogGuard(async (_c, a: any) => {
+        if (o.old) return { ok: false, error: 'unknown command' };
+        const result = { open: open.length > 0, class: open[0], cancel: o.noCancel ? 'no cancel' : 'yes', closing: !!a?.close && !o.noCancel };
+        if (open.length && result.closing) open.shift();
+        return { ok: true, result };
+      }, async () => { if (o.gone) open.shift(); }, l => lines.push(l));
+      return { left, lines, open };
+    };
+    assert.deepEqual(await run(['A', 'B']), { left: ['A', 'B'], lines: ['window left open: A', 'window left open: B'], open: [] });
+    assert.deepEqual((await run(['P'], { gone: true })).left, []);
+    assert.deepEqual(await run(['N'], { noCancel: true }), { left: ['N'], lines: ['window left open: N (not closed: no cancel)'], open: ['N'] });
+    assert.deepEqual((await run(['A'], { old: true })).left, []);
+    assert.deepEqual((await run([])).left, []);
+  }
   // untilUnlocked: unlocks on the 3rd retry (15 s); stays locked -> fails at the 2nd 30 s check with the dialog; other errors pass
   { let t = 0, n = 0; const lines: string[] = [];
     const lio = { sleep: async (ms: number) => { t += ms; }, now: () => t, log: (l: string) => lines.push(l), dialog: async () => '{"open":true,"dialog":"Save"}' };
