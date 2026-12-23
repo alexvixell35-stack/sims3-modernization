@@ -271100,7 +271100,7 @@
     "bug": "BrowseOrPurchaseFromSim.Run sends every buyer home who bought nothing, also a Sim of the player (docs/12261)",
     "fix": "ts3fixes YardPlay.cs: bakesalestay (default on, EA bug fix), docs/12261",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim walks up to a bake sale by himself, finds it too dear and leaves the lot. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim walks up to a bake sale by himself, finds it too dear and leaves the lot. Needs World Adventures. With the shipped tuning the game refuses this order for a Sim of the player (DisallowPlayerSim), so no verdict is possible: docs/12261, section 3. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115499 up). on: 'verdict: FIXED' (fixed 115500 up). errors 115501 = 0.",
     "switches": [
       "bakesalestay"

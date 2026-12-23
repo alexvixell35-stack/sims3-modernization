@@ -43,6 +43,8 @@ namespace Ts3Agent
         static readonly List<GameObject> sFyrdPegs = new List<GameObject>();
         static readonly List<KeyValuePair<Sim, Lot>> sFyrdGuests = new List<KeyValuePair<Sim, Lot>>();
         static readonly Dictionary<string, float> sFyrdChance = new Dictionary<string, float>();
+        static readonly List<KeyValuePair<Sim, Vector3>> sFyrdFrom = new List<KeyValuePair<Sim, Vector3>>();  // bake sales: whom the test moved, and from where
+        static string sFyrdRefused;
         static float sFyrdHunger, sFyrdPoints, sFyrdLiking;
         static int sFyrdBlocked, sFyrdOpened;
 
@@ -131,6 +133,12 @@ namespace Ts3Agent
             sFyrdGuests.Add(new KeyValuePair<Sim, Lot>(s, lot));
         }
 
+        static void FyrdMove(Sim s, Sim near)
+        {
+            sFyrdFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
+            FyrdBeside(s, near);
+        }
+
         // EA's own table for townspeople, with its seller on the way to it.
         static BakeSaleTable FyrdSale(Sim seller, Sim near)
         {
@@ -138,7 +146,8 @@ namespace Ts3Agent
             if (t == null) throw new McpException("no bake sale table made (World Adventures missing? setup failure)");
             sFyrdMade.Add(t);
             FyrdBeside(t, near);
-            if (seller != near) { FyrdGreet(seller, near.LotCurrent); FyrdBeside(seller, near); }
+            FyrdGreet(seller, near.LotCurrent);
+            if (seller != near) FyrdMove(seller, near);
             t.SetUpForNPC(seller);
             t.SetOwnerLot(seller.LotHome);
             t.OnHandToolPlacement();
@@ -221,7 +230,7 @@ namespace Ts3Agent
             FyrdSetChance("kAthleticSkillWeight", 0f);
             FyrdSale(s, s);
             FyrdGreet(bully, s.LotCurrent);
-            FyrdBeside(bully, s);
+            FyrdMove(bully, s);
         }
 
         static float FyrdPoints(Sim child) { return (float)FyrdField(typeof(Punishment), "mTroublePoints").GetValue(Punishment.GetPunishmentManagerFromSim(child)); }
@@ -315,7 +324,14 @@ namespace Ts3Agent
                     {
                         ordered = true;
                         guest.InteractionQueue.CancelAllInteractions();
-                        guest.InteractionQueue.Add(FyrdOrder(typeof(BakeSaleTable), part == 2 ? "PurchaseAutonomously" : "StealMoney", t, guest, part == 2));
+                        InteractionInstance order = FyrdOrder(typeof(BakeSaleTable), part == 2 ? "PurchaseAutonomously" : "StealMoney", t, guest, part == 2);
+                        if (!guest.InteractionQueue.Add(order))
+                        {
+                            InteractionInstanceParameters ps = order.GetInteractionParameters();
+                            GreyedOutTooltipCallback tip = null;
+                            sFyrdRefused = order.InteractionDefinition.Test(ref ps, ref tip).ToString();
+                            return;
+                        }
                     }
                     bool runs = false;
                     foreach (InteractionInstance i in guest.InteractionQueue.InteractionList)
@@ -335,6 +351,7 @@ namespace Ts3Agent
         {
             Sim s = sFyrdSims[0];
             string does = s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name;
+            if (sFyrdRefused != null) throw new McpException("the game refuses the order at the table: " + sFyrdRefused + " (no verdict)");
             if (!sFyrdDone) throw new McpException("the moment of the test did not come or is not over (begun " + sFyrdSeen + "; setup failure, no verdict); the Sim does " + does);
             if (part == 0)
             {
@@ -397,6 +414,8 @@ namespace Ts3Agent
             foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) g.Destroy();
             foreach (KeyValuePair<Sim, Lot> g in sFyrdGuests) if (!g.Key.HasBeenDestroyed) g.Key.RemoveSimGreetedOnLot(g.Value);
             sFyrdGuests.Clear();
+            foreach (KeyValuePair<Sim, Vector3> p in sFyrdFrom) if (!p.Key.HasBeenDestroyed) p.Key.SetPosition(p.Value);
+            sFyrdFrom.Clear(); sFyrdRefused = null;
             sFyrdMade.Clear(); sFyrdPegs.Clear(); sFyrdChance.Clear();
             Array.Clear(sFyrdSims, 0, 2);
             sFyrdHunger = sFyrdPoints = sFyrdLiking = 0f; sFyrdBlocked = sFyrdOpened = 0; sFyrdBase = null;

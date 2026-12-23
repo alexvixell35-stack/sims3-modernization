@@ -27,6 +27,9 @@ All five are on by default (EA bug fixes). No tuning value changes. One number i
   the player home, who only looked at the table by himself.
 - **Fix.** EA's order home is taken out of the queue in the same moment, for a Sim of the player only. It is told apart by its priority
   (`NonCriticalNPCBehavior`); an order home by the player stays. Townspeople still leave.
+- **Not reachable for the player as shipped (found 12-23).** The shipped tuning of `PurchaseAutonomously` says `DisallowPlayerSim="True"`, and
+  the game then refuses the order for every Sim of the player (`Tuning_DisallowPlayerSim`). The player's own order (`BakeSalePurchase`) always
+  names an item, so it never ends in "bought nothing". The fix can act only where another mod changes that tuning. Read in code and tuning, not measured.
 
 ## 4. `toyfootprint` (115502-115504): peg box and xylophone free their floor
 
@@ -67,4 +70,6 @@ Same call without freeing the floor, seen but not read to the end: `Treehouse`, 
 - `toyfootprint-force` sets the state of the failed start itself (floor blocked, pegs made, order not begun) and runs EA's clean-up. At the
   adult's side it also cleans up a second order of a Sim who plays there; that must leave the floor blocked in both arms.
 - `bakesalereturn-force` sets the chances of fighting and winning to 1 and puts them back.
+- Both bake sale repros use children at 16 h: the shipped tuning lets only children tend a table or steal from it. A refused order is named.
+- `bakesalestay-force` cannot reach a verdict with the shipped tuning (section 3): it ends with "the game refuses the order at the table".
 - `timeoutneeds-force` puts a child into the player's household first.
