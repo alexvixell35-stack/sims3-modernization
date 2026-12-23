@@ -165,6 +165,7 @@ namespace Ts3Agent
             RegisterForceToddlerBed(); // ForceToddlerBedHandlers.cs, repros floortocrib-force (docs/10400)
             RegisterForceSculpture(); // ForceSculptureHandlers.cs, repros sculptopppay-force, sculptfinishedkeep-force, icemeltkeep-force, sculptstuckdone-force, sculptclockreset-force, npcsculptsell-force (docs/8200)
             RegisterForcePhoto(); // ForcePhotoHandlers.cs, repros photocollections-force, phototripcount-force, photoworldname-force, photosubjectgone-force, photoscorestuck-force, photorawscore-force, phototellnow-force, photoand-force, photofastscore-force (docs/7501)
+            RegisterForceShowFest(); // ForceShowFestHandlers.cs, repros grouptickets-force, simfestcrowd-force, performerjobs-force (docs/8605)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

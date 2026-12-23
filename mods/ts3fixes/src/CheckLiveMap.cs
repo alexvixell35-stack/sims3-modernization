@@ -549,6 +549,7 @@ namespace Ts3Fixes
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
                 case "groupstudyseats": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UwkCardHook), 0), EpLive(typeof(UwkComputerHook), 0)), EpLive(typeof(UwkGymHook), 0)), EpLive(typeof(UwkLetterHook), 0)), EpLive(typeof(UwkNeedsHook), 0)), EpLive(typeof(UwkPhoneHook), 0)), EpLive(typeof(UwkPickHook), 0, "sUwkTones", sUwkTones, null)), EpLive(typeof(UwkRaceHook), 0)), EpLive(typeof(UwkSeatsHook), 0)), EpLive(typeof(UwkTablesHook), 0)), EpLive(typeof(UwkTraitHook), 0));
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
+                case "grouptickets": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsNameHook), 0), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
                 case "hackcancel": return EpLive(typeof(HlfHackHook), 0);
@@ -919,6 +920,7 @@ namespace Ts3Fixes
                 case "penwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "penwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);
+                case "performerjobs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsNameHook), 0), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "permamemo": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(PermaMemoHook), 0));
                 case "permazombiemoon": return EpLive(typeof(PermaZombieHook), 1);
                 case "petadoptcaller": return EpJoin(EpJoin(EpLive(typeof(RmpBedHook), 0, "sRmpAlarm", sRmpAlarm, null), EpLive(typeof(RmpDoorHook), 0, "sRmpCaller", sRmpCaller, null)), EpLive(typeof(RmpTrailerHook), 0));
@@ -1032,6 +1034,7 @@ namespace Ts3Fixes
                 case "promlimoaddress": return EpLive(typeof(PsyLimoHook), 0, "sPsyStart", sPsyStart, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
                 case "protectedcoward": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GntAngryHook), 0), EpLive(typeof(GntGhostHook), 0)), EpLive(typeof(GntGnomeLoadHook), 0)), EpLive(typeof(GntGnomeResetHook), 0)), EpLive(typeof(GntMummyHook), 0));
+                case "proprietorjuice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsDrinkHook), 0), EpLive(typeof(SfsNameHook), 0)), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
                 case "ptopayevent": return EpLive(typeof(PpeHook), 3);
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
@@ -1224,6 +1227,7 @@ namespace Ts3Fixes
                 case "simdescindex": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdiBinHook), 1), EpLive(typeof(SdiDescHook), 0)), EpLive(typeof(SdiFindHook), 0)), EpLive(typeof(SdiHouseHook), 1)), EpLive(typeof(SdiHouseStaticsHook), 8)), EpLive(typeof(SdiMembersHook), 2));
                 case "simdescindexverify": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdiBinHook), 1), EpLive(typeof(SdiDescHook), 0)), EpLive(typeof(SdiFindHook), 0)), EpLive(typeof(SdiHouseHook), 1)), EpLive(typeof(SdiHouseStaticsHook), 8)), EpLive(typeof(SdiMembersHook), 2));
                 case "simdisposelink": return EpLive(typeof(SdlDisposeHook), 1);
+                case "simfestcrowd": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsCrowdHook), 0, "sSfsStart", sSfsStart, null), EpLive(typeof(SfsNameHook), 0)), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "simfestkeep": return EpLive(typeof(SimFestKeepHook), 1);
                 case "simfestnostars": return EpLive(typeof(PsgWaitHook), 0);
                 case "simfestwishtown": return EpLive(typeof(AtwFestHook), 0);

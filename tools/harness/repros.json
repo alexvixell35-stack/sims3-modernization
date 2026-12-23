@@ -413590,5 +413590,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "grouptickets-force",
+    "bug": "the price of a group is the price of its leader times the number of household members in it (docs/8605)",
+    "fix": "ts3fixes ShowFest.cs: grouptickets (default on, EA bug fix), docs/8605",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A leader with \"Complimentary Entertainment\" takes the whole family in for nothing; when somebody else leads, the member with free entry pays. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73153 up). on: 'verdict: FIXED' (fixed 73154 up). errors 73155 = 0.",
+    "switches": [
+      "grouptickets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grouptickets": false
+        },
+        "mustMatch": "\"grouptickets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a theatre or stadium and two adults of an NPC household"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a leader with free entry ask for the price of the group"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupticketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grouptickets": true
+        },
+        "mustMatch": "\"grouptickets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a theatre or stadium and two adults of an NPC household"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a leader with free entry ask for the price of the group"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupticketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grouptickets": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "grouptickets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptickets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"grouptickets force (switch off): a leader with free entry takes the other one in for nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptickets force (switch on): a leader with free entry takes the other one in for nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"grouptickets force (switch off): a leader with free entry takes the other one in for nothing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptickets force (switch on): a leader with free entry takes the other one in for nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptickets force (switch off): a leader with free entry takes the other one in for nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"grouptickets force (switch on): a leader with free entry takes the other one in for nothing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"grouptickets\":false": {
+        "match": [
+          "{\"grouptickets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"grouptickets\":true}"
+        ]
+      },
+      "\"grouptickets\":true": {
+        "match": [
+          "{\"grouptickets\":true}"
+        ],
+        "noMatch": [
+          "{\"grouptickets\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "grouptickets result (switch off): would 73153=1, fixed 73154=0, errors 73155=0"
+        ],
+        "noMatch": [
+          "grouptickets result (switch on): would 73153=1, fixed 73154=1, errors 73155=0",
+          "grouptickets result (switch off): would 73153=0, fixed 73154=0, errors 73155=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "grouptickets result (switch on): would 73153=1, fixed 73154=1, errors 73155=0"
+        ],
+        "noMatch": [
+          "grouptickets result (switch off): would 73153=1, fixed 73154=0, errors 73155=0",
+          "grouptickets result (switch on): would 73153=1, fixed 73154=1, errors 73155=2",
+          "grouptickets result (switch on): would 73153=1, fixed 73154=0, errors 73155=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simfestcrowd-force",
+    "bug": "the number of guests to call is the wanted size less everybody on the lot, the host included; and while a SimFest is set up the performers are taken off a second time (docs/8605)",
+    "fix": "ts3fixes ShowFest.cs: simfestcrowd (default on, EA bug fix), docs/8605",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The tuned audience of a SimFest is 2 to 8 Sims. With the host and two performers on the lot, 3 guests are called for a wanted 8, and nobody for a wanted 5. Later EA asks for at least one guest, and the host counts as that guest. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73156 up). on: 'verdict: FIXED' (fixed 73157 up). errors 73158 = 0.",
+    "switches": [
+      "simfestcrowd"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestcrowd": false
+        },
+        "mustMatch": "\"simfestcrowd\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage and somebody who stands in for the proprietor"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for one guest more than there are on the lot, with the host among them"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestcrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestcrowd": true
+        },
+        "mustMatch": "\"simfestcrowd\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage and somebody who stands in for the proprietor"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for one guest more than there are on the lot, with the host among them"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestcrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestcrowd": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestcrowd": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simfestcrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simfestcrowd force (switch off): one more guest was wanted and nobody was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestcrowd force (switch on): one more guest was wanted and nobody was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simfestcrowd force (switch off): one more guest was wanted and nobody was called True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simfestcrowd force (switch on): one more guest was wanted and nobody was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestcrowd force (switch off): one more guest was wanted and nobody was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simfestcrowd force (switch on): one more guest was wanted and nobody was called True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simfestcrowd\":false": {
+        "match": [
+          "{\"simfestcrowd\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestcrowd\":true}"
+        ]
+      },
+      "\"simfestcrowd\":true": {
+        "match": [
+          "{\"simfestcrowd\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestcrowd\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simfestcrowd result (switch off): would 73156=1, fixed 73157=0, errors 73158=0"
+        ],
+        "noMatch": [
+          "simfestcrowd result (switch on): would 73156=1, fixed 73157=1, errors 73158=0",
+          "simfestcrowd result (switch off): would 73156=0, fixed 73157=0, errors 73158=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simfestcrowd result (switch on): would 73156=1, fixed 73157=1, errors 73158=0"
+        ],
+        "noMatch": [
+          "simfestcrowd result (switch off): would 73156=1, fixed 73157=0, errors 73158=0",
+          "simfestcrowd result (switch on): would 73156=1, fixed 73157=1, errors 73158=2",
+          "simfestcrowd result (switch on): would 73156=1, fixed 73157=0, errors 73158=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "performerjobs-force",
+    "bug": "the NPC performer for a SimFest or for the show of the day is a townie picked at random, who takes the new career whatever job he had; townies who are performers already are not looked at first (docs/8605)",
+    "fix": "ts3fixes ShowFest.cs: performerjobs (default on, logic improvement), docs/8605",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every day without a fitting resident one more townie changes to a show career, and every SimFest takes two: coworkers and bosses of the player's Sims leave their jobs one after the other. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73159 up). on: 'verdict: FIXED' (fixed 73160 up). errors 73161 = 0.",
+    "switches": [
+      "performerjobs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerjobs": false
+        },
+        "mustMatch": "\"performerjobs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stage, and townies with and without a job"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: asks for NPC performers for a SimFest until a townie with a job is taken, at most 25 times"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerjobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerjobs": true
+        },
+        "mustMatch": "\"performerjobs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stage, and townies with and without a job"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: asks for NPC performers for a SimFest until a townie with a job is taken, at most 25 times"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerjobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerjobs": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "performerjobs": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "performerjobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"performerjobs force (switch off): a townie lost a job because a performer was needed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"performerjobs force (switch on): a townie lost a job because a performer was needed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"performerjobs force (switch off): a townie lost a job because a performer was needed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"performerjobs force (switch on): a townie lost a job because a performer was needed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"performerjobs force (switch off): a townie lost a job because a performer was needed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"performerjobs force (switch on): a townie lost a job because a performer was needed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"performerjobs\":false": {
+        "match": [
+          "{\"performerjobs\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"performerjobs\":true}"
+        ]
+      },
+      "\"performerjobs\":true": {
+        "match": [
+          "{\"performerjobs\":true}"
+        ],
+        "noMatch": [
+          "{\"performerjobs\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "performerjobs result (switch off): would 73159=1, fixed 73160=0, errors 73161=0"
+        ],
+        "noMatch": [
+          "performerjobs result (switch on): would 73159=1, fixed 73160=1, errors 73161=0",
+          "performerjobs result (switch off): would 73159=0, fixed 73160=0, errors 73161=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "performerjobs result (switch on): would 73159=1, fixed 73160=1, errors 73161=0"
+        ],
+        "noMatch": [
+          "performerjobs result (switch off): would 73159=1, fixed 73160=0, errors 73161=0",
+          "performerjobs result (switch on): would 73159=1, fixed 73160=1, errors 73161=2",
+          "performerjobs result (switch on): would 73159=1, fixed 73160=0, errors 73161=0"
+        ]
+      }
+    }
   }
 ]

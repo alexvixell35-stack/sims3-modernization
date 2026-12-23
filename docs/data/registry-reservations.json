@@ -17305,6 +17305,26 @@
       "what": "stagechatcooldown (fix/stagechatcooldown, docs/2136): stale handle repaired / zero count repaired / would / errors; written by hand under the registry lock (reserve fixes --contributor has no free block, --at runs node out of memory)",
       "at": "2026-12-22T02:05:25.000Z",
       "worktree": "/home/<user>/dev/s3m-stagechatcooldown"
+    },
+    {
+      "id": "doc-8605",
+      "kind": "doc",
+      "from": 8605,
+      "to": 8605,
+      "by": "showtime-build-1222",
+      "what": "proprietorjuice, grouptickets, simfestcrowd, performerjobs",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-73150",
+      "kind": "fixes",
+      "from": 73150,
+      "to": 73179,
+      "by": "showtime-build-1222",
+      "what": "proprietorjuice 73150-73152, grouptickets 73153-73155, simfestcrowd 73156-73158, performerjobs 73159-73161, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

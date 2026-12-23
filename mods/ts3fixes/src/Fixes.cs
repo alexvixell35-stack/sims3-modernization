@@ -874,6 +874,7 @@ namespace Ts3Fixes
             ApplyToddlerBed();         // ToddlerBed.cs (docs/10400): floortocrib; hooks only when on at load
             ApplySculpture();          // Sculpture.cs (docs/8200): sculptopppay, sculptfinishedkeep, icemeltkeep, sculptstuckdone, sculptclockreset, npcsculptsell; hooks only when on at load
             ApplyPhotoFixes();         // PhotoFixes.cs (docs/7501): photocollections, phototripcount, photoworldname, photosubjectgone, photoscorestuck, photorawscore, phototellnow, photoand, photofastscore; hooks only when on at load
+            ApplyShowFest();           // ShowFest.cs (docs/8605): proprietorjuice, grouptickets, simfestcrowd, performerjobs; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2320,6 +2321,7 @@ namespace Ts3Fixes
         // [11800-11802] lockeyremap (LocKeyRemap.cs, docs/2202): missing localization keys swapped for the sibling with EA's text / asked key kept (it has text) / errors.
         // [16250] lockeyremap (LocKeyRemap.cs): would (switch off: a listed key without text asked, EA's empty text kept).
         // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
+        // [73150-73161] proprietorjuice / grouptickets / simfestcrowd / performerjobs (ShowFest.cs, docs/8605; block 73150-73179): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3582,6 +3584,10 @@ namespace Ts3Fixes
                 case "phototellnow": return Instantiator.kPhotoTellNow;  // PhotoFixes.cs (docs/7501): a finished photography challenge is announced with the photo that finished it, ON (EA bug fix)
                 case "photoand": return Instantiator.kPhotoAnd;  // PhotoFixes.cs (docs/7501): photo subjects of the kind A and B accept a picture with more in it, ON (better logic)
                 case "photofastscore": return Instantiator.kPhotoFastScore;  // PhotoFixes.cs (docs/7501): the viewfinder rates its subjects without reflection and repeated text search, with the same result, ON (exact speedup)
+                case "proprietorjuice": return Instantiator.kProprietorjuice;  // ShowFest.cs (docs/8605): juice from the proprietor fulfils its wishes, and tipping protects from a bad glass, ON (restores EA's intent)
+                case "grouptickets": return Instantiator.kGrouptickets;  // ShowFest.cs (docs/8605): everybody in a group pays the ticket price that is their own, ON (EA bug fix)
+                case "simfestcrowd": return Instantiator.kSimfestcrowd;  // ShowFest.cs (docs/8605): a SimFest gets an audience of the tuned size, ON (EA bug fix)
+                case "performerjobs": return Instantiator.kPerformerjobs;  // ShowFest.cs (docs/8605): townies do not lose their job when an NPC performer is needed, ON (logic improvement)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

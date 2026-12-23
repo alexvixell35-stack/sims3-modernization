@@ -541,6 +541,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhotoTellNow value="True" />
     <kPhotoAnd value="True" />
     <kPhotoFastScore value="True" />
+    <kProprietorjuice value="True" />
+    <kGrouptickets value="True" />
+    <kSimfestcrowd value="True" />
+    <kPerformerjobs value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

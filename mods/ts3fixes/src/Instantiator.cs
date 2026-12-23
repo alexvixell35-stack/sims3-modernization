@@ -534,6 +534,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhotoTellNow = true;  // ON by default (EA bug fix); phototellnow (docs/7501): a finished photography challenge is announced with the photo that finished it
         [Tunable] public static bool kPhotoAnd = true;  // ON by default (better logic); photoand (docs/7501): photo subjects of the kind A and B accept a picture with more in it
         [Tunable] public static bool kPhotoFastScore = true;  // ON by default (exact speedup); photofastscore (docs/7501): the viewfinder rates its subjects without reflection and repeated text search, with the same result
+        [Tunable] public static bool kProprietorjuice = true;  // ON by default (restores EA's intent); proprietorjuice (docs/8605): juice from the proprietor fulfils its wishes, and tipping protects from a bad glass
+        [Tunable] public static bool kGrouptickets = true;  // ON by default (EA bug fix); grouptickets (docs/8605): everybody in a group pays the ticket price that is their own
+        [Tunable] public static bool kSimfestcrowd = true;  // ON by default (EA bug fix); simfestcrowd (docs/8605): a SimFest gets an audience of the tuned size
+        [Tunable] public static bool kPerformerjobs = true;  // ON by default (logic improvement); performerjobs (docs/8605): townies do not lose their job when an NPC performer is needed
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
