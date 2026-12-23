@@ -553,6 +553,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kSingagramkids = true;  // ON by default (restores EA's intent); singagramkids (docs/8603): children get the sing-a-gram gifts that are meant for children
         [Tunable] public static bool kTipsjig = true;  // ON by default (EA bug fix); tipsjig (docs/8603): a performance that did not find its place leaves no invisible blocker
         [Tunable] public static bool kShowidle = true;  // ON by default (EA bug fix); showidle (docs/8603): a performer for whom no act was found is asked again
+        [Tunable] public static bool kGigendclean = true;  // ON by default (EA bug fix); gigendclean (docs/10600): a gig whose show was cut off after its end time is closed, also one that is already in the save
+        [Tunable] public static bool kGiglatestart = true;  // ON by default (EA bug fix); giglatestart (docs/10600): a performer who comes late to the gig still starts the show
+        [Tunable] public static bool kSingagramdays = true;  // ON by default (EA bug fix); singagramdays (docs/10600): sing-a-grams stop only on the day of a gig, not for every gig in the schedule
+        [Tunable] public static bool kEngagingmeter = true;  // ON by default (EA bug fix); engagingmeter (docs/10600): the Engaging reward changes gains and losses of the crowd meter, not the whole meter
+        [Tunable] public static bool kCrowdwishown = true;  // ON by default (less clicking); crowdwishown (docs/10600): a performer of the household who acts on his own does what the crowd asks for
+        [Tunable] public static bool kSingercarryon = true;  // ON by default (less waiting); singercarryon (docs/10600): a singer who acts on his own sings on, as acrobats and magicians do
+        [Tunable] public static bool kSavedstagego = true;  // ON by default (less clicking); savedstagego (docs/10600): "use my saved stage" starts the show without a stop in Buy mode
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

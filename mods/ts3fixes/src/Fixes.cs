@@ -877,6 +877,7 @@ namespace Ts3Fixes
             ApplyShowFest();           // ShowFest.cs (docs/8605): proprietorjuice, grouptickets, simfestcrowd, performerjobs; hooks only when on at load
             ApplyStageState();         // StageState.cs (docs/8604): stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights; hooks only when on at load
             ApplyShowCrowd();          // ShowCrowd.cs (docs/8603): crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle; hooks only when on at load
+            ApplyPerformerDay();       // PerformerDay.cs (docs/10600): gigendclean, giglatestart, singagramdays, engagingmeter, crowdwishown, singercarryon, savedstagego; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2326,6 +2327,7 @@ namespace Ts3Fixes
         // [73150-73161] proprietorjuice / grouptickets / simfestcrowd / performerjobs (ShowFest.cs, docs/8605; block 73150-73179): would / fixed / errors each, in that order.
         // [73120-73140] stageabort / djshowmusic / stagelightrandom / stagelayoutedit / stageindoorroute / stagepropsback / houselights (StageState.cs, docs/8604; block 73120-73149): would / fixed / errors each, in that order.
         // [73090-73113] crowdsong / crowdmime / levitatemeter / heckleonce / singerguitar / singagramkids / tipsjig / showidle (ShowCrowd.cs, docs/8603; block 73090-73119): would / fixed / errors each, in that order.
+        // [93000-93020] gigendclean / giglatestart / singagramdays / engagingmeter / crowdwishown / singercarryon / savedstagego (PerformerDay.cs, docs/10600; block 93000-93029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3607,6 +3609,13 @@ namespace Ts3Fixes
                 case "singagramkids": return Instantiator.kSingagramkids;  // ShowCrowd.cs (docs/8603): children get the sing-a-gram gifts that are meant for children, ON (restores EA's intent)
                 case "tipsjig": return Instantiator.kTipsjig;  // ShowCrowd.cs (docs/8603): a performance that did not find its place leaves no invisible blocker, ON (EA bug fix)
                 case "showidle": return Instantiator.kShowidle;  // ShowCrowd.cs (docs/8603): a performer for whom no act was found is asked again, ON (EA bug fix)
+                case "gigendclean": return Instantiator.kGigendclean;  // PerformerDay.cs (docs/10600): a gig whose show was cut off after its end time is closed, also one that is already in the save, ON (EA bug fix)
+                case "giglatestart": return Instantiator.kGiglatestart;  // PerformerDay.cs (docs/10600): a performer who comes late to the gig still starts the show, ON (EA bug fix)
+                case "singagramdays": return Instantiator.kSingagramdays;  // PerformerDay.cs (docs/10600): sing-a-grams stop only on the day of a gig, not for every gig in the schedule, ON (EA bug fix)
+                case "engagingmeter": return Instantiator.kEngagingmeter;  // PerformerDay.cs (docs/10600): the Engaging reward changes gains and losses of the crowd meter, not the whole meter, ON (EA bug fix)
+                case "crowdwishown": return Instantiator.kCrowdwishown;  // PerformerDay.cs (docs/10600): a performer of the household who acts on his own does what the crowd asks for, ON (less clicking)
+                case "singercarryon": return Instantiator.kSingercarryon;  // PerformerDay.cs (docs/10600): a singer who acts on his own sings on, as acrobats and magicians do, ON (less waiting)
+                case "savedstagego": return Instantiator.kSavedstagego;  // PerformerDay.cs (docs/10600): "use my saved stage" starts the show without a stop in Buy mode, ON (less clicking)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -560,6 +560,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSingagramkids value="True" />
     <kTipsjig value="True" />
     <kShowidle value="True" />
+    <kGigendclean value="True" />
+    <kGiglatestart value="True" />
+    <kSingagramdays value="True" />
+    <kEngagingmeter value="True" />
+    <kCrowdwishown value="True" />
+    <kSingercarryon value="True" />
+    <kSavedstagego value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

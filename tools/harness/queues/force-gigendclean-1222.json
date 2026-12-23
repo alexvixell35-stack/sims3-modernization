@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gigendclean-force (2026-12-22): gigendclean off then on (runtime switch, default on): lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does; off = BROKEN (would 93000), on = FIXED (fixed 93001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gigendclean",
+      "note": "[est 8 min] gigendclean off then on (runtime switch, default on): lets the gig end while the singer is on stage, then takes the singer off the stage as a reset does; off = BROKEN (would 93000), on = FIXED (fixed 93001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gigendclean-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGigendclean(, |$)": 1,
+        "^ts3fixes: gigendclean result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gigendclean result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gigendclean result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGigendclean(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGigendclean, kZzz",
+            "ts3fixes: settings on: kGigendclean"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGigendcleanX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gigendclean result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigendclean result (switch off): would 93000=0, fixed 93001=0, errors 93002=0",
+            "ts3fixes: gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0",
+            "gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0"
+          ]
+        },
+        "^ts3fixes: gigendclean result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigendclean result (switch on): would 93000=1, fixed 93001=0, errors 93002=0",
+            "ts3fixes: gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0",
+            "gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0"
+          ]
+        },
+        "^ts3fixes: gigendclean result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gigendclean result (switch on): would 93000=1, fixed 93001=1, errors 93002=0",
+            "ts3fixes: gigendclean result (switch off): would 93000=1, fixed 93001=0, errors 93002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
