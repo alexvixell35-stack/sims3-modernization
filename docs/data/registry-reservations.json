@@ -16935,6 +16935,26 @@
       "what": "autospeedswitch 116553-116555, alarmpartner 116556-116558, the rest spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12303",
+      "kind": "doc",
+      "from": 12303,
+      "to": 12303,
+      "by": "bedowner-build-1223",
+      "what": "bedtakenover, woohoosleepowner, partnerbed",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116493",
+      "kind": "fixes",
+      "from": 116493,
+      "to": 116522,
+      "by": "bedowner-build-1223",
+      "what": "bedtakenover 116493-116496 (116496 = of the fixed, at world load), woohoosleepowner 116497-116499, partnerbed 116500-116502, the rest spare",
+      "at": "2026-12-23T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

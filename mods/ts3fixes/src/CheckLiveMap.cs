@@ -85,6 +85,7 @@ namespace Ts3Fixes
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
                 case "bathwaiting": return EpLive(typeof(EvngBathHook), 0);
+                case "bedtakenover": return EpJoin(EpJoin(EpLive(typeof(BtoMultiHook), 1), EpLive(typeof(BtoSingleHook), 1)), EpLive(typeof(BtoWooHooHook), 1));
                 case "bedtimeenergydesire": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "bedtimeenergydesirehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "beehivealarm": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
@@ -862,6 +863,7 @@ namespace Ts3Fixes
                 case "paperback": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqOneHook), 0)), EpLive(typeof(BpqPaperHook), 0));
                 case "partybuffstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "partychairs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnwBallHook), 0), EpLive(typeof(SnwCleanHook), 0)), EpLive(typeof(SnwEventsHook), 0)), EpLive(typeof(SnwLoopHook), 0)), EpLive(typeof(SnwTailHook), 0)), EpLive(typeof(SnwVictoryHook), 0));
+                case "partnerbed": return EpJoin(EpJoin(EpLive(typeof(BtoMultiHook), 1), EpLive(typeof(BtoSingleHook), 1)), EpLive(typeof(BtoWooHooHook), 1));
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
                 case "partyfriendodds": return EpLive(typeof(SmpPickHook), 0);
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
@@ -1521,6 +1523,7 @@ namespace Ts3Fixes
                 case "woohooresetend": return EpJoin(EpLive(typeof(RmpBedHook), 0, "sRmpAlarm", sRmpAlarm, null), EpLive(typeof(RmpTrailerHook), 0));
                 case "woohootyout": return EpLive(typeof(TxsdOutHook), 0);
                 case "woohootysent": return EpLive(typeof(TxsdSentHook), 0);
+                case "woohoosleepowner": return EpJoin(EpJoin(EpLive(typeof(BtoMultiHook), 1), EpLive(typeof(BtoSingleHook), 1)), EpLive(typeof(BtoWooHooHook), 1));
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "workleadclamp": return EpLive(typeof(WlcHook), 1);
                 case "workouttonekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UwkCardHook), 0), EpLive(typeof(UwkComputerHook), 0)), EpLive(typeof(UwkGymHook), 0)), EpLive(typeof(UwkLetterHook), 0)), EpLive(typeof(UwkNeedsHook), 0)), EpLive(typeof(UwkPhoneHook), 0)), EpLive(typeof(UwkPickHook), 0, "sUwkTones", sUwkTones, null)), EpLive(typeof(UwkRaceHook), 0)), EpLive(typeof(UwkSeatsHook), 0)), EpLive(typeof(UwkTraitHook), 0));

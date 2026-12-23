@@ -683,6 +683,7 @@ namespace Ts3Fixes
             ApplyRoleCut();            // docs/12130 (RoleCut.cs): rolecutarrive / rolecutagain, ON; no hook of their own (UnseenFallback's), world-load reset only
             ApplyBuffPauseLeak();  // BuffPauseLeak.cs (docs/2135): buffpauseleak, ON (restores EA intent); handlers / hooks only when on at load
             ApplyHolidaySeasonLen(); // HolidaySeasonLen.cs (docs/2586): holidayseasonlen, ON; swaps HolidayManager.OnSeasonLengthChanged only when on at load
+            ApplyBedTakeover();        // docs/12303 (BedTakeover.cs): bedtakenover, woohoosleepowner, partnerbed, ON (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
@@ -2272,6 +2273,7 @@ namespace Ts3Fixes
         // [116383-116388] skeletonkeep / samplekept (WaitClean.cs, docs/12295; block 116383-116412): would / fixed / errors each, in that order.
         // [116463-116477] caravancancel / cavecancel / cavebusy / trailersting / caravanfxreset (WoohooEnd.cs, docs/12299; block 116463-116492): would / fixed / errors each, in that order.
         // [116553-116558] autospeedswitch / alarmpartner (NightSpeed.cs, docs/12305; block 116553-116572): would / fixed / errors each, in that order.
+        // [116493-116502] bedtakenover / woohoosleepowner / partnerbed (BedTakeover.cs, docs/12303; block 116493-116522): would / fixed / errors each; 116496 = of the fixed, at world load
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3573,6 +3575,9 @@ namespace Ts3Fixes
                 case "rolecutagain": return Instantiator.kRoleCutAgain;  // RoleCut.cs: when that found nothing, the next plan there gets the seen-NPC limit once per 6 sim-hours, ON
                 case "buffpauseleak": return Instantiator.kBuffPauseLeak;  // BuffPauseLeak.cs (docs/2135): MartialArts.Meditate and Sphinx.Plead pause a buff timer (Meditative Focus, Mummy's Curse) and unpause it only at the end of Run; a reset or a load mid-interaction leaves it frozen; Cleanup and a world-load step unpause it, ON (restores EA intent)
                 case "holidayseasonlen": return Instantiator.kHolidaySeasonLen;  // HolidaySeasonLen.cs (docs/2586): a season length change neither schedules a second holiday after this season's ran nor ends the running one, ON (restores EA intent)
+                case "bedtakenover": return Instantiator.kBedTakenOver;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
+                case "woohoosleepowner": return Instantiator.kWooHooSleepOwner;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
+                case "partnerbed": return Instantiator.kPartnerBed;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC

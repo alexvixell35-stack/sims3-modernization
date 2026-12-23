@@ -184,6 +184,7 @@ namespace Ts3Agent
             RegisterForceWaitClean(); // ForceWaitCleanHandlers.cs, forced repros of docs/12295
             RegisterForceWoohooEnd(); // ForceWoohooEndHandlers.cs, docs/12299
             RegisterForceNightSpeed(); // ForceNightSpeedHandlers.cs, repros autospeedswitch-force, autospeedswitch-load, alarmpartner-force (docs/12305)
+            RegisterForceBedTakeover(); // ForceBedTakeoverHandlers.cs, repros bedtakenover-force, woohoosleepowner-force, partnerbed-force, bedtakenover-saveload (docs/12303)
         }
 
         static object Ping(Args a)

@@ -818,3 +818,6 @@ cavebusy_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving 
 trailersting_force,ForceWoohooEndHandlers,Live,none: EA's Try for Baby orders of two test Sims in two places (docs/12299 repro),stress,,handler,none
 autospeedswitch_force,ForceNightSpeedHandlers,Live,none: plays another family for a moment and marks Sims asleep; all put back in the same call (docs/12305 repro),stress,,handler,none
 alarmpartner_force,ForceNightSpeedHandlers,Live,none: a cheap alarm clock beside an NPC marked asleep; put back by undo (docs/12305 repro),stress,,handler,none
+bedtakenover_force,ForceBedTakeoverHandlers,Live,"none: two Sims of one household at home, two new single beds; one is ordered to sleep in the other's bed and called out again; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
+woohoosleepowner_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, two new double beds; WooHoo in the bed that is not theirs through EA's own call; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
+partnerbed_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, one new double bed; one of them is ordered to sleep in it; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none

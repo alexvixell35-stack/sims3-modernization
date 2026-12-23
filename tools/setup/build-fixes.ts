@@ -2022,6 +2022,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothLog value="False" />
     <kRoleCutArrive value="True" />
     <kRoleCutAgain value="True" />
+    <kBedTakenOver value="True" />
+    <kWooHooSleepOwner value="True" />
+    <kPartnerBed value="True" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kWorkPushRetry value="True" />

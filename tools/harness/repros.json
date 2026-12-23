@@ -393139,5 +393139,1134 @@
         ]
       }
     }
+  },
+  {
+    "id": "bedtakenover-force",
+    "bug": "a bed taken over by the player's order leaves the old owner's entry behind: he owns no half, his entry still names the bed, and then his autonomous search for sleep skips the free bed (docs/12303)",
+    "fix": "ts3fixes BedTakeover.cs: bedtakenover (default on, EA bug fix), docs/12303",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: two Sims at home: one claims a bed, the other is ordered into it by the player and leaves it again; the first one is looked at last. Same Sims in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116493 up). on: 'verdict: FIXED' (fixed 116494 up). errors 116495 = 0.",
+    "switches": [
+      "bedtakenover"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening, more Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"bedtakenover\":false"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the beds of the Sims on the home lot are taken over by a player's order"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: two Sims at home: one claims a bed, the other is ordered into it by the player and leaves it again; the first one is looked at last",
+        "until": {
+          "cmd": "bedtakenover_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedTakenOverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"bedtakenover\":true"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: the beds of the Sims on the home lot are taken over by a player's order"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: two Sims at home: one claims a bed, the other is ordered into it by the player and leaves it again; the first one is looked at last",
+        "until": {
+          "cmd": "bedtakenover_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedTakenOverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedtakenover force (switch off): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry still names it True; free bed: test passes True, score 0, EA's search finds nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtakenover force (switch on): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry no longer names it False; free bed: test passes True, score 0.62, EA's search finds the free bed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bedtakenover force (switch off): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry still names it True; free bed: test passes True, score 0, EA's search finds nothing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bedtakenover force (switch on): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry no longer names it False; free bed: test passes True, score 0.62, EA's search finds the free bed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtakenover force (switch off): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry still names it True; free bed: test passes True, score 0, EA's search finds nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bedtakenover force (switch on): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry no longer names it False; free bed: test passes True, score 0.62, EA's search finds the free bed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bedtakenover\":true": {
+        "match": [
+          "{\"bedtakenover\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bedtakenover\":false}"
+        ]
+      },
+      "\"bedtakenover\":false": {
+        "match": [
+          "{\"bedtakenover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bedtakenover\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0"
+        ],
+        "noMatch": [
+          "bedtakenover result (switch on): would 116493=1, fixed 116494=1, errors 116495=0",
+          "bedtakenover result (switch off): would 116493=0, fixed 116494=0, errors 116495=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bedtakenover result (switch on): would 116493=0, fixed 116494=1, errors 116495=0"
+        ],
+        "noMatch": [
+          "bedtakenover result (switch off): would 116493=1, fixed 116494=0, errors 116495=0",
+          "bedtakenover result (switch on): would 116493=0, fixed 116494=1, errors 116495=2",
+          "bedtakenover result (switch on): would 116493=1, fixed 116494=0, errors 116495=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohoosleepowner-force",
+    "bug": "after an autonomous WooHoo in someone else's bed both fall asleep there, and the sleep takes the bed from its owner and from the couple's own bed (docs/12303)",
+    "fix": "ts3fixes BedTakeover.cs: woohoosleepowner (default on, EA bug fix), docs/12303",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: an autonomous WooHoo in the third Sim's bed, both then fall asleep there. Same Sims in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116497 up). on: 'verdict: FIXED' (fixed 116498 up). errors 116499 = 0.",
+    "switches": [
+      "woohoosleepowner"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening, more Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosleepowner": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"woohoosleepowner\":false"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a couple with a bed of their own, a third Sim owning both halves of a double bed"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: an autonomous WooHoo in the third Sim's bed, both then fall asleep there",
+        "until": {
+          "cmd": "woohoosleepowner_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSleepOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosleepowner": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"woohoosleepowner\":true"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a couple with a bed of their own, a third Sim owning both halves of a double bed"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: an autonomous WooHoo in the third Sim's bed, both then fall asleep there",
+        "until": {
+          "cmd": "woohoosleepowner_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WooHooSleepOwnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosleepowner": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoosleepowner": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoosleepowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohoosleepowner force (switch off): both sleep after an autonomous WooHoo in another bed: they still own their own bed False/False, they took the other True, halves of the third Sim there 0 of 2; Set ownership for the sleeping partner takes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoosleepowner force (switch on): both sleep after an autonomous WooHoo in another bed: they still own their own bed True/True, they took the other False, halves of the third Sim there 2 of 2; Set ownership for the sleeping partner takes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohoosleepowner force (switch off): both sleep after an autonomous WooHoo in another bed: they still own their own bed False/False, they took the other True, halves of the third Sim there 0 of 2; Set ownership for the sleeping partner takes True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohoosleepowner force (switch on): both sleep after an autonomous WooHoo in another bed: they still own their own bed True/True, they took the other False, halves of the third Sim there 2 of 2; Set ownership for the sleeping partner takes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoosleepowner force (switch off): both sleep after an autonomous WooHoo in another bed: they still own their own bed False/False, they took the other True, halves of the third Sim there 0 of 2; Set ownership for the sleeping partner takes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohoosleepowner force (switch on): both sleep after an autonomous WooHoo in another bed: they still own their own bed True/True, they took the other False, halves of the third Sim there 2 of 2; Set ownership for the sleeping partner takes True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohoosleepowner\":true": {
+        "match": [
+          "{\"woohoosleepowner\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoosleepowner\":false}"
+        ]
+      },
+      "\"woohoosleepowner\":false": {
+        "match": [
+          "{\"woohoosleepowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoosleepowner\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohoosleepowner result (switch off): would 116497=1, fixed 116498=0, errors 116499=0"
+        ],
+        "noMatch": [
+          "woohoosleepowner result (switch on): would 116497=1, fixed 116498=1, errors 116499=0",
+          "woohoosleepowner result (switch off): would 116497=0, fixed 116498=0, errors 116499=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohoosleepowner result (switch on): would 116497=0, fixed 116498=1, errors 116499=0"
+        ],
+        "noMatch": [
+          "woohoosleepowner result (switch off): would 116497=1, fixed 116498=0, errors 116499=0",
+          "woohoosleepowner result (switch on): would 116497=0, fixed 116498=1, errors 116499=2",
+          "woohoosleepowner result (switch on): would 116497=1, fixed 116498=0, errors 116499=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partnerbed-force",
+    "bug": "when one of a couple takes a free double bed, the partner owns the other half but his own bed entry does not name it (docs/12303)",
+    "fix": "ts3fixes BedTakeover.cs: partnerbed (default on, EA bug fix), docs/12303",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: one of the couple lies down in the free double bed. Same Sims in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116500 up). on: 'verdict: FIXED' (fixed 116501 up). errors 116502 = 0.",
+    "switches": [
+      "partnerbed"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening, more Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partnerbed": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"partnerbed\":false"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a double bed, a couple of which one has no bed"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: one of the couple lies down in the free double bed",
+        "until": {
+          "cmd": "partnerbed_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartnerBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partnerbed": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"partnerbed\":true"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a double bed, a couple of which one has no bed"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: one of the couple lies down in the free double bed",
+        "until": {
+          "cmd": "partnerbed_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartnerBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partnerbed": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partnerbed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partnerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partnerbed force (switch off): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partnerbed force (switch on): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partnerbed force (switch off): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partnerbed force (switch on): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partnerbed force (switch off): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partnerbed force (switch on): one of the couple slept in a free double bed: the partner owns the other half True, it is his bed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partnerbed\":true": {
+        "match": [
+          "{\"partnerbed\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partnerbed\":false}"
+        ]
+      },
+      "\"partnerbed\":false": {
+        "match": [
+          "{\"partnerbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partnerbed\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partnerbed result (switch off): would 116500=1, fixed 116501=0, errors 116502=0"
+        ],
+        "noMatch": [
+          "partnerbed result (switch on): would 116500=1, fixed 116501=1, errors 116502=0",
+          "partnerbed result (switch off): would 116500=0, fixed 116501=0, errors 116502=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partnerbed result (switch on): would 116500=0, fixed 116501=1, errors 116502=0"
+        ],
+        "noMatch": [
+          "partnerbed result (switch off): would 116500=1, fixed 116501=0, errors 116502=0",
+          "partnerbed result (switch on): would 116500=0, fixed 116501=1, errors 116502=2",
+          "partnerbed result (switch on): would 116500=1, fixed 116501=0, errors 116502=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bedtakenover-saveload",
+    "bug": "a bed taken over by the player's order leaves a stale entry in the old owner, and the save keeps it (docs/12303)",
+    "fix": "ts3fixes BedTakeover.cs: bedtakenover load pass (default on), docs/12303",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and two loads: the stale entry is made with the switch off, saved, loaded with the switch off (as without the mod), then with it on. Whether the Sims survive the load under the same ids is assumed, not seen: otherwise the line says NOBUG, which is no pass. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN. on load: verdict FIXED, cleared at load 116496 up, errors 116495 stay 0.",
+    "switches": [
+      "bedtakenover"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening, more Sims at home (our choice)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch off",
+        "mustMatch": "\"bedtakenover\":false"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "two Sims, two beds"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "the player's order takes bed 1 from the first Sim",
+        "until": {
+          "cmd": "bedtakenover_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off: the stale entry is made (no undo before the save)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the note and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-bedowner"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-bedowner.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-bedowner.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-bedowner.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "afterload \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the stale entry is still there after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch on",
+        "mustMatch": "\"bedtakenover\":true"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-bedowner.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-bedowner.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "bedtakenover_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "afterload \\(switch on\\).*verdict: FIXED",
+        "note": "on: the load pass has cleared the entry"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BedTakenOverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "note": "on counters (cleared at load 116496)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-bedowner"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bedtakenover": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-bedowner"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedtakenover force (switch off): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry still names it True; free bed: test passes True, score 0, EA's search finds nothing; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtakenover force (switch on): score and test only: the new owner is out of the bed, the old owner owns a half False, his entry no longer names it False; free bed: test passes True, score 0.62, EA's search finds the free bed; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "afterload \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bedtakenover afterload (switch off): the new owner owns the bed True, the old owner owns a half False, his entry still names it True, cleared at load 116496=0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtakenover afterload (switch on): the new owner owns the bed True, the old owner owns a half False, his entry still names it False, cleared at load 116496=1; verdict: FIXED\"}",
+          "{\"line\": \"bedtakenover afterload (switch off): the new owner owns the bed True, the old owner owns a half False, his entry still names it True, cleared at load 116496=0; verdict: NOBUG\"}"
+        ]
+      },
+      "afterload \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bedtakenover afterload (switch on): the new owner owns the bed True, the old owner owns a half False, his entry still names it False, cleared at load 116496=1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bedtakenover afterload (switch off): the new owner owns the bed True, the old owner owns a half False, his entry still names it True, cleared at load 116496=0; verdict: BROKEN\"}",
+          "{\"line\": \"bedtakenover afterload (switch on): the new owner owns the bed True, the old owner owns a half False, his entry still names it False, cleared at load 116496=1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "bedtakenover result (switch on): would 116493=1, fixed 116494=0, errors 116495=0"
+        ],
+        "noMatch": [
+          "bedtakenover result (switch on): would 116493=1, fixed 116494=0, errors 116495=2"
+        ]
+      },
+      "\"bedtakenover\":true": {
+        "match": [
+          "{\"bedtakenover\":true}"
+        ],
+        "noMatch": [
+          "{\"bedtakenover\":false}"
+        ]
+      },
+      "\"bedtakenover\":false": {
+        "match": [
+          "{\"bedtakenover\":false}"
+        ],
+        "noMatch": [
+          "{\"bedtakenover\":true}"
+        ]
+      }
+    }
   }
 ]
