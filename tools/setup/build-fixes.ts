@@ -1672,6 +1672,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kWallWorkout value="True" />
+    <kFertilizeHelped value="True" />
+    <kNightOwlFun value="True" />
+    <kCleanWish value="True" />
+    <kSonicBathWish value="True" />
+    <kPiggyEats value="True" />
   </Current_Tuning>
 </base>
 `;
