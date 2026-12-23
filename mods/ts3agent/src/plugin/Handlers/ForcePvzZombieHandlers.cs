@@ -34,7 +34,7 @@ namespace Ts3Agent
         static readonly string[] kPzfSwitch = { "pvzrepair", "peashooterperma", "voodoopermazombie" };
         static readonly int[] kPzfWould = { 56080, 56083, 56086 };
         const BindingFlags kPzfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sPzfBase;
+        static int[] sPzfBase1662;
         static bool sPzfSet;
         delegate void PzfVoid();
         static PeaShooter sPzfPea;
@@ -68,11 +68,11 @@ namespace Ts3Agent
             if (!sPzfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 56088) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sPzfBase = (int[])c.Clone(); PzfTrigger(part, r); return r; }
+            if (op == "trigger") { sPzfBase1662 = (int[])c.Clone(); PzfTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sPzfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sPzfBase1662 == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kPzfWould[part];
-            int would = c[ws] - sPzfBase[ws], fixd = c[ws + 1] - sPzfBase[ws + 1], err = c[ws + 2] - sPzfBase[ws + 2];
+            int would = c[ws] - sPzfBase1662[ws], fixd = c[ws + 1] - sPzfBase1662[ws + 1], err = c[ws + 2] - sPzfBase1662[ws + 2];
             bool bug;
             string detail = PzfRead(part, out bug);
             bool? on = ModOn(sw);
@@ -165,7 +165,7 @@ namespace Ts3Agent
             }
             if (sPzfMade != null && !sPzfMade.HasBeenDestroyed) sPzfMade.Destroy();
             sPzfMade = null; sPzfPea = null; sPzfDoll = null; sPzfSim = null; sPzfAct = null; sPzfPassed = false;
-            sPzfSet = false; sPzfBase = null;
+            sPzfSet = false; sPzfBase1662 = null;
         }
     }
 }
