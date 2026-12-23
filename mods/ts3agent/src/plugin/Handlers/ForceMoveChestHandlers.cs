@@ -37,7 +37,7 @@ namespace Ts3Agent
 
         static readonly List<IGameObject> sMcfMade = new List<IGameObject>();
         static readonly List<ulong> sMcfSims = new List<ulong>();
-        static GameObject sMcfOld, sMcfNew, sMcfGem, sMcfBook;
+        static GameObject sMcfCase, sMcfOld, sMcfNew, sMcfGem, sMcfBook;
         static ulong sMcfHost;
         static int sMcfHad, sMcfSplit, sMcfW, sMcfF, sMcfE;
         static bool sMcfOn, sMcfWorld;
@@ -71,7 +71,7 @@ namespace Ts3Agent
                 foreach (WorldName w in new List<WorldName>(h.mKeystonePanelsUsed.Keys)) h.mKeystonePanelsUsed[w].Remove(kMcfKey);
             }
             r["undone"] = sMcfMade.Count + sMcfSims.Count;
-            sMcfMade.Clear(); sMcfSims.Clear(); sMcfHost = 0; sMcfOld = sMcfNew = sMcfGem = sMcfBook = null;
+            sMcfMade.Clear(); sMcfSims.Clear(); sMcfHost = 0; sMcfCase = sMcfOld = sMcfNew = sMcfGem = sMcfBook = null;
             return r;
         }
 
@@ -98,10 +98,11 @@ namespace Ts3Agent
             throw new McpException("setup: EA would not pack the " + name + ": " + why);
         }
 
-        static void McfPack()
+        // First step: the case. EA's list of a lot's objects (Lot.GetObjects, which PackFurniture reads too) did not name the case in
+        // the tick it was placed in (r22-mch1), so the packing is a step of its own, a little later.
+        static object McfPlace()
         {
-            Household h = Household.ActiveHousehold;
-            if (h == null || h.SharedFamilyInventory == null) throw new McpException("setup: no family inventory");
+            McfUndo();
             Lot lot = McfLot();
             // EA's own case for gems (Supernatural), two styles, by resource key. Not a treasure chest: that is a buydebug object, EA never packs it.
             GameObject c = null;
@@ -113,11 +114,21 @@ namespace Ts3Agent
             }
             if (c == null) throw new McpException("setup: no display case in this game (Supernatural)");
             sMcfMade.Add(c);
-            foreach (Vector3 at in new Vector3[] { lot.EntryPoint(), lot.GetCenterPosition() })
-            {
-                c.SetPosition(at); c.AddToWorld();
-                if (Array.IndexOf(lot.GetObjects<GameObject>(), c) >= 0) break;  // the entry can lie on the pavement
-            }
+            c.SetPosition(lot.GetCenterPosition()); c.AddToWorld();
+            sMcfCase = c;
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "the display case is placed";
+            return r;
+        }
+
+        static void McfPack()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.SharedFamilyInventory == null) throw new McpException("setup: no family inventory");
+            GameObject c = sMcfCase;
+            if (c == null || c.HasBeenDestroyed) throw new McpException("setup: no display case placed, op place comes first");
+            Lot lot = c.LotCurrent;
+            if (lot == null) throw new McpException("setup: the display case is on no lot");
             sMcfGem = RockGemMetalBase.Make(RockGemMetal.Ruby, true) as GameObject;
             foreach (BookGeneralData d in BookData.BookGeneralDataList.Values) { sMcfBook = BookGeneral.CreateOutOfWorld(d); if (sMcfBook != null) break; }
             if (sMcfGem == null || sMcfBook == null) throw new McpException("setup: no gem or no book");
@@ -157,10 +168,11 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "run");
             if (op == "undo") return McfUndo();
+            if (op == "place") return McfPlace();
             Dictionary<string, object> r = Util.Obj();
             if (op == "run")
             {
-                McfUndo(); McfStart("packchestshare", 118501);
+                McfStart("packchestshare", 118501);
                 McfPack();
                 sMcfTwice = "after the packing the gem is in the old one " + McfIn(sMcfOld, sMcfGem) + ", in the new one " + McfIn(sMcfNew, sMcfGem) + ", the old one keeps its book " + McfIn(sMcfOld, sMcfBook);
                 if (!McfIn(sMcfNew, sMcfGem) || sMcfNew.Inventory.AmountIn<BookGeneral>() != 1) throw new McpException("setup: the new one did not get the gem and a book: " + sMcfTwice);
@@ -315,11 +327,11 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "check");
             if (op == "undo") return McfUndo();
+            if (op == "place") return McfPlace();
             Dictionary<string, object> r = Util.Obj();
             if (op == "plant")
             {
                 if (ModOn("packchestshare") == true) throw new McpException("setup: plant with the switch off");
-                McfUndo();
                 McfPack();
                 bool two = McfIn(sMcfOld, sMcfGem) && McfIn(sMcfNew, sMcfGem), world = a.Str("place", "chest") == "world";
                 if (world) { McfStand(); two = two && McfIn(sMcfOld, sMcfGem); }

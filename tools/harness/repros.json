@@ -270730,6 +270730,14 @@
       {
         "cmd": "packchestshare_force",
         "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
           "op": "run"
         },
         "timeoutS": 60,
@@ -270774,6 +270782,14 @@
         "mustMatch": "\"packchestshare\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
       },
       {
         "cmd": "packchestshare_force",
@@ -270945,6 +270961,14 @@
       {
         "cmd": "packchestshare_force",
         "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
           "op": "run",
           "place": "world"
         },
@@ -270991,6 +271015,14 @@
         "mustMatch": "\"packchestshare\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
       },
       {
         "cmd": "packchestshare_force",
@@ -271791,6 +271823,14 @@
       {
         "cmd": "movechest_save",
         "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
           "op": "plant"
         },
         "timeoutS": 60,
@@ -271991,6 +272031,14 @@
         "timeoutS": 60,
         "waitS": 1,
         "note": "as in an old save"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 3,
+        "note": "the case first; EA lists it only from the next tick on"
       },
       {
         "cmd": "movechest_save",
