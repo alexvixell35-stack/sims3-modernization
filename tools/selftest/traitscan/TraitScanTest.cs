@@ -14,9 +14,32 @@ static class TraitScanTest
         if (!ok) { sFail++; Console.WriteLine("FAIL " + what); }
     }
 
+    static bool Same(List<float> a, float[] b)
+    {
+        if (a.Count != b.Length) return false;
+        for (int i = 0; i < b.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
     static bool Near(float a, float b) { return a - b < 0.0001f && b - a < 0.0001f; }
 
     static List<float> L(params float[] w) { return new List<float>(w); }
+
+    // EA's grandparent / parent branch around the hook: AddWeights(w, pos) then AddWeights(w, neg) on a new list, pos
+    // {20, 20}, neg {1}. gp / par: which branch's lists they are (neither: lists the hook does not hold).
+    static List<float> SimBranch(bool armed, bool gp, bool par)
+    {
+        List<float> w = new List<float>(), pos = L(20f, 20f), neg = L(1f);
+        List<float> skipW = null, skipNeg = null;
+        foreach (List<float> add in new List<float>[] { pos, neg })
+        {
+            if (armed && TraitScanCore.IwSkipNeg(w == skipW, add == skipNeg)) { skipW = null; skipNeg = null; continue; }
+            int which = TraitScanCore.IwNegFirst(armed, w.Count, gp && add == pos, par && add == pos);
+            if (which != 0) { w.AddRange(neg); skipW = w; skipNeg = neg; }
+            w.AddRange(add);
+        }
+        return w;
+    }
 
     static int Main()
     {
@@ -35,6 +58,16 @@ static class TraitScanTest
         Check(Near(TraitScanCore.NegChance(new float[] { 20f }, new float[] { 5f, 1f }, false), 25f / 26f), "mutant (EA): two negatives take the 20");
         Check(Near(TraitScanCore.NegChance(new float[] { 20f, 10f }, new float[0], false), 0f) && Near(TraitScanCore.NegChance(new float[] { 20f, 10f }, new float[0], true), 0f), "no negatives: both orders agree");
         Check(Near(TraitScanCore.NegChance(new float[] { 5f }, new float[] { 5f }, false), TraitScanCore.NegChance(new float[] { 5f }, new float[] { 5f }, true)), "equal weights: both orders agree");
+
+        // 1. the hook on EA's AddWeights: EA's branch adds positives, then negatives, to a new list
+        Check(Same(SimBranch(true, true, false), new float[] { 1f, 20f, 20f }), "fix, grandparent branch: negatives first, each weight once");
+        Check(Same(SimBranch(true, false, true), new float[] { 1f, 20f, 20f }), "fix, parent branch: negatives first, each weight once");
+        Check(Same(SimBranch(false, true, false), new float[] { 20f, 20f, 1f }), "off (EA): positives first");
+        Check(Same(SimBranch(true, false, false), new float[] { 20f, 20f, 1f }), "other lists (the random branch): EA's order");
+        Check(TraitScanCore.IwNegFirst(true, 2, true, false) == 0, "a weight list that holds weights: EA's add");
+        Check(TraitScanCore.IwNegFirst(false, 0, true, true) == 0, "not armed: EA's add");
+        Check(TraitScanCore.IwNegFirst(true, 0, false, true) == 2 && TraitScanCore.IwNegFirst(true, 0, true, false) == 1, "which branch's negatives");
+        Check(!TraitScanCore.IwSkipNeg(true, false) && !TraitScanCore.IwSkipNeg(false, true) && TraitScanCore.IwSkipNeg(true, true), "only the add already made is skipped");
 
         // 2. traitrandomweight
         Check(TraitScanCore.Median(L(20f, 5f, 10f)) == 10f, "median, odd count");

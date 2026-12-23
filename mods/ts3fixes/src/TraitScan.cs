@@ -27,7 +27,8 @@ namespace Ts3Fixes
     //
     // 1. traitinheritweight: Genetics.SelectGeneticTrait's grandparent and parent branches build the weight list
     //    positives first, but decode it negatives first, so a trait is drawn with another trait's weight (Insane, weight
-    //    1, at a positive trait's 20). EA's body runs with the two lists built in decode order (the random branch's order).
+    //    1, at a positive trait's 20). EA's SelectGeneticTrait runs; inside it, EA's Genetics.AddWeights adds the negative
+    //    list first in those two branches (decode order, the random branch's order).
     // 2. traitrandomweight: 11 visible personality traits have RandomWeight 0 (the XML column default), so the game's
     //    rolls (generated Sims and pets, newborns, inherited traits) never pick them. While one of EA's roll methods runs
     //    they weigh the median weight of the visible traits of their species; afterwards EA's 0 is back.
@@ -42,11 +43,12 @@ namespace Ts3Fixes
     // 6. hydrophobicpetpuddle: both PlayInPuddle tests refuse an autonomous NeatPet; a HydrophobicPet is refused too.
     public static partial class Fixes
     {
-        static readonly FieldInfo sTrsGp = typeof(Genetics).GetField("kInheritGrandparentTrait", kStaticAll);
-        static readonly FieldInfo sTrsPar = typeof(Genetics).GetField("kInheritParentTrait", kStaticAll);
-        static readonly MethodInfo sTrsAddToBaby = typeof(Genetics).GetMethod("AddTraitToBaby", kStaticAll);
+        static int sTrsErrors;  // of v0.3.6, used only by the kept released bodies
+        static int sTrsInherit;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sTrsNpd = typeof(Trait).GetField("mNonPersistableData", kInstAll);
         static readonly FieldInfo sTrsNpdWeight = sTrsNpd == null ? null : sTrsNpd.FieldType.GetField("mRandomWeight", kInstAll);
+        static readonly FieldInfo sTrsGp = typeof(Genetics).GetField("kInheritGrandparentTrait", kStaticAll);
+        static readonly FieldInfo sTrsPar = typeof(Genetics).GetField("kInheritParentTrait", kStaticAll);
         static readonly FieldInfo sTrsTmDesc = typeof(TraitManager).GetField("mSimDescription", kInstAll);
         const string kTrsCpKey = "Gameplay/Abstracts/AthleticGameObject/WorkOut:CouchPotatoTraitGreyedTooltip";
 
@@ -75,8 +77,8 @@ namespace Ts3Fixes
 
         static void ApplyTraitScan()
         {
-            if (sTrsGp == null || sTrsPar == null || sTrsAddToBaby == null) sTrsMissing += " Genetics.kInheritGrandparentTrait/kInheritParentTrait/AddTraitToBaby";
             if (sTrsNpdWeight == null) sTrsMissing += " Trait.mNonPersistableData.mRandomWeight";
+            if (sTrsGp == null || sTrsPar == null) sTrsMissing += " Genetics.kInheritGrandparentTrait/kInheritParentTrait";
             if (sTrsTmDesc == null) sTrsMissing += " TraitManager.mSimDescription";
             ulong[] game = { (ulong)TraitNames.Good, (ulong)TraitNames.MeanSpirited, (ulong)TraitNames.GeniusPet, (ulong)TraitNames.CluelessPet,
                 (ulong)TraitNames.LoyalPet, (ulong)TraitNames.IndependentPet, (ulong)TraitNames.FriendlyPet, (ulong)TraitNames.ShyPet,
@@ -84,7 +86,8 @@ namespace Ts3Fixes
             for (int i = 0; i < game.Length; i++) if (game[i] != TraitScanCore.kPairs[i]) { sTrsMissing += " pair-guid-" + i; }
             if (sTrsMissing.Length != 0) AppliedLog().Add("traitscan: not found:" + sTrsMissing);
             Type lt = typeof(List<Trait>), src = typeof(List<Genetics.InheritedTraitSource>), names = typeof(List<TraitNames>), sd = typeof(SimDescription), cb = typeof(GreyedOutTooltipCallback).MakeByRefType();
-            Patch(typeof(Genetics), "SelectGeneticTrait", new Type[] { typeof(Random), typeof(float), src, typeof(bool).MakeByRefType(), sd, lt, lt, lt, lt, lt, lt, names }, typeof(TrsSelHook), "SelHook", "SelOrig");  // runs EA's when a handle is missing
+            Patch(typeof(Genetics), "SelectGeneticTrait", new Type[] { typeof(Random), typeof(float), src, typeof(bool).MakeByRefType(), sd, lt, lt, lt, lt, lt, lt, names }, typeof(TrsSelHook), "SelHook", "SelOrig");
+            Patch(typeof(Genetics), "AddWeights", new Type[] { typeof(List<float>), lt }, typeof(TrsWeightsHook), "AddHook", "AddOrig");  // without it SelHook changes nothing
             Patch(typeof(Genetics), "InheritTraits", new Type[] { lt, lt, lt, typeof(float), typeof(Random), sd, sd, sd, names, src, typeof(CASAgeGenderFlags) }, typeof(TrsScopeHook), "InhHook", "InhOrig");
             Patch(typeof(Genetics), "AssignTraits", new Type[] { sd, sd, sd, typeof(bool), typeof(float), typeof(Random) }, typeof(TrsScopeHook), "AsgHook", "AsgOrig");
             Patch(typeof(GeneticsPet), "AssignTraits", new Type[] { sd, sd, sd, typeof(Random) }, typeof(TrsScopeHook), "PetHook", "PetOrig");
@@ -213,6 +216,16 @@ namespace Ts3Fixes
                 try { return InhOrig(remainingTraits, negativeTraits, horribleTraits, averageMood, rnd, mom, dad, babySim, babyTraitNames, traitSources, age); }
                 finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
             }
+
+            // InhHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static Genetics.TraitOutcome InhHook_v036(List<Trait> remainingTraits, List<Trait> negativeTraits, List<Trait> horribleTraits, float averageMood, Random rnd, SimDescription mom, SimDescription dad, SimDescription babySim, List<TraitNames> babyTraitNames, List<Genetics.InheritedTraitSource> traitSources, CASAgeGenderFlags age)
+            {
+                TraitManager prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = babySim != null && TrsEnter(babySim.TraitManager, TrsScopePlayer(babySim, mom, dad), true); } catch (Exception) { sTrsErrors++; entered = false; }
+                try { return InhOrig(remainingTraits, negativeTraits, horribleTraits, averageMood, rnd, mom, dad, babySim, babyTraitNames, traitSources, age); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
+            }
             public static Genetics.TraitOutcome InhOrig(List<Trait> remainingTraits, List<Trait> negativeTraits, List<Trait> horribleTraits, float averageMood, Random rnd, SimDescription mom, SimDescription dad, SimDescription babySim, List<TraitNames> babyTraitNames, List<Genetics.InheritedTraitSource> traitSources, CASAgeGenderFlags age)
             { return Genetics.TraitOutcome.Average; } // receives Genetics.InheritTraits's original header
 
@@ -225,6 +238,16 @@ namespace Ts3Fixes
                 try { return AsgOrig(newSim, dad, mom, interactive, averageMood, pregoRandom); }
                 finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
             }
+
+            // AsgHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static Genetics.TraitOutcome AsgHook_v036(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom)
+            {
+                TraitManager prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = !interactive && newSim != null && TrsEnter(newSim.TraitManager, TrsScopePlayer(newSim, mom, dad), true); } catch (Exception) { sTrsErrors++; entered = false; }
+                try { return AsgOrig(newSim, dad, mom, interactive, averageMood, pregoRandom); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
+            }
             public static Genetics.TraitOutcome AsgOrig(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom)
             { return Genetics.TraitOutcome.Average; } // receives Genetics.AssignTraits's original header
 
@@ -234,6 +257,16 @@ namespace Ts3Fixes
                 TraitManager prevTm = sTrsTm;
                 bool prevPlayer = sTrsPlayer, entered = false;
                 try { entered = newSim != null && TrsEnter(newSim.TraitManager, TrsScopePlayer(newSim, mom, dad), true); } catch (Exception) { TrsCount(kTrsErr); entered = false; }
+                try { PetOrig(newSim, dad, mom, pregoRandom); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
+            }
+
+            // PetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void PetHook_v036(SimDescription newSim, SimDescription dad, SimDescription mom, Random pregoRandom)
+            {
+                TraitManager prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = newSim != null && TrsEnter(newSim.TraitManager, TrsScopePlayer(newSim, mom, dad), true); } catch (Exception) { sTrsErrors++; entered = false; }
                 try { PetOrig(newSim, dad, mom, pregoRandom); }
                 finally { if (entered) TrsExit(prevTm, prevPlayer, true); }
             }
@@ -251,6 +284,16 @@ namespace Ts3Fixes
                 try { AddOrig(NumberToAdd, duringGameplay); }
                 finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void AddHook_v036(int NumberToAdd, bool duringGameplay)
+            {
+                TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
+                try { AddOrig(NumberToAdd, duringGameplay); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
+            }
             public void AddOrig(int NumberToAdd, bool duringGameplay) { } // receives TraitManager.AddRandomTrait(int, bool)'s original header
 
             public bool RandHook(int numberToRandomize)
@@ -258,6 +301,16 @@ namespace Ts3Fixes
                 TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
                 bool prevPlayer = sTrsPlayer, entered = false;
                 try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { TrsCount(kTrsErr); entered = false; }
+                try { return RandOrig(numberToRandomize); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
+            }
+
+            // RandHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool RandHook_v036(int numberToRandomize)
+            {
+                TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
                 try { return RandOrig(numberToRandomize); }
                 finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
@@ -292,163 +345,134 @@ namespace Ts3Fixes
                 conflictingTrait = c;
                 return true;
             }
+
+            // ConfHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool ConfHook_v036(TraitNames traitName, out Trait conflictingTrait)
+            {
+                bool r = ConfOrig(traitName, out conflictingTrait);
+                if (r || sTrsDepth == 0) return r;
+                Trait c = null;
+                try { c = TrsContra((TraitManager)(object)this, traitName); } catch (Exception) { sTrsErrors++; c = null; }
+                if (c == null) return r;
+                conflictingTrait = c;
+                return true;
+            }
             public bool ConfOrig(TraitNames traitName, out Trait conflictingTrait) { conflictingTrait = null; return false; } // receives TraitManager.IsConflictingTrait's original header
         }
 
         // ---- 1. traitinheritweight -----------------------------------------------------------------------------------
-        static void TrsAddWeights(List<float> weights, List<Trait> traits)
-        {
-            foreach (Trait trait in traits) weights.Add(trait.RandomWeight);  // EA's Genetics.AddWeights
-        }
-
-        static bool TrsAddToBaby(List<TraitNames> babyTraitNames, SimDescription babySim, List<Trait> toAddFrom, int index, List<Genetics.InheritedTraitSource> traitSources, Genetics.InheritedTraitSource source)
-        {
-            return (bool)sTrsAddToBaby.Invoke(null, new object[] { babyTraitNames, babySim, toAddFrom, index, traitSources, source });  // EA's Genetics.AddTraitToBaby
-        }
-
-        // EA's Genetics.SelectGeneticTrait; the only change: the grandparent and parent branches add the negative weights
-        // first, the order their decode (and EA's random branch) reads.
-        static bool TrsSelect(float gpChance, float parentChance, Random rnd, float traitSource, List<Genetics.InheritedTraitSource> traitSources, ref bool foundNeg, SimDescription babySim, List<Trait> grandparentPosTraits, List<Trait> grandparentNegTraits, List<Trait> parentPosTraits, List<Trait> parentNegTraits, List<Trait> remainingTraits, List<Trait> negativeTraits, List<TraitNames> babyTraitNames)
-        {
-            bool flag = false;
-            if (traitSource < gpChance)
-            {
-                if (!foundNeg)
-                {
-                    int num = grandparentPosTraits.Count + grandparentNegTraits.Count;
-                    while (!flag && num > 0)
-                    {
-                        List<float> list = new List<float>();
-                        TrsAddWeights(list, grandparentNegTraits);  // EA: positives first
-                        TrsAddWeights(list, grandparentPosTraits);
-                        TrsCount(kTrsInherit);
-                        int weightedIndex = RandomUtil.GetWeightedIndex(list, rnd);
-                        if (weightedIndex >= grandparentNegTraits.Count)
-                        {
-                            weightedIndex -= grandparentNegTraits.Count;
-                            flag = TrsAddToBaby(babyTraitNames, babySim, grandparentPosTraits, weightedIndex, traitSources, Genetics.InheritedTraitSource.Grandparent);
-                        }
-                        else
-                        {
-                            flag = TrsAddToBaby(babyTraitNames, babySim, grandparentNegTraits, weightedIndex, traitSources, Genetics.InheritedTraitSource.Grandparent);
-                            if (flag) foundNeg = true;
-                        }
-                        num = grandparentPosTraits.Count + grandparentNegTraits.Count;
-                    }
-                    if (flag) return flag;
-                }
-                else
-                {
-                    int count = grandparentPosTraits.Count;
-                    while (!flag && count > 0)
-                    {
-                        List<float> list2 = new List<float>();
-                        TrsAddWeights(list2, grandparentPosTraits);
-                        int weightedIndex2 = RandomUtil.GetWeightedIndex(list2, rnd);
-                        flag = TrsAddToBaby(babyTraitNames, babySim, grandparentPosTraits, weightedIndex2, traitSources, Genetics.InheritedTraitSource.Grandparent);
-                        count = grandparentPosTraits.Count;
-                    }
-                    if (flag) return flag;
-                }
-            }
-            else if (traitSource < parentChance)
-            {
-                if (!foundNeg)
-                {
-                    int num2 = parentPosTraits.Count + parentNegTraits.Count;
-                    while (!flag && num2 > 0)
-                    {
-                        List<float> list3 = new List<float>();
-                        TrsAddWeights(list3, parentNegTraits);  // EA: positives first
-                        TrsAddWeights(list3, parentPosTraits);
-                        TrsCount(kTrsInherit);
-                        int weightedIndex3 = RandomUtil.GetWeightedIndex(list3, rnd);
-                        if (weightedIndex3 >= parentNegTraits.Count)
-                        {
-                            weightedIndex3 -= parentNegTraits.Count;
-                            flag = TrsAddToBaby(babyTraitNames, babySim, parentPosTraits, weightedIndex3, traitSources, Genetics.InheritedTraitSource.Parent);
-                        }
-                        else
-                        {
-                            flag = TrsAddToBaby(babyTraitNames, babySim, parentNegTraits, weightedIndex3, traitSources, Genetics.InheritedTraitSource.Parent);
-                            if (flag) foundNeg = true;
-                        }
-                        num2 = parentPosTraits.Count + parentNegTraits.Count;
-                    }
-                    if (flag) return flag;
-                }
-                else
-                {
-                    int count2 = parentPosTraits.Count;
-                    while (!flag && count2 > 0)
-                    {
-                        List<float> list4 = new List<float>();
-                        TrsAddWeights(list4, parentPosTraits);
-                        int weightedIndex4 = RandomUtil.GetWeightedIndex(list4, rnd);
-                        flag = TrsAddToBaby(babyTraitNames, babySim, parentPosTraits, weightedIndex4, traitSources, Genetics.InheritedTraitSource.Parent);
-                        count2 = parentPosTraits.Count;
-                    }
-                    if (flag) return flag;
-                }
-            }
-            if (!foundNeg)
-            {
-                int num3 = negativeTraits.Count + remainingTraits.Count;
-                while (!flag && num3 > 0)
-                {
-                    List<float> list5 = new List<float>();
-                    TrsAddWeights(list5, negativeTraits);
-                    TrsAddWeights(list5, remainingTraits);
-                    int weightedIndex5 = RandomUtil.GetWeightedIndex(list5, rnd);
-                    if (weightedIndex5 >= negativeTraits.Count)
-                    {
-                        weightedIndex5 -= negativeTraits.Count;
-                        flag = TrsAddToBaby(babyTraitNames, babySim, remainingTraits, weightedIndex5, traitSources, Genetics.InheritedTraitSource.Random);
-                    }
-                    else
-                    {
-                        flag = TrsAddToBaby(babyTraitNames, babySim, negativeTraits, weightedIndex5, traitSources, Genetics.InheritedTraitSource.Random);
-                        if (flag) foundNeg = true;
-                    }
-                    num3 = negativeTraits.Count + remainingTraits.Count;
-                }
-                return flag;
-            }
-            int count3 = remainingTraits.Count;
-            while (!flag && count3 > 0)
-            {
-                List<float> list6 = new List<float>();
-                TrsAddWeights(list6, remainingTraits);
-                int weightedIndex6 = RandomUtil.GetWeightedIndex(list6, rnd);
-                flag = TrsAddToBaby(babyTraitNames, babySim, remainingTraits, weightedIndex6, traitSources, Genetics.InheritedTraitSource.Random);
-                count3 = remainingTraits.Count;
-            }
-            return flag;
-        }
+        // EA's SelectGeneticTrait always runs. While it runs with the fix on and foundNeg false (the grandparent and parent
+        // branches that add both lists), its four lists are kept here. EA's AddWeights adds the positive list to an empty
+        // weight list first and the negative list second; the hook adds the matching negative list first (EA's AddWeights)
+        // and skips EA's next add of that negative list to the same weight list. The random branch's lists are other
+        // objects, so its adds stay EA's. Rules: TraitScanCore.IwNegFirst / IwSkipNeg.
+        static bool sTrsIwOn;
+        static List<Trait> sTrsIwGpPos, sTrsIwGpNeg, sTrsIwParPos, sTrsIwParNeg, sTrsIwSkipNeg;
+        static List<float> sTrsIwSkipW;
 
         public class TrsSelHook
         {
             public static bool SelHook(Random rnd, float traitSource, List<Genetics.InheritedTraitSource> traitSources, ref bool foundNeg, SimDescription babySim, List<Trait> grandparentPosTraits, List<Trait> grandparentNegTraits, List<Trait> parentPosTraits, List<Trait> parentNegTraits, List<Trait> remainingTraits, List<Trait> negativeTraits, List<TraitNames> babyTraitNames)
             {
                 bool fix = false;
-                float gp = 0f, par = 0f;
                 try
                 {
-                    if (sTrsGp != null && sTrsPar != null && sTrsAddToBaby != null)
+                    bool may = !foundNeg;
+                    fix = may && ShortcutOn("traitinheritweight")
+                        && TraitScanCore.Applies(true, ShortcutOn("traitinheritweighthh"), sTrsDepth == 0 || sTrsPlayer);
+                    // would: a grandparent or parent branch with both lists filled, decoded in the wrong order by EA
+                    if (may && !fix && sTrsGp != null && sTrsPar != null)
                     {
-                        gp = (float)sTrsGp.GetValue(null); par = (float)sTrsPar.GetValue(null);
-                        fix = ShortcutOn("traitinheritweight") && TraitScanCore.Applies(true, ShortcutOn("traitinheritweighthh"), sTrsDepth == 0 || sTrsPlayer);
-                        // would: a grandparent or parent branch with both lists filled, decoded in the wrong order by EA
-                        if (!fix && !foundNeg && (traitSource < gp ? grandparentPosTraits.Count > 0 && grandparentNegTraits.Count > 0
-                            : traitSource < par && parentPosTraits.Count > 0 && parentNegTraits.Count > 0)) TrsCount(kTrsInheritWould);
+                        float gpc = (float)sTrsGp.GetValue(null), parc = (float)sTrsPar.GetValue(null);
+                        if (traitSource < gpc ? grandparentPosTraits.Count > 0 && grandparentNegTraits.Count > 0
+                            : traitSource < parc && parentPosTraits.Count > 0 && parentNegTraits.Count > 0) TrsCount(kTrsInheritWould);
                     }
                 }
                 catch (Exception) { TrsCount(kTrsErr); fix = false; }
                 if (!fix) return SelOrig(rnd, traitSource, traitSources, ref foundNeg, babySim, grandparentPosTraits, grandparentNegTraits, parentPosTraits, parentNegTraits, remainingTraits, negativeTraits, babyTraitNames);
-                return TrsSelect(gp, par, rnd, traitSource, traitSources, ref foundNeg, babySim, grandparentPosTraits, grandparentNegTraits, parentPosTraits, parentNegTraits, remainingTraits, negativeTraits, babyTraitNames);
+                bool on = sTrsIwOn;
+                List<Trait> gp = sTrsIwGpPos, gn = sTrsIwGpNeg, pp = sTrsIwParPos, pn = sTrsIwParNeg, sn = sTrsIwSkipNeg;
+                List<float> sw = sTrsIwSkipW;
+                sTrsIwOn = true; sTrsIwGpPos = grandparentPosTraits; sTrsIwGpNeg = grandparentNegTraits; sTrsIwParPos = parentPosTraits; sTrsIwParNeg = parentNegTraits;
+                sTrsIwSkipNeg = null; sTrsIwSkipW = null;
+                try { return SelOrig(rnd, traitSource, traitSources, ref foundNeg, babySim, grandparentPosTraits, grandparentNegTraits, parentPosTraits, parentNegTraits, remainingTraits, negativeTraits, babyTraitNames); }
+                finally { sTrsIwOn = on; sTrsIwGpPos = gp; sTrsIwGpNeg = gn; sTrsIwParPos = pp; sTrsIwParNeg = pn; sTrsIwSkipNeg = sn; sTrsIwSkipW = sw; }
+            }
+
+            // SelHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool SelHook_v036(Random rnd, float traitSource, List<Genetics.InheritedTraitSource> traitSources, ref bool foundNeg, SimDescription babySim, List<Trait> grandparentPosTraits, List<Trait> grandparentNegTraits, List<Trait> parentPosTraits, List<Trait> parentNegTraits, List<Trait> remainingTraits, List<Trait> negativeTraits, List<TraitNames> babyTraitNames)
+            {
+                bool fix = false;
+                try
+                {
+                    fix = !foundNeg && ShortcutOn("traitinheritweight")
+                        && TraitScanCore.Applies(true, ShortcutOn("traitinheritweighthh"), sTrsDepth == 0 || sTrsPlayer);
+                }
+                catch (Exception) { sTrsErrors++; fix = false; }
+                if (!fix) return SelOrig(rnd, traitSource, traitSources, ref foundNeg, babySim, grandparentPosTraits, grandparentNegTraits, parentPosTraits, parentNegTraits, remainingTraits, negativeTraits, babyTraitNames);
+                bool on = sTrsIwOn;
+                List<Trait> gp = sTrsIwGpPos, gn = sTrsIwGpNeg, pp = sTrsIwParPos, pn = sTrsIwParNeg, sn = sTrsIwSkipNeg;
+                List<float> sw = sTrsIwSkipW;
+                sTrsIwOn = true; sTrsIwGpPos = grandparentPosTraits; sTrsIwGpNeg = grandparentNegTraits; sTrsIwParPos = parentPosTraits; sTrsIwParNeg = parentNegTraits;
+                sTrsIwSkipNeg = null; sTrsIwSkipW = null;
+                try { return SelOrig(rnd, traitSource, traitSources, ref foundNeg, babySim, grandparentPosTraits, grandparentNegTraits, parentPosTraits, parentNegTraits, remainingTraits, negativeTraits, babyTraitNames); }
+                finally { sTrsIwOn = on; sTrsIwGpPos = gp; sTrsIwGpNeg = gn; sTrsIwParPos = pp; sTrsIwParNeg = pn; sTrsIwSkipNeg = sn; sTrsIwSkipW = sw; }
             }
             public static bool SelOrig(Random rnd, float traitSource, List<Genetics.InheritedTraitSource> traitSources, ref bool foundNeg, SimDescription babySim, List<Trait> grandparentPosTraits, List<Trait> grandparentNegTraits, List<Trait> parentPosTraits, List<Trait> parentNegTraits, List<Trait> remainingTraits, List<Trait> negativeTraits, List<TraitNames> babyTraitNames)
             { return false; } // receives Genetics.SelectGeneticTrait's original header
+        }
+
+        public class TrsWeightsHook
+        {
+            public static void AddHook(List<float> weights, List<Trait> traits)
+            {
+                List<Trait> neg = null;
+                bool skip = false;
+                try
+                {
+                    if (sTrsIwOn && weights != null && traits != null)
+                    {
+                        skip = TraitScanCore.IwSkipNeg(weights == sTrsIwSkipW, traits == sTrsIwSkipNeg);
+                        int which = skip ? 0 : TraitScanCore.IwNegFirst(true, weights.Count, traits == sTrsIwGpPos, traits == sTrsIwParPos);
+                        neg = which == 1 ? sTrsIwGpNeg : which == 2 ? sTrsIwParNeg : null;
+                    }
+                }
+                catch (Exception) { TrsCount(kTrsErr); neg = null; skip = false; }
+                if (skip) { sTrsIwSkipW = null; sTrsIwSkipNeg = null; return; }  // already added, before the positives
+                if (neg != null)
+                {
+                    AddOrig(weights, neg);
+                    sTrsIwSkipW = weights; sTrsIwSkipNeg = neg;
+                    TrsCount(kTrsInherit);
+                }
+                AddOrig(weights, traits);
+            }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void AddHook_v036(List<float> weights, List<Trait> traits)
+            {
+                List<Trait> neg = null;
+                bool skip = false;
+                try
+                {
+                    if (sTrsIwOn && weights != null && traits != null)
+                    {
+                        skip = TraitScanCore.IwSkipNeg(weights == sTrsIwSkipW, traits == sTrsIwSkipNeg);
+                        int which = skip ? 0 : TraitScanCore.IwNegFirst(true, weights.Count, traits == sTrsIwGpPos, traits == sTrsIwParPos);
+                        neg = which == 1 ? sTrsIwGpNeg : which == 2 ? sTrsIwParNeg : null;
+                    }
+                }
+                catch (Exception) { sTrsErrors++; neg = null; skip = false; }
+                if (skip) { sTrsIwSkipW = null; sTrsIwSkipNeg = null; return; }  // already added, before the positives
+                if (neg != null)
+                {
+                    AddOrig(weights, neg);
+                    sTrsIwSkipW = weights; sTrsIwSkipNeg = neg;
+                    sTrsInherit++;
+                }
+                AddOrig(weights, traits);
+            }
+            public static void AddOrig(List<float> weights, List<Trait> traits) { } // receives Genetics.AddWeights's original header
         }
 
         // ---- 3. lovestoswimscuba -------------------------------------------------------------------------------------
@@ -469,6 +493,14 @@ namespace Ts3Fixes
                 RemOrig(actor, guid);
                 if (guid != TraitNames.LovesToSwim) return;
                 try { TrsSwimRemove(actor); } catch (Exception) { TrsCount(kTrsErr); }
+            }
+
+            // RemHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void RemHook_v036(SimDescription actor, TraitNames guid)
+            {
+                RemOrig(actor, guid);
+                if (guid != TraitNames.LovesToSwim) return;
+                try { TrsSwimRemove(actor); } catch (Exception) { sTrsErrors++; }
             }
             public void RemOrig(SimDescription actor, TraitNames guid) { } // receives TraitManager.RemoveTraitSkillGainModifiers's original header
         }
@@ -556,7 +588,7 @@ namespace Ts3Fixes
             return line;
         }
 
-        // 'status': hooks in place (12 on a full install), the medians traitrandomweight uses and, per fix, how often it
+        // 'status': hooks in place (13 on a full install), the medians traitrandomweight uses and, per fix, how often it
         // acted this session: decode-order weight lists, rolls with the weights in place (failed writes), scuba gains
         // taken back, pair conflicts answered, jog and puddle tests refused.
         // 'result' (all six lines) or 'result <switch>' (one line): see TrsResult.
@@ -571,7 +603,7 @@ namespace Ts3Fixes
             }
             if (op != "status") return "traitscan <status|result [switch]>";
             int[] k = PatchCounters();
-            int hooks = EpSwapCount(typeof(TrsSelHook)) + EpSwapCount(typeof(TrsScopeHook)) + EpSwapCount(typeof(TrsGiftHook)) + EpSwapCount(typeof(TrsConfHook))
+            int hooks = EpSwapCount(typeof(TrsSelHook)) + EpSwapCount(typeof(TrsWeightsHook)) + EpSwapCount(typeof(TrsScopeHook)) + EpSwapCount(typeof(TrsGiftHook)) + EpSwapCount(typeof(TrsConfHook))
                 + EpSwapCount(typeof(TrsSwimHook)) + EpSwapCount(typeof(TrsJogHook)) + EpSwapCount(typeof(TrsPuddleHook));
             string med = "";
             try
@@ -580,7 +612,7 @@ namespace Ts3Fixes
                 if (d != null) foreach (TraitNames n in kTrsZeroWeight) { float m = 0f; d.TryGetValue((ulong)n, out m); med += (med.Length == 0 ? "" : ",") + n + ":" + m; }
             }
             catch (Exception) { TrsCount(kTrsErr); }
-            return "traitscan: status hooks=" + hooks + "/12 traitinheritweight=" + k[kTrsInherit] + " traitrandomweight=" + k[kTrsWeightRolls] + " weight-fails=" + k[kTrsWeightFail]
+            return "traitscan: status hooks=" + hooks + "/13 traitinheritweight=" + k[kTrsInherit] + " traitrandomweight=" + k[kTrsWeightRolls] + " weight-fails=" + k[kTrsWeightFail]
                 + " lovestoswimscuba=" + k[kTrsSwim] + " traitrollconflicts=" + k[kTrsConf] + " couchpotatojog=" + k[kTrsJog] + " hydrophobicpetpuddle=" + k[kTrsPuddle]
                 + " errors=" + k[kTrsErr] + " not-found=" + (sTrsMissing.Length == 0 ? "none" : sTrsMissing.Trim()) + " medians=" + (med.Length == 0 ? "none" : med)
                 + " switches=" + TrsSw("traitinheritweight") + (ShortcutOn("traitrandomweight") ? "1" : "0") + TrsSw("lovestoswimscuba") + TrsSw("traitrollconflicts")

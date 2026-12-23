@@ -30,6 +30,18 @@ namespace Ts3Fixes
             return total > 0f ? hit / total : 0f;
         }
 
+        // The hook on EA's Genetics.AddWeights inside SelectGeneticTrait (armed: the fix applies and foundNeg is false). An add
+        // of the grandparent (1) or parent (2) positive list to an empty weight list first adds that branch's negative list;
+        // 0: EA's add as it is (a weight list that already holds weights, any other list, or not armed).
+        public static int IwNegFirst(bool armed, int weightsCount, bool gpPos, bool parPos)
+        {
+            if (!armed || weightsCount != 0) return 0;
+            return gpPos ? 1 : parPos ? 2 : 0;
+        }
+
+        // EA's next add of the negative list the hook already added, to the same weight list, is skipped.
+        public static bool IwSkipNeg(bool sameWeights, bool sameNeg) { return sameWeights && sameNeg; }
+
         // ---- 2. traitrandomweight ----
         // Median of the positive weights (0 when there is none).
         public static float Median(List<float> weights)
@@ -85,3 +97,8 @@ namespace Ts3Fixes
         public static bool PuddleBlocks(bool autonomous, bool hydrophobicPet) { return autonomous && hydrophobicPet; }
     }
 }
+// mutant: ["negatives added before a list that already holds weights", "if (!armed || weightsCount != 0) return 0;", "if (!armed) return 0;"]
+// mutant: ["added when not armed", "if (!armed || weightsCount != 0) return 0;", "if (weightsCount != 0) return 0;"]
+// mutant: ["parent branch left in EA's order", "return gpPos ? 1 : parPos ? 2 : 0;", "return gpPos ? 1 : 0;"]
+// mutant: ["another list's add skipped", "public static bool IwSkipNeg(bool sameWeights, bool sameNeg) { return sameWeights && sameNeg; }", "public static bool IwSkipNeg(bool sameWeights, bool sameNeg) { return sameWeights; }"]
+// mutant: ["EA's negative add made twice", "public static bool IwSkipNeg(bool sameWeights, bool sameNeg) { return sameWeights && sameNeg; }", "public static bool IwSkipNeg(bool sameWeights, bool sameNeg) { return false; }"]

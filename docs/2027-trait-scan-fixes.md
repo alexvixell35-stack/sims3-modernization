@@ -5,11 +5,11 @@ GameplayData.package). Built, not run in game.
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (all default on): `traitinheritweight`, `traitrandomweight`, `lovestoswimscuba`, `traitrollconflicts`,
+Switches (default on; `traitinheritweight`, its `hh` and `traitrandomweight` are off since v0.3.6): `traitinheritweight`, `traitrandomweight`, `lovestoswimscuba`, `traitrollconflicts`,
 `couchpotatojog`, `hydrophobicpetpuddle`; each but `traitrandomweight` has an `...hh` switch. The base switch never acts
 when a household, selected or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA bug and the
 fix keeps EA's own path). Code: `mods/ts3fixes/src/TraitScan.cs`, rules in `TraitScanCore.cs`, self-check
-`tools/selftest/traitscan` (33 rows), repro `traitscan-check`, status op `TraitScanCheck`. Counters 22480-22519 (below), nothing saved, no
+`tools/selftest/traitscan` (41 rows), repro `traitscan-check`, status op `TraitScanCheck`. Counters 22480-22519 (below), nothing saved, no
 Sim's existing traits change.
 
 Scope of a trait roll: a newborn has no household while its traits are rolled, so its parents give the scope (any parent
@@ -23,8 +23,17 @@ is unknown scope, so only the `hh` switch covers it. With the defaults both are 
   `neg[index]`, else `pos[index - neg.Count]`). The random branch builds negatives first and is right.
 - Effect: a parent with Insane (weight 1) next to two positive traits (20 each) passes Insane at 20 in 41, not 1 in 41;
   the positive traits trade weights among themselves.
-- Fix: the hook runs EA's body with the two lists built negatives first (the decode order). Everything else is EA's,
-  including `AddTraitToBaby` (called through reflection) and the two private tunables (read each call).
+- Fix (reworked 2026-12-16; his PR's hook ran a retyped copy of the method): EA's `SelectGeneticTrait` always runs.
+  While it runs with the fix on and `foundNeg` false, a second hook on EA's `Genetics.AddWeights` acts: an add of the
+  grandparent or parent positive list to an empty weight list first adds that branch's negative list (EA's
+  `AddWeights`), and EA's next add of that negative list to the same weight list is skipped. The list is then built in
+  decode order; the draw, the decode and `AddTraitToBaby` are EA's. The random branch passes other list objects, so its
+  adds stay EA's. With `foundNeg` true EA adds the positive list only and the hook does nothing. Rules:
+  `TraitScanCore.IwNegFirst` / `IwSkipNeg`.
+- [inferred, from his PR's reading of the method] EA builds these two lists with `AddWeights(list, pos)` then
+  `AddWeights(list, neg)` on a new list, and `AddWeights` is `static void (List<float>, List<Trait>)`. If either is
+  wrong the hook never sees the pattern (or the swap is refused, named in the applied log) and the game draws as EA
+  does. Fact request R7-TIW below.
 - Scope: `InheritTraits` (the only caller) passes the parents' scope; `hh` for household parents.
 
 ## 2. `traitrandomweight`: 11 visible traits are never rolled [verified data, inferred intent]
@@ -104,10 +113,23 @@ is unknown scope, so only the `hh` switch covers it. With the defaults both are 
 
 ## Status line
 
-`TraitScanCheck status`: `hooks=n/12`, per fix how often it acted this session (`traitinheritweight` = weight lists
-built in decode order, `traitrandomweight` = rolls with the weights in place, `weight-fails`, `lovestoswimscuba` = gains
+`TraitScanCheck status`: `hooks=n/13`, per fix how often it acted this session (`traitinheritweight` = weight lists
+built in decode order (negative lists added first by the AddWeights hook), `traitrandomweight` = rolls with the weights in place, `weight-fails`, `lovestoswimscuba` = gains
 taken back, `traitrollconflicts` = pair conflicts answered, `couchpotatojog` / `hydrophobicpetpuddle` = tests refused),
 `errors`, `not-found`, `medians` and `switches` (11 digits: inherit pair, randomweight, then the four pairs).
+
+## Fact request R7-TIW (2026-12-16, for the rework of section 1)
+
+- Method: `Sims3.Gameplay.CAS.Genetics.SelectGeneticTrait` (the 12-argument overload) and `Genetics.AddWeights`.
+- Questions: (1) is `AddWeights` a static method taking `(List<float>, List<Trait>)` and returning void? (2) in the
+  grandparent and parent branches with `foundNeg` false, does each loop pass build a new weight list with exactly
+  `AddWeights(list, pos)` then `AddWeights(list, neg)`, nothing between them? (3) are `AddWeights`'s other callers
+  (`InheritTraits`, pets) ever reached from inside `SelectGeneticTrait`? (4) does `SelectGeneticTrait` or anything it
+  calls yield (Simulator.Sleep or a wait)?
+- Why: the reworked fix reorders those two adds through EA's own `AddWeights` instead of a copy of the method. A
+  different call shape makes the hook do nothing (EA's draw, the bug stays); a yield would let another task see the
+  armed lists.
+
 
 ## Counters and forced repros
 
