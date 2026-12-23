@@ -102,14 +102,14 @@ namespace Ts3Agent
         }
 
         // ---------------- fireputout_force / firebrave_force: one Sim putting out another ----------------
-        static Sim sFpHelper, sFpBurning;
-        static Sim.ExtinguishSim sFpInst;
-        static Sim.BeExtinguished sFpBe;
-        static int[] sFpC0;
-        static string sFpWho = "", sFpNote = "";
-        static bool sFpBrave, sFpInterrupted, sFpEnded, sFpDone, sFpAddedBuff;
-        static long sFpStart = -1, sFpPutOutAt = -1, sFpFinishedAt = -1, sFpEndAt = -1;
-        static int sFpGen;
+        static Sim sFpqHelper, sFpqBurning;
+        static Sim.ExtinguishSim sFpqInst;
+        static Sim.BeExtinguished sFpqBe;
+        static int[] sFpqC0;
+        static string sFpqWho = "", sFpqNote = "";
+        static bool sFpqBrave, sFpqInterrupted, sFpqEnded, sFpqDone, sFpqAddedBuff;
+        static long sFpqStart = -1, sFpqPutOutAt = -1, sFpqFinishedAt = -1, sFpqEndAt = -1;
+        static int sFpqGen;
 
         static object ForceFirePutOut(Args a) { return FfPair(a, false); }
         static object ForceFireBrave(Args a) { return FfPair(a, true); }
@@ -129,11 +129,11 @@ namespace Ts3Agent
 
         static Sim.BeExtinguished FfPartner()
         {
-            if (sFpBurning == null || sFpBurning.HasBeenDestroyed) return null;
-            foreach (InteractionInstance q in sFpBurning.InteractionQueue.InteractionList)
+            if (sFpqBurning == null || sFpqBurning.HasBeenDestroyed) return null;
+            foreach (InteractionInstance q in sFpqBurning.InteractionQueue.InteractionList)
             {
                 Sim.BeExtinguished be = q as Sim.BeExtinguished;
-                if (be != null && be.ExtinguishInst == sFpInst) return be;
+                if (be != null && be.ExtinguishInst == sFpqInst) return be;
             }
             return null;
         }
@@ -145,38 +145,38 @@ namespace Ts3Agent
         {
             try
             {
-                while (gen == sFpGen && !sFpDone)
+                while (gen == sFpqGen && !sFpqDone)
                 {
                     long now = SimClock.CurrentTicks;
                     Sim.BeExtinguished live = FfPartner();
-                    if (sFpBe == null) sFpBe = live;
-                    if (sFpBe != null && sFpBe.BeingPutOut && sFpPutOutAt < 0)
+                    if (sFpqBe == null) sFpqBe = live;
+                    if (sFpqBe != null && sFpqBe.BeingPutOut && sFpqPutOutAt < 0)
                     {
-                        sFpPutOutAt = now;
-                        if (!sFpBrave && sFpHelper.CurrentInteraction == sFpInst)
+                        sFpqPutOutAt = now;
+                        if (!sFpqBrave && sFpqHelper.CurrentInteraction == sFpqInst)
                         {
-                            sFpHelper.AddExitReason(ExitReason.CanceledByScript);  // what a push, a reset or a higher order does inside EA's loop
-                            sFpInterrupted = true;
+                            sFpqHelper.AddExitReason(ExitReason.CanceledByScript);  // what a push, a reset or a higher order does inside EA's loop
+                            sFpqInterrupted = true;
                         }
                     }
-                    if (sFpPutOutAt >= 0 && sFpFinishedAt < 0 && !sFpBurning.HasBeenDestroyed && sFpBurning.HasExitReason(ExitReason.Finished))
-                        sFpFinishedAt = now;  // EA's helper ended its timed loop and told the burning Sim it is done
-                    if (!sFpEnded && sFpStart >= 0 && !FfInQueue(sFpHelper, sFpInst) && sFpHelper.CurrentInteraction != sFpInst)
+                    if (sFpqPutOutAt >= 0 && sFpqFinishedAt < 0 && !sFpqBurning.HasBeenDestroyed && sFpqBurning.HasExitReason(ExitReason.Finished))
+                        sFpqFinishedAt = now;  // EA's helper ended its timed loop and told the burning Sim it is done
+                    if (!sFpqEnded && sFpqStart >= 0 && !FfInQueue(sFpqHelper, sFpqInst) && sFpqHelper.CurrentInteraction != sFpqInst)
                     {
-                        sFpEnded = true;
-                        sFpEndAt = now;
+                        sFpqEnded = true;
+                        sFpqEndAt = now;
                     }
-                    if (sFpEnded)
+                    if (sFpqEnded)
                     {
                         // fireputout's alarm ticks once a sim-minute and waits for the burning Sim's side to end
-                        if (sFpBrave || (live == null && FfMin(sFpEndAt, now) >= 4f)) sFpDone = true;
+                        if (sFpqBrave || (live == null && FfMin(sFpqEndAt, now) >= 4f)) sFpqDone = true;
                     }
-                    if (FfMin(sFpStart, now) > 90f) { sFpNote = "timed out after 90 sim-minutes"; sFpDone = true; }
-                    if (!sFpDone) Simulator.Sleep(1);
+                    if (FfMin(sFpqStart, now) > 90f) { sFpqNote = "timed out after 90 sim-minutes"; sFpqDone = true; }
+                    if (!sFpqDone) Simulator.Sleep(1);
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { sFpNote = "watch error " + e.GetType().Name; sFpDone = true; }
+            catch (Exception e) { sFpqNote = "watch error " + e.GetType().Name; sFpqDone = true; }
         }
 
         static object FfPair(Args a, bool brave)
@@ -193,69 +193,69 @@ namespace Ts3Agent
                 // made Brave below; the burning Sim is always an NPC (fireputouthh is chosen by the helper's household)
                 Sim helper = FfPick(hh, null, null, delegate(Sim x) { return !x.IsBrave && !x.BuffManager.HasElement(BuffNames.OddlyPowerful); }, step);
                 Sim burning = FfPick(false, helper, null, FfBurnable, step);
-                sFpGen++;
-                sFpHelper = helper; sFpBurning = burning; sFpBrave = brave; sFpWho = hh ? "household" : "npc";
-                sFpInst = null; sFpBe = null; sFpInterrupted = false; sFpEnded = false; sFpDone = false; sFpAddedBuff = false; sFpNote = "";
-                sFpStart = -1; sFpPutOutAt = -1; sFpFinishedAt = -1; sFpEndAt = -1;
+                sFpqGen++;
+                sFpqHelper = helper; sFpqBurning = burning; sFpqBrave = brave; sFpqWho = hh ? "household" : "npc";
+                sFpqInst = null; sFpqBe = null; sFpqInterrupted = false; sFpqEnded = false; sFpqDone = false; sFpqAddedBuff = false; sFpqNote = "";
+                sFpqStart = -1; sFpqPutOutAt = -1; sFpqFinishedAt = -1; sFpqEndAt = -1;
                 r["sims"] = SetupSimsAt(new List<Sim> { helper, burning }, null, helper.Position, true, true, true, false);
-                sFpC0 = (int[])c.Clone();
-                r["helper"] = helper.FullName; r["burning"] = burning.FullName; r["who"] = sFpWho;
+                sFpqC0 = (int[])c.Clone();
+                r["helper"] = helper.FullName; r["burning"] = burning.FullName; r["who"] = sFpqWho;
                 return r;
             }
             if (op == "trigger")
             {
-                Sim h = sFpHelper, b = sFpBurning;
-                if (sFpC0 == null || !FfIdle(h) || !FfIdle(b)) throw new McpException(step + " trigger: run setup first (a picked Sim is gone, busy or already burning)");
+                Sim h = sFpqHelper, b = sFpqBurning;
+                if (sFpqC0 == null || !FfIdle(h) || !FfIdle(b)) throw new McpException(step + " trigger: run setup first (a picked Sim is gone, busy or already burning)");
                 if ((h.Position - b.Position).Length() > 6f) throw new McpException(step + " trigger: the two Sims are " + (h.Position - b.Position).Length().ToString("0.0") + " m apart (teleport not done)");
                 if (brave && !h.BuffManager.HasElement(BuffNames.OddlyPowerful))
                 {
                     h.BuffManager.AddElement(BuffNames.OddlyPowerful, Origin.None);
-                    sFpAddedBuff = true;
+                    sFpqAddedBuff = true;
                     if (!h.BuffManager.HasElement(BuffNames.OddlyPowerful)) throw new McpException(step + " trigger: the game refused EA's OddlyPowerful buff on " + h.FullName);
                 }
                 b.BuffManager.AddElement(BuffNames.OnFire, Origin.FromSpell);  // FromSpell: EA's OnTimeout does not kill (test Sim)
                 if (!FirefighterSituation.IsSimOnFire(b)) throw new McpException(step + " trigger: the game refused the OnFire buff on " + b.FullName);
-                sFpInst = Sim.ExtinguishSim.Singleton.CreateInstance(b, h, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, true) as Sim.ExtinguishSim;
-                if (sFpInst == null || !h.InteractionQueue.AddNext(sFpInst)) throw new McpException(step + " trigger: the game refused Sim.ExtinguishSim for " + h.FullName + " on " + b.FullName);
-                sFpStart = SimClock.CurrentTicks;
-                int gen = sFpGen;
+                sFpqInst = Sim.ExtinguishSim.Singleton.CreateInstance(b, h, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, true) as Sim.ExtinguishSim;
+                if (sFpqInst == null || !h.InteractionQueue.AddNext(sFpqInst)) throw new McpException(step + " trigger: the game refused Sim.ExtinguishSim for " + h.FullName + " on " + b.FullName);
+                sFpqStart = SimClock.CurrentTicks;
+                int gen = sFpqGen;
                 Simulator.AddObject(new OneShotFunctionTask(delegate { FfPairWatch(gen); }));
                 r["helper"] = h.FullName; r["burning"] = b.FullName;
                 return r;
             }
-            if (op == "poll") { r["done"] = sFpDone; r["note"] = sFpNote; return r; }
-            if (sFpC0 == null || sFpStart < 0) throw new McpException(step + " read: run setup and trigger first");
-            string who = sFpHelper.FullName + " (" + sFpWho + ") putting out " + sFpBurning.FullName + " (npc)";
+            if (op == "poll") { r["done"] = sFpqDone; r["note"] = sFpqNote; return r; }
+            if (sFpqC0 == null || sFpqStart < 0) throw new McpException(step + " read: run setup and trigger first");
+            string who = sFpqHelper.FullName + " (" + sFpqWho + ") putting out " + sFpqBurning.FullName + " (npc)";
             string facts, verdict, deltas;
             if (!brave)
             {
-                int dWould = c[7164] - sFpC0[7164], dFixed = c[7161] - sFpC0[7161], dErr = c[7166] - sFpC0[7166], dWait = c[7165] - sFpC0[7165], dSeen = c[7160] - sFpC0[7160];
-                BuffInstance bi = sFpBurning.HasBeenDestroyed ? null : sFpBurning.BuffManager.GetElement(BuffNames.OnFire);
+                int dWould = c[7164] - sFpqC0[7164], dFixed = c[7161] - sFpqC0[7161], dErr = c[7166] - sFpqC0[7166], dWait = c[7165] - sFpqC0[7165], dSeen = c[7160] - sFpqC0[7160];
+                BuffInstance bi = sFpqBurning.HasBeenDestroyed ? null : sFpqBurning.BuffManager.GetElement(BuffNames.OnFire);
                 string buff = bi == null ? "OnFire gone" : bi.mTimeoutPaused ? "OnFire timer still paused" : "OnFire timer running";
-                facts = who + ": " + (sFpInterrupted ? "helper interrupted inside EA's loop" : "helper not interrupted (" + (sFpPutOutAt < 0 ? "never reached BeingPutOut" : "not current") + ")")
-                    + (sFpEnded ? ", put-out ended" : ", put-out still running") + ", " + buff + (sFpNote.Length > 0 ? ", " + sFpNote : "");
-                verdict = !sFpInterrupted || !sFpEnded || bi == null || dSeen == 0 ? "NOBUG" : bi.mTimeoutPaused ? "BROKEN" : "FIXED";
+                facts = who + ": " + (sFpqInterrupted ? "helper interrupted inside EA's loop" : "helper not interrupted (" + (sFpqPutOutAt < 0 ? "never reached BeingPutOut" : "not current") + ")")
+                    + (sFpqEnded ? ", put-out ended" : ", put-out still running") + ", " + buff + (sFpqNote.Length > 0 ? ", " + sFpqNote : "");
+                verdict = !sFpqInterrupted || !sFpqEnded || bi == null || dSeen == 0 ? "NOBUG" : bi.mTimeoutPaused ? "BROKEN" : "FIXED";
                 deltas = "would +" + dWould + " fixed +" + dFixed + " errors +" + dErr + " would-wait +" + dWait + " seen +" + dSeen;
                 r["would"] = dWould; r["fixed"] = dFixed; r["errors"] = dErr;
             }
             else
             {
-                int dWould = c[7177] - sFpC0[7177], dFixed = c[7176] - sFpC0[7176], dErr = c[7178] - sFpC0[7178];
+                int dWould = c[7177] - sFpqC0[7177], dFixed = c[7176] - sFpqC0[7176], dErr = c[7178] - sFpqC0[7178];
                 float ea = FfStaticFloat("kTimeToExtinguishSim"), mult = FfStaticFloat("kBraveSimExtinguishMultiplier");
                 float mid = ea > 0f && mult > 0f && mult < 1f ? ea * (1f + mult) / 2f : -1f;
-                float took = sFpPutOutAt >= 0 && sFpFinishedAt >= 0 ? FfMin(sFpPutOutAt, sFpFinishedAt) : -1f;
+                float took = sFpqPutOutAt >= 0 && sFpqFinishedAt >= 0 ? FfMin(sFpqPutOutAt, sFpqFinishedAt) : -1f;
                 facts = who + " (OddlyPowerful): EA time " + ea + " x " + mult + ", " + (took < 0f ? "loop not finished" : "loop took " + took.ToString("0.0") + " sim-minutes")
-                    + (sFpNote.Length > 0 ? ", " + sFpNote : "");
+                    + (sFpqNote.Length > 0 ? ", " + sFpqNote : "");
                 verdict = took < 0f || mid < 0f ? "NOBUG" : took >= mid ? "BROKEN" : "FIXED";
                 deltas = "would +" + dWould + " fixed +" + dFixed + " errors +" + dErr;
                 r["would"] = dWould; r["fixed"] = dFixed; r["errors"] = dErr; r["minutes"] = took;
             }
             r = FfLineMerge(r, FfLine(brave ? "firebrave" : "fireputout", brave ? "firebravehh" : "fireputouthh", facts, verdict, deltas));
             // undo: the burning Sim stops burning, the helper loses the test buff; both drop what is left of the put-out
-            sFpGen++;
-            try { if (!sFpBurning.HasBeenDestroyed) { sFpBurning.BuffManager.RemoveElement(BuffNames.OnFire); sFpBurning.BuffManager.RemoveElement(BuffNames.Torched); sFpBurning.InteractionQueue.CancelAllInteractions(); } } catch (Exception) { }
-            try { if (sFpAddedBuff && !sFpHelper.HasBeenDestroyed) sFpHelper.BuffManager.RemoveElement(BuffNames.OddlyPowerful); sFpHelper.InteractionQueue.CancelAllInteractions(); } catch (Exception) { }
-            sFpC0 = null;
+            sFpqGen++;
+            try { if (!sFpqBurning.HasBeenDestroyed) { sFpqBurning.BuffManager.RemoveElement(BuffNames.OnFire); sFpqBurning.BuffManager.RemoveElement(BuffNames.Torched); sFpqBurning.InteractionQueue.CancelAllInteractions(); } } catch (Exception) { }
+            try { if (sFpqAddedBuff && !sFpqHelper.HasBeenDestroyed) sFpqHelper.BuffManager.RemoveElement(BuffNames.OddlyPowerful); sFpqHelper.InteractionQueue.CancelAllInteractions(); } catch (Exception) { }
+            sFpqC0 = null;
             return r;
         }
 
