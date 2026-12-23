@@ -1,6 +1,6 @@
 # 12238. Repairs of released switches: a player's order is never cut short, refused or dropped (2026-12-23)
 
-Status: built from code, NOT RUN in game; forced repros are written (section "Forced repros"), not run. Source `mods/ts3fixes/src/PlayerOrders.cs`, called from the hooks named below. No new player
+Status: built from code; a first run of the forced repros on 2026-12-23 is noted in section "Forced repros". Source `mods/ts3fixes/src/PlayerOrders.cs`, called from the hooks named below. No new player
 setting and no new swap; no tuning value changes. Claims about EA's code are [verified, decompiled].
 
 | Repair (name only for a forced repro) | Repaired switch | Counters would / done / errors | Before (v0.3.6) | Now |
@@ -48,6 +48,12 @@ The 10 sim-minutes are our number, the one the code comments always named. #1790
 agent steps in `ForcePlayerOrdersHandlers.cs`. The off arm turns the runtime name off and leaves the released switch on: that is v0.3.6's rule, inside the new hook bodies.
 Forced by hand, so not proof for these parts:
 - shuffleorder: no game is played. The next throw is put into the queue, the streak is filled up, the rule is asked. Control: the Sim's own game is still ended.
+First run, 2026-12-23: shuffleorder, facilityhhwait and visitfamily BROKEN off, FIXED on. toiletorder, slotretryend and trashorder gave no verdict (the on arm never ran):
+the Sim was sent to the shower at his first moment in the line, before the test saw him in it; there was no single chair at home; the home has a waste chute. The three setups
+were changed as below and have not run since.
+- toiletorder: the planner's own pause (20 sim-minutes for a Sim it has moved) is set for the ordered Sim and ends 2 sim-minutes after he is seen in the line, in both arms.
+- slotretryend: the chair is a copy from home or from anywhere in the world, put down in a room where a Sim of the household stands; what blocks it follows one step later.
+- trashorder: a lot with an outdoor can and without a waste chute, home first; the Sim is put there. The indoor can is a copy beside him, nearer than the outdoor one.
 - toiletorder: `facilityhhwait` is off in both arms, so that only the shower rule differs. "Keeps the order" means 4 sim-minutes in the line.
 - toiletorder, facilityhhwait: a free shower is set up outside; the first Sim's need is held low; the learned length of a use is set back.
 - facilityhhwait: read once a sim-minute; under 7 is the old way, 9 or more the new one (EA ends the wait at 15). Between them: no verdict.

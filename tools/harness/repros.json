@@ -319232,7 +319232,7 @@
     "bug": "facilityplan with showerpeeplan turned an ordered Use Toilet at a busy toilet into a shower (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: toiletorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114872 up). on: 'verdict: FIXED' (fixed 114873 up). errors 114874 = 0.",
     "switches": [
       "toiletorder"
@@ -319854,7 +319854,7 @@
     "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
     "switches": [
       "slotretryend"
@@ -320163,7 +320163,7 @@
     "bug": "trashoutsidefallback sent an ordered Sim to the indoor can for 4 sim-hours after one failed walk to the outdoor can (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: trashorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Built 2026-12-23 from code, setup changed after a first run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114869 up). on: 'verdict: FIXED' (fixed 114870 up). errors 114871 = 0.",
     "switches": [
       "trashorder"
