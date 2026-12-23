@@ -22,8 +22,9 @@ namespace Ts3Fixes
     // guardasleep: "Guard" on an object listed sleeping pets; EA's order to the pet itself is hidden for a sleeper. Not listed any more.
     // guardhouseroute: a walk to the front door that breaks off leaves RouteFailed standing and the guard loop ends before its first round.
     //   Cleared before the loop, as in EA's "Guard object". Every other reason to stop (a cancel) stays; the loop ends by EA's own guard time.
-    // lureempty: the cat's "Lure..." was offered with nobody to lure. The order wants a Sim of the bag's household who is on the lot, a child
-    //   or older, and in the cat's household.
+    // lureempty: a cat in its bag was offered "Lure..." with nobody else of the family on the lot. EA's list is not empty then: its age test is
+    //   true for a grown pet too, so the one it offers to lure is the cat itself. Offered now only with somebody else to lure: on the lot,
+    //   a child or older, in the bag's and the cat's household.
     // Counters: borrowhorse [116783] pregnant horse offered (off), [116784] not offered, [116785] errors, [116786] swimmer would be asked (off),
     //   [116787] another one asked, [116788] only swimmers there, [116789] borrow not started; guardasleep [116790] sleepers listed (off), [116791] left out,
     //   [116792] errors; guardhouseroute [116795] mark left (off), [116796] cleared, [116797] errors, [116798] cleared with another reason to stop
