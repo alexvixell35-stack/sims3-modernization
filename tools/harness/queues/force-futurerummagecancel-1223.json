@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro futurerummagecancel-force (2026-12-23): futurerummagecancel off then on (runtime switch, default off, on in the build for this run): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-futurerummagecancel",
+      "note": "[est 8 min] futurerummagecancel off then on (runtime switch, default off, on in the build for this run): the active Sim rummages in a future trash pile placed for the test; off = BROKEN (would 116196), on = FIXED (fixed 116197).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "futurerummagecancel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFuturerummagecancel(, |$)": 1,
+        "^ts3fixes: futurerummagecancel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: futurerummagecancel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: futurerummagecancel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFuturerummagecancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFuturerummagecancel, kZzz",
+            "ts3fixes: settings on: kFuturerummagecancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFuturerummagecancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: futurerummagecancel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0"
+          ],
+          "noMatch": [
+            "ts3fixes: futurerummagecancel result (switch off): would 116196=0, fixed 116197=0, errors 116198=0",
+            "ts3fixes: futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0",
+            "futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0"
+          ]
+        },
+        "^ts3fixes: futurerummagecancel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0"
+          ],
+          "noMatch": [
+            "ts3fixes: futurerummagecancel result (switch on): would 116196=1, fixed 116197=0, errors 116198=0",
+            "ts3fixes: futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0",
+            "futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0"
+          ]
+        },
+        "^ts3fixes: futurerummagecancel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=2"
+          ],
+          "noMatch": [
+            "ts3fixes: futurerummagecancel result (switch on): would 116196=1, fixed 116197=1, errors 116198=0",
+            "ts3fixes: futurerummagecancel result (switch off): would 116196=1, fixed 116197=0, errors 116198=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

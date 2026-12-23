@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro nanitejarleak-force (2026-12-23): nanitejarleak off then on (runtime switch, default on): the NPC cleans a future trash pile placed for the test with nanites; off = BROKEN (would 116205), on = FIXED (fixed 116206). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-nanitejarleak",
+      "note": "[est 8 min] nanitejarleak off then on (runtime switch, default on): the NPC cleans a future trash pile placed for the test with nanites; off = BROKEN (would 116205), on = FIXED (fixed 116206).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nanitejarleak-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNanitejarleak(, |$)": 1,
+        "^ts3fixes: nanitejarleak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nanitejarleak result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nanitejarleak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNanitejarleak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNanitejarleak, kZzz",
+            "ts3fixes: settings on: kNanitejarleak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNanitejarleakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nanitejarleak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitejarleak result (switch off): would 116205=0, fixed 116206=0, errors 116207=0",
+            "ts3fixes: nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0",
+            "nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0"
+          ]
+        },
+        "^ts3fixes: nanitejarleak result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitejarleak result (switch on): would 116205=1, fixed 116206=0, errors 116207=0",
+            "ts3fixes: nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0",
+            "nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0"
+          ]
+        },
+        "^ts3fixes: nanitejarleak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitejarleak result (switch on): would 116205=1, fixed 116206=1, errors 116207=0",
+            "ts3fixes: nanitejarleak result (switch off): would 116205=1, fixed 116206=0, errors 116207=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

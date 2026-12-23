@@ -1,0 +1,345 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Insect;
+using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+using Piano = Sims3.Gameplay.Objects.HobbiesSkills.Piano;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12286 (one agent step each; ops setup|trigger|act|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // The future rummage needs a Sim of the played family (EA rolls for nobody else), all others are NPCs.
+    public static partial class Handlers
+    {
+        static void RegisterForceRummageAgain()
+        {
+            Dispatcher.Register("recyclerummagereset_force", delegate (Args a) { return FrmgRun(a, 0); });
+            Dispatcher.Register("futurerummagecancel_force", delegate (Args a) { return FrmgRun(a, 1); });
+            Dispatcher.Register("homeworkhelpwait_force", delegate (Args a) { return FrmgRun(a, 2); });
+            Dispatcher.Register("playlistkeep_force", delegate (Args a) { return FrmgRun(a, 3); });
+            Dispatcher.Register("nanitejarleak_force", delegate (Args a) { return FrmgRun(a, 4); });
+        }
+
+        static readonly string[] kFrmgSwitch = { "recyclerummagereset", "futurerummagecancel", "homeworkhelp", "playlistkeep", "nanitejarleak" };
+        const int kFrmgFirst = 116193;  // would / fixed / errors, three slots for each
+        const BindingFlags kFrmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFrmgBase;
+        static bool sFrmgSet, sFrmgActed;
+        static Sim sFrmgOne, sFrmgTwo;
+        static GameObject sFrmgThing;
+        static NaniteTerrarium sFrmgJar;
+        static Homework sFrmgWork;
+        static float sFrmgDone;
+        static InteractionInstance sFrmgOrder, sFrmgWait;
+        static List<IGameObject> sFrmgPocket;
+        static readonly List<GameObject> sFrmgMade = new List<GameObject>(), sFrmgInsects = new List<GameObject>();
+        static int sFrmgChance = -1;
+
+        static FieldInfo FrmgChanceField() { return typeof(FutureTrashPile).GetField("kChanceOfObject", kFrmgAll); }
+
+        static bool FrmgFree(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && s.Service == null
+                && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && s.GetObjectInRightHand() == null;
+        }
+
+        static Sim FrmgGrown(Sim not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != not && FrmgFree(s) && s.SimDescription.YoungAdultOrAbove) { s.InteractionQueue.CancelAllInteractions(); return s; }
+            throw new McpException("setup: no idle grown NPC on a lot");
+        }
+
+        // Two grown NPCs on one lot
+        static void FrmgPair()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FrmgFree(s) || !s.SimDescription.YoungAdultOrAbove) continue;
+                foreach (Sim h in s.LotCurrent.GetSims())
+                    if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove)
+                    {
+                        sFrmgOne = s; sFrmgTwo = h;
+                        s.InteractionQueue.CancelAllInteractions();
+                        h.InteractionQueue.CancelAllInteractions();
+                        return;
+                    }
+            }
+            throw new McpException("setup: no two idle grown NPCs on one lot");
+        }
+
+        static bool FrmgPlaying(InteractionInstance i)
+        {
+            for (Type t = i.GetType(); t != null; t = t.BaseType)
+            {
+                FieldInfo f = t.GetField("mPlaying", kFrmgAll | BindingFlags.DeclaredOnly);
+                if (f != null) return (bool)f.GetValue(i);
+            }
+            throw new McpException("setup: mPlaying not found");
+        }
+
+        // The moment in which two can set out: the second order passes its test while the first Sim is not on the list
+        static void FrmgJoin()
+        {
+            if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait) || !sFrmgThing.IsActorUsingMe(sFrmgTwo)) throw new McpException("setup: the first Sim does not play, he does " + FrmgDoes(sFrmgTwo));
+            if ((sFrmgOne.Position - sFrmgThing.Position).Length() < 6f) throw new McpException("setup: the second Sim stands too near to be caught on the walk");
+            while (sFrmgThing.IsActorUsingMe(sFrmgTwo)) sFrmgThing.RemoveFromUseList(sFrmgTwo);
+            sFrmgOne.InteractionQueue.CancelAllInteractions();
+            FrmgAdd(sFrmgOne, sFrmgOrder = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgOne));
+        }
+
+        // A child or teen NPC with a school, at home with a grown NPC
+        static void FrmgPupil()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FrmgFree(s) || !(s.SimDescription.Child || s.SimDescription.Teen) || s.School == null || s.LotCurrent != s.LotHome) continue;
+                foreach (Sim h in s.LotCurrent.GetSims())
+                    if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove && h.Household == s.Household)
+                    {
+                        sFrmgOne = s; sFrmgTwo = h;
+                        s.InteractionQueue.CancelAllInteractions();
+                        h.InteractionQueue.CancelAllInteractions();
+                        return;
+                    }
+            }
+            throw new McpException("setup: no pupil at home with a grown NPC of his family");
+        }
+
+        // The first object of this type among all products of the game, also those that are not in the shop
+        static GameObject FrmgReal(Type t, string part, Vector3 at)
+        {
+            foreach (object x in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
+            {
+                BuildBuyProduct p = x as BuildBuyProduct;
+                if (p == null || (p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(part) < 0) continue;
+                GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                if (o == null) continue;
+                if (!t.IsInstanceOfType(o) || o is KeyBoard) { o.Destroy(); continue; }
+                sFrmgMade.Add(o);
+                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(at), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
+                return o;
+            }
+            throw new McpException("setup: no " + t.Name + " among the game's products");
+        }
+
+        static InteractionInstance FrmgMake(Type owner, string name, IGameObject target, Sim actor)
+        {
+            Type t = owner.GetNestedType(name, kFrmgAll);
+            FieldInfo f = t == null ? null : t.GetField("Singleton", kFrmgAll);
+            if (f == null) throw new McpException(owner.Name + "+" + name + ".Singleton not found");
+            return ((InteractionDefinition)f.GetValue(null)).CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
+        static string FrmgDoes(Sim s) { return s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name; }
+
+        static void FrmgAdd(Sim s, InteractionInstance i) { if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken"); }
+
+        static object FrmgRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFrmgSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup")
+            {
+                FrmgUndo();
+                sFrmgSet = true;
+                if (part == 1)
+                {
+                    sFrmgOne = PlumbBob.SelectedActor;
+                    if (sFrmgOne == null || !sFrmgOne.IsHuman || sFrmgOne.LotCurrent == null || sFrmgOne.LotCurrent.IsWorldLot || sFrmgOne.SimDescription.ToddlerOrBelow) throw new McpException("setup: the active Sim must be a human on a lot, no toddler");
+                    sFrmgOne.InteractionQueue.CancelAllInteractions();
+                }
+                else if (part == 2) FrmgPupil();
+                else { if (part == 3) FrmgPair(); else sFrmgOne = FrmgGrown(null); }
+                return r;
+            }
+            if (op == "undo") { r["undone"] = sFrmgSet; FrmgUndo(); return r; }
+            if (!sFrmgSet) throw new McpException(sw + ": run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kFrmgFirst + 14) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); return r; }
+            if (sFrmgBase == null) throw new McpException(sw + ": run op trigger first");
+            if (op == "join" && part == 3) { FrmgJoin(); return r; }
+            if (op == "act") { FrmgAct(part); sFrmgActed = true; return r; }
+            if (op != "read") throw new McpException(sw + ": op setup|trigger|join|act|read|undo");
+            if (!sFrmgActed) throw new McpException(sw + ": run op act before read");
+            bool bad;
+            string line = FrmgRead(part, out bad);
+            int ws = kFrmgFirst + 3 * part;
+            int would = c[ws] - sFrmgBase[ws], fixd = c[ws + 1] - sFrmgBase[ws + 1], err = c[ws + 2] - sFrmgBase[ws + 2];
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bad ? "BROKEN" : fixd > 0 && would == 0 && !bad ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + line + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FrmgTrigger(int part)
+        {
+            Sim one = sFrmgOne;
+            if (part == 0)
+            {
+                sFrmgThing = FrmgReal(typeof(TrashcanOutside).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.RecycleBinOutdoor"), "recycl", one.Position);
+                ((IOutdoorAcceptsGarbage)sFrmgThing).HasBeenRummagedByPlayer = true;  // as EA's order sets it
+            }
+            else if (part == 1)
+            {
+                sFrmgThing = FrmgReal(typeof(FutureTrashPile), "trashpile", one.Position);
+                FieldInfo f = FrmgChanceField();
+                sFrmgChance = (int)f.GetValue(null);
+                f.SetValue(null, 100);  // EA's roll hits for certain, so one try is enough
+                sFrmgPocket = new List<IGameObject>(one.Household.SharedFamilyInventory.Inventory.FindAll<IGameObject>(false));
+                FrmgAdd(one, sFrmgOrder = FrmgMake(typeof(FutureTrashPile), "Rummage", sFrmgThing, one));
+            }
+            else if (part == 2)
+            {
+                sFrmgWork = one.School.OwnersHomework;
+                if (sFrmgWork == null)
+                {
+                    sFrmgWork = GlobalFunctions.CreateObjectOutOfWorld("Homework") as Homework;
+                    sFrmgWork.OwningSimDescription = one.SimDescription;
+                    one.School.OwnersHomework = sFrmgWork;
+                    if (!one.Inventory.TryToAddTemporary(sFrmgWork)) throw new McpException("setup: the homework does not fit into the pocket");
+                    sFrmgMade.Add(sFrmgWork);
+                }
+                sFrmgDone = sFrmgWork.PercentComplete;
+                sFrmgWork.PercentComplete = 0f;
+                sFrmgOrder = FrmgMake(typeof(Homework), "GetHelpWithHomework", sFrmgWork, one);
+                sFrmgWait = FrmgMake(typeof(Homework), "GetHelpWithHomework", sFrmgWork, one);
+                ((Homework.GetHelpWithHomework)sFrmgOrder).SetHelper(sFrmgTwo);
+                ((Homework.GetHelpWithHomework)sFrmgWait).SetHelper(sFrmgTwo);
+                FrmgAdd(one, sFrmgOrder);
+                FrmgAdd(one, sFrmgWait);
+            }
+            else if (part == 3)
+            {
+                Vector3 p = one.Position;
+                sFrmgThing = FrmgReal(typeof(Piano), "piano", new Vector3(p.x + 15f, p.y, p.z));  // far enough to catch him on the walk
+                one.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
+                sFrmgTwo.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
+                FrmgAdd(sFrmgTwo, sFrmgWait = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgTwo));
+            }
+            else
+            {
+                sFrmgThing = FrmgReal(typeof(FutureTrashPile), "trashpile", one.Position);
+                foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>()) sFrmgInsects.Add(j);
+                sFrmgJar = Terrarium.Create(NaniteData.UncommonNanites[0]) as NaniteTerrarium;
+                if (sFrmgJar == null) throw new McpException("setup: no nanite terrarium");
+                sFrmgMade.Add(sFrmgJar);
+                if (!one.Inventory.TryToAddTemporary(sFrmgJar) || !one.Inventory.Contains(sFrmgJar)) throw new McpException("setup: the terrarium does not fit into the pocket");
+                sFrmgOrder = FrmgMake(typeof(FutureTrashPile), "CleanWithNanites", sFrmgThing, one);
+                sFrmgOrder.SelectedObjects = new List<object>(new object[] { sFrmgJar });
+                FrmgAdd(one, sFrmgOrder);
+            }
+        }
+
+        static void FrmgAct(int part)
+        {
+            Sim one = sFrmgOne;
+            if (part == 0)
+            {
+                // the clock goes to 0:00, then the alarm runs by itself
+                for (int n = 0; n < 24 && (n == 0 || SimClock.Hours24 != 0); n++) SimClock.AddOneHour();
+                return;
+            }
+            if (part == 4) return;
+            if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: his order does not run, he does " + FrmgDoes(one));
+            if (part == 1)
+            {
+                if (!sFrmgOrder.StandardEntryCalled) throw new McpException("setup: he is still on the walk");
+                one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
+            }
+            else if (part == 2)
+            {
+                if (sFrmgWork.HomeworkTwoPersonJig == null || !sFrmgWork.IsActorUsingMe(one)) throw new McpException("setup: the help has not begun");
+                if (!one.InteractionQueue.HasInteraction(sFrmgWait)) throw new McpException("setup: the second order does not wait");
+                one.InteractionQueue.CancelInteraction(sFrmgWait.Id);
+                if (one.InteractionQueue.HasInteraction(sFrmgWait)) throw new McpException("setup: the second order is still on the list");
+            }
+            else
+            {
+                if (FrmgPlaying(sFrmgOrder) || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
+                sFrmgThing.AddToUseList(sFrmgTwo);  // both on the list now; then the walk of one is broken off
+                one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
+            }
+        }
+
+        static string FrmgRead(int part, out bool bad)
+        {
+            Sim one = sFrmgOne;
+            if (part == 0)
+            {
+                bad = ((IOutdoorAcceptsGarbage)sFrmgThing).HasBeenRummagedByPlayer;
+                return "the next day the recycling bin still counts as rummaged " + bad;
+            }
+            if (part == 2)
+            {
+                bool jig = sFrmgWork.HomeworkTwoPersonJig != null, use = sFrmgWork.IsActorUsingMe(one);
+                if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: the help is over, he does " + FrmgDoes(one));
+                bad = !jig || !use;
+                return "waiting order taken away: running help disturbed " + bad + " (meeting place there " + jig + ", homework in use by him " + use + ")";
+            }
+            if (one.InteractionQueue.HasInteraction(sFrmgOrder)) throw new McpException("setup: the order is still on the list, he does " + FrmgDoes(one));
+            if (part == 1)
+            {
+                int found = 0;
+                foreach (IGameObject o in one.Household.SharedFamilyInventory.Inventory.FindAll<IGameObject>(false))
+                    if (!sFrmgPocket.Contains(o)) { found++; if (o is GameObject && !sFrmgMade.Contains((GameObject)o)) sFrmgMade.Add((GameObject)o); }
+                bad = found > 0;
+                return "rummage broken off: found something " + bad;
+            }
+            if (part == 3)
+            {
+                if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait)) throw new McpException("setup: the first Sim has stopped playing, he does " + FrmgDoes(sFrmgTwo));
+                bad = !sFrmgThing.InUse;
+                return "walk of one Sim failed: the piano counts as free while the other one plays " + bad + " (he himself on it " + sFrmgThing.IsActorUsingMe(one) + ")";
+            }
+            if (!sFrmgThing.HasBeenDestroyed) throw new McpException("setup: the trash pile has not been cleaned");
+            bad = !sFrmgJar.HasBeenDestroyed;
+            return "nanites used: empty terrarium left in the game " + bad;
+        }
+
+        static void FrmgUndo()
+        {
+            if (sFrmgChance >= 0) FrmgChanceField().SetValue(null, sFrmgChance);
+            foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
+                if (s != null && !s.HasBeenDestroyed)
+                {
+                    if (sFrmgBase != null) s.InteractionQueue.CancelAllInteractions();
+                    if (sFrmgThing != null && !sFrmgThing.HasBeenDestroyed) while (sFrmgThing.IsActorUsingMe(s)) sFrmgThing.RemoveFromUseList(s);
+                }
+            if (sFrmgJar != null)
+                foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>())  // the nanite EA put where the pile was
+                    if (!sFrmgInsects.Contains(j) && (j.Position - sFrmgThing.Position).Length() < 2f) j.Destroy();
+            if (sFrmgWork != null && !sFrmgWork.HasBeenDestroyed) sFrmgWork.PercentComplete = sFrmgDone;
+            foreach (GameObject o in sFrmgMade)
+                if (o != null && !o.HasBeenDestroyed)
+                {
+                    if (o == sFrmgWork && sFrmgOne != null && sFrmgOne.School != null && sFrmgOne.School.OwnersHomework == sFrmgWork) sFrmgOne.School.OwnersHomework = null;
+                    o.Destroy();
+                }
+            sFrmgMade.Clear(); sFrmgInsects.Clear();
+            sFrmgOne = sFrmgTwo = null;
+            sFrmgThing = null; sFrmgJar = null; sFrmgWork = null; sFrmgOrder = sFrmgWait = null; sFrmgBase = null; sFrmgPocket = null;
+            sFrmgChance = -1;
+            sFrmgSet = sFrmgActed = false;
+        }
+    }
+}

@@ -725,3 +725,8 @@ jamcancelstay_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets out
 skillreturn_force,ForceSkillReturnHandlers,Live,none: an NPC at home is given writing orders that end at once (docs/10102 repro),stress,,handler,none
 babymachineleft_force,ForceCalledOffHandlers,Live,"none: the baby machine order of an NPC is given up at once (docs/12285 repro)",stress,"a hospital and three free adults nobody plays",handler,none
 mealguestleft_force,ForceCalledOffHandlers,Live,"none: a guest order is given and taken back, hunger is put back (docs/12285 repro)",stress,"a restaurant and three free adults nobody plays",handler,none
+recyclerummagereset_force,ForceRummageAgainHandlers,Live,none: a recycling bin is placed and marked as rummaged and the clock goes to 0:00 (docs/12286 repro),stress,,handler,none
+futurerummagecancel_force,ForceRummageAgainHandlers,Live,the active Sim runs EA's rummage order at a future trash pile and it is cancelled (docs/12286 repro),stress,,handler,none
+homeworkhelpwait_force,ForceRummageAgainHandlers,Live,a pupil NPC gets the order for homework help twice and the waiting one is cancelled (docs/12286 repro),stress,,handler,none
+playlistkeep_force,ForceRummageAgainHandlers,Live,two NPCs run EA's order to play one piano and the walk of the second is cancelled (docs/12286 repro),stress,,handler,none
+nanitejarleak_force,ForceRummageAgainHandlers,Live,an NPC runs EA's order to clean a future trash pile with nanites (docs/12286 repro),stress,,handler,none

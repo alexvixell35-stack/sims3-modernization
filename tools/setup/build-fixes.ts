@@ -399,6 +399,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBaitremember value="True" />
     <kBabymachineleft value="True" />
     <kMealguestleft value="True" />
+    <kRecyclerummagereset value="True" />
+    <kFuturerummagecancel value="False" />
+    <kPlaylistkeep value="True" />
+    <kNanitejarleak value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
