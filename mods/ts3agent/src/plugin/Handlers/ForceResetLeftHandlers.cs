@@ -168,7 +168,7 @@ namespace Ts3Agent
         static InteractionInstance RsnfOrder(InteractionDefinition def, GameObject target, Sim s)
         {
             InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
+            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order" + (i == null ? "" : FrspWhy(i, s)));
             return i;
         }
 
@@ -241,19 +241,28 @@ namespace Ts3Agent
             foreach (Sink k in Sims3.Gameplay.Queries.GetObjects<Sink>())
             {
                 if (k == null || k.HasBeenDestroyed || !k.InWorld || k.InUse || k.Repairable == null || k.Repairable.Broken || k.LotCurrent == null || k.LotCurrent.IsWorldLot || RsnfLive(RsnfDisgust(k))) continue;
-                if (k.LotCurrent == s.LotHome) all.Insert(0, k); else all.Add(k);
+                if (k.LotCurrent == s.LotHome) all.Insert(0, k);
+                else if (!k.LotCurrent.IsCommunityLot) all.Insert(all.Count > 0 && all[0].LotCurrent == s.LotHome ? 1 : 0, k);
+                else all.Add(k);
             }
             Vector3 from = other.Position;
             int tried = 0;
             foreach (Sink k in all)
             {
                 if (++tried > 40) break;  // our number
-                if (RsnfAt(other, k) && RsnfAt(s, k)) { other.SetPosition(from); return k; }
+                if (RsnfAt(other, k) && RsnfAt(s, k) && RsnfTakes(s, k)) { other.SetPosition(from); return k; }
             }
             other.SetPosition(from);
+            try { FrspStand(s, s.LotHome.EntryPoint()); } catch (McpException) { }  // the new one goes to his own lot when there is room
             Sink made = (Sink)RsnfReal(typeof(Sink), "sinkpedestal", s);
             FrspStand(s, made.Position);
             return made;
+        }
+
+        // EA's own test of the order: a bath is not allowed at every sink (whose lot it is, a closed venue, a dirty sink and a neat Sim).
+        static bool RsnfTakes(Sim s, Sink k)
+        {
+            return Sink.SpongeBath.Singleton.CreateInstance(k, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Test();
         }
 
         static bool RsnfAt(Sim s, Sink k)
