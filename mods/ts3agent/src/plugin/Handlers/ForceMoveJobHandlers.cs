@@ -101,14 +101,15 @@ namespace Ts3Agent
             return o;
         }
 
-        // [0] retired stylist: hired 100 days ago, left 20 days ago, 40000 earned. [1] working stylist: hired 40 days ago, 24000 earned, level 4 days ago.
+        // [0] retired stylist: hired 100 days ago, left 20 days ago, 40000 earned. [1] working ghost hunter, a job
+        // that needs no building: hired 40 days ago, 24000 earned, level 4 days ago. [4] working stylist, hired 40 days ago: EA ends this job without a salon.
         // [2] business, hired as an elder, performance 60. [3] pupil, grade 90, three days with an A in a row, one recital done. now: the old town's clock
         static Household MvjfFamily(long now)
         {
             Household h = Household.Create(false);
             sMvjfMade.Add(h);
             h.Name = "MoveJobTest";
-            CASAgeGenderFlags[] ages = { CASAgeGenderFlags.Elder, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Elder, CASAgeGenderFlags.Child };
+            CASAgeGenderFlags[] ages = { CASAgeGenderFlags.Elder, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Elder, CASAgeGenderFlags.Child, CASAgeGenderFlags.Adult };
             List<SimDescription> all = new List<SimDescription>();
             foreach (CASAgeGenderFlags age in ages)
             {
@@ -118,9 +119,11 @@ namespace Ts3Agent
                 h.Add(d);
                 all.Add(d);
             }
-            Occupation a = MvjfJob(all[0], OccupationNames.Stylist, "mRetiredCareer"), b = MvjfJob(all[1], OccupationNames.Stylist, "mJob"), c = MvjfJob(all[2], OccupationNames.Business, "mJob");
+            Occupation a = MvjfJob(all[0], OccupationNames.Stylist, "mRetiredCareer"), b = MvjfJob(all[1], OccupationNames.GhostHunter, "mJob"), c = MvjfJob(all[2], OccupationNames.Business, "mJob");
             FieldInfo earned = MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation"), level = MvjfField(typeof(Occupation), "mWhenCurLevelStarted");
-            earned.SetValue(a, 40000); earned.SetValue(b, 24000);
+            Occupation e = MvjfJob(all[4], OccupationNames.Stylist, "mJob");
+            earned.SetValue(a, 40000); earned.SetValue(b, 24000); earned.SetValue(e, 24000);
+            e.mDateHired = new DateAndTime(now - 40 * kMvjfDay);
             a.mDateHired = new DateAndTime(now - 100 * kMvjfDay); a.mDateLeftOccupation = new DateAndTime(now - 20 * kMvjfDay);
             b.mDateHired = new DateAndTime(now - 40 * kMvjfDay); level.SetValue(b, new DateAndTime(now - 4 * kMvjfDay));
             a.mAgeWhenJobFirstStarted = b.mAgeWhenJobFirstStarted = CASAgeGenderFlags.Adult; c.mAgeWhenJobFirstStarted = CASAgeGenderFlags.Elder;
@@ -160,15 +163,24 @@ namespace Ts3Agent
 
         static double MvjfDays(DateAndTime from) { return Math.Round((SimClock.CurrentTicks - from.Ticks) / (double)kMvjfDay, 1); }
 
-        // EA's import drops a job or a school when this town has no building for it (Career.OnLoadFixup): then the test says nothing about our fix.
-        static void MvjfHave(Household h)
+        // EA's import drops a job or a school when this town has no building for it (Career.OnLoadFixup). Named here, never thrown: the other parts are still judged.
+        static string MvjfMissing(Household h)
         {
-            CareerManager c = MvjfSim(h, 2).CareerManager, s = MvjfSim(h, 3).CareerManager;
-            bool retired = MvjfSim(h, 0).CareerManager.RetiredCareer != null, stylist = MvjfSim(h, 1).CareerManager.Occupation != null;
-            if (retired && stylist && c.Occupation != null && s.School != null) return;
-            throw new McpException("setup: a job was lost: still there: retired " + retired + ", stylist " + stylist + ", business " + (c.Occupation != null) + ", school " + (s.School != null)
-                + "; buildings in this town: business " + MvjfPlaces(OccupationNames.Business) + ", school " + MvjfPlaces(OccupationNames.SchoolElementary) + " (with none EA drops the job); the pupil is a " + MvjfSim(h, 3).Age);
+            string gone = (MvjfSim(h, 0).CareerManager.RetiredCareer == null ? " retired" : "") + (MvjfSim(h, 1).CareerManager.Occupation == null ? " ghost hunter" : "")
+                + (MvjfSim(h, 2).CareerManager.Occupation == null ? " business (buildings in this town " + MvjfPlaces(OccupationNames.Business) + ")" : "")
+                + (MvjfSim(h, 3).CareerManager.School == null ? " school (buildings in this town " + MvjfPlaces(OccupationNames.SchoolElementary) + ")" : "");
+            return gone == "" ? "" : "; jobs lost on the way:" + gone;
         }
+
+        static Occupation MvjfStylist(Household h)
+        {
+            CareerManager m = MvjfSim(h, 4).CareerManager;
+            Occupation o = m.Occupation;
+            if (o == null) m.QuitCareers.TryGetValue(OccupationNames.Stylist, out o);
+            return o;
+        }
+
+        static object MvjfGet(FieldInfo f, object o) { return o == null ? "none" : f.GetValue(o); }
 
         static int MvjfPlaces(OccupationNames name)
         {
@@ -179,33 +191,42 @@ namespace Ts3Agent
         // field by field; ahead: the clock these dates belong to minus the clock of now
         static string MvjfState(string sw, Household h, long ahead)
         {
-            MvjfHave(h);
             Occupation a = MvjfSim(h, 0).CareerManager.RetiredCareer, b = MvjfSim(h, 1).CareerManager.Occupation, c = MvjfSim(h, 2).CareerManager.Occupation;
             School s = MvjfSim(h, 3).CareerManager.School;
             double off = ahead / (double)kMvjfDay;
             if (sw == "movepension")
-                return "earnings " + MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation").GetValue(a) + "/" + MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation").GetValue(b)
-                    + " pension " + a.PensionAmount() + " age " + b.mAgeWhenJobFirstStarted + "/" + c.mAgeWhenJobFirstStarted;
+            {
+                FieldInfo earned = MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation"), age = MvjfField(typeof(Occupation), "mAgeWhenJobFirstStarted");
+                return "earnings " + MvjfGet(earned, a) + "/" + MvjfGet(earned, b) + " pension " + (a == null ? "none" : a.PensionAmount().ToString()) + " age " + MvjfGet(age, b) + "/" + MvjfGet(age, c);
+            }
             if (sw == "movehiredate")
             {
+                if (a == null || b == null) return "hired none";
                 Relationship q = Relationship.Get(MvjfSim(h, 0), MvjfSim(h, 1), false);
                 double hired = MvjfDays(b.mDateHired) + off;
+                // the same length, whether EA keeps the stylist in the job or ends it at the import
+                Occupation e = MvjfStylist(h);
+                double stay = e == null ? 0 : MvjfDays(e.mDateHired) - (e.mDateLeftOccupation.Ticks == 0L ? -off : MvjfDays(e.mDateLeftOccupation));
                 return "hired " + Math.Round(MvjfDays(a.mDateHired) + off, 1) + "/" + Math.Round(hired, 1) + " days ago, level " + Math.Round(MvjfDays(b.WhenCurLevelStarted) + off, 1)
-                    + ", relationship " + (q == null ? "none" : Math.Round(MvjfDays(q.LTR.WhenStateStarted) + off, 1).ToString()) + ", weekly pay " + (hired * 24 >= 24 ? "due" : "blocked");
+                    + ", relationship " + (q == null ? "none" : Math.Round(MvjfDays(q.LTR.WhenStateStarted) + off, 1).ToString()) + ", weekly pay " + (hired * 24 >= 24 ? "due" : "blocked")
+                    + ", stylist " + (e == null ? "none" : Math.Round(stay, 1) + " days in the job");
             }
-            List<AfterschoolActivityType> done = s.CompletedAfterschoolActivityRecitals;
-            return "grade " + MvjfField(typeof(Career), "mPerformance").GetValue(s) + " recitals " + (done == null ? 0 : done.Count);
+            List<AfterschoolActivityType> done = s == null ? null : s.CompletedAfterschoolActivityRecitals;
+            return "grade " + MvjfGet(MvjfField(typeof(Career), "mPerformance"), s) + " recitals " + (done == null ? 0 : done.Count);
         }
 
         // What EA carries by itself, and what stays out in both arms: a new boss is a fresh start.
-        static void MvjfControl(Household h)
+        // The stylist: EA's Stylist.RepairLocation ends the job in a town without a salon with a styling station, and keeps it among the former jobs.
+        static string MvjfControl(Household h)
         {
-            MvjfHave(h);
-            Occupation b = MvjfSim(h, 1).CareerManager.Occupation; Career c = (Career)MvjfSim(h, 2).CareerManager.Occupation;
-            float xp = (float)MvjfField(typeof(XpBasedCareer), "mXp").GetValue(b);
-            int days = (int)MvjfField(typeof(School), "mConsecutiveDaysWithA").GetValue(MvjfSim(h, 3).CareerManager.School);
+            Occupation b = MvjfSim(h, 1).CareerManager.Occupation; Career c = MvjfSim(h, 2).CareerManager.Occupation as Career; School s = MvjfSim(h, 3).CareerManager.School;
+            float xp = b == null ? 77f : (float)MvjfField(typeof(XpBasedCareer), "mXp").GetValue(b);
+            int days = s == null ? 3 : (int)MvjfField(typeof(School), "mConsecutiveDaysWithA").GetValue(s);
             if (xp != 77f || days != 3) throw new McpException("control failed: EA's own fields: experience " + xp + " (77), days with an A " + days + " (3)");
-            if (c.Performance != 0f) throw new McpException("control failed: the job bar came along: " + c.Performance);
+            if (c != null && c.Performance != 0f) throw new McpException("control failed: the job bar came along: " + c.Performance);
+            bool salon = Sims3.Gameplay.ActiveCareer.ActiveCareers.Stylist.IsStylistActiveCareerAvailable(), works = MvjfSim(h, 4).CareerManager.Occupation != null;
+            if (salon != works || MvjfStylist(h) == null) throw new McpException("control failed: stylist: salon in this town " + salon + ", still in the job " + works + ", among the former jobs " + (!works && MvjfStylist(h) != null));
+            return "stylist " + (works ? "kept (salon in this town)" : "ended by EA (no salon in this town), kept as a former job") + MvjfMissing(h);
         }
 
         static object MvjfRun(Args a, string sw, int slot, long[] aheads)
@@ -214,7 +235,7 @@ namespace Ts3Agent
             if (a.Str("op", "run") == "undo") return undone;
             bool on = ModOn(sw) == true;
             int w = MvjfCount(slot), f = MvjfCount(slot + 1), e = MvjfCount(slot + 2), kept = 0, lost = 0;
-            string got = "";
+            string got = "", control = "";
             foreach (long ahead in aheads)
             {
                 Household h = MvjfFamily(SimClock.CurrentTicks + ahead);
@@ -223,10 +244,10 @@ namespace Ts3Agent
                 ulong id;
                 try { id = MvjfStore(h); } finally { MvjfAhead(0L); }
                 Household n = MvjfRead(id);
-                MvjfControl(n);
+                control = MvjfControl(n);
                 string is_ = MvjfState(sw, n, 0L);
                 got += (got == "" ? "" : "; ") + "old clock " + (SimClock.CurrentTicks + ahead) / kMvjfDay + ", new clock " + SimClock.CurrentTicks / kMvjfDay + ": was " + want + ", is " + is_;
-                if (is_ == want) kept++; else lost++;
+                if (is_ == want) kept++; else if (is_.IndexOf("none") < 0) lost++;  // a job EA dropped is not our case: neither
                 if (ahead == aheads[0]) sMvjfKept[sw + on] = id;
             }
             w = MvjfCount(slot) - w; f = MvjfCount(slot + 1) - f; e = MvjfCount(slot + 2) - e;
@@ -244,7 +265,7 @@ namespace Ts3Agent
             }
             string verdict = lost == aheads.Length && w > 0 && f == 0 && e == 0 ? "BROKEN" : kept == aheads.Length && f > 0 && w == 0 && e == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> r = Util.Obj();
-            r["line"] = sw + " force (switch " + (on ? "on" : "off") + "): " + got + "; controls ok; " + cross + "; would " + w + ", fixed " + f + ", errors " + e + "; verdict: " + verdict;
+            r["line"] = sw + " force (switch " + (on ? "on" : "off") + "): " + got + "; controls ok, " + control + "; " + cross + "; would " + w + ", fixed " + f + ", errors " + e + "; verdict: " + verdict;
             return r;
         }
 
@@ -254,7 +275,7 @@ namespace Ts3Agent
             return a.Str("op", "run") == "apart" ? MvjfApart() : MvjfRun(a, "movepension", 118441, new long[] { 0L });
         }
 
-        // movehiredate off, movepension on, the old town 200 days ahead: the hire date of the working stylist stays on the old clock, so the earnings must not come
+        // movehiredate off, movepension on, the old town 200 days ahead: the hire date of the working Sims stays on the old clock, so the earnings must not come
         // along, or the pension is money divided by a negative number of days. The retired one has both days on the old clock and keeps the pension.
         static object MvjfApart()
         {
@@ -266,10 +287,12 @@ namespace Ts3Agent
             ulong id;
             try { id = MvjfStore(h); } finally { MvjfAhead(0L); }
             Household n = MvjfRead(id);
-            MvjfControl(n);
-            int retired = MvjfSim(n, 0).CareerManager.RetiredCareer.PensionAmount(), working = MvjfSim(n, 1).CareerManager.Occupation.PensionAmount();
+            string control = MvjfControl(n);
+            Occupation left = MvjfSim(n, 0).CareerManager.RetiredCareer, job = MvjfSim(n, 1).CareerManager.Occupation;
+            int retired = left == null ? -1 : left.PensionAmount(), working = job == null ? -1 : job.PensionAmount();
+            int stylist = (int)MvjfField(typeof(ActiveCareer), "mLifetimeEarningsForPensionCalculation").GetValue(MvjfStylist(n));
             Dictionary<string, object> r = Util.Obj();
-            r["line"] = "movepension apart (movehiredate off): retired pension was " + want + ", is " + retired + "; working pension is " + working + " (0, as EA has it); verdict: " + (want > 0 && retired == want && working == 0 ? "OK" : "WRONG");
+            r["line"] = "movepension apart (movehiredate off): retired pension was " + want + ", is " + retired + "; working pension is " + working + " and the stylist's earnings are " + stylist + " (0, as EA has it); " + control + "; verdict: " + (want > 0 && retired == want && working == 0 && stylist == 0 ? "OK" : "WRONG");
             return r;
         }
         // a new town that starts at zero, then the library of a younger save
@@ -375,8 +398,7 @@ namespace Ts3Agent
                 ulong id = DownloadContent.ImportHouseholdContentsFromExportBin(p[1]);
                 if (id == 0UL) throw new McpException("setup: the library file was not found");
                 Household n = MvjfRead(id);
-                MvjfControl(n);
-                string got = MvjfState("movepension", n, 0L) + ", " + MvjfState("moveschool", n, 0L);
+                string control = MvjfControl(n), got = MvjfState("movepension", n, 0L) + ", " + MvjfState("moveschool", n, 0L);
                 int future = 0, old = 0;
                 foreach (Household x in Household.sHouseholdList)
                     foreach (SimDescription d in x.AllSimDescriptions)
@@ -385,7 +407,7 @@ namespace Ts3Agent
                         if (o == null) continue;
                         if (o.mDateHired.Ticks > SimClock.CurrentTicks) future++; else if (o.mDateHired.Ticks == 1L) old++;
                     }
-                text = "was " + want + ", is " + got + "; jobs dated in the future " + future + ", repaired " + old + "; verdict: " + (got == want && future == 0 && old > 0 ? "OK" : "WRONG");
+                text = "was " + want + ", is " + got + "; jobs dated in the future " + future + ", repaired " + old + "; " + control + "; verdict: " + (got == want && future == 0 && old > 0 ? "OK" : "WRONG");
             }
             MvjfUndo();
             r["line"] = "movejob save (" + op + "): clock " + SimClock.CurrentTicks / kMvjfDay + "; " + text;

@@ -409,7 +409,10 @@ namespace Ts3Fixes
             foreach (SimDescription d in h.AllSimDescriptions)
             {
                 ActiveCareer a = d == null || d.CareerManager == null ? null : d.CareerManager.Occupation as ActiveCareer;
-                if (a != null && (int)sMvjEarnedF.GetValue(a) != 0) sMvjEarnedF.SetValue(a, 0);
+                if (a != null) sMvjEarnedF.SetValue(a, 0);
+                if (d == null || d.CareerManager == null || d.CareerManager.QuitCareers == null) continue;
+                // a job EA ended at this import, because the town has no place for it, was a working one in the file
+                foreach (Occupation o in d.CareerManager.QuitCareers.Values) if (o is ActiveCareer && o.mDateLeftOccupation.Ticks == SimClock.CurrentTicks) sMvjEarnedF.SetValue(o, 0);
             }
         }
 
@@ -444,7 +447,7 @@ namespace Ts3Fixes
             {
                 if (working && left < 0L) { to += left; left = 0L; }  // #1765 keeps the days of an earlier stay as a negative number; this is what it does itself when the Sim leaves
                 else if (!working && !known && left > hired) { to = left > now ? now - (left - hired) : to; left = Math.Min(left, now); }  // both days are known, so the time between them is
-                else if (!working) left = MvjDate(left, known, shift, now, now);
+                else if (!working && left != now) left = MvjDate(left, known, shift, now, now);  // left just now: EA ended the job at this import (no salon, no fire station), in the new clock already
                 o.mDateHired = new DateAndTime(to == 0L ? 1L : to);
                 o.mDateLeftOccupation = new DateAndTime(left);
             }

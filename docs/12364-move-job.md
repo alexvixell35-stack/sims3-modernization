@@ -21,6 +21,7 @@ A move to another town and the library write a household with `Household.ExportC
 - The pass for old dates runs after every load and finds nothing the second time. No date it looks at may rightly be in the future; the blogger's day to post may, and is left out.
 - Trips: the dates and classes are left alone; a trip runs on the clock of home.
 - A class waits for its Sim: tried one Sim minute after the import, then once an hour, 24 times (numbers of our own). A save in that first minute loses it, the pupil can sign up again.
+- EA ends the job of a stylist or firefighter at the import if the new town has no salon with a styling station or no fire station (`RepairLocation`), and keeps it as a former job with its level. [verified, decompiled] That stays. Its leaving day is already in the new clock and is not shifted; only the hire date is.
 - Not carried on purpose: the job performance bar. A new boss is a fresh start.
 - #1765 (`jobpension`) keeps the days of an earlier stay as a negative leaving date. Such a number is not a date: it goes into the hire date at the import, as #1765 does when the Sim leaves. It does not cover the move, and nothing is done twice.
 
