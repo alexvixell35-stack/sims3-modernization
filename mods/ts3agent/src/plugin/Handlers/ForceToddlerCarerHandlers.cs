@@ -23,20 +23,20 @@ namespace Ts3Agent
     {
         static void RegisterForceToddlerCarer() { Dispatcher.Register("toddlercarer_force", ForceToddlerCarer); }
 
-        static Household sTcfHh;
-        static Sim sTcfKid, sTcfCensusKid;
-        static int[] sTcfBase, sTcfAfter;
-        static string sTcfCount = "", sTcfPicks = "";
-        const int kTcfCarrier = 38250, kTcfCarrierWould = 38251, kTcfBot = 38252, kTcfBotWould = 38253, kTcfErr = 38254;
+        static Household sTcfqHh;
+        static Sim sTcfqKid, sTcfqCensusKid;
+        static int[] sTcfqBase, sTcfqAfter;
+        static string sTcfqCount = "", sTcfqPicks = "";
+        const int kTcfqCarrier = 38250, kTcfqCarrierWould = 38251, kTcfqBot = 38252, kTcfqBotWould = 38253, kTcfqErr = 38254;
 
-        static int[] TcfCounters()
+        static int[] TcfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kTcfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kTcfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool TcfUnchippedBot(Sim s)
+        static bool TcfqUnchippedBot(Sim s)
         {
             if (s == null || !s.IsEP11Bot || s.SimDescription == null || !s.SimDescription.TeenOrAbove) return false;
             return s.SimDescription.TraitChipManager == null || !s.SimDescription.TraitChipManager.HasElement(10uL);
@@ -48,57 +48,57 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sTcfHh = null; sTcfKid = null; sTcfCensusKid = null;
+                sTcfqHh = null; sTcfqKid = null; sTcfqCensusKid = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.SimDescription.ToddlerOrBelow || s.LotCurrent == null) continue;
-                    if (sTcfCensusKid == null) sTcfCensusKid = s;
+                    if (sTcfqCensusKid == null) sTcfqCensusKid = s;
                     Household hh = s.Household;
-                    if (sTcfHh != null || hh == null) continue;
-                    foreach (Sim m in hh.Sims) if (TcfUnchippedBot(m)) { sTcfHh = hh; sTcfKid = s; break; }
+                    if (sTcfqHh != null || hh == null) continue;
+                    foreach (Sim m in hh.Sims) if (TcfqUnchippedBot(m)) { sTcfqHh = hh; sTcfqKid = s; break; }
                 }
-                sTcfBase = (int[])TcfCounters().Clone(); sTcfAfter = null;
+                sTcfqBase = (int[])TcfqCounters().Clone(); sTcfqAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["bot_household"] = sTcfHh != null ? sTcfHh.Name : "none"; r["census_kid"] = sTcfCensusKid != null ? sTcfCensusKid.FullName : "none";
+                r["bot_household"] = sTcfqHh != null ? sTcfqHh.Name : "none"; r["census_kid"] = sTcfqCensusKid != null ? sTcfqCensusKid.FullName : "none";
                 return r;
             }
-            if (sTcfBase == null) throw new McpException("toddlercarer_force: run op setup first");
+            if (sTcfqBase == null) throw new McpException("toddlercarer_force: run op setup first");
             if (op == "trigger")
             {
-                sTcfBase = (int[])TcfCounters().Clone();
+                sTcfqBase = (int[])TcfqCounters().Clone();
                 try
                 {
-                    if (sTcfHh != null && sTcfKid != null && !sTcfKid.HasBeenDestroyed && sTcfKid.LotCurrent != null)
+                    if (sTcfqHh != null && sTcfqKid != null && !sTcfqKid.HasBeenDestroyed && sTcfqKid.LotCurrent != null)
                     {
                         int kids, carers, routing; Sim arb;
-                        CaregiverRoutingMonitor.CountBabiesToddlersAndCaregivers(sTcfHh, sTcfKid.LotCurrent, null, out kids, out carers, out routing, out arb, false);
-                        sTcfCount = "kids " + kids + ", caregivers " + carers + ", unattended " + (arb != null ? arb.FullName : "none");
+                        CaregiverRoutingMonitor.CountBabiesToddlersAndCaregivers(sTcfqHh, sTcfqKid.LotCurrent, null, out kids, out carers, out routing, out arb, false);
+                        sTcfqCount = "kids " + kids + ", caregivers " + carers + ", unattended " + (arb != null ? arb.FullName : "none");
                     }
-                    else sTcfCount = "no bot household";
-                    sTcfPicks = "none";
-                    if (sTcfCensusKid != null)
+                    else sTcfqCount = "no bot household";
+                    sTcfqPicks = "none";
+                    if (sTcfqCensusKid != null)
                         foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
                         {
                             Type t = asm.GetType("Ts3Fixes.Fixes", false);
                             MethodInfo m = t != null ? t.GetMethod("SelfPickupPicks", BindingFlags.Public | BindingFlags.Static) : null;
-                            if (m != null) { sTcfPicks = (string)m.Invoke(null, new object[] { sTcfCensusKid }); break; }
+                            if (m != null) { sTcfqPicks = (string)m.Invoke(null, new object[] { sTcfqCensusKid }); break; }
                         }
                 }
-                finally { sTcfAfter = (int[])TcfCounters().Clone(); }
+                finally { sTcfqAfter = (int[])TcfqCounters().Clone(); }
                 Dictionary<string, object> res0 = Util.Obj();
-                res0["count"] = sTcfCount; res0["carrier"] = sTcfPicks;
+                res0["count"] = sTcfqCount; res0["carrier"] = sTcfqPicks;
                 return res0;
             }
             if (op != "read") throw new McpException("toddlercarer_force: op setup|trigger|read");
-            if (sTcfAfter == null) throw new McpException("toddlercarer_force: run op trigger before read");
-            int[] c = sTcfAfter, b = sTcfBase;
-            int wb = c[kTcfBotWould] - b[kTcfBotWould], fb = c[kTcfBot] - b[kTcfBot], wc = c[kTcfCarrierWould] - b[kTcfCarrierWould];
-            int fc = c[kTcfCarrier] - b[kTcfCarrier], err = c[kTcfErr] - b[kTcfErr];
+            if (sTcfqAfter == null) throw new McpException("toddlercarer_force: run op trigger before read");
+            int[] c = sTcfqAfter, b = sTcfqBase;
+            int wb = c[kTcfqBotWould] - b[kTcfqBotWould], fb = c[kTcfqBot] - b[kTcfqBot], wc = c[kTcfqCarrierWould] - b[kTcfqCarrierWould];
+            int fc = c[kTcfqCarrier] - b[kTcfqCarrier], err = c[kTcfqErr] - b[kTcfqErr];
             bool? onC = ModOn("selfpickupcarrier"), onB = ModOn("botcaregiver");
             string verdict = err > 0 ? "NOBUG" : wb >= 1 && fb == 0 ? "BROKEN" : fb >= 1 && wb == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "toddlercarer force (carrier " + (onC == true ? "on" : "off") + ", bot " + (onB == true ? "on" : "off") + "): "
-                + (sTcfHh != null ? sTcfHh.Name : "no bot household") + "; count: " + sTcfCount + "; carrier census: " + sTcfPicks
+                + (sTcfqHh != null ? sTcfqHh.Name : "no bot household") + "; count: " + sTcfqCount + "; carrier census: " + sTcfqPicks
                 + "; would bot " + wb + ", fixed bot " + fb + ", would carrier " + wc + ", fixed carrier " + fc + ", errors " + err + "; verdict: " + verdict;
             res["would_bot_38253"] = wb; res["fixed_bot_38252"] = fb; res["would_carrier_38251"] = wc; res["fixed_carrier_38250"] = fc; res["errors_38254"] = err;
             return res;
