@@ -270679,6 +270679,187 @@
     ]
   },
   {
+    "id": "pregmoodunsub-force",
+    "bug": "Pregnancy.ClearPregnancyData leaves MoodManager_MoodChanged subscribed on the mom (only GetAverageMoodForBirth removes it), so an aborted pregnancy stays reachable and runs its mood sample on every mood change (docs/5007)",
+    "fix": "ts3fixes PregMoodUnsub.cs: pregmoodunsub (default on), docs/5007",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Pregnancy.Initialize subscribes MoodManager_MoodChanged; ClearPregnancyData (abort) does not unsubscribe; only GetAverageMoodForBirth does. The force step starts a pregnancy with EA's Pregnancy.Start and clears it with EA's SimDescription.ClearPregnancyData, then reads the MoodChanged invocation list for that Pregnancy object.",
+    "expect": "off: 'verdict: BROKEN' (still subscribed, would 43671 +1). on: 'verdict: FIXED' (not subscribed, fixed 43670 +1). errors 43672 = 0.",
+    "switches": [
+      "pregmoodunsub"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregmoodunsub": false
+        },
+        "mustMatch": "\"pregmoodunsub\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Pregnancy.Start on an NPC woman"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ClearPregnancyData"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregMoodUnsubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregmoodunsub": true
+        },
+        "mustMatch": "\"pregmoodunsub\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Pregnancy.Start on an NPC woman"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ClearPregnancyData"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregMoodUnsubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pregmoodunsub": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pregmoodunsub_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear any pregnancy left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pregmoodunsub force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pregmoodunsub force (switch on): x; verdict: BROKEN",
+          "pregmoodunsub force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pregmoodunsub force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pregmoodunsub force (switch off): x; verdict: FIXED",
+          "pregmoodunsub force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"pregmoodunsub\":false": {
+        "match": [
+          "{\"pregmoodunsub\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pregmoodunsub\":true}"
+        ]
+      },
+      "\"pregmoodunsub\":true": {
+        "match": [
+          "{\"pregmoodunsub\":true}"
+        ],
+        "noMatch": [
+          "{\"pregmoodunsub\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregmoodunsub result (switch off): would 43671=2, fixed 43670=0, errors 43672=0"
+        ],
+        "noMatch": [
+          "pregmoodunsub result (switch on): would 43671=2, fixed 43670=1, errors 43672=0",
+          "pregmoodunsub result (switch off): would 43671=0, fixed 43670=0, errors 43672=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=3, errors 43672=0"
+        ],
+        "noMatch": [
+          "pregmoodunsub result (switch off): would 43671=2, fixed 43670=0, errors 43672=0",
+          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=3, errors 43672=2",
+          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=0, errors 43672=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,186 +274044,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "pregmoodunsub-force",
-    "bug": "Pregnancy.ClearPregnancyData leaves MoodManager_MoodChanged subscribed on the mom (only GetAverageMoodForBirth removes it), so an aborted pregnancy stays reachable and runs its mood sample on every mood change (docs/5007)",
-    "fix": "ts3fixes PregMoodUnsub.cs: pregmoodunsub (default on), docs/5007",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Pregnancy.Initialize subscribes MoodManager_MoodChanged; ClearPregnancyData (abort) does not unsubscribe; only GetAverageMoodForBirth does. The force step starts a pregnancy with EA's Pregnancy.Start and clears it with EA's SimDescription.ClearPregnancyData, then reads the MoodChanged invocation list for that Pregnancy object.",
-    "expect": "off: 'verdict: BROKEN' (still subscribed, would 43671 +1). on: 'verdict: FIXED' (not subscribed, fixed 43670 +1). errors 43672 = 0.",
-    "switches": [
-      "pregmoodunsub"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pregmoodunsub": false
-        },
-        "mustMatch": "\"pregmoodunsub\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Pregnancy.Start on an NPC woman"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's ClearPregnancyData"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PregMoodUnsubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pregmoodunsub": true
-        },
-        "mustMatch": "\"pregmoodunsub\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Pregnancy.Start on an NPC woman"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's ClearPregnancyData"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PregMoodUnsubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pregmoodunsub": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pregmoodunsub_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "clear any pregnancy left"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "pregmoodunsub force (switch off): x; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "pregmoodunsub force (switch on): x; verdict: BROKEN",
-          "pregmoodunsub force (switch off): x; verdict: NOCASE"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "pregmoodunsub force (switch on): x; verdict: FIXED"
-        ],
-        "noMatch": [
-          "pregmoodunsub force (switch off): x; verdict: FIXED",
-          "pregmoodunsub force (switch on): x; verdict: NOCASE"
-        ]
-      },
-      "\"pregmoodunsub\":false": {
-        "match": [
-          "{\"pregmoodunsub\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pregmoodunsub\":true}"
-        ]
-      },
-      "\"pregmoodunsub\":true": {
-        "match": [
-          "{\"pregmoodunsub\":true}"
-        ],
-        "noMatch": [
-          "{\"pregmoodunsub\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pregmoodunsub result (switch off): would 43671=2, fixed 43670=0, errors 43672=0"
-        ],
-        "noMatch": [
-          "pregmoodunsub result (switch on): would 43671=2, fixed 43670=1, errors 43672=0",
-          "pregmoodunsub result (switch off): would 43671=0, fixed 43670=0, errors 43672=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=3, errors 43672=0"
-        ],
-        "noMatch": [
-          "pregmoodunsub result (switch off): would 43671=2, fixed 43670=0, errors 43672=0",
-          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=3, errors 43672=2",
-          "pregmoodunsub result (switch on): would 43671=0, fixed 43670=0, errors 43672=0"
-        ]
-      }
-    }
   }
 ]
