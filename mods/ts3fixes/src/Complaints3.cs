@@ -20,90 +20,90 @@ namespace Ts3Fixes
     //   newsimvoice       [114763-114765] OFF Sims the game makes get one of the three voices and a pitch of their own (our range)
     public static partial class Fixes
     {
-        const int kCmpPet = 114760, kCmpVoice = 114763;
-        const float kCmpPitchLow = 0.25f, kCmpPitchHigh = 0.75f;  // our numbers: the middle half of the slider in Create a Sim (0 to 1)
-        const BindingFlags kCmpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kCmpqPet = 114760, kCmpqVoice = 114763;
+        const float kCmpqPitchLow = 0.25f, kCmpqPitchHigh = 0.75f;  // our numbers: the middle half of the slider in Create a Sim (0 to 1)
+        const BindingFlags kCmpqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        // For a change that can fail: counts only "would" (switch off). CmpDone counts fixed, or an error when the changed state
+        // For a change that can fail: counts only "would" (switch off). CmpqDone counts fixed, or an error when the changed state
         // read back is not there.
-        static bool CmpTry(string sw, int would)
+        static bool CmpqTry(string sw, int would)
         {
             if (ShortcutOn(sw)) return true;
             PatchCounters()[would]++;
             return false;
         }
 
-        static void CmpDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+        static void CmpqDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
 
-        static bool CmpHave(string sw, object m, string name)
+        static bool CmpqHave(string sw, object m, string name)
         {
             if (m != null) return true;
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static FieldInfo sCmpService, sCmpPromised, sCmpIds, sCmpOffLot, sCmpPet;
+        static FieldInfo sCmpqService, sCmpqPromised, sCmpqIds, sCmpqOffLot, sCmpqPet;
 
         static void ApplyComplaints3()
         {
             if (ShortcutOn("adoptpetarrive"))
             {
                 Type service = typeof(SocialWorkerPetAdoptionSituation).Assembly.GetType("Sims3.Gameplay.Services.SocialWorkerPetAdoption", false);
-                sCmpService = service == null ? null : service.GetField("sSocialWorker", kCmpAll);
-                sCmpPromised = service == null ? null : service.GetField("mPetToAdopt", kCmpAll);
-                sCmpIds = typeof(PetPool).GetField("mSimDescriptionIds", kCmpAll);
-                sCmpOffLot = typeof(SocialWorkerPetAdoptionSituation).GetField("mParkedOffLot", kCmpAll);
-                sCmpPet = typeof(SocialWorkerPetAdoptionSituation).GetField("mPetToAdopt", kCmpAll);
-                if (CmpHave("adoptpetarrive", sCmpService, "SocialWorkerPetAdoption.sSocialWorker") && CmpHave("adoptpetarrive", sCmpPromised, "SocialWorkerPetAdoption.mPetToAdopt")
-                    && CmpHave("adoptpetarrive", sCmpIds, "PetPool.mSimDescriptionIds") && CmpHave("adoptpetarrive", sCmpOffLot, "mParkedOffLot") && CmpHave("adoptpetarrive", sCmpPet, "mPetToAdopt"))
+                sCmpqService = service == null ? null : service.GetField("sSocialWorker", kCmpqAll);
+                sCmpqPromised = service == null ? null : service.GetField("mPetToAdopt", kCmpqAll);
+                sCmpqIds = typeof(PetPool).GetField("mSimDescriptionIds", kCmpqAll);
+                sCmpqOffLot = typeof(SocialWorkerPetAdoptionSituation).GetField("mParkedOffLot", kCmpqAll);
+                sCmpqPet = typeof(SocialWorkerPetAdoptionSituation).GetField("mPetToAdopt", kCmpqAll);
+                if (CmpqHave("adoptpetarrive", sCmpqService, "SocialWorkerPetAdoption.sSocialWorker") && CmpqHave("adoptpetarrive", sCmpqPromised, "SocialWorkerPetAdoption.mPetToAdopt")
+                    && CmpqHave("adoptpetarrive", sCmpqIds, "PetPool.mSimDescriptionIds") && CmpqHave("adoptpetarrive", sCmpqOffLot, "mParkedOffLot") && CmpqHave("adoptpetarrive", sCmpqPet, "mPetToAdopt"))
                 {
-                    Patch(typeof(SocialWorkerPetAdoptionSituation.RouteToLot), "OnRouteFailedCarless", new Type[] { typeof(Sim), typeof(float) }, typeof(CmpRouteHook), "FailHook", "FailOrig");
-                    Patch(typeof(PetPoolManager), "RefreshPool", new Type[] { typeof(PetPoolType), typeof(int) }, typeof(CmpPoolHook), "RefreshHook", "RefreshOrig");
+                    Patch(typeof(SocialWorkerPetAdoptionSituation.RouteToLot), "OnRouteFailedCarless", new Type[] { typeof(Sim), typeof(float) }, typeof(CmpqRouteHook), "FailHook", "FailOrig");
+                    Patch(typeof(PetPoolManager), "RefreshPool", new Type[] { typeof(PetPoolType), typeof(int) }, typeof(CmpqPoolHook), "RefreshHook", "RefreshOrig");
                 }
             }
             if (ShortcutOn("newsimvoice"))
                 Patch(typeof(Genetics), "MakeSim", new Type[] { typeof(SimBuilder), typeof(CASAgeGenderFlags), typeof(CASAgeGenderFlags), typeof(ResourceKey), typeof(float), typeof(Color[]), typeof(WorldName), typeof(uint), typeof(bool) },
-                    typeof(CmpVoiceHook), "MakeHook", "MakeOrig");
+                    typeof(CmpqVoiceHook), "MakeHook", "MakeOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // The voice a Sim has when nobody chose one: the first type, pitch in the middle.
-        internal static bool CmpDefaultVoice(VoiceVariationType v, float pitch) { return v == VoiceVariationType.A && pitch == 0.5f; }
+        internal static bool CmpqDefaultVoice(VoiceVariationType v, float pitch) { return v == VoiceVariationType.A && pitch == 0.5f; }
 
         // ---- adoptpetarrive ----------------------------------------------------------------------------------------------
 
         // Can the pet still move in? The questions EA asks when the social worker arrives.
-        static bool CmpCanMoveIn(SocialWorkerPetAdoptionSituation s, SimDescription pet)
+        static bool CmpqCanMoveIn(SocialWorkerPetAdoptionSituation s, SimDescription pet)
         {
             Household h = s.Lot == null ? null : s.Lot.EffectiveHousehold;
             return h != null && h.IsActive && pet != null && pet.IsValidDescription && pet.Household != h && s.Worker != null && !s.Worker.HasBeenDestroyed
                 && !s.Lot.IsFireOnLot() && h.CanAddSpeciesToHousehold(pet.Species);
         }
 
-        public class CmpRouteHook
+        public class CmpqRouteHook
         {
             public void FailHook(Sim actor, float x)
             {
                 try
                 {
                     SocialWorkerPetAdoptionSituation s = ((SocialWorkerPetAdoptionSituation.RouteToLot)(object)this).Parent;
-                    SimDescription pet = (SimDescription)sCmpPet.GetValue(s);
-                    if (CmpCanMoveIn(s, pet) && CmpTry("adoptpetarrive", kCmpPet))
+                    SimDescription pet = (SimDescription)sCmpqPet.GetValue(s);
+                    if (CmpqCanMoveIn(s, pet) && CmpqTry("adoptpetarrive", kCmpqPet))
                     {
-                        sCmpOffLot.SetValue(s, true);  // EA's own way when there is no room for the car: the pet is put on the lot
+                        sCmpqOffLot.SetValue(s, true);  // EA's own way when there is no room for the car: the pet is put on the lot
                         s.SetState(new SocialWorkerPetAdoptionSituation.AdoptPet(s));
-                        CmpDone(pet.Household == s.Lot.EffectiveHousehold, kCmpPet);
+                        CmpqDone(pet.Household == s.Lot.EffectiveHousehold, kCmpqPet);
                         return;
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCmpPet + 2]++; }
+                catch (Exception) { PatchCounters()[kCmpqPet + 2]++; }
                 FailOrig(actor, x);
             }
             public void FailOrig(Sim actor, float x) { }
         }
 
-        public class CmpPoolHook
+        public class CmpqPoolHook
         {
             public static void RefreshHook(PetPoolType type, int number)
             {
@@ -111,26 +111,26 @@ namespace Ts3Fixes
                 ulong promised = 0;
                 try
                 {
-                    object service = sCmpService.GetValue(null);
-                    SimDescription pet = service == null ? null : (SimDescription)sCmpPromised.GetValue(service);
+                    object service = sCmpqService.GetValue(null);
+                    SimDescription pet = service == null ? null : (SimDescription)sCmpqPromised.GetValue(service);
                     if (pet != null && PetPoolManager.TryGetPetPool(type, out pool) && pool.SimDescriptionIds != null && pool.SimDescriptionIds.Contains(pet.SimDescriptionId)
-                        && CmpTry("adoptpetarrive", kCmpPet))
+                        && CmpqTry("adoptpetarrive", kCmpqPet))
                     {
                         promised = pet.SimDescriptionId;
                         pool.SimDescriptionIds.Remove(promised);  // out of the draw; he stays in the pet household
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCmpPet + 2]++; }
+                catch (Exception) { PatchCounters()[kCmpqPet + 2]++; }
                 try { RefreshOrig(type, number); }
                 finally
                 {
                     if (promised != 0)
                     {
                         List<ulong> ids = pool.SimDescriptionIds;
-                        if (ids == null) sCmpIds.SetValue(pool, ids = new List<ulong>());  // EA drops an empty list
+                        if (ids == null) sCmpqIds.SetValue(pool, ids = new List<ulong>());  // EA drops an empty list
                         if (!ids.Contains(promised)) ids.Add(promised);
-                        CmpDone(Household.PetHousehold != null && Household.PetHousehold.CurrentMembers.GetSimDescriptionFromId(promised) != null, kCmpPet);
+                        CmpqDone(Household.PetHousehold != null && Household.PetHousehold.CurrentMembers.GetSimDescriptionFromId(promised) != null, kCmpqPet);
                     }
                 }
             }
@@ -139,7 +139,7 @@ namespace Ts3Fixes
 
         // ---- newsimvoice -------------------------------------------------------------------------------------------------
 
-        public class CmpVoiceHook
+        public class CmpqVoiceHook
         {
             public static SimDescription MakeHook(SimBuilder builder, CASAgeGenderFlags age, CASAgeGenderFlags gender, ResourceKey skinTone, float skinToneIndex, Color[] hairColors, WorldName homeWorld, uint outfitCategoriesToBuild, bool isAlien)
             {
@@ -147,15 +147,15 @@ namespace Ts3Fixes
                 try
                 {
                     // Aliens get theirs from EA right after this call. simler90's body has given a voice already: not the default any more.
-                    if (d != null && !isAlien && d.IsHuman && CmpDefaultVoice(d.VoiceVariation, d.VoicePitchModifier) && CmpTry("newsimvoice", kCmpVoice))
+                    if (d != null && !isAlien && d.IsHuman && CmpqDefaultVoice(d.VoiceVariation, d.VoicePitchModifier) && CmpqTry("newsimvoice", kCmpqVoice))
                     {
                         d.VoiceVariation = (VoiceVariationType)RandomUtil.GetInt(2);  // 0 to 2, as EA draws it for aliens
-                        d.VoicePitchModifier = RandomUtil.GetFloat(kCmpPitchLow, kCmpPitchHigh);
-                        CmpDone(true, kCmpVoice);
+                        d.VoicePitchModifier = RandomUtil.GetFloat(kCmpqPitchLow, kCmpqPitchHigh);
+                        CmpqDone(true, kCmpqVoice);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCmpVoice + 2]++; }
+                catch (Exception) { PatchCounters()[kCmpqVoice + 2]++; }
                 return d;
             }
             public static SimDescription MakeOrig(SimBuilder builder, CASAgeGenderFlags age, CASAgeGenderFlags gender, ResourceKey skinTone, float skinToneIndex, Color[] hairColors, WorldName homeWorld, uint outfitCategoriesToBuild, bool isAlien) { return null; }
