@@ -3685,6 +3685,9 @@ the same door, not one at a time, and not through more doors. Clipping at the do
 rules `RhExitShareCore.cs`, counters 5128-5139 (`kCounterSlots` 5140), check `RhExitShareCheck`, selftest
 `tools/selftest/rhexitshare`, repro `rhexitshare-force`.
 
+2026-12-23: a slot's grant time later than now (an earlier save was loaded in the same game start) counts as none, and the times are
+forgotten at world quit (docs/12236).
+
 ### 50.1 What serialises a rabbit hole [verified, decompiled `Sims3.Gameplay.Abstracts.RabbitHole`]
 
 | Step | Where | One at a time because | Our switch |

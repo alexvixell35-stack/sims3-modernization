@@ -39,7 +39,7 @@ namespace Ts3Fixes
         const int kRxsAsked = 5128, kRxsAllHeld = 5129, kRxsGameWaits = 5130, kRxsGameTenths = 5131, kRxsShared = 5132, kRxsGapTenths = 5133,
             kRxsWould = 5134, kRxsExempt = 5135, kRxsKept = 5136, kRxsBackToGame = 5137, kRxsErrors = 5138, kRxsGameMaxTenths = 5139;
 
-        static readonly Dictionary<ulong, long> sRxsGrant = new Dictionary<ulong, long>();  // rabbit hole + exit slot -> sim ticks the slot was last given
+        static readonly Dictionary<ulong, long> sRxsGrant = new Dictionary<ulong, long>();  // rabbit hole + exit slot -> sim ticks the slot was last given; cleared at world quit (HeldRefsWorldQuit)
         static readonly LineCapCore sRxsCap = new LineCapCore(30, 60000, 600);
         static readonly int[] sRxsSiteErrors = new int[3];
         static readonly string[] kRxsSites = { "decide", "share", "grant" };
@@ -72,7 +72,7 @@ namespace Ts3Fixes
         static long RxsLastGrant(RabbitHole rh, Slot slot)
         {
             long t;
-            return sRxsGrant.TryGetValue(RxsKey(rh, slot), out t) ? t : 0L;
+            return sRxsGrant.TryGetValue(RxsKey(rh, slot), out t) ? RhExitShareCore.Grant(t, SimClock.CurrentTicks) : 0L;
         }
 
         static bool RxsAllHeld(RabbitHole rh, List<Slot> list)
@@ -296,6 +296,42 @@ namespace Ts3Fixes
             return r;
         }
 
+        // Repro rhexitstale-force (docs/12236): every exit slot of one rabbit hole is held and stamped two days ahead, as after loading an
+        // earlier save; a Sim must get a shared slot at once. Control: a stamp of now is not ready. All in one tick, then put back.
+        static object RxsStale()
+        {
+            RabbitHole rh = null;
+            foreach (RabbitHole x in Sims3.Gameplay.Queries.GetObjects<RabbitHole>())
+                if (x != null && !x.HasBeenDestroyed && x.RabbitHoleProxy == x && x.ExitSlots != null && x.ExitSlots.Count > 0 && x.ReservedExitSlots.Count == 0) { rh = x; break; }
+            Sim s = Sim.ActiveActor;
+            if (rh == null || s == null) return "rhexitshare stale: verdict: NOSETUP no free rabbit hole or no active Sim";
+            List<Slot> list = rh.ExitSlots;
+            Dictionary<ulong, long> old = new Dictionary<ulong, long>(sRxsGrant);
+            try
+            {
+                long now = SimClock.CurrentTicks, gap = SimClock.ConvertToTicks(1f, TimeUnit.Minutes);
+                rh.ReservedExitSlots.AddRange(list);
+                foreach (Slot x in list) sRxsGrant[RxsKey(rh, x)] = now;
+                bool control = !RhExitShareCore.Ready(RxsLastGrant(rh, list[0]), now, gap);
+                foreach (Slot x in list) sRxsGrant[RxsKey(rh, x)] = now + SimClock.ConvertToTicks(2f, TimeUnit.Days);
+                bool ready = RhExitShareCore.Ready(RxsLastGrant(rh, list[0]), now, gap);
+                bool shared = ready && RxsShare(rh, list, s) != Slot.None;  // ready: answers without a sleep
+                string r = "rhexitshare stale: " + rh.GetType().Name + ", " + list.Count + " exit slot(s) held, stamps two days ahead: " + (shared ? "shared at once" : "waits")
+                    + "; control, stamp of now: " + (control ? "waits" : "ready") + "; errors " + PatchCounters()[kRxsErrors] + "; verdict: "
+                    + (!control ? "UNEXPECTED" : shared ? "FIXED" : ready ? "UNEXPECTED" : "BROKEN");
+                DiagLine(r);
+                return r;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { return "rhexitshare stale: verdict: ERROR " + e.GetType().Name + ": " + e.Message; }
+            finally
+            {
+                rh.ReservedExitSlots.Clear();
+                sRxsGrant.Clear();
+                foreach (KeyValuePair<ulong, long> k in old) sRxsGrant[k.Key] = k.Value;
+            }
+        }
+
         // RhExitShareCheck run: the rules with controls (read-only). Bug case: a Sim leaving while every exit slot is held
         // waits for one. result: the counters. lot: rabbit holes with Sims inside or exit slots held.
         public static object RhExitShareCheck(string what)
@@ -303,7 +339,8 @@ namespace Ts3Fixes
             if (what == "result") return RxsCounters();
             if (what == "lot") return RxsLot();
             if (what == "count") return RxsCount();
-            if (what != "run") return "rhexitshare <run|result|lot|count>";
+            if (what == "stale") return RxsStale();
+            if (what != "run") return "rhexitshare <run|result|lot|count|stale>";
             bool on = ShortcutOn("rhexitshare");
             const int Go = RhExitShareCore.kGo;
             bool fixedNow = RhExitShareCore.Exit(on, true, false, true, true, true) == Go;

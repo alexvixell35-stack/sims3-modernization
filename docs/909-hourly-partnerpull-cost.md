@@ -92,7 +92,9 @@ three switches off, arm B on, arm C on with verify. Build set `game-copy/perf-12
   see §7. (The first version of this note said 17 and that the old handle needs no removal. Both were wrong: the
   17th, `EpBatch1bLogic.cs` `sEgStopAlarm`, already forgets its handle at world load, and the removal can be needed.)
 
-## 7. A handle of the world before: `alarmquitremove` (default off)
+## 7. A handle of the world before: `alarmquitremove` (default off when written, ON since v0.3.4)
+
+2026-12-23: seven more handles were missing from the list below and are removed at world quit too (docs/12236).
 
 `ErrorTrapSims.cs`, `PartnerPull.cs`, `CallCensus.cs`, `DeadRefs.cs`, `DishPileCap.cs`, `DormantProbe.cs`, `FireGreet.cs`,
 `HiddenRoom.cs`, `HorseshoeSolo.cs`, `ModTime.cs`, `NpcStallEnd.cs`, `PcCheck.cs`, `ReactOverlay.cs`, `SaveCleanup.cs`,

@@ -1,0 +1,137 @@
+{
+  "note": "Forced repros of docs/12236 (2026-12-23): three faults in our own released code. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rhexitstale",
+      "note": "[est 8 min] one read: stamps two days ahead, shared at once",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rhexitstale-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: rhexitshare stale: .*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: rhexitshare stale: .*verdict: FIXED": {
+          "match": [
+            "ts3fixes: rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: shared at once; control, stamp of now: waits; errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: waits; control, stamp of now: waits; errors 0; verdict: BROKEN",
+            "rhexitshare stale: CityHall, 2 exit slot(s) held, stamps two days ahead: shared at once; control, stamp of now: waits; errors 0; verdict: FIXED"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-alarmquit",
+      "note": "[est 8 min] switch off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "alarmquit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: alarmquit force \\(switch off\\).*verdict: BROKEN": 1,
+        "^ts3fixes: alarmquit force \\(switch on\\).*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: alarmquit force \\(switch off\\).*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED",
+            "alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN"
+          ]
+        },
+        "^ts3fixes: alarmquit force \\(switch on\\).*verdict: FIXED": {
+          "match": [
+            "ts3fixes: alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: alarmquit force (switch off): handles held 3, after the world-quit step 3; an alarm with the old number is gone; running again 3; verdict: BROKEN",
+            "alarmquit force (switch on): handles held 3, after the world-quit step 0; an alarm with the old number lives; running again 3; verdict: FIXED"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-fightstaycap",
+      "note": "[est 8 min] an NPC in a water balloon fight; needs Seasons",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fightstaycap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: fightstaycap force: .*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: fightstaycap force: .*verdict: FIXED": {
+          "match": [
+            "ts3fixes: fightstaycap force: 3 h old entry of another fight: stays in the new fight; control, 3 h in this fight: released; errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: fightstaycap force: 3 h old entry of another fight: sent out of the new fight; control, 3 h in this fight: not run; errors 0; verdict: BROKEN",
+            "fightstaycap force: 3 h old entry of another fight: stays in the new fight; control, 3 h in this fight: released; errors 0; verdict: FIXED"
+          ]
+        }
+      }
+    }
+  ]
+}

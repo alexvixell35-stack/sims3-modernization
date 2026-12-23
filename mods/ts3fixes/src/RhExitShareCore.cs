@@ -42,6 +42,9 @@ namespace Ts3Fixes
             return best;
         }
 
+        // A grant later than now is from a world left before an earlier save was loaded: none (docs/12236).
+        public static long Grant(long stamp, long now) { return stamp > now ? 0L : stamp; }
+
         // The slot's last Sim came out gapTicks ago or more (or none seen).
         public static bool Ready(long lastGrant, long now, long gapTicks)
         {
