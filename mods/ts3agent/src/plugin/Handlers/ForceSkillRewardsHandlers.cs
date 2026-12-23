@@ -89,6 +89,9 @@ namespace Ts3Agent
             f.SetValue(o, v);
         }
 
+        // How many EA wants for the challenge.
+        static int FskrNeed(Type t, string field) { return Convert.ToInt32(t.GetField(field, kFskrAll).GetValue(null)); }
+
         static Skill FskrSkill(Sim s, SkillNames n)
         {
             Skill k = s.SkillManager.AddElement(n);
@@ -139,7 +142,7 @@ namespace Ts3Agent
                 {
                     Sim b = sFskrSims[k] = FskrBot(host.Household, host.Position);
                     Handiness h = (Handiness)FskrSkill(b, SkillNames.Handiness);
-                    FskrPut(h, typeof(Handiness), "mPlumbingObjectsRepaired", k == 0 ? Handiness.kPlumbingObjectsForLifetimeOpp : 0);
+                    FskrPut(h, typeof(Handiness), "mPlumbingObjectsRepaired", k == 0 ? FskrNeed(typeof(Handiness), "kPlumbingObjectsForLifetimeOpp") : 0);
                     FskrPlace(sFskrObjs[k] = FskrToilet(), host.Position);
                     sFskrObjs[k].Repairable.BreakObject();
                     if (!sFskrObjs[k].Repairable.Broken) throw new McpException("setup: the toilet did not break");
@@ -154,7 +157,7 @@ namespace Ts3Agent
                     if (!GameUtils.IsInstalled(ProductVersion.EP7)) throw new McpException("setup: Supernatural is not installed");
                     Sim t = sFskrTargets[k] = FskrPick(SkillNames.None, taken);
                     FskrPlace(t, s.Position);
-                    FskrPut(FskrSkill(s, SkillNames.Spellcraft), typeof(SpellcraftSkill), "mNumberOfPotionsThrownAtOthers", k == 0 ? SpellcraftSkill.kAlchemistsAnonymousRequiredNumberOfPotionsThrown : 0);
+                    FskrPut(FskrSkill(s, SkillNames.Spellcraft), typeof(SpellcraftSkill), "mNumberOfPotionsThrownAtOthers", k == 0 ? FskrNeed(typeof(SpellcraftSkill), "kAlchemistsAnonymousRequiredNumberOfPotionsThrown") : 0);
                     AlchemyRecipe r = AlchemyRecipe.GetAlchemyRecipe("PotentMelancholyPotion");
                     AlchemyPotion p = r == null ? null : AlchemyPotion.CreatePotion(r, false, s.SimDescription.SimDescriptionId, true);
                     if (p == null) throw new McpException("setup: no elixir of melancholy");
@@ -166,7 +169,7 @@ namespace Ts3Agent
                 {
                     TombStatTracking st = s.SimDescription.TombStats;
                     if (st == null) throw new McpException("setup: no tomb statistics (World Adventures is not installed)");
-                    FskrPut(st, typeof(TombStatTracking), "mNumTrapsDisarmed", k == 0 ? TombStatTracking.kDisarmRequirementForHazmatLifetimeOpp : 0);
+                    FskrPut(st, typeof(TombStatTracking), "mNumTrapsDisarmed", k == 0 ? FskrNeed(typeof(TombStatTracking), "kDisarmRequirementForHazmatLifetimeOpp") : 0);
                     FloorTrap trap = GlobalFunctions.CreateObjectOutOfWorld("TrapFloor", ProductVersion.EP1) as FloorTrap;
                     if (trap == null) throw new McpException("setup: no floor trap (World Adventures is not installed)");
                     sFskrMade.Add(trap);
