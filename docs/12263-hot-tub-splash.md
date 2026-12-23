@@ -78,6 +78,7 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
   afterwards). Liking says how many reactions there were: 0 off, 14 on (the reaction, then the first splasher's answer, then the end). Much
   more than 14 would mean that the chain does not end. `splashreactauto` works at run time without a package of its own, because
   `splashreact` has put the hook in.
+  The second NPC is put beside the first and greeted on that lot; from another lot he may not reach the tub in time.
 - `tubteenlot-force`: one of them is undressed and EA's listener is told that a teen of this town has come.
 - `tubaskfull-force`: other Sims are booked into the free seats for the length of one question to EA's test.
 - Not forced: that a Sim with a waiting order does not react (only the rule itself is checked, in `SplashreactCheck run`).
