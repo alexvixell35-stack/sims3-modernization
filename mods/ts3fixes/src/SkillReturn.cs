@@ -84,6 +84,7 @@ namespace Ts3Fixes
             if (ShortcutOn("skillreturn") && SkrHave("skillreturn", sSkrChoose, "ReadBookChooser.Singleton") && SkrHave("skillreturn", sSkrShelf, "Bookshelf_Read.Singleton"))
             {
                 Patch(typeof(InteractionQueue), "DeQueue", new Type[] { typeof(bool) }, typeof(SkrQueueHook), "DeQueueHook", "DeQueueOrig");
+                ApplyPlayerClick();
                 if (!sSkrWorld)
                 {
                     sSkrWorld = true;
@@ -111,6 +112,14 @@ namespace Ts3Fixes
             if ((exit & kSkrOver) != 0) return false;
             if ((exit & ExitReason.MoodFailure) != 0) return low;  // without a low need: enough fun, EA's own end
             return (exit & (ExitReason.HigherPriorityNext | ExitReason.InterruptionRequested | ExitReason.BuffFailureState)) != 0;
+        }
+
+        // Whose cancel was it? EA's own (an answered call, a meteor) leaves the same UserCanceled as the player's click, on the order and on
+        // the Sim: that is an interruption. Only on the Sim: the work gave up by itself, as when the player closes the picture frame of a
+        // still life; that stays the player's. Lightning adds CanceledByScript, so the work is over then.
+        internal static ExitReason SkrWhy(ExitReason exit, bool cancelled, ExitReason reason, bool player)
+        {
+            return player || !cancelled || (exit & reason & ExitReason.UserCanceled) == 0 ? exit : exit & ~ExitReason.UserCanceled | ExitReason.InterruptionRequested;
         }
 
         // Does this action in the queue end the matter?
@@ -170,7 +179,7 @@ namespace Ts3Fixes
             InteractionInstanceParameters q = i.GetInteractionParameters();
             if (!q.UserDirected || i.AutoSolve || i.ShouldReenque) return null;  // the last one: EA puts it back itself
             int kind = SkrKind(i);
-            if (kind == 0 || s.LotCurrent == null || !SkrCut(s.ExitReason, SkrLow(s), kind == kSkrGarden)) return null;
+            if (kind == 0 || s.LotCurrent == null || !SkrCut(SkrWhy(s.ExitReason, i.Cancelled, i.CancelledReason, PlcByPlayer(i)), SkrLow(s), kind == kSkrGarden)) return null;
             SkrNote n = new SkrNote();
             n.Kind = kind; n.Order = q; n.What = i.GetType(); n.Lot = s.LotCurrent; n.Group = i.GroupId;
             foreach (InteractionInstance o in s.InteractionQueue.InteractionList)

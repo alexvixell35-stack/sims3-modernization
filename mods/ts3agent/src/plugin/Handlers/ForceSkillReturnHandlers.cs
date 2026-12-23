@@ -20,7 +20,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/10102 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // An NPC at home stands for a Sim of the household. Two actions go through the queue by EA's own last step without running;
+    // An NPC at home stands for a Sim of the household. Actions go through the queue by EA's own last step without running;
     // undo clears the queue and puts the needs back.
     public static partial class Handlers
     {
@@ -97,15 +97,29 @@ namespace Ts3Agent
         }
 
         // Puts an action at the head of the queue and ends it by EA's own step, as if it had run.
-        static void FsrqGone(InteractionDefinition d, InteractionFlags flags, InteractionPriorityLevel rank, ExitReason why)
+        static void FsrqGone(InteractionDefinition d, InteractionFlags flags, InteractionPriorityLevel rank, ExitReason why, bool ea)
         {
             InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(d, sFsrqPc), sFsrqSim, new InteractionPriority(rank), AutonomySearchType.None, flags);
             InteractionInstance i = d.CreateInstanceFromParameters(ref q);
             ((List<InteractionInstance>)FsrqGet(sFsrqSim.InteractionQueue, typeof(InteractionQueue), "mInteractionList")).Insert(0, i);
             sFsrqSim.ClearExitReasons();
-            sFsrqSim.AddExitReason(why);
+            if (ea)
+            {
+                // the order runs, and EA cancels it as for an answered call: the queue marks the order and the Sim
+                FsrqSet(sFsrqSim.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionLocked", true);
+                try { sFsrqSim.InteractionQueue.CancelNthInteraction(0); }
+                finally { FsrqSet(sFsrqSim.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionLocked", false); }
+                if (!i.Cancelled || !sFsrqSim.HasExitReason(ExitReason.UserCanceled)) throw new McpException("setup: EA's cancel left no mark");
+            }
+            else sFsrqSim.AddExitReason(why);
             sFsrqSim.InteractionQueue.DeQueue(false);
             sFsrqSim.ClearExitReasons();
+        }
+
+        static bool FsrqWrites(InteractionQueue q)
+        {
+            foreach (InteractionInstance i in q.InteractionList) if (i is Computer.WriteNovel) return true;
+            return false;
         }
 
         static void FsrqPretend(Sim s)
@@ -171,21 +185,32 @@ namespace Ts3Agent
                     q.CancelAllInteractions();
                     List<InteractionObjectPair> menu = new List<InteractionObjectPair>();
                     new InteractionObjectPair(Computer.WriteNovel.Singleton, sFsrqPc).AddInteractions(sFsrqSim, menu);
+                    bool lost = true;
                     FsrqPretend(sFsrqSim);
                     try
                     {
                         // an order of the player ends because the Sim is hungry
                         foreach (CommodityKind k in kFsrqNeeds) sFsrqSim.Motives.SetValue(k, k == CommodityKind.Hunger ? -70f : 80f);
-                        FsrqGone(menu[0].InteractionDefinition, InteractionFlags.UserDirected, InteractionPriorityLevel.UserDirected, ExitReason.MoodFailure);
+                        FsrqGone(menu[0].InteractionDefinition, InteractionFlags.UserDirected, InteractionPriorityLevel.UserDirected, ExitReason.MoodFailure, false);
                         if (q.Count > 0) throw new McpException("skillreturn_force: the order came back while the Sim is hungry");
                         // he eats: some action of autonomy ends, and nothing else is in the queue
                         sFsrqSim.Motives.SetValue(CommodityKind.Hunger, 80f);
-                        FsrqGone(Computer.PracticeWriting.Singleton, InteractionFlags.Autonomous, InteractionPriorityLevel.Autonomous, ExitReason.Finished);
+                        FsrqGone(Computer.PracticeWriting.Singleton, InteractionFlags.Autonomous, InteractionPriorityLevel.Autonomous, ExitReason.Finished, false);
+                        sFsrqBug = !FsrqWrites(q);
+                        // EA cancels the running order (an answered call), then something else ends
+                        q.CancelAllInteractions();
+                        FsrqGone(menu[0].InteractionDefinition, InteractionFlags.UserDirected, InteractionPriorityLevel.UserDirected, ExitReason.None, true);
+                        FsrqGone(Computer.PracticeWriting.Singleton, InteractionFlags.Autonomous, InteractionPriorityLevel.Autonomous, ExitReason.Finished, false);
+                        lost = !FsrqWrites(q);
+                        // control: the work gave up by itself, as when the player closes a dialog of it. It must stay away.
+                        q.CancelAllInteractions();
+                        FsrqGone(menu[0].InteractionDefinition, InteractionFlags.UserDirected, InteractionPriorityLevel.UserDirected, ExitReason.UserCanceled, false);
+                        FsrqGone(Computer.PracticeWriting.Singleton, InteractionFlags.Autonomous, InteractionPriorityLevel.Autonomous, ExitReason.Finished, false);
+                        if (FsrqWrites(q)) throw new McpException("skillreturn_force: work the player gave up in a dialog came back");
                     }
                     finally { FsrqPretend(null); }
-                    sFsrqBug = true;
-                    foreach (InteractionInstance i in q.InteractionList) if (i is Computer.WriteNovel) sFsrqBug = false;
-                    sFsrqWhat = "the ordered writing is dropped after the meal " + sFsrqBug;
+                    sFsrqWhat = "the ordered writing is dropped after the meal " + sFsrqBug + ", after EA cancelled it " + lost;
+                    sFsrqBug |= lost;
                     break;
                 }
             }

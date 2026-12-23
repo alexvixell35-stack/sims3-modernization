@@ -27,7 +27,16 @@ EA's own way back (`ConsiderReenqueing`) puts the same action back at once. That
 
 - Cause: at a low need EA ends almost every skill order (tuning flag stressExit) and forgets it. EA wrote a way back (`InteractionQueue.PrioritizeInteraction`, `ConsiderReenqueing`, the tuning flag `interruptible` on 245 orders), but only one jealous reaction uses it.
 - When: A Sim paints, writes, gardens, fishes, studies or works out for the player. At hunger -62, bladder -80, energy -81 or fun -51 the work ends; the Sim eats and then does something else. For singers, acrobats and magicians of level 1 to 3 "perform for tips" is the main work, and it ends in the same way. The player gives the same order again, several times a day for each Sim.
-- Fix: when such an order ends for a low need, the mood or an interruption, it is noted. After each later action of the Sim, when the queue is empty and no need is in EA's red range, the order is given again. It is an order of the player as before. The note is dropped when the player cancels the work or gives another order, when the Sim leaves the lot, and when the work is finished (canvas done, book read or outgrown, no plant left). A click on a need moodlet is not another order: it runs in its turn as today and the work goes on afterwards. An order that already waits behind the work counts as another order. While somebody else is at the easel or computer the Sim asks again after the next action. Nothing starts during a fire or a birth.
+- Fix: when such an order ends for a low need, the mood or an interruption, it is noted. After each later action of the Sim, when the queue is empty and no need is in EA's red range, the order is given again. It is an order of the player as before. The note is dropped when the player cancels the work or gives another order, when the Sim leaves the lot, and when the work is finished (canvas done, book read or outgrown, no plant left). The camera of a still life closed without a picture is the player's cancel too. A click on a need moodlet is not another order: it runs in its turn as today and the work goes on afterwards. An order that already waits behind the work counts as another order. While somebody else is at the easel or computer the Sim asks again after the next action. Nothing starts during a fire or a birth.
+
+### Whose cancel (corrected 2026-12-23)
+
+The first version took the exit reason `UserCanceled` for the player's cancel, but EA's own cancels leave the same reason. Now `PlayerClick.cs` (a file shared with other fixes, the same in every branch) notes which orders were clicked away in the queue on screen. A cancel that EA's queue marked on the order and that no click explains is an interruption, and the work goes on.
+
+- An answered call: EA puts the answer next in the queue and cancels the first order in it with `CancelNthInteraction(0)`, not with `CancelAllInteractions`; the reason is the same `UserCanceled`. The answer carries no player flag, so after the call the work goes on, unless another order of the player waits.
+- `CancelAllInteractions` is used by a meteor and, on the phone, only when somebody invited by text for WooHoo arrives. The work goes on after those too, on the same lot and when the Sim is fine.
+- Lightning ends the work, as before: EA adds `CanceledByScript` there.
+- `UserCanceled` on the Sim alone, without a mark on the order, is work that gave up by itself (the camera of a still life closed without a picture). It counts as the player's and nothing comes back.
 
 ## baitremember
 
@@ -62,6 +71,8 @@ Two more kinds of work are taken up again: research at the alchemy station and s
 the practice time end it as before.
 
 ## Repros
+
+`skillreturn-force` ends the order three times: for hunger, by EA's own `CancelNthInteraction(0)`, and by `UserCanceled` on the Sim alone, which must not bring it back. The player's click is checked only in the rule table, as the test Sim is an NPC.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
