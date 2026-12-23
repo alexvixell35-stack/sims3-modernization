@@ -2677,6 +2677,7 @@ namespace Ts3Fixes
                 case "gohomewalk": return Instantiator.kGoHomeWalk;
                 case "gohomespot2": return Instantiator.kGoHomeSpot2;
                 case "consignreturnhh": return Instantiator.kConsignReturnHh;  // EA bug fix, household-visible, off (ConsignReturn.cs, docs/2099)
+                case "earlyrelic": return Instantiator.kEarlyRelic;  // on (EarlyConsign.cs, docs/12308)
                 case "earlyconsign": return Instantiator.kEarlyConsign;  // crash guard, on (EarlyConsign.cs, docs/12308)
                 case "photoboothfunds": return Instantiator.kPhotoBoothFunds;
                 case "shelllighting": return Instantiator.kShellLighting;

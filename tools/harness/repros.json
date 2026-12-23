@@ -270679,6 +270679,539 @@
     ]
   },
   {
+    "id": "consignreturnhh-forced",
+    "bug": "ConsignmentRegister.OnPreReturnHome (trip home from a travel world) moves still-consigned items back into an inventory without EnableInteractions, so the item keeps the consign's InteractionsDisabledComponent and shows no menu again (docs/2099)",
+    "fix": "ts3fixes ConsignReturn.cs: consignreturnhh (default on), docs/2099",
+    "save": "Baseline-BP (any world with a selected household Sim; ConsignmentRegister's static list is in every install's Sims3GameplayObjects, no register object or travel world needed)",
+    "note": "repro-1221 forced repro. Case trace (decompiled ConsignmentRegister): repro_consignreturnhh setup makes a catalogue object out of world and calls EA's private static OnConsignedItem(selected Sim, obj), which adds it to sConsignedObjects[SimDescriptionId] and calls obj.DisableInteractions() (the consign state the trip home finds). trigger calls EA's private static OnPreReturnHome (the GameStates.PreReturnHome handler) by reflection; the ts3fixes CrHook swapped onto it lists the object, runs EA's body (SimDescription.Find finds the selected Sim, the object goes to his or the family inventory, no EnableInteractions, list set to null) and then CnrAfter: switch off -> would (10043), on -> EnableInteractions + enabled (10042). The step then gives the register an empty list again (a real trip home loads the home world's fresh one). The real trip (GameStates.PreReturnHome event) is not fired: it would run every other system's trip-home handler.",
+    "expect": "off: trigger answer disabled true, consignreturnhh_would +1. on: disabled false, consignreturnhh_enabled +1. errors 0.",
+    "fixesRequire": "consignreturnhh_would>=1,consignreturnhh_enabled>=1,consignreturnhh_errors<1",
+    "regexCases": {
+      "\"consignreturnhh\":false": {
+        "match": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
+        ]
+      },
+      "\"disabled\":true": {
+        "match": [
+          "{\"object\":\"Bookcase 1234\",\"disabled\":true}",
+          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
+        ],
+        "noMatch": [
+          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
+        ]
+      },
+      "\"consignreturnhh_would\":[1-9]": {
+        "match": [
+          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":0,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
+        ]
+      },
+      "\"consignreturnhh\":true": {
+        "match": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
+        ]
+      },
+      "\"disabled\":false": {
+        "match": [
+          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
+        ],
+        "noMatch": [
+          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
+        ]
+      },
+      "\"consignreturnhh_enabled\":[1-9]": {
+        "match": [
+          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":1,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
+        ]
+      },
+      "\"consignreturnhh_errors\":0[,}]": {
+        "match": [
+          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}",
+          "{\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":3,\"consignreturnhh_runs\":2}",
+          "{\"consignreturnhh_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": false
+        },
+        "mustMatch": "\"consignreturnhh\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "OFF setup: an object consigned with EA's OnConsignedItem (interactions disabled)"
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "OFF trigger: EA's OnPreReturnHome returns it still disabled (the bug)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": true
+        },
+        "mustMatch": "\"consignreturnhh\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "ON setup: a fresh consigned object"
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"disabled\":false",
+        "note": "ON trigger: the hook re-enables it after EA's handler",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_enabled\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "cleanup"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "earlyconsign-forced",
+    "bug": "The PreReturnHome handler of the consignment registers reads the household of a Sim who left the trip early and has none: exception, and the family's way home stops there (docs/12308)",
+    "fix": "ts3fixes EarlyConsign.cs: earlyconsign (default on), docs/12308",
+    "save": "any world with a household of two or more Sims (Baseline-BP-Spring)",
+    "note": "No register is placed and no trip is made: the lists are static, so EA's OnConsignedItem and OnPreReturnHome of ConsignmentRegister, PotionShopConsignmentRegister and BotShopRegister are called alone. The early leaver is a Sim of the household taken out with EA's RemoveTemporary and put on the early list of a TravelData made for the call; everything is put back within the same call. The guard arm puts four test handlers into the event's own field and raises it through the fix's own arm and raise code; ReturnFromVacationWorld is not called, it starts the world switch. The fruit stand (store) keeps its list per object and is not tested. Not shown by this: the trip itself. A real trip home has to be tried in game before anyone relies on it.",
+    "expect": "off: item, empty and guard BROKEN. on: all three FIXED, errors 0. A verdict 'setup: ...' is no result.",
+    "fixesRequire": "earlyconsign_would>=1,earlyconsign_own>=1,earlyconsign_eafailed>=1,earlyconsign_errors<1",
+    "regexCases": {
+      "\"earlyconsign\":false": {
+        "match": [
+          "{\"applied\":\"earlyconsign\",\"earlyconsign\":false,\"consignreturnhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"earlyconsign\",\"earlyconsign\":true,\"consignreturnhh\":true}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"[,}]": {
+        "match": [
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"PotionShopConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"BotShopRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"empty\",\"ConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"PotionShopConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"BotShopRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"guard\",\"guard\":\"ran=1 threw=InvalidOperationException left=4\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"PotionShopConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"BotShopRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"verdict\":\"FIXED\"}",
+          "{\"op\":\"item\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"PotionShopConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"BotShopRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"verdict\":\"ODD\"}",
+          "{\"op\":\"empty\",\"ConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"PotionShopConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"BotShopRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"verdict\":\"FIXED\"}",
+          "{\"op\":\"empty\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"guard\",\"guard\":\"ran=1234 threw=none left=4\",\"verdict\":\"FIXED\"}",
+          "{\"op\":\"guard\",\"verdict\":\"setup: no second Sim in the household\"}"
+        ]
+      },
+      "\"earlyconsign_would\":[1-9]": {
+        "match": [
+          "{\"earlyconsign_would\":3,\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyconsign_would\":0,\"consignreturnhh_errors\":0}"
+        ]
+      },
+      "\"earlyconsign\":true": {
+        "match": [
+          "{\"applied\":\"earlyconsign\",\"earlyconsign\":true,\"consignreturnhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"earlyconsign\",\"earlyconsign\":false,\"consignreturnhh\":true}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"[,}]": {
+        "match": [
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"PotionShopConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"BotShopRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"verdict\":\"FIXED\"}",
+          "{\"op\":\"empty\",\"ConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"PotionShopConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"BotShopRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"FIXED\"},\"verdict\":\"FIXED\"}",
+          "{\"op\":\"guard\",\"guard\":\"ran=1234 threw=none left=4\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"PotionShopConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"BotShopRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":1,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"item\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"item\",\"ConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"PotionShopConsignmentRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"BotShopRegister\":{\"threw\":\"none\",\"list_cleared\":true,\"still_listed\":0,\"in_inventories\":1,\"in_own_inventory\":true,\"destroyed\":false,\"usable\":true,\"result\":\"FIXED\"},\"verdict\":\"ODD\"}",
+          "{\"op\":\"empty\",\"ConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"PotionShopConsignmentRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"BotShopRegister\":{\"threw\":\"NullReferenceException\",\"list_cleared\":false,\"still_listed\":0,\"in_inventories\":0,\"in_own_inventory\":false,\"destroyed\":false,\"usable\":false,\"result\":\"BROKEN\"},\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"empty\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"guard\",\"guard\":\"ran=1 threw=InvalidOperationException left=4\",\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"guard\",\"verdict\":\"setup: no second Sim in the household\"}"
+        ]
+      },
+      "\"earlyconsign_own\":[1-9]": {
+        "match": [
+          "{\"earlyconsign_own\":3,\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyconsign_own\":0,\"consignreturnhh_errors\":0}"
+        ]
+      },
+      "\"earlyconsign_eafailed\":[1-9]": {
+        "match": [
+          "{\"earlyconsign_eafailed\":3,\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyconsign_eafailed\":0,\"consignreturnhh_errors\":0}"
+        ]
+      },
+      "\"earlyconsign_errors\":0[,}]": {
+        "match": [
+          "{\"earlyconsign_errors\":0,\"earlyconsign_trips\":1}",
+          "{\"earlyconsign_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyconsign_errors\":2,\"earlyconsign_trips\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyconsign": false
+        },
+        "mustMatch": "\"earlyconsign\":false",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "item"
+        },
+        "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "OFF: EA's trip-home handler of all three registers throws, the list stays, the item is in no inventory"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "empty"
+        },
+        "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "OFF: the same with an entry that holds nothing any more"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "guard"
+        },
+        "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "OFF: the first failing handler stops the other three"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyconsign_would\":[1-9]",
+        "timeoutS": 60,
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyconsign": true
+        },
+        "mustMatch": "\"earlyconsign\":true",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "item"
+        },
+        "mustMatch": "\"verdict\":\"FIXED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "ON: no exception, list cleared, the item lies in the Sim's inventory exactly once and is usable"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "empty"
+        },
+        "mustMatch": "\"verdict\":\"FIXED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "ON: the empty entry no longer fails"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "guard"
+        },
+        "mustMatch": "\"verdict\":\"FIXED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "ON: all four handlers run once, in EA's order, the one that joined late too"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyconsign_own\":[1-9]",
+        "timeoutS": 60,
+        "note": "ON: item given to the Sim counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyconsign_eafailed\":[1-9]",
+        "timeoutS": 60,
+        "note": "ON: failing handler counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyconsign_errors\":0[,}]",
+        "timeoutS": 60,
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyconsign": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "earlyrelic-forced",
+    "bug": "On the way home UniqueObject.MoveToInventory gives a relic to the Sim who claimed it; when he left early he is no household Sim and the inventory destroys it (docs/12308)",
+    "fix": "ts3fixes EarlyConsign.cs: earlyrelic (default on), docs/12308",
+    "save": "any world with a household of two or more Sims, World Adventures installed (Baseline-BP-Spring)",
+    "note": "EA's MoveToInventory is called on a relic made for the call and claimed by a Sim in the state of an early leaver (as in earlyconsign-forced). Its event handler is skipped: it does nothing outside a travel world. 'relic' is in no inventory, as one that lies on the lot; 'relicfamily' is in the family's. The household's marks for found relics are put back. Not shown by this: the trip itself. A real trip home has to be tried in game before anyone relies on it.",
+    "expect": "off: relic and relicfamily BROKEN (destroyed). on: both FIXED (in the family's inventory exactly once), errors 0. A verdict 'setup: ...' is no result.",
+    "fixesRequire": "earlyrelic_would>=1,earlyrelic_kept>=1,earlyconsign_errors<1",
+    "regexCases": {
+      "\"earlyrelic\":false": {
+        "match": [
+          "{\"applied\":\"earlyrelic\",\"earlyrelic\":false,\"consignreturnhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"earlyrelic\",\"earlyrelic\":true,\"consignreturnhh\":true}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"[,}]": {
+        "match": [
+          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relic\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relicfamily\",\"verdict\":\"setup: no second Sim in the household\"}"
+        ]
+      },
+      "\"earlyrelic_would\":[1-9]": {
+        "match": [
+          "{\"earlyrelic_would\":3,\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyrelic_would\":0,\"consignreturnhh_errors\":0}"
+        ]
+      },
+      "\"earlyrelic\":true": {
+        "match": [
+          "{\"applied\":\"earlyrelic\",\"earlyrelic\":true,\"consignreturnhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"earlyrelic\",\"earlyrelic\":false,\"consignreturnhh\":true}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"[,}]": {
+        "match": [
+          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relic\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relicfamily\",\"verdict\":\"setup: no second Sim in the household\"}"
+        ]
+      },
+      "\"earlyrelic_kept\":[1-9]": {
+        "match": [
+          "{\"earlyrelic_kept\":3,\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyrelic_kept\":0,\"consignreturnhh_errors\":0}"
+        ]
+      },
+      "\"earlyconsign_errors\":0[,}]": {
+        "match": [
+          "{\"earlyconsign_errors\":0,\"earlyconsign_trips\":1}",
+          "{\"earlyconsign_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"earlyconsign_errors\":2,\"earlyconsign_trips\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyrelic": false
+        },
+        "mustMatch": "\"earlyrelic\":false",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relic"
+        },
+        "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "OFF: a relic in no inventory is destroyed"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicfamily"
+        },
+        "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "OFF: a relic in the family's inventory is destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyrelic_would\":[1-9]",
+        "timeoutS": 60,
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyrelic": true
+        },
+        "mustMatch": "\"earlyrelic\":true",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relic"
+        },
+        "mustMatch": "\"verdict\":\"FIXED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "ON: it goes to the family's inventory, exactly once"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicfamily"
+        },
+        "mustMatch": "\"verdict\":\"FIXED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "ON: it stays in the family's inventory, exactly once"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyrelic_kept\":[1-9]",
+        "timeoutS": 60,
+        "note": "ON: kept counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"earlyconsign_errors\":0[,}]",
+        "timeoutS": 60,
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlyrelic": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,161 +274396,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "consignreturnhh-forced",
-    "bug": "ConsignmentRegister.OnPreReturnHome (trip home from a travel world) moves still-consigned items back into an inventory without EnableInteractions, so the item keeps the consign's InteractionsDisabledComponent and shows no menu again (docs/2099)",
-    "fix": "ts3fixes ConsignReturn.cs: consignreturnhh (default on), docs/2099",
-    "save": "Baseline-BP (any world with a selected household Sim; ConsignmentRegister's static list is in every install's Sims3GameplayObjects, no register object or travel world needed)",
-    "note": "repro-1221 forced repro. Case trace (decompiled ConsignmentRegister): repro_consignreturnhh setup makes a catalogue object out of world and calls EA's private static OnConsignedItem(selected Sim, obj), which adds it to sConsignedObjects[SimDescriptionId] and calls obj.DisableInteractions() (the consign state the trip home finds). trigger calls EA's private static OnPreReturnHome (the GameStates.PreReturnHome handler) by reflection; the ts3fixes CrHook swapped onto it lists the object, runs EA's body (SimDescription.Find finds the selected Sim, the object goes to his or the family inventory, no EnableInteractions, list set to null) and then CnrAfter: switch off -> would (10043), on -> EnableInteractions + enabled (10042). The step then gives the register an empty list again (a real trip home loads the home world's fresh one). The real trip (GameStates.PreReturnHome event) is not fired: it would run every other system's trip-home handler.",
-    "expect": "off: trigger answer disabled true, consignreturnhh_would +1. on: disabled false, consignreturnhh_enabled +1. errors 0.",
-    "fixesRequire": "consignreturnhh_would>=1,consignreturnhh_enabled>=1,consignreturnhh_errors<1",
-    "regexCases": {
-      "\"consignreturnhh\":false": {
-        "match": [
-          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
-        ]
-      },
-      "\"disabled\":true": {
-        "match": [
-          "{\"object\":\"Bookcase 1234\",\"disabled\":true}",
-          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
-        ],
-        "noMatch": [
-          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
-        ]
-      },
-      "\"consignreturnhh_would\":[1-9]": {
-        "match": [
-          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
-        ],
-        "noMatch": [
-          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":0,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
-        ]
-      },
-      "\"consignreturnhh\":true": {
-        "match": [
-          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
-        ]
-      },
-      "\"disabled\":false": {
-        "match": [
-          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
-        ],
-        "noMatch": [
-          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
-        ]
-      },
-      "\"consignreturnhh_enabled\":[1-9]": {
-        "match": [
-          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":1,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
-        ],
-        "noMatch": [
-          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
-        ]
-      },
-      "\"consignreturnhh_errors\":0[,}]": {
-        "match": [
-          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}",
-          "{\"consignreturnhh_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":3,\"consignreturnhh_runs\":2}",
-          "{\"consignreturnhh_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "consignreturnhh": false
-        },
-        "mustMatch": "\"consignreturnhh\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_consignreturnhh",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"disabled\":true",
-        "note": "OFF setup: an object consigned with EA's OnConsignedItem (interactions disabled)"
-      },
-      {
-        "cmd": "repro_consignreturnhh",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"disabled\":true",
-        "note": "OFF trigger: EA's OnPreReturnHome returns it still disabled (the bug)",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"consignreturnhh_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignreturnhh": true
-        },
-        "mustMatch": "\"consignreturnhh\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_consignreturnhh",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "\"disabled\":true",
-        "note": "ON setup: a fresh consigned object"
-      },
-      {
-        "cmd": "repro_consignreturnhh",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"disabled\":false",
-        "note": "ON trigger: the hook re-enables it after EA's handler",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"consignreturnhh_enabled\":[1-9]",
-        "note": "ON: fixed counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"consignreturnhh_errors\":0[,}]",
-        "note": "errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "repro_consignreturnhh",
-        "args": {
-          "op": "cleanup"
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consignreturnhh": true
-        }
-      }
-    ]
   }
 ]
