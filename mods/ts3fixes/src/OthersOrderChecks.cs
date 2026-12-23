@@ -6,6 +6,7 @@ namespace Ts3Fixes
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
         public static object TelescopequeuedCheck(string what) { return BkoCheck("telescopequeued", what, kBkoScope); }
+        public static object PhotoboothstayCheck(string what) { return BkoCheck("photoboothstay", what, kBkoBooth); }
 
         // would / fixed / errors are three slots in a row
         static object BkoCheck(string sw, string what, int would)

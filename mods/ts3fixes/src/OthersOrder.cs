@@ -5,6 +5,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.SimIFace;
 
@@ -14,12 +15,13 @@ namespace Ts3Fixes
     // changes. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   telescopequeued  [111010-111012] another Sim's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
+    //   photoboothstay   [111013-111015] a cancelled WooHoo order no longer sends the Sims in the photo booth away
     //
     // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
     // the whole object. Same rule as docs/8303, for other classes.
     public static partial class Fixes
     {
-        const int kBkoScope = 111010;
+        const int kBkoScope = 111010, kBkoBooth = 111013;
         const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
@@ -40,6 +42,8 @@ namespace Ts3Fixes
             return false;
         }
         static readonly Type[] sBkoScope = { typeof(Telescope).GetNestedType("LookThroughOrStargaze", kBkoAll), typeof(Telescope).GetNestedType("SearchGalaxyInteraction", kBkoAll) };
+        static readonly Type sBkoWoo = typeof(PhotoBooth).GetNestedType("WooHoo", kBkoAll);
+        static readonly FieldInfo sBkoHooer = sBkoWoo != null ? sBkoWoo.GetField("WooHooer", kBkoAll) : null;
 
         static void ApplyOthersOrder()
         {
@@ -47,6 +51,10 @@ namespace Ts3Fixes
             {
                 if (BkoHave("telescopequeued", sBkoScope[0], "Telescope+LookThroughOrStargaze")) Patch(sBkoScope[0], "Cleanup", Type.EmptyTypes, typeof(BkoGazeHook), "CleanupHook", "CleanupOrig");
                 if (BkoHave("telescopequeued", sBkoScope[1], "Telescope+SearchGalaxyInteraction")) Patch(sBkoScope[1], "Cleanup", Type.EmptyTypes, typeof(BkoSearchHook), "CleanupHook", "CleanupOrig");
+            }
+            if (ShortcutOn("photoboothstay"))
+            {
+                if (BkoHave("photoboothstay", sBkoHooer, "PhotoBooth+WooHoo.WooHooer")) Patch(sBkoWoo, "Cleanup", Type.EmptyTypes, typeof(BkoBoothHook), "CleanupHook", "CleanupOrig");
             }
         }
 
@@ -104,6 +112,37 @@ namespace Ts3Fixes
             public void CleanupHook()
             {
                 if (!BkoSkip(this, "telescopequeued", kBkoScope, sBkoScope, false)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+
+        // ---- photoboothstay: Run sets WooHooer in its first lines, so "nobody" there only means that the order never ran -------
+        // EA's own body runs, with the name filled in, so that it leaves out RemoveSims alone and gives up the place in the line.
+
+        static bool BkoLend(object me)
+        {
+            try
+            {
+                InteractionInstance i = (InteractionInstance)me;
+                PhotoBooth b = i.Target as PhotoBooth;
+                if (b == null || i.InstanceActor == null || sBkoHooer.GetValue(me) != null || b.ActorsUsingMe.Count == 0 || !BkoTry("photoboothstay", kBkoBooth)) return false;
+                sBkoHooer.SetValue(me, i.InstanceActor);
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBkoBooth + 2]++; }
+            return false;
+        }
+
+        public class BkoBoothHook
+        {
+            public void CleanupHook()
+            {
+                bool lent = BkoLend(this);
+                CleanupOrig();
+                if (!lent) return;
+                BkoDone(sBkoHooer.GetValue(this) != null, kBkoBooth);
+                sBkoHooer.SetValue(this, null);
             }
             public void CleanupOrig() { }
         }

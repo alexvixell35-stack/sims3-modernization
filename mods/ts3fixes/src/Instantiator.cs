@@ -11,6 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kTelescopequeued = true;  // ON by default (EA bug fix); telescopequeued (docs/12401): somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
+        [Tunable] public static bool kPhotoboothstay = true;  // ON by default (EA bug fix); photoboothstay (docs/12401): a cancelled WooHoo order no longer sends the Sims in the photo booth away
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

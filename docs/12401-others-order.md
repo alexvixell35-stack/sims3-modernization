@@ -7,14 +7,21 @@ otherwise.
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `telescopequeued` | on | 111010 / 111011 / 111012 | somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope |
+| `photoboothstay` | on | 111013 / 111014 / 111015 | a cancelled WooHoo order no longer sends the Sims in the photo booth away |
 
-111013-111029 are spare.
+111016-111029 are spare.
 
 ## telescopequeued
 
 - Cause: the Cleanup of both telescope orders removes all three alarms of the telescope and its footprint, also when the order never got to it. The search hangs on one alarm that is set again only after a find.
 - When: One Sim searches the galaxy, a second one is sent there, finds it taken or is called off. The first looks on for hours and finds nothing; a star gazer gets no thought balloons and no meteor.
 - Fix: when an order never began and another Sim is at work at the same telescope, only the base class cleans up. Both kinds of telescope order count.
+
+## photoboothstay
+
+- Cause: `Cleanup` calls `RemoveSims` when `WooHooer` is null. `Run` sets it first of all, so null means only that this order never ran, not that the booth has to be emptied.
+- When: A couple is in the booth. The queued WooHoo of somebody else is cancelled, and the couple must leave.
+- Fix: EA's own body runs with `WooHooer` filled in for the moment, so it leaves out `RemoveSims` and nothing else. The order still gives up its place in the line.
 
 ## Overlap
 
