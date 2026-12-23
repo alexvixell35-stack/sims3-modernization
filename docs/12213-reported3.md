@@ -10,7 +10,7 @@ Players have reported four of the five faults. `tubbrokenfx` was found while com
 - `digslope`: that the engine refuses a slope without the flag AllowOnSlopes is [inferred] from the name of the flag. The forced repro looks for a place on a lot where the search fails without the flag and works with it. If it finds none, it stops with "the engine does not refuse slopes here", and this switch has to go.
 - `treeorphan`: the restart after the reset is certain in the script code. Whether the end of a waiting loop raises an exception inside it is decided by the engine and is not known. The repro uses a stand-in for the loop with the same wait and the same two catches, because the real loop needs the Store item. If no new loop starts with the switch off, this switch has to go.
 
-That a load can leave a consignment list empty is inferred too: EA sets it to null when a world is shut down. The repro sets it to null by hand.
+That the missing list reaches the home town is inferred too: EA sets it to null just before the trip home from another world. The repro sets it to null by hand.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -36,8 +36,8 @@ That a load can leave a consignment list empty is inferred too: EA sets it to nu
 
 ## consignlistnull
 
-- Cause: the consignment register and the potion shop register keep the goods of all Sims in one static list each. EA sets it to null when a world is shut down, and reads it later without a test. The bot shop register makes its list new when it is missing; these two do not.
-- When: A load that leaves the list empty. Then the shop cannot be opened, and nothing can be consigned.
+- Cause: the consignment register and the potion shop register keep the goods of all Sims in one static list each. EA sets it to null just before the trip home from another world, and reads it later without a test. The bot shop register makes its list new when it is missing; these two do not.
+- When: A trip home that leaves the list missing. Then the shop cannot be opened, and nothing can be consigned.
 - Fix: after each load a list that is null is made new and empty, as EA does for the bot shop. A list that exists is not touched. Goods of a list that was lost do not come back.
 
 ## treeorphan

@@ -274283,10 +274283,10 @@
   },
   {
     "id": "consignlistnull-force",
-    "bug": "the consignment register and the potion shop register keep the goods of all Sims in one static list each. EA sets it to null when a world is shut down, and reads it later without a test. The bot shop register makes its list new when it is missing; these two do not (docs/12213)",
+    "bug": "the consignment register and the potion shop register keep the goods of all Sims in one static list each. EA sets it to null just before the trip home from another world, and reads it later without a test. The bot shop register makes its list new when it is missing; these two do not (docs/12213)",
     "fix": "ts3fixes Reported3.cs: consignlistnull (default on, EA bug fix), docs/12213",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A load that leaves the list empty. Then the shop cannot be opened, and nothing can be consigned. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A trip home that leaves the list missing. Then the shop cannot be opened, and nothing can be consigned. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 112606 up). on: 'verdict: FIXED' (fixed 112607 up). errors 112608 = 0.",
     "switches": [
       "consignlistnull"
