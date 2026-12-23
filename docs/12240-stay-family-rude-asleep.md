@@ -99,6 +99,10 @@ does not count), and it calls EA's `Init` as before. So `rudeasleep` works with 
 ## Repros
 
 `stayfamily-force` and `rudeasleep-force`, queues `force-stayfamily-1223` and `force-rudeasleep-1223`. Two Sims of a neighbour family are put before the
-house of another. Off: `verdict: BROKEN`, on: `verdict: FIXED`, errors 0. Both have a control in each arm: after bad manners both guests are
+house of another. Off: `verdict: BROKEN`, on: `verdict: FIXED`, errors 0.
+The first run (2026-12-23) stopped before the test: no visit with the chosen host came about. EA makes no visit for a guest in the public hall of
+a tower, and only a human can be the host it looks for; the step excluded neither towers nor pets. Now it does, and it takes another grown host of the visit when the
+first has left. Which of the two it was is not in the log. "setup: ..." is no verdict. The counter
+steps of both repros also read the check of another switch (`mushroomrevive`); they read their own now. Both have a control in each arm: after bad manners both guests are
 sent out; a host who is awake is sent to the guest. `rudeasleep-force` sets the sleeping mark on the host, he does not lie in a bed: it proves
 who is sent, not the waking itself. The path with your own two Sims (the yard, the greeting), toddlers and pets are not in the repro.
