@@ -64,7 +64,7 @@ namespace Ts3Agent
         static int sFsoNameless;
         static float sFsoSocial;
         static List<IGameObject> sFsoGifts;
-        static int[] sFsoBase;
+        static int[] sFsoBase1671;
 
         static FieldInfo FsoField(Type t, string name)
         {
@@ -139,7 +139,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFsoSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sFsoBase != null; FsoUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFsoBase1671 != null; FsoUndo(); return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kFsoFirst + 3 * kFsoSwitch.Length) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup")
@@ -148,17 +148,17 @@ namespace Ts3Agent
                 sFsoA = FsoPick(part == 1 || part == 3 || part == 8, null);  // the caravan announces gifts to the player's Sims only
                 if (part == 2 || part == 4) sFsoB = FsoPick(false, sFsoA);
                 if (sFsoA == null || ((part == 2 || part == 4) && sFsoB == null)) { sFsoA = null; throw new McpException(sw + "_force: not enough free adults on a lot (human, no occult, not pregnant or tired, " + (part == 1 || part == 3 || part == 8 ? "in the household)" : "not in the household)")); }
-                sFsoBase = (int[])c.Clone();
+                sFsoBase1671 = (int[])c.Clone();
                 try { FsoSetup(part, sw); }
                 catch (Exception) { FsoUndo(); throw; }
                 r["sim"] = sFsoA.FullName; r["object"] = sFsoObj != null ? sFsoObj.GetType().Name : null;
                 return r;
             }
-            if (sFsoA == null || sFsoBase == null) throw new McpException(sw + "_force: run op setup first");
-            if (op == "trigger") { sFsoBase = (int[])c.Clone(); FsoTrigger(part); return r; }
+            if (sFsoA == null || sFsoBase1671 == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "trigger") { sFsoBase1671 = (int[])c.Clone(); FsoTrigger(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             int ws = kFsoFirst + part * 3;
-            int would = c[ws] - sFsoBase[ws], fixd = c[ws + 1] - sFsoBase[ws + 1], err = c[ws + 2] - sFsoBase[ws + 2];
+            int would = c[ws] - sFsoBase1671[ws], fixd = c[ws + 1] - sFsoBase1671[ws + 1], err = c[ws + 2] - sFsoBase1671[ws + 2];
             bool broken, ok;
             string detail;
             switch (part)
@@ -299,7 +299,7 @@ namespace Ts3Agent
             if (sFsoObj != null && !sFsoObj.HasBeenDestroyed && sFsoObj.GetType() == kFsoLamp) kFsoLamp.GetMethod("InitializeLamp", kFsoAll).Invoke(sFsoObj, null);  // not hooked
             if (sFsoObj is FortuneCookieMaker) sFsoObj.Destroy();
             if (sFsoObj2 is FortuneCookieMaker) sFsoObj2.Destroy();
-            sFsoA = null; sFsoB = null; sFsoObj = null; sFsoObj2 = null; sFsoGifts = null; sFsoBase = null;
+            sFsoA = null; sFsoB = null; sFsoObj = null; sFsoObj2 = null; sFsoGifts = null; sFsoBase1671 = null;
             sFsoSkill = false; sFsoReset = false; sFsoText = false; sFsoNameless = 0; sFsoSocial = 0f;
         }
     }
