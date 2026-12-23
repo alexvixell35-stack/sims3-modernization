@@ -1,0 +1,37 @@
+{
+  "note": "moneytree-saveload (2026-12-22): A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": false,
+  "jobs": [
+    {
+      "id": "moneytree-saveload",
+      "note": "[est 20 min] A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moneytree-saveload"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

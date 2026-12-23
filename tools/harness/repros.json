@@ -275637,5 +275637,798 @@
         ]
       }
     }
+  },
+  {
+    "id": "moneytreeseed-force",
+    "bug": "the money tree writes each harvested thing into the gardening journal as a money bag. The bonus of the Gatherer trait and of the Science skill is a seed of the tree, so the harvest ends in a script error. The bags are taken by then, but the tree is not told that it was harvested: it stays \"ripe\" with nothing on it (docs/12200)",
+    "fix": "ts3fixes MoneyTree.cs: moneytreeseed (default on, EA bug fix), docs/12200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with the Gardening skill and the Gatherer trait, or with enough Science skill, harvests a money tree and rolls a bonus. The tree gives no bags and offers no harvest any more, and looks dead to the player. A burglar with the same trait or skill does the same. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109000 up). on: 'verdict: FIXED' (fixed 109001 up). errors 109002 = 0.",
+    "switches": [
+      "moneytreeseed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": false
+        },
+        "mustMatch": "\"moneytreeseed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two ripe money trees with bags stand on the home lot"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with the Gatherer trait harvests both, one through harvestextras and one through EA's own method, with the chance for a bonus set to 1 for that moment"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreeseedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true
+        },
+        "mustMatch": "\"moneytreeseed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two ripe money trees with bags stand on the home lot"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with the Gatherer trait harvests both, one through harvestextras and one through EA's own method, with the chance for a bonus set to 1 for that moment"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreeseedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moneytreeseed force (switch off): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moneytreeseed force (switch on): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moneytreeseed force (switch off): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moneytreeseed force (switch on): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moneytreeseed force (switch off): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moneytreeseed force (switch on): harvestextras: 5 bags, script error NullReferenceException; EA's harvest: 5 bags, script error NullReferenceException; bonus seeds in the pockets 2; trees left empty for good: 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moneytreeseed\":false": {
+        "match": [
+          "{\"moneytreeseed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreeseed\":true}"
+        ]
+      },
+      "\"moneytreeseed\":true": {
+        "match": [
+          "{\"moneytreeseed\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreeseed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moneytreeseed result (switch off): would 109000=1, fixed 109001=0, errors 109002=0"
+        ],
+        "noMatch": [
+          "moneytreeseed result (switch on): would 109000=1, fixed 109001=1, errors 109002=0",
+          "moneytreeseed result (switch off): would 109000=0, fixed 109001=0, errors 109002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moneytreeseed result (switch on): would 109000=1, fixed 109001=1, errors 109002=0"
+        ],
+        "noMatch": [
+          "moneytreeseed result (switch off): would 109000=1, fixed 109001=0, errors 109002=0",
+          "moneytreeseed result (switch on): would 109000=1, fixed 109001=1, errors 109002=2",
+          "moneytreeseed result (switch on): would 109000=1, fixed 109001=0, errors 109002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moneytreestuck-force",
+    "bug": "the ripe state ends in three ways: the harvest is completed, a timer runs out, or winter takes the crop. The failed harvest skipped the first and stopped the timer before it began (docs/12200)",
+    "fix": "ts3fixes MoneyTree.cs: moneytreestuck (default on, EA bug fix), docs/12200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every save in which it happened. The tree gives nothing for the rest of its life. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109003 up). on: 'verdict: FIXED' (fixed 109004 up). errors 109005 = 0.",
+    "switches": [
+      "moneytreestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": false
+        },
+        "mustMatch": "\"moneytreestuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one ripe money tree is emptied the way the failed harvest leaves it, one keeps its bags, and an apple tree is emptied in the same way"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that a load runs is started"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyTreePass",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 1,
+        "note": "the pass that a load runs"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": true
+        },
+        "mustMatch": "\"moneytreestuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one ripe money tree is emptied the way the failed harvest leaves it, one keeps its bags, and an apple tree is emptied in the same way"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that a load runs is started"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyTreePass",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 1,
+        "note": "the pass that a load runs"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moneytreestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moneytreestuck force (switch off): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moneytreestuck force (switch on): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moneytreestuck force (switch off): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moneytreestuck force (switch on): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moneytreestuck force (switch off): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moneytreestuck force (switch on): one tree empty, one with bags; after the pass the empty one is still empty, the other keeps 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moneytreestuck\":false": {
+        "match": [
+          "{\"moneytreestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreestuck\":true}"
+        ]
+      },
+      "\"moneytreestuck\":true": {
+        "match": [
+          "{\"moneytreestuck\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreestuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moneytreestuck result (switch off): would 109003=1, fixed 109004=0, errors 109005=0"
+        ],
+        "noMatch": [
+          "moneytreestuck result (switch on): would 109003=1, fixed 109004=1, errors 109005=0",
+          "moneytreestuck result (switch off): would 109003=0, fixed 109004=0, errors 109005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moneytreestuck result (switch on): would 109003=1, fixed 109004=1, errors 109005=0"
+        ],
+        "noMatch": [
+          "moneytreestuck result (switch off): would 109003=1, fixed 109004=0, errors 109005=0",
+          "moneytreestuck result (switch on): would 109003=1, fixed 109004=1, errors 109005=2",
+          "moneytreestuck result (switch on): would 109003=1, fixed 109004=0, errors 109005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moneytree-saveload",
+    "bug": "a money tree that a harvest with a bonus seed left empty stays empty in the save and after every load (docs/12200)",
+    "fix": "ts3fixes MoneyTree.cs: moneytreestuck, moneytreeseed (default on, EA bug fix), docs/12200",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and reload. Two money trees are left empty by the bug itself (moneytreeseed off, one harvest through harvestextras, one through EA's own method), saved, loaded with moneytreestuck off, then the same save with it on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN, would 109003 up. on load: stuck 0, verdict FIXED, fixed 109004 up, errors 0.",
+    "switches": [
+      "moneytreestuck",
+      "moneytreeseed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": false
+        },
+        "mustMatch": "\"moneytreestuck\":false",
+        "waitS": 1,
+        "note": "moneytreestuck off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": false
+        },
+        "mustMatch": "\"moneytreeseed\":false",
+        "waitS": 1,
+        "note": "moneytreeseed off"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "cansave"
+        },
+        "note": "nothing in the household that makes EA ask before the save",
+        "until": {
+          "cmd": "moneytree_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two ripe money trees on the active household's lot"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "both are harvested with a bonus seed, the fix off: the real bug leaves them empty"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-moneytree"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-moneytree.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-moneytree.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-moneytree.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: the trees are still empty after the load",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true
+        },
+        "mustMatch": "\"moneytreeseed\":true",
+        "waitS": 1,
+        "note": "moneytreeseed on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreestuck": true
+        },
+        "mustMatch": "\"moneytreestuck\":true",
+        "waitS": 1,
+        "note": "moneytreestuck on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-moneytree.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-moneytree.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "moneytree_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: after the load no tree is stuck, they grow the next bags",
+        "mustMatch": "census \\(switch on\\).*stuck 0,.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneytreestuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true,
+          "moneytreestuck": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-moneytree"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreeseed": true,
+          "moneytreestuck": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "moneytreeseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "what is left of the setup goes"
+      }
+    ],
+    "regexCases": {
+      "\"moneytreeseed\":true": {
+        "match": [
+          "{\"moneytreeseed\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreeseed\":false}"
+        ]
+      },
+      "\"moneytreeseed\":false": {
+        "match": [
+          "{\"moneytreeseed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreeseed\":true}"
+        ]
+      },
+      "\"moneytreestuck\":true": {
+        "match": [
+          "{\"moneytreestuck\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreestuck\":false}"
+        ]
+      },
+      "\"moneytreestuck\":false": {
+        "match": [
+          "{\"moneytreestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moneytreestuck\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moneytreestuck result (switch off): would 109003=2, fixed 109004=0, errors 109005=0"
+        ],
+        "noMatch": [
+          "moneytreestuck result (switch on): would 109003=2, fixed 109004=2, errors 109005=0",
+          "moneytreestuck result (switch off): would 109003=0, fixed 109004=0, errors 109005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moneytreestuck result (switch on): would 109003=2, fixed 109004=2, errors 109005=0"
+        ],
+        "noMatch": [
+          "moneytreestuck result (switch off): would 109003=2, fixed 109004=0, errors 109005=0",
+          "moneytreestuck result (switch on): would 109003=2, fixed 109004=2, errors 109005=1",
+          "moneytreestuck result (switch on): would 109003=2, fixed 109004=0, errors 109005=0"
+        ]
+      },
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moneytree_saveload census (switch off): money trees 2, stuck 2, growing the next bags 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moneytree_saveload census (switch on): money trees 2, stuck 2, growing the next bags 0; verdict: BROKEN",
+          "moneytree_saveload census (switch off): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED"
+        ]
+      },
+      "census \\(switch on\\).*stuck 0,.*verdict: FIXED": {
+        "match": [
+          "moneytree_saveload census (switch on): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moneytree_saveload census (switch off): money trees 2, stuck 0, growing the next bags 2; verdict: FIXED",
+          "moneytree_saveload census (switch on): money trees 2, stuck 1, growing the next bags 1; verdict: BROKEN",
+          "moneytree_saveload census (switch on): money trees 2, stuck 0, growing the next bags 0; verdict: NOBUG"
+        ]
+      }
+    }
   }
 ]
