@@ -75,6 +75,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kTripdeadjob = true;  // ON by default (EA bug fix); tripdeadjob (docs/12222): he leaves his job, school and band at home
         [Tunable] public static bool kPeturnplace = true;  // ON by default (EA bug fix); peturnplace (docs/12222): a pet's urn without room by the mailbox at trip start goes to the family inventory
         [Tunable] public static bool kPeturnhome = true;  // ON by default (better choice); peturnhome (docs/12222): pets' urns go back into the pocket or family inventory they came from after a trip
+        [Tunable] public static bool kCurfewwarnall = true;  // ON by default (EA bug fix); curfewwarnall (docs/12171): the curfew warning names every child or teen who is out
+        [Tunable] public static bool kDogpaperreader = true;  // ON by default (EA bug fix); dogpaperreader (docs/12171): the dog brings the paper to somebody who is awake and can read it
+        [Tunable] public static bool kCurfewmovebreak = true;  // ON by default (EA bug fix); curfewmovebreak (docs/12171): a teen who is moving house no longer ends the curfew pass for the teens after him
+        [Tunable] public static bool kPetpotionowner = true;  // ON by default (EA bug fix); petpotionowner (docs/12171): the pet's Young Again potion never goes to a Sim the pet does not know
+        [Tunable] public static bool kGardencredit = true;  // ON by default (EA bug fix); gardencredit (docs/12171): a harvest sale counts for one self-employed gardener of the house, not for each
+        [Tunable] public static bool kCallpetshome = true;  // ON by default (EA bug fix); callpetshome (docs/12171): 'Call Everybody Home' also calls the family's pets
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

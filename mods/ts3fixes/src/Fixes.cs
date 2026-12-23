@@ -738,6 +738,7 @@ namespace Ts3Fixes
             ApplyPetSaveOrphan();      // PetSaveOrphan.cs (docs/12220): petsaveorphan; hooks only when on at load
             ApplySerenadeBar();        // SerenadeBar.cs (docs/12211): serenadenoise, barcounters; hooks only when on at load
             ApplyTripDeath();          // TripDeath.cs (docs/12222): tripgravehome, tripwidow, tripdeadjob, peturnplace, peturnhome; hooks only when on at load
+            ApplyFullHouse();          // FullHouse.cs (docs/12171): curfewwarnall, dogpaperreader, curfewmovebreak, petpotionowner, gardencredit, callpetshome; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2115,6 +2116,7 @@ namespace Ts3Fixes
         // [109600-109612] rolecutarrive / rolecutagain (RoleCut.cs, docs/12130): arrival places asked / would / outdoor spot / workplace room / hand-off without ghost line / nothing found / placed; cuts remembered / would / longer limit given / ok / failed; errors.
         // [109230-109235] serenadenoise / barcounters (SerenadeBar.cs, docs/12211; block 109230-109259): would / fixed / errors each, in that order.
         // [113000-113014] tripgravehome / tripwidow / tripdeadjob / peturnplace / peturnhome (TripDeath.cs, docs/12222; block 113000-113029): would / fixed / errors each, in that order.
+        // [112050-112067] curfewwarnall / dogpaperreader / curfewmovebreak / petpotionowner / gardencredit / callpetshome (FullHouse.cs, docs/12171; block 112050-112079): would / fixed / errors each, in that order.
         const int kCounterSlots = 113030;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2902,6 +2904,12 @@ namespace Ts3Fixes
                 case "tripdeadjob": return Instantiator.kTripdeadjob;  // TripDeath.cs (docs/12222): he leaves his job, school and band at home, ON (EA bug fix)
                 case "peturnplace": return Instantiator.kPeturnplace;  // TripDeath.cs (docs/12222): a pet's urn without room by the mailbox at trip start goes to the family inventory, ON (EA bug fix)
                 case "peturnhome": return Instantiator.kPeturnhome;  // TripDeath.cs (docs/12222): pets' urns go back into the pocket or family inventory they came from after a trip, ON (better choice)
+                case "curfewwarnall": return Instantiator.kCurfewwarnall;  // FullHouse.cs (docs/12171): the curfew warning names every child or teen who is out, ON (EA bug fix)
+                case "dogpaperreader": return Instantiator.kDogpaperreader;  // FullHouse.cs (docs/12171): the dog brings the paper to somebody who is awake and can read it, ON (EA bug fix)
+                case "curfewmovebreak": return Instantiator.kCurfewmovebreak;  // FullHouse.cs (docs/12171): a teen who is moving house no longer ends the curfew pass for the teens after him, ON (EA bug fix)
+                case "petpotionowner": return Instantiator.kPetpotionowner;  // FullHouse.cs (docs/12171): the pet's Young Again potion never goes to a Sim the pet does not know, ON (EA bug fix)
+                case "gardencredit": return Instantiator.kGardencredit;  // FullHouse.cs (docs/12171): a harvest sale counts for one self-employed gardener of the house, not for each, ON (EA bug fix)
+                case "callpetshome": return Instantiator.kCallpetshome;  // FullHouse.cs (docs/12171): 'Call Everybody Home' also calls the family's pets, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

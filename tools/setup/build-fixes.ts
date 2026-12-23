@@ -92,6 +92,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTripdeadjob value="True" />
     <kPeturnplace value="True" />
     <kPeturnhome value="True" />
+    <kCurfewwarnall value="True" />
+    <kDogpaperreader value="True" />
+    <kCurfewmovebreak value="True" />
+    <kPetpotionowner value="True" />
+    <kGardencredit value="True" />
+    <kCallpetshome value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
