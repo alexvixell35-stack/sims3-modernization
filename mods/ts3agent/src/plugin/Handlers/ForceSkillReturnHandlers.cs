@@ -143,6 +143,11 @@ namespace Ts3Agent
             if (!sFsrqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 88042) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger" && (sFsrqSim == null || sFsrqSim.HasBeenDestroyed || sFsrqSim.CurrentInteraction != null || sFsrqSim.InteractionQueue.Count > 0))
+            {
+                // he found something to do since setup: take somebody who is idle in this very step
+                FsrqUndo(); sFsrqSet = true; FsrqSetup(part, r);
+            }
             if (op == "trigger") { sFsrqBase = (int[])c.Clone(); FsrqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFsrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -192,7 +197,8 @@ namespace Ts3Agent
                         // an order of the player ends because the Sim is hungry
                         foreach (CommodityKind k in kFsrqNeeds) sFsrqSim.Motives.SetValue(k, k == CommodityKind.Hunger ? -70f : 80f);
                         FsrqGone(menu[0].InteractionDefinition, InteractionFlags.UserDirected, InteractionPriorityLevel.UserDirected, ExitReason.MoodFailure, false);
-                        if (q.Count > 0) throw new McpException("skillreturn_force: the order came back while the Sim is hungry");
+                        if (FsrqWrites(q)) throw new McpException("skillreturn_force: the order came back while the Sim is hungry");
+                        if (q.Count > 0) throw new McpException("setup: the Sim got something else to do: " + q.GetHeadInteraction().GetType().Name);
                         // he eats: some action of autonomy ends, and nothing else is in the queue
                         sFsrqSim.Motives.SetValue(CommodityKind.Hunger, 80f);
                         FsrqGone(Computer.PracticeWriting.Singleton, InteractionFlags.Autonomous, InteractionPriorityLevel.Autonomous, ExitReason.Finished, false);
@@ -230,7 +236,7 @@ namespace Ts3Agent
             {
                 sFsrqSim.InteractionQueue.CancelAllInteractions();
                 Writing w = sFsrqSim.SkillManager.GetElement(SkillNames.Writing) as Writing;
-                if (w != null) w.CurrentWriting = null;
+                if (w != null) { w.CurrentWriting = null; sFsrqSim.SkillManager.RemoveElement(SkillNames.Writing); }  // setup takes only Sims without it
                 for (int i = 0; i < kFsrqNeeds.Length; i++) sFsrqSim.Motives.SetValue(kFsrqNeeds[i], sFsrqWas[i]);
             }
             sFsrqSim = null; sFsrqPc = null; sFsrqWhat = null; sFsrqBug = false;
