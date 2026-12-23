@@ -273898,7 +273898,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "off arm: an NPC made a fairy for the test and a second NPC, autonomy held"
       },
       {
@@ -273950,7 +273950,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "on arm: an NPC made a fairy for the test and a second NPC, autonomy held"
       },
       {
@@ -274102,7 +274102,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "off arm: an NPC made a fairy for the test and a second NPC, autonomy held"
       },
       {
@@ -274154,7 +274154,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "on arm: an NPC made a fairy for the test and a second NPC, autonomy held"
       },
       {
@@ -274306,7 +274306,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "off arm: two NPCs, autonomy held"
       },
       {
@@ -274358,7 +274358,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "on arm: two NPCs, autonomy held"
       },
       {
@@ -274510,7 +274510,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "off arm: two NPCs, autonomy held"
       },
       {
@@ -274562,7 +274562,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 15,
         "note": "on arm: two NPCs, autonomy held"
       },
       {

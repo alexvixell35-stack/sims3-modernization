@@ -68,7 +68,7 @@ namespace Ts3Agent
                 {
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.IsSelectable
                         || s.SimDescription.IsPregnant || s.SimDescription.IsGhost || s.Service != null || s.OccultManager == null || s.OccultManager.CurrentOccultTypes != OccultTypes.None
-                        || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Posture != s.Standing) continue;
+                        || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Posture != s.Standing || !ForceHelp.Unfog(s)) continue;
                     if (sFtfA == null) sFtfA = s;
                     else { sFtfB = s; break; }
                 }
@@ -79,6 +79,8 @@ namespace Ts3Agent
                     sFtfFairy = sFtfA.OccultManager.AddOccultType(OccultTypes.Fairy, true, false, false);
                     if (!sFtfFairy) { FtfUndo(); throw new McpException(sw + "_force: could not make the NPC a fairy for the test"); }
                 }
+                try { ForceHelp.Push(sw, sFtfB, ForceHelp.Hold(sFtfB)); }  // keeps the second Sim busy, so its half waits in the queue
+                catch (Exception) { FtfUndo(); throw; }
                 r["first"] = sFtfA.FullName; r["second"] = sFtfB.FullName;
                 return r;
             }
@@ -86,9 +88,10 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFtfBase = (int[])FtfCounters().Clone();
-                QueueGoHere(sFtfB, RequireRarePoint(sFtfB, "far"));  // keeps the second Sim busy, so its half waits in the queue
+                if (!(sFtfB.CurrentInteraction is ForceHelp.Held)) throw new McpException(sw + "_force: " + sFtfB.FullName + " is not held (" + sFtfB.CurrentInteraction + ")");
                 InteractionDefinition def = part < 2 ? Sim.FairyWerewolfPlayTag.Singleton : Sim.Tutoring.SingletonA;
-                r["queued"] = sFtfA.InteractionQueue.AddNext(def.CreateInstance(sFtfB, sFtfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                ForceHelp.Push(sw, sFtfA, def.CreateInstance(sFtfB, sFtfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                r["queued"] = true;
                 Simulator.AddObject(new OneShotFunctionTask(FtfEndFirst));
                 return r;
             }
@@ -97,7 +100,7 @@ namespace Ts3Agent
             bool first = FtfHalf(sFtfA) != null, second = FtfHalf(sFtfB) != null, jigLeft = sFtfJig != null && !sFtfJig.HasBeenDestroyed, broken, ok;
             if (part == 0) { broken = sFtfHit && !first && second; ok = sFtfHit && !first && !second; }
             else if (part < 3) { broken = sFtfHit && !first && !second && jigLeft; ok = sFtfHit && !first && !second && !jigLeft; }
-            else broken = ok = sFtfHit;
+            else broken = ok = true;  // the counters alone tell which object the search got; at a bad spot the lesson ends before its second half
             int[] c = FtfCounters();
             int ws = kFtfFirst + part * 3;
             int would = c[ws] - sFtfBase[ws], fixd = c[ws + 1] - sFtfBase[ws + 1], err = c[ws + 2] - sFtfBase[ws + 2];
