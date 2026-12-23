@@ -46,6 +46,8 @@ The order at the end of a trip: `GameStates.ReturnFromVacationWorld` puts up the
 ## Looked at and left alone
 
 - A notice when a party is booked for a time after the end of the trip: EA ships only texts of the kind "Your vacation will be over in one day" and none that says you will not be there. Left out, because we add no texts of our own.
+- One number is our own: the notice, the moodlet and the check for a visit without a host come one sim-minute after the return, so that the
+  loading screen is over.
 - Saving: the notice at home and the second moodlet are kept in memory only, between the end of the trip and the first minute at home. Who saves and quits within that first minute loses both. Nothing of ours is written to the save. A kept visit and an open order are stored in EA's own fields.
 - A visit whose guests are already in town ends before a trip as before, and so does a visit by hologram.
 - A party at home that is on when the family leaves for a trip: not looked at.
