@@ -16,6 +16,7 @@ using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Fishing;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Roles;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
@@ -476,6 +477,29 @@ namespace Ts3Agent
 
         static bool LbhfListed(SimDescription d) { return Household.NpcHousehold.Contains(d); }
 
+        // Everything a verdict on a singer rests on, so that a failed control names its reason.
+        static string LbhfLook(Sim s, SimDescription d, SimDescription me)
+        {
+            InteractionInstance head = s.InteractionQueue == null ? null : s.InteractionQueue.GetHeadInteraction();
+            Relationship r = Relationship.Get(me, d, false);
+            return "[Sim object there " + (Simulator.GetProxy(s.ObjectId) != null) + ", record names " + (d.CreatedSim == s ? "him" : d.CreatedSim == null ? "no Sim" : "another Sim")
+                + ", in the save's service household " + LbhfListed(d) + ", in the world " + s.InWorld + ", order " + (head == null ? "none" : head.GetType().Name)
+                + ", relationship " + (r == null ? "none" : r.CurrentLTR + " " + r.LTR.Liking) + ", switch " + (ModOn("singagramleft") == true ? "on" : "off")
+                + ", would " + LbhfMoved(0) + ", removed by the fix " + LbhfMoved(1) + ", errors " + LbhfMoved(2) + ", kept " + LbhfMoved(3) + "]";
+        }
+
+        // Why the fix keeps him, in its own words; "nothing" when it would take him.
+        static string LbhfWhy(Sim s, SimDescription d)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                MethodInfo m = t == null ? null : t.GetMethod("LbhPart", kLbhfAll);
+                if (m != null) return (string)m.Invoke(null, new object[] { d, s }) ?? "nothing";
+            }
+            throw new McpException("setup: ts3fixes has no LbhPart (an older package)");
+        }
+
         static IEnumerable<string> LbhfSingerRun()
         {
             Sim me = LbhfPlayed(delegate (Sim s) { return s.LotCurrent == s.LotHome; });
@@ -485,9 +509,19 @@ namespace Ts3Agent
             Sim fs = friend.CreatedSim;
             sLbhfBack.Add(delegate { if (LbhfListed(friend)) { LbhfDestroy(friend.CreatedSim); friend.Dispose(); } });
             Sims3.Gameplay.Socializing.Relationship.Get(me, fs, true).LTR.SetLiking(80f);
-            foreach (string w in LbhfUntil("control: the first singer does his job", 600f, delegate { return fs.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(fs) == null; })) yield return w;
-            foreach (string w in LbhfRest("control", 3)) yield return w;
-            LbhfControl("a singer who is a friend stays", !fs.HasBeenDestroyed && LbhfListed(friend));
+            string first = LbhfLook(fs, friend, me.SimDescription), last = first, gone = null;
+            if (LbhfWhy(fs, friend) != "relationship") throw new McpException("setup: the first singer is no friend for the fix: " + LbhfWhy(fs, friend) + " " + first);
+            foreach (string w in LbhfUntil("control: the first singer does his job", 600f, delegate { if (!fs.HasBeenDestroyed && LbhfListed(friend)) last = LbhfLook(fs, friend, me.SimDescription); return fs.HasBeenDestroyed || LbhfFind<Sims3.Gameplay.Core.DriveAwayInServiceCar>(fs) == null; })) yield return w;
+            foreach (string w in LbhfRest("control", 3))
+            {
+                if (fs.HasBeenDestroyed || !LbhfListed(friend)) { if (gone == null) gone = LbhfLook(fs, friend, me.SimDescription); }
+                else last = LbhfLook(fs, friend, me.SimDescription);
+                yield return w;
+            }
+            string found = "at the start " + first + "; last seen " + last + (gone == null ? "" : "; first seen gone " + gone) + "; now " + LbhfLook(fs, friend, me.SimDescription);
+            LbhfControl("a singer who is a friend stays: " + found, !fs.HasBeenDestroyed && LbhfListed(friend));
+            string why = LbhfWhy(fs, friend);
+            LbhfControl("the fix keeps him because he is a friend: " + why + ", " + found, why == "relationship" && LbhfMoved(3) == 1);
 
             LbhfMark();
             SimDescription d = LbhfGram(me, me);
@@ -501,7 +535,7 @@ namespace Ts3Agent
             sLbhfIds = new ulong[] { d.SimDescriptionId, friend.SimDescriptionId };
             sLbhfBug = LbhfListed(d) && !singer.HasBeenDestroyed && !singer.InWorld;
             sLbhfGood = !LbhfListed(d) && singer.HasBeenDestroyed && SimDescription.Find(d.SimDescriptionId) == null;
-            sLbhfWhat = "after the job the singer is still in the service household " + LbhfListed(d) + ", his Sim still exists " + !singer.HasBeenDestroyed;
+            sLbhfWhat = "after the job the singer is still in the service household " + LbhfListed(d) + ", his Sim still exists " + !singer.HasBeenDestroyed + " " + LbhfLook(singer, d, me.SimDescription) + "; the friend stays because of: " + why + " " + LbhfLook(fs, friend, me.SimDescription);
         }
     }
 }
