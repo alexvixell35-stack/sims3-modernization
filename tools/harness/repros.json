@@ -270679,6 +270679,165 @@
     ]
   },
   {
+    "id": "sickdaynoloc-force",
+    "bug": "A household Sim in an active career (no workplace rabbit hole, Occupation.CareerLoc null) who phones in sick or takes a fake sick day: EA's OnCallFinished throws at CareerLoc.Owner after setting the fake-sick flag, so no approval, CalledInSick stays false and every later rabbit-hole exit and day end of that Sim can throw (docs/968)",
+    "fix": "ts3fixes SickDayNoLoc.cs: sickdaynolochh (default on, EA intent): the call hook finishes EA's sick branch without the workplace thumbnail and keeps the fake day in its own table; the day-end hook runs EA's caught roll for it (docs/968 §2)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (Phone.CallToTakeUnpaidTimeOff.OnCallFinished, swapped at load while the package has the switch on, the default): EA returns early only when cancelled, an exit reason is set, there is no occupation or no definition; for a sick / fake definition it takes the day, counts the call, sets IsFakeSickDay and reads occupation.CareerLoc.Owner.ObjectId with no fallback: NullReferenceException for every ActiveCareer. The hook does the same read-only test first: switch off it counts would (26300) and runs EA's body, on it finishes the call (fixed 6960, fake 6961). The force step uses a young adult / adult household Sim in an active career (a jobless one joins the first active career EA accepts, by name as EA's AddActiveCareer does), builds EA's own fake-sick-day definition (Definition(1, 48, false, true)) on a phone and calls OnCallFinished once, catching the throw; EA's fake flag left by the off arm is cleared right after the read. Arms: off, on (both on the same Sim). The day-end hook (26301) is not forced: EA's caught roll is random. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. sickdaynolochh_would >= 1, sickdaynolochh_calls >= 1",
+    "switches": [
+      "sickdaynolochh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sickdaynolochh": false
+        },
+        "mustMatch": "\"sickdaynolochh\":false",
+        "setup": true
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "note": "a young adult / adult household Sim in an active career (joins one when jobless)"
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sickdaynolochh force \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SickDayNoLocCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sickdaynolochh result \\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sickdaynolochh": true
+        },
+        "mustMatch": "\"sickdaynolochh\":true"
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "sickdaynoloc_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sickdaynolochh force \\(switch on\\).*threw none.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SickDayNoLocCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sickdaynolochh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sickdaynolochh": true
+        },
+        "mustMatch": "\"sickdaynolochh\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sickdaynolochh": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"sickdaynolochh\":false": {
+        "match": [
+          "{\"applied\":1,\"sickdaynolochh\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"sickdaynolochh\":true}"
+        ]
+      },
+      "\"sickdaynolochh\":true": {
+        "match": [
+          "{\"applied\":1,\"sickdaynolochh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"sickdaynolochh\":false}"
+        ]
+      },
+      "sickdaynolochh force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +1 fixed +0 fake +0 errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick yes, EA fake flag clear, times called in sick +1, counters would +0 fixed +1 fake +1 errors +0; verdict: FIXED\",\"would\":1,\"fixed\":0}",
+          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +0 fixed +0 fake +0 errors +0; verdict: NOBUG\",\"would\":1,\"fixed\":0}"
+        ]
+      },
+      "sickdaynolochh force \\(switch on\\).*threw none.*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick yes, EA fake flag clear, times called in sick +1, counters would +0 fixed +1 fake +1 errors +0; verdict: FIXED\",\"would\":1,\"fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +1 fixed +0 fake +0 errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0}",
+          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick no, EA fake flag clear, times called in sick +1, counters would +0 fixed +0 fake +0 errors +0; verdict: NOBUG\",\"would\":1,\"fixed\":0}"
+        ]
+      },
+      "sickdaynolochh result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sickdaynolochh result (switch off): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0"
+        ],
+        "noMatch": [
+          "sickdaynolochh result (switch off): would 26300=0, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0",
+          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0"
+        ]
+      },
+      "sickdaynolochh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=1, errors 6965=0, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1"
+        ],
+        "noMatch": [
+          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0",
+          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=1, errors 6965=1, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1",
+          "sickdaynolochh result (switch off): would 26300=1, fixed 6960=1, errors 6965=0, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,164 +274022,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "sickdaynoloc-force",
-    "bug": "A household Sim in an active career (no workplace rabbit hole, Occupation.CareerLoc null) who phones in sick or takes a fake sick day: EA's OnCallFinished throws at CareerLoc.Owner after setting the fake-sick flag, so no approval, CalledInSick stays false and every later rabbit-hole exit and day end of that Sim can throw (docs/968)",
-    "fix": "ts3fixes SickDayNoLoc.cs: sickdaynolochh (default on, EA intent): the call hook finishes EA's sick branch without the workplace thumbnail and keeps the fake day in its own table; the day-end hook runs EA's caught roll for it (docs/968 §2)",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace (Phone.CallToTakeUnpaidTimeOff.OnCallFinished, swapped at load while the package has the switch on, the default): EA returns early only when cancelled, an exit reason is set, there is no occupation or no definition; for a sick / fake definition it takes the day, counts the call, sets IsFakeSickDay and reads occupation.CareerLoc.Owner.ObjectId with no fallback: NullReferenceException for every ActiveCareer. The hook does the same read-only test first: switch off it counts would (26300) and runs EA's body, on it finishes the call (fixed 6960, fake 6961). The force step uses a young adult / adult household Sim in an active career (a jobless one joins the first active career EA accepts, by name as EA's AddActiveCareer does), builds EA's own fake-sick-day definition (Definition(1, 48, false, true)) on a phone and calls OnCallFinished once, catching the throw; EA's fake flag left by the off arm is cleared right after the read. Arms: off, on (both on the same Sim). The day-end hook (26301) is not forced: EA's caught roll is random. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. sickdaynolochh_would >= 1, sickdaynolochh_calls >= 1",
-    "switches": [
-      "sickdaynolochh"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sickdaynolochh": false
-        },
-        "mustMatch": "\"sickdaynolochh\":false",
-        "setup": true
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "setup"
-        },
-        "setup": true,
-        "note": "a young adult / adult household Sim in an active career (joins one when jobless)"
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "sickdaynolochh force \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SickDayNoLocCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "sickdaynolochh result \\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sickdaynolochh": true
-        },
-        "mustMatch": "\"sickdaynolochh\":true"
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "sickdaynoloc_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "sickdaynolochh force \\(switch on\\).*threw none.*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SickDayNoLocCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "sickdaynolochh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sickdaynolochh": true
-        },
-        "mustMatch": "\"sickdaynolochh\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sickdaynolochh": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"sickdaynolochh\":false": {
-        "match": [
-          "{\"applied\":1,\"sickdaynolochh\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"sickdaynolochh\":true}"
-        ]
-      },
-      "\"sickdaynolochh\":true": {
-        "match": [
-          "{\"applied\":1,\"sickdaynolochh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"sickdaynolochh\":false}"
-        ]
-      },
-      "sickdaynolochh force \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +1 fixed +0 fake +0 errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick yes, EA fake flag clear, times called in sick +1, counters would +0 fixed +1 fake +1 errors +0; verdict: FIXED\",\"would\":1,\"fixed\":0}",
-          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +0 fixed +0 fake +0 errors +0; verdict: NOBUG\",\"would\":1,\"fixed\":0}"
-        ]
-      },
-      "sickdaynolochh force \\(switch on\\).*threw none.*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick yes, EA fake flag clear, times called in sick +1, counters would +0 fixed +1 fake +1 errors +0; verdict: FIXED\",\"would\":1,\"fixed\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"sickdaynolochh force (switch off): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw NullReferenceException, called in sick no, EA fake flag set, times called in sick +1, counters would +1 fixed +0 fake +0 errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0}",
-          "{\"line\":\"sickdaynolochh force (switch on): Lisa Bunch (Firefighter, joined, no workplace) fake sick call finished: threw none, called in sick no, EA fake flag clear, times called in sick +1, counters would +0 fixed +0 fake +0 errors +0; verdict: NOBUG\",\"would\":1,\"fixed\":0}"
-        ]
-      },
-      "sickdaynolochh result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sickdaynolochh result (switch off): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0"
-        ],
-        "noMatch": [
-          "sickdaynolochh result (switch off): would 26300=0, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0",
-          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0"
-        ]
-      },
-      "sickdaynolochh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=1, errors 6965=0, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1"
-        ],
-        "noMatch": [
-          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=0, errors 6965=0, fake 6961=0, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 0",
-          "sickdaynolochh result (switch on): would 26300=1, fixed 6960=1, errors 6965=1, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1",
-          "sickdaynolochh result (switch off): would 26300=1, fixed 6960=1, errors 6965=0, fake 6961=1, day end would 26301=0, day ends 6962=0, caught 6963=0, flags moved 6964=0, pending 1"
-        ]
-      }
-    }
   }
 ]
