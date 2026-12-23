@@ -22,6 +22,7 @@ namespace Ts3Agent
     // BROKEN: the getter returned the cached alone list; FIXED: it returned a new list built from the not-alone list.
     public static partial class Handlers
     {
+        delegate object FmirGetFn();
         static void RegisterForceMaidInappropriateReg()
         {
             Dispatcher.Register("maidinappropriatereg_force", ForceMaidInappropriateReg);
@@ -75,7 +76,7 @@ namespace Ts3Agent
             {
                 PropertyInfo p = typeof(MaidSituation).GetProperty("InappropriateActions", kFmirInst);
                 if (p == null) throw new McpException("maidinappropriatereg_force: MaidSituation.InappropriateActions not found");
-                sFmirGot = p.GetValue(sFmirSit, null);
+                sFmirGot = ((FmirGetFn)Delegate.CreateDelegate(typeof(FmirGetFn), sFmirSit, p.GetGetMethod(true)))();  // bind-ok: concrete; hooked, so Invoke would throw
                 r["line"] = "maidinappropriatereg force trigger: getter read";
                 return r;
             }
