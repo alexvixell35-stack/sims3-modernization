@@ -55,7 +55,7 @@ namespace Ts3Agent
         static readonly List<Sim> sFpsqCame = new List<Sim>();
         static Sim sFpsqGuest, sFpsqHost;
         static ShowStage sFpsqStage;
-        static bool sFpsqBug;
+        static bool sFpsqBug, sFpsqMade;
         static string sFpsqWhat;
 
         static void FpsqSet(object o, Type t, string f, object v) { t.GetField(f, kFpsqAll).SetValue(o, v); }
@@ -120,6 +120,32 @@ namespace Ts3Agent
             return r;
         }
 
+        // The small stage of Showtime by its key: it is not among the products the buy catalogue lists, so buy_object finds none.
+        // It goes on the home lot, else on the first lot with room for it; undo removes it.
+        static void FpsqMake(Dictionary<string, object> r)
+        {
+            sFpsqStage = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98D191, 0x319E4F1D, 0x58000000)) as ShowStage;
+            if (sFpsqStage == null) throw new McpException("setup: the game makes no show stage (Showtime is not installed)");
+            sFpsqMade = true;
+            List<Lot> lots = new List<Lot>();
+            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            if (home != null) lots.Add(home);
+            foreach (Lot l in LotManager.AllLots) if (l != home && !l.IsWorldLot) lots.Add(l);
+            foreach (Lot l in lots)
+            {
+                Vector3 pos = l.GetCenterPosition(), fwd = Vector3.UnitZ;
+                if (!GlobalFunctions.FindGoodLocationNearby(sFpsqStage, ref pos, ref fwd) && !NearLotCorner(sFpsqStage, l, ref pos, ref fwd)) continue;
+                if (LotManager.GetLotAtPoint(pos) != l) continue;
+                sFpsqStage.SetPosition(pos);
+                sFpsqStage.SetForward(fwd);
+                sFpsqStage.AddToWorld();
+                r["stage"] = "made on lot " + l.LotId.ToString("X") + (l == home ? " (home)" : "");
+                if (sFpsqStage.LotCurrent != l) throw new McpException("setup: the new show stage is not on its lot");
+                return;
+            }
+            throw new McpException("setup: no lot has room for a show stage");
+        }
+
         static void FpsqSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFpsqSwitch[part];
@@ -133,7 +159,7 @@ namespace Ts3Agent
                 case "simfestnostars":
                 {
                     foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && t.LotCurrent != null && !t.LotCurrent.IsWorldLot && !t.InUse && !t.ShowInProgress && !t.InSimFest && t.OwnerProprietor == null) { sFpsqStage = t; break; }
-                    if (sFpsqStage == null) throw new McpException("no free show stage (the repro's buy_object step buys one)");
+                    if (sFpsqStage == null) FpsqMake(r);
                     float from, to;
                     sFpsqStage.GetRoleTimes(out from, out to);
                     if (!SimClock.IsTimeBetweenTimes(from, to)) throw new McpException("the venue is closed now, open from " + from + " to " + to);
@@ -213,6 +239,8 @@ namespace Ts3Agent
         {
             foreach (Sim s in sFpsqCame) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
             sFpsqCame.Clear();
+            if (sFpsqMade && sFpsqStage != null && !sFpsqStage.HasBeenDestroyed) sFpsqStage.Destroy();
+            sFpsqMade = false;
             sFpsqGuest = null; sFpsqHost = null; sFpsqStage = null; sFpsqWhat = null; sFpsqBug = false;
             sFpsqSet = false; sFpsqBase = null;
         }
