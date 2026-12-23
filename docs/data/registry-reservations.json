@@ -17155,6 +17155,26 @@
       "what": "ownbedside 86020-86022, otherownerbed 86023-86025, borrowbed 86026-86028, lastnightbed 86029-86031, the rest spare",
       "at": "2026-12-22T18:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-10103",
+      "kind": "doc",
+      "from": 10103,
+      "to": 10103,
+      "by": "commonskills-build-1222",
+      "what": "booksputaway, bookreturn, readstarted, readwritten",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-88060",
+      "kind": "fixes",
+      "from": 88060,
+      "to": 88079,
+      "by": "commonskills-build-1222",
+      "what": "booksputaway 88060-88062, bookreturn 88063-88065, readstarted 88066-88068, readwritten 88069-88071, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

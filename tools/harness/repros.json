@@ -406518,5 +406518,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "booksputaway-force",
+    "bug": "the order is finished code with tuning (last touched for Into the Future) and a name in every language, but the bookshelf never adds it (docs/10103)",
+    "fix": "ts3fixes BookHabits.cs: booksputaway (default on, EA wrote it and forgot to add it), docs/10103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At home every book from the shelf ends in the pocket of its reader. The only way back is \"Put Away\", once per book. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 88060 up). on: 'verdict: FIXED' (fixed 88061 up). errors 88062 = 0.",
+    "switches": [
+      "booksputaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "booksputaway": false
+        },
+        "mustMatch": "\"booksputaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC and a bookshelf of the town as the model"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a new bookshelf and looks for the order"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BooksputawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "booksputaway": true
+        },
+        "mustMatch": "\"booksputaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC and a bookshelf of the town as the model"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a new bookshelf and looks for the order"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BooksputawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "booksputaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "booksputaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "booksputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"booksputaway force (switch off): a new bookshelf has no order to put all books away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"booksputaway force (switch on): a new bookshelf has no order to put all books away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"booksputaway force (switch off): a new bookshelf has no order to put all books away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"booksputaway force (switch on): a new bookshelf has no order to put all books away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"booksputaway force (switch off): a new bookshelf has no order to put all books away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"booksputaway force (switch on): a new bookshelf has no order to put all books away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"booksputaway\":false": {
+        "match": [
+          "{\"booksputaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"booksputaway\":true}"
+        ]
+      },
+      "\"booksputaway\":true": {
+        "match": [
+          "{\"booksputaway\":true}"
+        ],
+        "noMatch": [
+          "{\"booksputaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "booksputaway result (switch off): would 88060=1, fixed 88061=0, errors 88062=0"
+        ],
+        "noMatch": [
+          "booksputaway result (switch on): would 88060=1, fixed 88061=1, errors 88062=0",
+          "booksputaway result (switch off): would 88060=0, fixed 88061=0, errors 88062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "booksputaway result (switch on): would 88060=1, fixed 88061=1, errors 88062=0"
+        ],
+        "noMatch": [
+          "booksputaway result (switch off): would 88060=1, fixed 88061=0, errors 88062=0",
+          "booksputaway result (switch on): would 88060=1, fixed 88061=1, errors 88062=2",
+          "booksputaway result (switch on): would 88060=1, fixed 88061=0, errors 88062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bookreturn-force",
+    "bug": "at home every book from a shelf goes into the pocket of the reader after reading, finished or not (docs/10103)",
+    "fix": "ts3fixes BookHabits.cs: bookreturn (default on, better logic), docs/10103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The shelf at home gets empty, the pockets fill up, and nobody else in the family finds the book. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 88063 up). on: 'verdict: FIXED' (fixed 88064 up). errors 88065 = 0.",
+    "switches": [
+      "bookreturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookreturn": false
+        },
+        "mustMatch": "\"bookreturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home who has just finished a novel from the own shelf"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks where the book goes"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookreturn": true
+        },
+        "mustMatch": "\"bookreturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home who has just finished a novel from the own shelf"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks where the book goes"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BookreturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bookreturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bookreturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bookreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bookreturn force (switch off): a finished book from the shelf ends in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookreturn force (switch on): a finished book from the shelf ends in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bookreturn force (switch off): a finished book from the shelf ends in the pocket True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bookreturn force (switch on): a finished book from the shelf ends in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bookreturn force (switch off): a finished book from the shelf ends in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bookreturn force (switch on): a finished book from the shelf ends in the pocket True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bookreturn\":false": {
+        "match": [
+          "{\"bookreturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bookreturn\":true}"
+        ]
+      },
+      "\"bookreturn\":true": {
+        "match": [
+          "{\"bookreturn\":true}"
+        ],
+        "noMatch": [
+          "{\"bookreturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0"
+        ],
+        "noMatch": [
+          "bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0",
+          "bookreturn result (switch off): would 88063=0, fixed 88064=0, errors 88065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0"
+        ],
+        "noMatch": [
+          "bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0",
+          "bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=2",
+          "bookreturn result (switch on): would 88063=1, fixed 88064=0, errors 88065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "readstarted-force",
+    "bug": "a begun book counts more to EA than any other, but \"Read Something\" looks at the shelf only, and a begun book is in the pocket (docs/10103)",
+    "fix": "ts3fixes BookHabits.cs: readstarted (default on, EA bug fix), docs/10103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reader who is called away has several novels begun and none finished; the wishes and counts for finished books wait. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 88066 up). on: 'verdict: FIXED' (fixed 88067 up). errors 88068 = 0.",
+    "switches": [
+      "readstarted"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readstarted": false
+        },
+        "mustMatch": "\"readstarted\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home with a begun novel in the pocket"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: gives the order \"Read Something\""
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadstartedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readstarted": true
+        },
+        "mustMatch": "\"readstarted\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home with a begun novel in the pocket"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: gives the order \"Read Something\""
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadstartedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readstarted": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readstarted": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "readstarted_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"readstarted force (switch off): the Sim takes a new book from the shelf True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readstarted force (switch on): the Sim takes a new book from the shelf True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"readstarted force (switch off): the Sim takes a new book from the shelf True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"readstarted force (switch on): the Sim takes a new book from the shelf True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readstarted force (switch off): the Sim takes a new book from the shelf True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"readstarted force (switch on): the Sim takes a new book from the shelf True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"readstarted\":false": {
+        "match": [
+          "{\"readstarted\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"readstarted\":true}"
+        ]
+      },
+      "\"readstarted\":true": {
+        "match": [
+          "{\"readstarted\":true}"
+        ],
+        "noMatch": [
+          "{\"readstarted\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "readstarted result (switch off): would 88066=1, fixed 88067=0, errors 88068=0"
+        ],
+        "noMatch": [
+          "readstarted result (switch on): would 88066=1, fixed 88067=1, errors 88068=0",
+          "readstarted result (switch off): would 88066=0, fixed 88067=0, errors 88068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "readstarted result (switch on): would 88066=1, fixed 88067=1, errors 88068=0"
+        ],
+        "noMatch": [
+          "readstarted result (switch off): would 88066=1, fixed 88067=0, errors 88068=0",
+          "readstarted result (switch on): would 88066=1, fixed 88067=1, errors 88068=2",
+          "readstarted result (switch on): would 88066=1, fixed 88067=0, errors 88068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "readwritten-force",
+    "bug": "the interest in a book is worked out for shop novels only and is 0 for all others, and the choice at the shelf knows shop novels only (docs/10103)",
+    "fix": "ts3fixes BookHabits.cs: readwritten (default on, EA bug fix), docs/10103",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Novels of the family stand in every library, and nobody takes one without an order. A shelf with such novels only has no \"Read Something\". The moodlet for reading a masterpiece never comes by itself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 88069 up). on: 'verdict: FIXED' (fixed 88070 up). errors 88071 = 0.",
+    "switches": [
+      "readwritten"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readwritten": false
+        },
+        "mustMatch": "\"readwritten\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a shelf that offers one novel by a Sim"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC pick a book"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadwrittenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readwritten": true
+        },
+        "mustMatch": "\"readwritten\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a shelf that offers one novel by a Sim"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC pick a book"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadwrittenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readwritten": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readwritten": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "readwritten_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"readwritten force (switch off): a Sim finds nothing to read among novels by Sims True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readwritten force (switch on): a Sim finds nothing to read among novels by Sims True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"readwritten force (switch off): a Sim finds nothing to read among novels by Sims True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"readwritten force (switch on): a Sim finds nothing to read among novels by Sims True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"readwritten force (switch off): a Sim finds nothing to read among novels by Sims True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"readwritten force (switch on): a Sim finds nothing to read among novels by Sims True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"readwritten\":false": {
+        "match": [
+          "{\"readwritten\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"readwritten\":true}"
+        ]
+      },
+      "\"readwritten\":true": {
+        "match": [
+          "{\"readwritten\":true}"
+        ],
+        "noMatch": [
+          "{\"readwritten\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "readwritten result (switch off): would 88069=1, fixed 88070=0, errors 88071=0"
+        ],
+        "noMatch": [
+          "readwritten result (switch on): would 88069=1, fixed 88070=1, errors 88071=0",
+          "readwritten result (switch off): would 88069=0, fixed 88070=0, errors 88071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "readwritten result (switch on): would 88069=1, fixed 88070=1, errors 88071=0"
+        ],
+        "noMatch": [
+          "readwritten result (switch off): would 88069=1, fixed 88070=0, errors 88071=0",
+          "readwritten result (switch on): would 88069=1, fixed 88070=1, errors 88071=2",
+          "readwritten result (switch on): would 88069=1, fixed 88070=0, errors 88071=0"
+        ]
+      }
+    }
   }
 ]

@@ -508,6 +508,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kOtherownerbed = true;  // ON by default (EA bug fix); otherownerbed (docs/9901): the free half of somebody else's bed is rated as somebody else's bed
         [Tunable] public static bool kBorrowbed = true;  // ON by default (better logic; EA tuned a value for this case); borrowbed (docs/9901): a Tired or Exhausted Sim without a usable bed may take an empty one of his own family
         [Tunable] public static bool kLastnightbed = true;  // ON by default (better logic); lastnightbed (docs/9901): a Sim without a bed of his own goes back to the one he slept in last night
+        [Tunable] public static bool kBooksputaway = true;  // ON by default (EA wrote it and forgot to add it); booksputaway (docs/10103): the bookshelves at home have EA's own order "Put All Books Away"
+        [Tunable] public static bool kBookreturn = true;  // ON by default (better logic); bookreturn (docs/10103): a book from the shelf at home that has been read to the end goes back to its shelf
+        [Tunable] public static bool kReadstarted = true;  // ON by default (EA bug fix); readstarted (docs/10103): "Read Something" goes on with the book the Sim has begun and carries
+        [Tunable] public static bool kReadwritten = true;  // ON by default (EA bug fix); readwritten (docs/10103): novels by Sims and comics take part when a Sim picks a book by himself
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

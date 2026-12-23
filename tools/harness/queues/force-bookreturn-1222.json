@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bookreturn-force (2026-12-22): bookreturn off then on (runtime switch, default on): asks where the book goes; off = BROKEN (would 88063), on = FIXED (fixed 88064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bookreturn",
+      "note": "[est 8 min] bookreturn off then on (runtime switch, default on): asks where the book goes; off = BROKEN (would 88063), on = FIXED (fixed 88064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bookreturn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBookreturn(, |$)": 1,
+        "^ts3fixes: bookreturn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bookreturn result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bookreturn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBookreturn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBookreturn, kZzz",
+            "ts3fixes: settings on: kBookreturn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBookreturnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bookreturn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookreturn result (switch off): would 88063=0, fixed 88064=0, errors 88065=0",
+            "ts3fixes: bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0",
+            "bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0"
+          ]
+        },
+        "^ts3fixes: bookreturn result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bookreturn result (switch on): would 88063=1, fixed 88064=0, errors 88065=0",
+            "ts3fixes: bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0",
+            "bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0"
+          ]
+        },
+        "^ts3fixes: bookreturn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bookreturn result (switch on): would 88063=1, fixed 88064=1, errors 88065=0",
+            "ts3fixes: bookreturn result (switch off): would 88063=1, fixed 88064=0, errors 88065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

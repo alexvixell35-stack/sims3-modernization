@@ -465,6 +465,7 @@ namespace Ts3Fixes
             ApplyTimerAlarmLeak();   // docs/623 §1 (Wishes86.cs)
             ApplyBabyCribScore();  // BabyNights.cs (docs/9600): the crib score of babyneedfirst, before EA binds the scoring functions
             ApplyOwnBedScore();  // OwnBed.cs (docs/9901): the bed score of otherownerbed / lastnightbed, before EA binds the scoring functions
+            ApplyBookInterest();  // BookHabits.cs (docs/10103): the book score of readwritten, before EA binds the scoring functions
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
@@ -861,6 +862,7 @@ namespace Ts3Fixes
             ApplyFamilyBoats();        // FamilyBoats.cs (docs/11100): gohomeboat, boathomereturn, boathomepark, boatreboard, diveboatwait, boatkidshome, shorehouseboat, npcboatowner; hooks only when on at load
             ApplyBabyNights();         // BabyNights.cs (docs/9600): babyneedfirst, babyoneclaim, babywalkone, backtobed; hooks only when on at load
             ApplyOwnBed();             // OwnBed.cs (docs/9901): ownbedside, otherownerbed, borrowbed, lastnightbed; hooks only when on at load
+            ApplyBookHabits();         // BookHabits.cs (docs/10103): booksputaway, bookreturn, readstarted, readwritten; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2296,6 +2298,7 @@ namespace Ts3Fixes
         // [98000-98023] gohomeboat / boathomereturn / boathomepark / boatreboard / diveboatwait / boatkidshome / shorehouseboat / npcboatowner (FamilyBoats.cs, docs/11100; block 98000-98029): would / fixed / errors each, in that order; [98024] boathomepark: no mooring post after EA's Park.
         // [83000-83011] babyneedfirst / babyoneclaim / babywalkone / backtobed (BabyNights.cs, docs/9600; block 83000-83059): would / fixed / errors each, in that order.
         // [86020-86031] ownbedside / otherownerbed / borrowbed / lastnightbed (OwnBed.cs, docs/9901; block 86020-86039): would / fixed / errors each, in that order.
+        // [88060-88071] booksputaway / bookreturn / readstarted / readwritten (BookHabits.cs, docs/10103; block 88060-88079): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3532,6 +3535,10 @@ namespace Ts3Fixes
                 case "otherownerbed": return Instantiator.kOtherownerbed;  // OwnBed.cs (docs/9901): the free half of somebody else's bed is rated as somebody else's bed, ON (EA bug fix)
                 case "borrowbed": return Instantiator.kBorrowbed;  // OwnBed.cs (docs/9901): a Tired or Exhausted Sim without a usable bed may take an empty one of his own family, ON (better logic; EA tuned a value for this case)
                 case "lastnightbed": return Instantiator.kLastnightbed;  // OwnBed.cs (docs/9901): a Sim without a bed of his own goes back to the one he slept in last night, ON (better logic)
+                case "booksputaway": return Instantiator.kBooksputaway;  // BookHabits.cs (docs/10103): the bookshelves at home have EA's own order "Put All Books Away", ON (EA wrote it and forgot to add it)
+                case "bookreturn": return Instantiator.kBookreturn;  // BookHabits.cs (docs/10103): a book from the shelf at home that has been read to the end goes back to its shelf, ON (better logic)
+                case "readstarted": return Instantiator.kReadstarted;  // BookHabits.cs (docs/10103): "Read Something" goes on with the book the Sim has begun and carries, ON (EA bug fix)
+                case "readwritten": return Instantiator.kReadwritten;  // BookHabits.cs (docs/10103): novels by Sims and comics take part when a Sim picks a book by himself, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

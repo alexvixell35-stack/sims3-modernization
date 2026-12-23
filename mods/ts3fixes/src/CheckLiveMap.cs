@@ -140,6 +140,8 @@ namespace Ts3Fixes
                 case "boothrefund": return EpJoin(EpJoin(EpLive(typeof(ShcrPhotoHook), 0), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "borrowbed": return EpJoin(EpJoin(EpLive(typeof(ObsAsleepHook), 0), EpLive(typeof(ObsNapTestHook), 0)), EpLive(typeof(ObsSleepTestHook), 0));
+                case "bookreturn": return EpJoin(EpLive(typeof(BkhPickHook), 0), EpLive(typeof(BkhPocketHook), 0));
+                case "booksputaway": return EpJoin(EpJoin(EpLive(typeof(BkhAllHook), 0), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhShelfHook), 0, "sBkhOrder", sBkhOrder, null, "sBkhOrder", sBkhOrder, "static"));
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -1048,6 +1050,8 @@ namespace Ts3Fixes
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "readsleepgain": return EpLive(typeof(HmuSleepHook), 0);
+                case "readstarted": return EpJoin(EpLive(typeof(BkhPickHook), 0), EpLive(typeof(BkhSomeHook), 0));
+                case "readwritten": return EpJoin(EpJoin(EpLive(typeof(BkhInterestHook), 1), EpLive(typeof(BkhPickHook), 0)), EpLive(typeof(BkhSomeDefHook), 0));
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "recitalalone": return EpLive(typeof(PsyRecitalHook), 0);

@@ -877,3 +877,7 @@ borrowbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an N
 lastnightbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home without a bed of his own and a free double bed; asks how good last night's bed is for him",stress,,handler,none
 otherownerbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home and a free double bed with one side owned by another Sim; asks how good this bed is for him",stress,,handler,none
 ownbedside_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home who owns one side of a free double bed and stands at the other; plans his way into the bed",stress,,handler,none
+bookreturn_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC at home who has just finished a novel from the own shelf; asks where the book goes",stress,,handler,none
+booksputaway_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an idle NPC and a bookshelf of the town as the model; makes a new bookshelf and looks for the order",stress,,handler,none
+readstarted_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC at home with a begun novel in the pocket; gives the order 'Read Something",stress,,handler,none
+readwritten_force,ForceBookHabitsHandlers,Live,"none (forced repro, test set-up): an NPC with a shelf that offers one novel by a Sim; lets the NPC pick a book",stress,,handler,none

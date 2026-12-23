@@ -514,6 +514,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kOtherownerbed value="True" />
     <kBorrowbed value="True" />
     <kLastnightbed value="True" />
+    <kBooksputaway value="True" />
+    <kBookreturn value="True" />
+    <kReadstarted value="True" />
+    <kReadwritten value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />
