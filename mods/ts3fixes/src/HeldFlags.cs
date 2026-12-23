@@ -97,7 +97,7 @@ namespace Ts3Fixes
             {
                 if (s == null || s.InteractionQueue == null) continue;
                 InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
-                if (HflIs(now, on, kind, kind2, except)) return true;
+                if (HflIs(now, on, kind, kind2, except) || HflIs(s.InteractionQueue.RunningInteraction, on, kind, kind2, except)) return true;
                 foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
                     if (ii != now && HflIs(ii, on, kind, kind2, except) && s.InteractionQueue.IsRunning(ii, false)) return true;
             }
@@ -125,12 +125,15 @@ namespace Ts3Fixes
 
         static void HflIceFree(IceCreamMaker m)
         {
-            if (!(bool)sHflMade.GetValue(m)) return;
-            if (m.LotCurrent == null || m.InInventory) return;  // its timer hangs on a lot: nothing to judge by
+            if (OnWorker() || m == null || m.HasBeenDestroyed) return;  // the parallel autonomy worker may ask InUse: it writes nothing
             ulong id = m.ObjectId.Value;
-            if (!HflStale(true, HflRunning(m, sHflMake, sHflNew, null), m.GetTimeLeft((AlarmHandle)sHflMakeAlarm.GetValue(m), TimeUnit.Minutes) > 0f)) { sHflSeen.Remove(id); return; }
+            if (!(bool)sHflMade.GetValue(m)) { sHflSeen.Remove(id); return; }
+            if (m.LotCurrent == null || m.InInventory) return;  // its timer hangs on a lot: nothing to judge by
+            bool timer = m.GetTimeLeft((AlarmHandle)sHflMakeAlarm.GetValue(m), TimeUnit.Minutes) > 0f;
+            if (!HflStale(true, !timer && HflRunning(m, sHflMake, sHflNew, null), timer)) { sHflSeen.Remove(id); return; }
             long since, now = SimClock.CurrentTime().Ticks;
-            if (!sHflSeen.TryGetValue(id, out since) || since > now)
+            // an entry much older than our second look belongs to an earlier batch: start again
+            if (!sHflSeen.TryGetValue(id, out since) || since > now || SimClock.ConvertFromTicks(now - since, TimeUnit.Minutes) > 2f * (kHflIceMinutes + 1f))
             {
                 sHflSeen[id] = now;
                 AlarmManager.Global.AddAlarm(kHflIceMinutes + 1f, TimeUnit.Minutes, HflIceAgain, "ts3fixes ice cream maker", AlarmType.NeverPersisted, null);  // looks again also when nobody asks
@@ -161,14 +164,15 @@ namespace Ts3Fixes
                 if (!(bool)sHflSlotFlag[i].GetValue(m) || m.LotCurrent == null || m.InInventory) continue;
                 if (!HflStale(true, false, m.GetTimeLeft((AlarmHandle)sHflSlotAlarm[i].GetValue(m), TimeUnit.Minutes) > 0f)) continue;
                 if (!ShortcutOn("slothackstuck")) { PatchCounters()[kHflSlot]++; continue; }
-                ((HflVoid)Bind(typeof(HflVoid), m, sHflSlotEnd[i]))();  // EA's own end of the hack: flag, timer handle, effect
-                PatchCounters()[(bool)sHflSlotFlag[i].GetValue(m) ? kHflSlot + 2 : kHflSlot + 1]++;
+                try { ((HflVoid)Bind(typeof(HflVoid), m, sHflSlotEnd[i]))(); }  // EA's own end of the hack: timer handle, effect, flag
+                finally { sHflSlotFlag[i].SetValue(m, false); }                 // the flag is its last line: also when the effect is gone after a load
+                PatchCounters()[kHflSlot + 1]++;
             }
         }
 
         static void HflSlotAsk(SlotMachine m)
         {
-            if (!sHflSlotOk || m == null) return;
+            if (OnWorker() || !sHflSlotOk || m == null) return;  // the parallel autonomy worker may ask these tests: it writes nothing
             try { HflSlotFree(m); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kHflSlot + 2]++; }
@@ -184,7 +188,9 @@ namespace Ts3Fixes
             {
                 FieldInfo f = t.GetField("mOnHostDiedListener", kHflAll | BindingFlags.DeclaredOnly);
                 EventListener l = f == null ? null : f.GetValue(p) as EventListener;
-                if (l == null || l.IsCompleted || EventTracker.ContainsListener(l)) continue;
+                if (l == null || l.IsCompleted || EventTracker.ContainsListener(l)) continue;  // never twice; EA's CleanUp takes this same listener out again
+                DelegateListener d = l as DelegateListener;
+                if (d != null && d.Delegate == null) { PatchCounters()[kHflParty + 2]++; continue; }  // lost its method in the save
                 if (!ShortcutOn("partyhostdied")) { PatchCounters()[kHflParty]++; continue; }
                 EventTracker.AddListener(l);
                 PatchCounters()[EventTracker.ContainsListener(l) ? kHflParty + 1 : kHflParty + 2]++;

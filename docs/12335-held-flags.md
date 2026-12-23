@@ -27,16 +27,18 @@ So `Door.DoReset` would miss two cases. The order's own `Cleanup` runs in all of
 A flag is cleared only when nothing that owns it is left: no Sim runs that order on that object (waiting orders don't count), and its timer is gone.
 
 - **Door:** hook on `ChangeDoorbellSound.Cleanup`. No method of `Door` is hooked: every walk calls those. Only `IsUpgrading` is written, no lock.
-- **Ice cream maker:** hook on its own `InUse`. When the flag is set without order and timer for 5 Sim minutes, the fields go back to idle, as at the end of EA's callback but without a batch. A timer of ours looks again after 6 minutes, also when nobody asks.
-- **Slot machine:** hooks on the tests of play, hack and sabotage. EA's own `HackedCallback` / `SabotagedCallback` ends the hack.
-- **Party:** the saved listener goes back into EA's list. `PoolParty` has a second one of its own; it is covered too.
+- **Ice cream maker:** hook on its own `InUse`. When the flag is set without order and timer for 5 Sim minutes, the fields go back to idle, as at the end of EA's callback but without a batch. A timer of ours looks again 6 minutes after the first look, also when nobody asks. Cancel in the naming window ends the same way: no order, no timer, flag set; the churning sound that EA started stops too.
+- **Slot machine:** hooks on the tests of play, hack and sabotage. EA's own `HackedCallback` / `SabotagedCallback` ends the hack; the flag is cleared even when the saved effect can't be stopped any more.
+- **Party:** the saved listener goes back into EA's list. `PoolParty` has a second one of its own; it is covered too. A listener that is in the list already is not added again, and EA's own `CleanUp` takes it out when the party ends.
 - **Existing saves:** one Sim minute after each load all four are checked by the same rule. A saved order that is running is recognised, because the queues are back by then.
 
 **Our numbers, not EA's:** 1 Sim minute after the load, 5 and 6 Sim minutes for the ice cream maker (a timer that is due runs a moment later).
 
+**Parallel autonomy:** `InUse` and the slot machine's tests may be asked by its worker thread; there the hooks only run EA's code and write nothing (`OnWorker()`).
+
 ## Downsides
 
-- The ice cream maker is free about 6 Sim minutes after the reset, not at once; the batch is lost, as before.
+- The ice cream maker is free about 6 Sim minutes after somebody (autonomy, the player's menu) first asks whether it is in use, not at once; until then it churns on after a Cancel. The batch is lost, as before.
 - After a reset the effect of a hack on the slot machine stays until somebody wants to use the machine, or until the next load.
 - `doorbellstuck`: an order that EA suspends skips `Cleanup`; then the load repairs the door. `partyhostdied`: a host who died unnoticed before the save was made is not made up for.
 
@@ -52,6 +54,7 @@ Repros `doorbellstuck-force`, `icecreamstuck-force`, `slothackstuck-force`, `par
 
 - door: the order is put into a Sim's queue as running and ended as EA's queue ends it; no walk, no animation;
 - Store objects: one in the world, else EA's class on a base game object; the reset is EA's own;
-- party: the listener is taken out of EA's list and the event of the death is sent; nobody dies, no load.
+- party: the listener is taken out of EA's list and the event of the death is sent; nobody dies, no load;
+- Cancel in the naming window: second part of `icecreamstuck-force`. It sets the state Cancel leaves; the window itself is never opened.
 
-Not covered: Cancel in the naming window, a deleted Sim, trips, a save made while the order runs.
+Not covered: the click on Cancel itself, a deleted Sim, trips, a save made while the order runs.

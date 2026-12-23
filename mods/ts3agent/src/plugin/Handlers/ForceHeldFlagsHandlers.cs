@@ -138,7 +138,7 @@ namespace Ts3Agent
             {
                 FhflUndo();
                 sFhflBase = (int[])FhflCounters().Clone();
-                try { if (part == 0) FhflDoorSetup(); else if (part == 1) FhflIceSetup(); else if (part == 2) FhflSlotSetup(); else FhflPartySetup(); }
+                try { if (part == 0) FhflDoorSetup(); else if (part == 1) { if (a.Str("case", "reset") == "cancel") FhflIceCancel(); else FhflIceSetup(); } else if (part == 2) FhflSlotSetup(); else FhflPartySetup(); }
                 catch (Exception) { FhflUndo(); throw; }
                 sFhflAt = SimClock.CurrentTime().Ticks;
                 r["line"] = "setup: " + sFhflText;
@@ -174,6 +174,20 @@ namespace Ts3Agent
             return r;
         }
 
+        // `act` runs while the order stands in the Sim's queue as running, as EA's queue has it; then it is out of the queue again.
+        static void FhflWhileRunning(Sim s, InteractionInstance run, FhflVoid act)
+        {
+            List<InteractionInstance> list = (List<InteractionInstance>)FhflField(typeof(InteractionQueue), "mInteractionList").GetValue(s.InteractionQueue);
+            list.Add(run);
+            s.InteractionQueue.PushRunningInteraction(run);
+            try { act(); }
+            finally
+            {
+                s.InteractionQueue.PopRunningInteraction(run);
+                list.Remove(run);
+            }
+        }
+
         // Sim A is in the middle of the order, Sim B only has it in his queue: B's order ends, then A is broken off as by a reset.
         static void FhflDoorSetup()
         {
@@ -181,24 +195,14 @@ namespace Ts3Agent
             Door d = sFhflDoor = FhflAnyDoor();
             InteractionInstance run = FhflBell(d, s[0]), wait = FhflBell(d, s[1]);
             if (run == null || wait == null) throw new McpException("setup: EA makes no order for this door");
-            bool popped = false;
-            ((List<InteractionInstance>)FhflField(typeof(InteractionQueue), "mInteractionList").GetValue(s[0].InteractionQueue)).Add(run);
-            try
+            FhflWhileRunning(s[0], run, delegate
             {
-                s[0].InteractionQueue.PushRunningInteraction(run);
                 d.IsUpgrading = true;
                 wait.Cleanup();
                 sFhflControl = d.IsUpgrading;
                 FhflAfterLoad();  // what runs after a load must recognise the running order too
                 sFhflControl = sFhflControl && d.IsUpgrading;
-                s[0].InteractionQueue.PopRunningInteraction(run);
-                popped = true;
-            }
-            finally
-            {
-                if (!popped) s[0].InteractionQueue.PopRunningInteraction(run);
-                ((List<InteractionInstance>)FhflField(typeof(InteractionQueue), "mInteractionList").GetValue(s[0].InteractionQueue)).Remove(run);
-            }
+            });
             run.Cleanup();  // what EA's queue does with an order when its Sim is reset or deleted
             sFhflText = "with the order running the flag stays " + sFhflControl;
         }
@@ -216,6 +220,27 @@ namespace Ts3Agent
             if (m.GetTimeLeft(h, TimeUnit.Minutes) > 0f) throw new McpException("setup: the reset left the timer");
             bool busy = m.InUse;
             sFhflText = "with its timer the maker stays busy " + sFhflControl + ", right after the reset " + busy;
+        }
+
+        // What Cancel in the window for the new flavor's name leaves: the order set the flag and the sound, it ends, there never was a timer.
+        // The window itself is not opened: a test must not leave one on the screen.
+        static void FhflIceCancel()
+        {
+            Sim s = FhflSims(1)[0];
+            IceCreamMaker m = sFhflIce = FhflObject<IceCreamMaker>();
+            InteractionDefinition def = (InteractionDefinition)FhflField(typeof(IceCreamMaker).GetNestedType("CreateNewFlavor", kFhflAll), "Singleton").GetValue(null);
+            InteractionInstance run = def.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+            if (run == null) throw new McpException("setup: EA makes no order for this maker");
+            FhflField(typeof(IceCreamMaker), "mMakeIceCreamAlarmHandle").SetValue(m, AlarmHandle.kInvalidHandle);
+            int[] c = FhflCounters();
+            FhflWhileRunning(s, run, delegate
+            {
+                FhflField(typeof(IceCreamMaker), "mIceCreamBeingMade").SetValue(m, true);
+                FhflAfterLoad();
+                sFhflControl = m.InUse && m.InUse && c[117434] == sFhflBase[117434] && c[117435] == sFhflBase[117435];
+            });
+            run.Cleanup();
+            sFhflText = "Cancel case: while the order runs the maker stays busy " + sFhflControl + ", right after it " + m.InUse;
         }
 
         static void FhflSlotSetup()
