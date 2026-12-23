@@ -1,6 +1,6 @@
 # 6902. Pair actions and conventions (three switches, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SnPairs.cs`, checks in `SnPairsChecks.cs`. Each fix has its own switch,
+Status: built from code, no full in-game proof yet (see below). Source `mods/ts3fixes/src/SnPairs.cs`, checks in `SnPairsChecks.cs`. Each fix has its own switch,
 all ON (EA bugs; EA's own neighbours do it right). Swaps are installed, with original stubs, only when on at load. No tuning value changes.
 All code claims are [verified, decompiled]; in-game effects are inferred from the code.
 
@@ -19,7 +19,8 @@ Golden Touch on a Sim, Tutoring, Adjust Trait Chips, Give Simoleons and the SimB
 object. The first Sim then fails its route or stands in something. Throwing an elixir and dew bubbles pass the jig.
 
 Fix: right before the first Sim walks, the same search runs for the jig, from EA's place. When the pair fits there nothing changes. When it
-does not, the jig moves to the place the search found. When nothing is found, EA's place stays. No order is blocked, and no Sim is moved.
+does not, the jig moves to the place the search found, or turns when the pair fits at the same place in another heading (added 2026-12-23:
+before, that case was taken for a fit). When nothing is found, EA's place stays. No order is blocked, and no Sim is moved.
 
 The place can therefore differ from EA's, but only where EA's did not fit both Sims.
 
@@ -51,8 +52,14 @@ the flag when the career's Sim has no such convention running or queued. This al
 ## Proof status
 
 Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent step `<switch>_force` (`ForceSnPairsHandlers.cs`). Off must
-read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `pairjigspot` and `bonechatend` are judged by their
+read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `bonechatend` is judged by its
 counters, which rise only in the fault case. `undo` takes every test change back.
 
-`pairjigspot` was started in game on 2026-12-23 and got no verdict: EA's tuning offers Give Simoleons only to a Sim with the moodlet Honored
-Philanthropist. The step now gives the moodlet first (needs Into the Future) and `undo` takes it back. That form has not been run yet.
+`pairjigspot` in game on 2026-12-23, switch off: `would` 1, so EA's place was not the one the search gives for the pair (BROKEN). Switch on:
+no verdict, no counter rose. The log shows that order running and asking for its route, so it was not held back; the switch is read only
+after the search, so it cannot be the cause. EA's place simply needed no other one for the pair by then. Why is not in the log: the step put
+the target on its spot 2 s before the order, so it could walk off, and it did not look where the jig stood.
+
+The step now keeps both NPCs still (`ready`: standing, no autonomy until `undo`), puts both in place and gives the order in one call, uses
+the same Sims and spot in both arms, and asks EA's own test whether the pair fits where the jig stands. Made by the test: the spot, the
+moodlet Honored Philanthropist (EA's tuning asks for it, Into the Future) and the order. This form has not been run yet.

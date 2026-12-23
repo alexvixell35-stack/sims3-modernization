@@ -75,8 +75,11 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) ---------------------------------------------------------------------
 
-        // Is the better place far enough from EA's to matter? Under 5 cm EA's place fits both Sims already.
+        // Is the better place far enough from EA's to matter? Under 5 cm it is EA's place.
         internal static bool SprMoved(float distanceSquared) { return distanceSquared > 0.0025f; }
+
+        // EA's search tries other headings at the same place first: then the pair fits there only turned. The dot product of both headings.
+        internal static bool SprTurned(float dot) { return dot < 0.99f; }
 
         // Is the "hosting a convention" flag left over from a convention that is no longer running?
         internal static bool SprStale(bool flag, bool hosting) { return flag && !hosting; }
@@ -98,7 +101,7 @@ namespace Ts3Fixes
                 if (k < 0 || (k == last) != sideA) return;
                 Vector3 pos = jig.Position, fwd = jig.ForwardVector;
                 bool found = Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(jig, ref pos, ref fwd);
-                if (!found || !SprMoved((pos - jig.Position).LengthSqr()) || !SprOn("pairjigspot", kSprSpot)) return;  // nothing better: EA's place stays
+                if (!found || !(SprMoved((pos - jig.Position).LengthSqr()) || SprTurned(fwd * jig.ForwardVector)) || !SprOn("pairjigspot", kSprSpot)) return;  // nothing better: EA's place stays
                 jig.SetPosition(pos);
                 jig.SetForward(fwd);
             }

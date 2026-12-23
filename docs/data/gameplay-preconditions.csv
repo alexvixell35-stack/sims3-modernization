@@ -251,7 +251,7 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
-pairjigspot_force,ForceSnPairsHandlers,Live,"none (forced repro, test set-up): an NPC on a spot where one Sim fits and a pair does not; another NPC gets the moodlet EA asks for and gives it one Simoleon",stress,,handler,none
+pairjigspot_force,ForceSnPairsHandlers,Live,"none (forced repro, test set-up): two NPCs without autonomy until undo, one on a spot where one Sim fits and a pair does not; the other gets the moodlet EA asks for and gives it one Simoleon",stress,,handler,none
 bonechatend_force,ForceSnPairsHandlers,Live,"none (forced repro, test set-up): a household Sim and an NPC marked as Bonehilda; the chat, with her half cancelled while he waits for her",stress,,handler,none
 conventionflag_force,ForceSnPairsHandlers,Live,"none (forced repro, test set-up): a test copy of the fortune teller job that says it hosts a convention; EA's IsMissingWork while its Sim does something else",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

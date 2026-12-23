@@ -21,6 +21,7 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = SprMoved(0.01f) && !SprMoved(0f) && !SprMoved(0.001f)
+                && SprTurned(0.92f) && SprTurned(-1f) && !SprTurned(1f)
                 && SprStale(true, false) && !SprStale(true, true) && !SprStale(false, false)
                 && SprNoChat(false, false) && !SprNoChat(true, false) && !SprNoChat(false, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

@@ -270683,7 +270683,7 @@
     "bug": "Sim+MidasTouchSim, Tutoring, AdjustTraitChips, GiveAwaySimoleons and RobotScan pass a Sim to FindGoodLocationNearby and put a two-Sim jig there (docs/6902)",
     "fix": "ts3fixes SnPairs.cs: pairjigspot (default on, EA bug fix), docs/6902",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The partner slot is never tested, so it can be in a wall or an object; the route to it fails or the Sims overlap. ThrowAtSim and BlowDewBubble pass the jig. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The partner slot is never tested, so it can be in a wall or an object; the route to it fails or the Sims overlap. ThrowAtSim and BlowDewBubble pass the jig. Run of 2026-12-23: off arm BROKEN by the counter; on arm no verdict (the order ran, no counter rose). Since then the pair is put in place in the call that gives the order; not run in this form yet.",
     "expect": "off: 'verdict: BROKEN' (would 58060 up). on: 'verdict: FIXED' (fixed 58061 up). errors 58062 = 0.",
     "switches": [
       "pairjigspot"
@@ -270712,16 +270712,47 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 2,
-        "note": "off arm: an NPC on a spot where one Sim fits and a pair does not"
+        "waitS": 1,
+        "note": "off arm: two NPCs who do nothing of their own until undo; waits until both stand",
+        "until": {
+          "cmd": "pairjigspot_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90,
+          "hollow": "the two NPCs never stood still"
+        }
       },
       {
         "cmd": "pairjigspot_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
+        "waitS": 1,
+        "note": "off arm: puts one where a Sim fits and a pair does not, the other near him, and orders EA's Give Simoleons in the same call; waits until EA's jig stands and he walks",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "pairjigspot_force",
+          "args": {
+            "op": "watched"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "EA's jig was never seen"
+        }
       },
       {
         "cmd": "pairjigspot_force",
@@ -270764,16 +270795,47 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 2,
-        "note": "on arm: an NPC on a spot where one Sim fits and a pair does not"
+        "waitS": 1,
+        "note": "on arm: two NPCs who do nothing of their own until undo; waits until both stand",
+        "until": {
+          "cmd": "pairjigspot_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90,
+          "hollow": "the two NPCs never stood still"
+        }
       },
       {
         "cmd": "pairjigspot_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
+        "waitS": 1,
+        "note": "on arm: puts one where a Sim fits and a pair does not, the other near him, and orders EA's Give Simoleons in the same call; waits until EA's jig stands and he walks",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "pairjigspot_force",
+          "args": {
+            "op": "watched"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "EA's jig was never seen"
+        }
       },
       {
         "cmd": "pairjigspot_force",
@@ -270829,20 +270891,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"pairjigspot force (switch off): jig 0.00 m from the target, the pair fits there False, same spot as the arm before False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"pairjigspot force (switch on): jig 0.85 m from the target, the pair fits there True, same spot as the arm before True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pairjigspot force (switch off): jig 0.00 m from the target, the pair fits there False, same spot as the arm before False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"pairjigspot force (switch on): jig 0.85 m from the target, the pair fits there True, same spot as the arm before True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"pairjigspot force (switch off): jig 0.00 m from the target, the pair fits there False, same spot as the arm before False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pairjigspot force (switch on): jig 0.85 m from the target, the pair fits there True, same spot as the arm before True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"pairjigspot\":false": {
