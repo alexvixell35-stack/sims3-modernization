@@ -349658,5 +349658,623 @@
         ]
       }
     }
+  },
+  {
+    "id": "werewolfhours-force",
+    "bug": "the werewolf bar goes dark and sends everybody out at 1:00, although it is open until 3:00 (docs/12274)",
+    "fix": "ts3fixes BarHours.cs: werewolfhours (default on, EA bug fix), docs/12274",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the werewolf bar goes dark and sends everybody out at 1:00, although it is open until 3:00. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115853 up). on: 'verdict: FIXED' (fixed 115854 up). errors 115855 = 0.",
+    "switches": [
+      "werewolfhours"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfhours": false
+        },
+        "mustMatch": "\"werewolfhours\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's closing helper of the werewolf bar",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets the helper's alarms again with EA's own code and reads the closing hour"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WerewolfhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfhours": true
+        },
+        "mustMatch": "\"werewolfhours\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's closing helper of the werewolf bar",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets the helper's alarms again with EA's own code and reads the closing hour"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WerewolfhoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfhours": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfhours": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "werewolfhours_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"werewolfhours force (switch off): the werewolf bar is emptied at 1, its sign says open until 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"werewolfhours force (switch on): the werewolf bar is emptied at 1, its sign says open until 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"werewolfhours force (switch off): the werewolf bar is emptied at 1, its sign says open until 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"werewolfhours force (switch on): the werewolf bar is emptied at 1, its sign says open until 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"werewolfhours force (switch off): the werewolf bar is emptied at 1, its sign says open until 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"werewolfhours force (switch on): the werewolf bar is emptied at 1, its sign says open until 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"werewolfhours\":false": {
+        "match": [
+          "{\"werewolfhours\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"werewolfhours\":true}"
+        ]
+      },
+      "\"werewolfhours\":true": {
+        "match": [
+          "{\"werewolfhours\":true}"
+        ],
+        "noMatch": [
+          "{\"werewolfhours\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "werewolfhours result (switch off): would 115853=1, fixed 115854=0, errors 115855=0"
+        ],
+        "noMatch": [
+          "werewolfhours result (switch on): would 115853=1, fixed 115854=1, errors 115855=0",
+          "werewolfhours result (switch off): would 115853=0, fixed 115854=0, errors 115855=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "werewolfhours result (switch on): would 115853=1, fixed 115854=1, errors 115855=0"
+        ],
+        "noMatch": [
+          "werewolfhours result (switch off): would 115853=1, fixed 115854=0, errors 115855=0",
+          "werewolfhours result (switch on): would 115853=1, fixed 115854=1, errors 115855=2",
+          "werewolfhours result (switch on): would 115853=1, fixed 115854=0, errors 115855=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bribekickedout-force",
+    "bug": "the bouncer takes the bribe of a Sim he threw out, or says yes to him, and still does not let him in (docs/12274)",
+    "fix": "ts3fixes BarHours.cs: bribekickedout (default on, EA bug fix), docs/12274",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the bouncer takes the bribe of a Sim he threw out, or says yes to him, and still does not let him in. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115856 up). on: 'verdict: FIXED' (fixed 115857 up). errors 115858 = 0.",
+    "switches": [
+      "bribekickedout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribekickedout": false
+        },
+        "mustMatch": "\"bribekickedout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim of the household, an NPC as bouncer and velvet ropes on his lot",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BribekickedoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribekickedout": true
+        },
+        "mustMatch": "\"bribekickedout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim of the household, an NPC as bouncer and velvet ropes on his lot",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BribekickedoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribekickedout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bribekickedout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bribekickedout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribekickedout force (switch off): thrown out, bribe of 25 taken, still refused at the ropes True, still refused after a yes to asking True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bribekickedout force (switch on): thrown out, bribe of 25 taken, still refused at the ropes False, still refused after a yes to asking False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bribekickedout\":false": {
+        "match": [
+          "{\"bribekickedout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bribekickedout\":true}"
+        ]
+      },
+      "\"bribekickedout\":true": {
+        "match": [
+          "{\"bribekickedout\":true}"
+        ],
+        "noMatch": [
+          "{\"bribekickedout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bribekickedout result (switch off): would 115856=1, fixed 115857=0, errors 115858=0"
+        ],
+        "noMatch": [
+          "bribekickedout result (switch on): would 115856=1, fixed 115857=1, errors 115858=0",
+          "bribekickedout result (switch off): would 115856=0, fixed 115857=0, errors 115858=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bribekickedout result (switch on): would 115856=1, fixed 115857=1, errors 115858=0"
+        ],
+        "noMatch": [
+          "bribekickedout result (switch off): would 115856=1, fixed 115857=0, errors 115858=0",
+          "bribekickedout result (switch on): would 115856=1, fixed 115857=1, errors 115858=2",
+          "bribekickedout result (switch on): would 115856=1, fixed 115857=0, errors 115858=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jamstereohours-force",
+    "bug": "after somebody played an instrument at night the speakers of a park or bar start outside their hours (docs/12274)",
+    "fix": "ts3fixes BarHours.cs: jamstereohours (default on, EA bug fix), docs/12274",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: after somebody played an instrument at night the speakers of a park or bar start outside their hours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115859 up). on: 'verdict: FIXED' (fixed 115860 up). errors 115861 = 0.",
+    "switches": [
+      "jamstereohours"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereohours": false
+        },
+        "mustMatch": "\"jamstereohours\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a community lot with speakers",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: moves the hours of the speakers so that now is outside them, pauses and releases them as playing an instrument does"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamstereohoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereohours": true
+        },
+        "mustMatch": "\"jamstereohours\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a community lot with speakers",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: moves the hours of the speakers so that now is outside them, pauses and releases them as playing an instrument does"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamstereohoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereohours": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jamstereohours": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jamstereohours_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"jamstereohours force (switch off): an instrument was played outside the hours of the speakers, they start afterwards True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamstereohours force (switch on): an instrument was played outside the hours of the speakers, they start afterwards True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jamstereohours force (switch off): an instrument was played outside the hours of the speakers, they start afterwards True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"jamstereohours force (switch on): an instrument was played outside the hours of the speakers, they start afterwards True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"jamstereohours force (switch off): an instrument was played outside the hours of the speakers, they start afterwards True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jamstereohours force (switch on): an instrument was played outside the hours of the speakers, they start afterwards True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"jamstereohours\":false": {
+        "match": [
+          "{\"jamstereohours\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"jamstereohours\":true}"
+        ]
+      },
+      "\"jamstereohours\":true": {
+        "match": [
+          "{\"jamstereohours\":true}"
+        ],
+        "noMatch": [
+          "{\"jamstereohours\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jamstereohours result (switch off): would 115859=1, fixed 115860=0, errors 115861=0"
+        ],
+        "noMatch": [
+          "jamstereohours result (switch on): would 115859=1, fixed 115860=1, errors 115861=0",
+          "jamstereohours result (switch off): would 115859=0, fixed 115860=0, errors 115861=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "jamstereohours result (switch on): would 115859=1, fixed 115860=1, errors 115861=0"
+        ],
+        "noMatch": [
+          "jamstereohours result (switch off): would 115859=1, fixed 115860=0, errors 115861=0",
+          "jamstereohours result (switch on): would 115859=1, fixed 115860=1, errors 115861=2",
+          "jamstereohours result (switch on): would 115859=1, fixed 115860=0, errors 115861=0"
+        ]
+      }
+    }
   }
 ]

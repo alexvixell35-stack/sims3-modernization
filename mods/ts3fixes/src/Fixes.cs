@@ -811,6 +811,7 @@ namespace Ts3Fixes
             ApplyTeenNight();          // TeenNight.cs (docs/12270): sneakcaughtlate, sneakwalkstuck, curfewparentwork, policeparentwait (counts either way)
             ApplyBillsPaper();         // BillsPaper.cs (docs/12273): billgone, billputaway, paperback, mailempty; hooks only when on at load
             ApplySpeakers();           // SpeakerFix.cs (docs/12271): speakerghost, speakersparks, speakersilent, kegvenuehome, speakernostereo; hooks only when on at load
+            ApplyBarHours();           // BarHours.cs (docs/12274): werewolfhours, bribekickedout, jamstereohours; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2185,7 +2186,8 @@ namespace Ts3Fixes
         // [115733-115744] sneakcaughtlate / sneakwalkstuck / curfewparentwork / policeparentwait (TeenNight.cs, docs/12270; block 115733-115762): would / fixed / errors each, in that order.
         // [115823-115834] billgone / billputaway / paperback / mailempty (BillsPaper.cs, docs/12273; block 115823-115852): would / fixed / errors each, in that order.
         // [115763-115777] speakerghost / speakersparks / speakersilent / kegvenuehome / speakernostereo (SpeakerFix.cs, docs/12271; block 115763-115792): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115853;
+        // [115853-115861] werewolfhours / bribekickedout / jamstereohours (BarHours.cs, docs/12274; block 115853-115882): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115883;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3208,6 +3210,9 @@ namespace Ts3Fixes
                 case "speakersilent": return Instantiator.kSpeakersilent;  // SpeakerFix.cs (docs/12271): a wall speaker added during music, or reset, plays what the stereo plays, ON (EA bug fix)
                 case "kegvenuehome": return Instantiator.kKegvenuehome;  // SpeakerFix.cs (docs/12271): when the keg of a party in town runs dry, only the guests go home, ON (EA bug fix)
                 case "speakernostereo": return Instantiator.kSpeakernostereo;  // SpeakerFix.cs (docs/12271): wall speakers let go of a stereo that is gone, ON (EA bug fix)
+                case "werewolfhours": return Instantiator.kWerewolfhours;  // BarHours.cs (docs/12274): the werewolf bar closes at the hour its own sign gives, ON (EA bug fix)
+                case "bribekickedout": return Instantiator.kBribekickedout;  // BarHours.cs (docs/12274): a Sim who was thrown out gets in after a paid bribe or a yes to asking, ON (EA bug fix)
+                case "jamstereohours": return Instantiator.kJamstereohours;  // BarHours.cs (docs/12274): playing an instrument at night does not start the speakers outside their hours, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -121,6 +121,7 @@ namespace Ts3Fixes
                 case "boxstallwaithh": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "brainfreezechance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccFreezeHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
+                case "bribekickedout": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BhrCloseHook), 0), EpLive(typeof(BhrOpenHook), 0)), EpLive(typeof(BhrRopesHook), 0, "sBhrTemp", sBhrTemp, null, "sBhrOffers", sBhrOffers, null, "sBhrPrice", sBhrPrice, null)), EpLive(typeof(BhrStartHook), 0)), EpLive(typeof(BhrToggleHook), 0));
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
                 case "broadcastcatchup": return EpJoin(EpLive(typeof(ChmParentHook), 0), EpLive(typeof(ChmReactHook), 0, "sChmLotData", sChmLotData, null));
                 case "broomtipgone": return EpJoin(EpJoin(EpLive(typeof(TubrPupilEndHook), 0), EpLive(typeof(TubrTipHook), 0, "sTubrRider", sTubrRider, null)), EpLive(typeof(TubrTutorEndHook), 0));
@@ -545,6 +546,7 @@ namespace Ts3Fixes
                 case "investwhy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbtCaseHook), 0), EpLive(typeof(JbtCaseTextHook), 0)), EpLive(typeof(JbtConcertHook), 0, "sJbtConcertPay", sJbtConcertPay, "get")), EpLive(typeof(JbtGameHook), 0)), EpLive(typeof(JbtHolidayHook), 0)), EpLive(typeof(JbtLectureHook), 0)), EpLive(typeof(JbtMeetPayHook), 0, "sJbtMeetPay", sJbtMeetPay, typeof(int), "sJbtMeetPay", sJbtMeetPay, "static")), EpLive(typeof(JbtWhyHook), 0)), EpLive(typeof(JbtYearHook), 0));
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
+                case "jamstereohours": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BhrCloseHook), 0), EpLive(typeof(BhrOpenHook), 0)), EpLive(typeof(BhrStartHook), 0)), EpLive(typeof(BhrToggleHook), 0));
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jiltbreakup": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
@@ -1336,6 +1338,7 @@ namespace Ts3Fixes
                 case "weddinglistener": return EpLive(typeof(BWlHook), 1, "sWlList", sWlList, null);
                 case "wellstealcooldown": return EpLive(typeof(B13WsHook), 1, "sWsLast", sWsLast, null, "sWsCool", sWsCool, typeof(float), "sWsCool", sWsCool, "static");
                 case "werewolffind": return EpLive(typeof(B12WhHook), 3, "sWhValue", sWhValue, typeof(int), "sWhValue", sWhValue, null);
+                case "werewolfhours": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BhrCloseHook), 0), EpLive(typeof(BhrOpenHook), 0)), EpLive(typeof(BhrStartHook), 0)), EpLive(typeof(BhrToggleHook), 0));
                 case "werewolfvoice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "werewolfvoicehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "whackwatchnull": return EpLive(typeof(WwWatchHook), 0);

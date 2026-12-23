@@ -16167,6 +16167,26 @@
       "what": "speakerghost 115763-115765, speakersparks 115766-115768, speakersilent 115769-115771, kegvenuehome 115772-115774, speakernostereo 115775-115777, the rest spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12274",
+      "kind": "doc",
+      "from": 12274,
+      "to": 12274,
+      "by": "barhours-1223",
+      "what": "werewolfhours, bribekickedout, jamstereohours",
+      "at": "2026-12-23T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115853",
+      "kind": "fixes",
+      "from": 115853,
+      "to": 115882,
+      "by": "barhours-1223",
+      "what": "werewolfhours 115853-115855, bribekickedout 115856-115858, jamstereohours 115859-115861, the rest spare",
+      "at": "2026-12-23T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

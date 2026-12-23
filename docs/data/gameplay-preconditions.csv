@@ -652,3 +652,6 @@ speakersparks_force,ForceSpeakerHandlers,Live,none (test setup: breaks and repai
 speakersilent_force,ForceSpeakerHandlers,Live,none (test setup: adds a wall speaker to a playing stereo and resets it),harness,,handler,none
 kegvenuehome_force,ForceSpeakerHandlers,Live,none (test setup: moves 3 Sims to a community lot and calls EA's no-keg reaction; undo puts them back),harness,,handler,none
 speakernostereo_force,ForceSpeakerHandlers,Live,none (test setup: destroys the stereos on the home lot),harness,,handler,none
+werewolfhours_force,ForceBarHoursHandlers,Live,none (test setup: sets the alarms of the werewolf bar's closing helper again; undo does it once more),harness,,handler,none
+bribekickedout_force,ForceBarHoursHandlers,Live,none (test setup: gives a Sim the moodlet Kicked Out; he pays a bribe and asks to get in at new velvet ropes; undo gives the money back),harness,,handler,none
+jamstereohours_force,ForceBarHoursHandlers,Live,none (test setup: moves the hours of a lot's community speakers and pauses and releases them; undo puts them back),harness,,handler,none

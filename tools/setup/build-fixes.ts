@@ -322,6 +322,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpeakersilent value="True" />
     <kKegvenuehome value="True" />
     <kSpeakernostereo value="True" />
+    <kWerewolfhours value="True" />
+    <kBribekickedout value="True" />
+    <kJamstereohours value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
