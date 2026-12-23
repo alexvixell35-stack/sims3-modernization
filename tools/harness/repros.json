@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "careerminutestack-force",
+    "bug": "each time the panel is filled in it asks again to be called every game minute, and closing it takes back one of these requests (docs/11604)",
+    "fix": "ts3fixes CareerPanelMinutes.cs: careerminutestack (default on, same picture, less work), docs/11604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Self-employed Sims, professions, singers and students: every change of Sim and every career update while the panel is open adds one. The work per game minute grows until the game is closed, also with the panel closed; each call searches the window tree about ten times. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103120 up). on: 'verdict: FIXED' (fixed 103121 up). errors 103122 = 0.",
+    "switches": [
+      "careerminutestack"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerminutestack": false
+        },
+        "mustMatch": "\"careerminutestack\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim has a job"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: fills in the panel three times"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerminutestackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerminutestack": true
+        },
+        "mustMatch": "\"careerminutestack\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim has a job"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: fills in the panel three times"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerminutestackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerminutestack": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerminutestack": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careerminutestack_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"careerminutestack\":false": {
+        "match": [
+          "{\"careerminutestack\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careerminutestack\":true}"
+        ]
+      },
+      "\"careerminutestack\":true": {
+        "match": [
+          "{\"careerminutestack\":true}"
+        ],
+        "noMatch": [
+          "{\"careerminutestack\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careerminutestack result (switch off): would 103120=1, fixed 103121=0, errors 103122=0"
+        ],
+        "noMatch": [
+          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=0",
+          "careerminutestack result (switch off): would 103120=0, fixed 103121=0, errors 103122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=0"
+        ],
+        "noMatch": [
+          "careerminutestack result (switch off): would 103120=1, fixed 103121=0, errors 103122=0",
+          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=2",
+          "careerminutestack result (switch on): would 103120=1, fixed 103121=0, errors 103122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "careerarrows-force",
+    "bug": "the reset hides the arrow that points up twice and never the one that points down (docs/11604)",
+    "fix": "ts3fixes CareerPanelMinutes.cs: careerarrows (default on, EA bug fix), docs/11604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim whose performance went down: the arrow can stay on the panel of the next Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103123 up). on: 'verdict: FIXED' (fixed 103124 up). errors 103125 = 0.",
+    "switches": [
+      "careerarrows"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerarrows": false
+        },
+        "mustMatch": "\"careerarrows\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: shows the arrow and resets all of them"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerarrowsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerarrows": true
+        },
+        "mustMatch": "\"careerarrows\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: shows the arrow and resets all of them"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerarrowsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerarrows": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerarrows": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careerarrows_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"careerarrows\":false": {
+        "match": [
+          "{\"careerarrows\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"careerarrows\":true}"
+        ]
+      },
+      "\"careerarrows\":true": {
+        "match": [
+          "{\"careerarrows\":true}"
+        ],
+        "noMatch": [
+          "{\"careerarrows\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careerarrows result (switch off): would 103123=1, fixed 103124=0, errors 103125=0"
+        ],
+        "noMatch": [
+          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=0",
+          "careerarrows result (switch off): would 103123=0, fixed 103124=0, errors 103125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=0"
+        ],
+        "noMatch": [
+          "careerarrows result (switch off): would 103123=1, fixed 103124=0, errors 103125=0",
+          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=2",
+          "careerarrows result (switch on): would 103123=1, fixed 103124=0, errors 103125=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "careerminutestack-force",
-    "bug": "each time the panel is filled in it asks again to be called every game minute, and closing it takes back one of these requests (docs/11604)",
-    "fix": "ts3fixes CareerPanelMinutes.cs: careerminutestack (default on, same picture, less work), docs/11604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Self-employed Sims, professions, singers and students: every change of Sim and every career update while the panel is open adds one. The work per game minute grows until the game is closed, also with the panel closed; each call searches the window tree about ten times. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 103120 up). on: 'verdict: FIXED' (fixed 103121 up). errors 103122 = 0.",
-    "switches": [
-      "careerminutestack"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerminutestack": false
-        },
-        "mustMatch": "\"careerminutestack\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the played Sim has a job"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: fills in the panel three times"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerminutestackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerminutestack": true
-        },
-        "mustMatch": "\"careerminutestack\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the played Sim has a job"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: fills in the panel three times"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerminutestackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerminutestack": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "careerminutestack": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "careerminutestack_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careerminutestack force (switch off): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"careerminutestack force (switch on): the panel was filled in three times and listens to each game minute 3 time(s); it piles up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"careerminutestack\":false": {
-        "match": [
-          "{\"careerminutestack\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"careerminutestack\":true}"
-        ]
-      },
-      "\"careerminutestack\":true": {
-        "match": [
-          "{\"careerminutestack\":true}"
-        ],
-        "noMatch": [
-          "{\"careerminutestack\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careerminutestack result (switch off): would 103120=1, fixed 103121=0, errors 103122=0"
-        ],
-        "noMatch": [
-          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=0",
-          "careerminutestack result (switch off): would 103120=0, fixed 103121=0, errors 103122=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=0"
-        ],
-        "noMatch": [
-          "careerminutestack result (switch off): would 103120=1, fixed 103121=0, errors 103122=0",
-          "careerminutestack result (switch on): would 103120=1, fixed 103121=1, errors 103122=2",
-          "careerminutestack result (switch on): would 103120=1, fixed 103121=0, errors 103122=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "careerarrows-force",
-    "bug": "the reset hides the arrow that points up twice and never the one that points down (docs/11604)",
-    "fix": "ts3fixes CareerPanelMinutes.cs: careerarrows (default on, EA bug fix), docs/11604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim whose performance went down: the arrow can stay on the panel of the next Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 103123 up). on: 'verdict: FIXED' (fixed 103124 up). errors 103125 = 0.",
-    "switches": [
-      "careerarrows"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerarrows": false
-        },
-        "mustMatch": "\"careerarrows\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing to prepare"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: shows the arrow and resets all of them"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerarrowsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerarrows": true
-        },
-        "mustMatch": "\"careerarrows\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing to prepare"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: shows the arrow and resets all of them"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CareerarrowsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "careerarrows": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "careerarrows": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "careerarrows_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"careerarrows force (switch off): the arrows were reset; the one that points down is still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"careerarrows force (switch on): the arrows were reset; the one that points down is still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"careerarrows\":false": {
-        "match": [
-          "{\"careerarrows\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"careerarrows\":true}"
-        ]
-      },
-      "\"careerarrows\":true": {
-        "match": [
-          "{\"careerarrows\":true}"
-        ],
-        "noMatch": [
-          "{\"careerarrows\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "careerarrows result (switch off): would 103123=1, fixed 103124=0, errors 103125=0"
-        ],
-        "noMatch": [
-          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=0",
-          "careerarrows result (switch off): would 103123=0, fixed 103124=0, errors 103125=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=0"
-        ],
-        "noMatch": [
-          "careerarrows result (switch off): would 103123=1, fixed 103124=0, errors 103125=0",
-          "careerarrows result (switch on): would 103123=1, fixed 103124=1, errors 103125=2",
-          "careerarrows result (switch on): would 103123=1, fixed 103124=0, errors 103125=0"
-        ]
-      }
-    }
   }
 ]
