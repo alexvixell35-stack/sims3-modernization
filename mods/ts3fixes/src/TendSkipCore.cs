@@ -4,9 +4,8 @@ namespace Ts3Fixes
 {
     // Game-independent rule of tendskip / tendskiphh (TendSkip.cs, docs/895). Self-check: tools/selftest/tendskip.
     // A short memo of failed targets per Sim and scope: the scope is a run (the interaction instance that wraps the chores)
-    // or any other key the caller picks (fridgeskip: the Put Away interaction; rakeskip: the sim hour). A later route of
-    // the same scope to a remembered target is skipped; another scope or a route that reached the target forgets it.
-    // Shared by tendskip (plants), fridgeskip (FridgeSkip.cs: fridges) and rakeskip (RakeSkip.cs: leaf tiles).
+    // or any other key the caller picks (rakeskip: the sim hour). A later route of the same scope to a remembered target is skipped; another scope
+    // or a route that reached the target forgets it.
     public sealed class TendSkipCore
     {
         public const int kGo = 1, kWould = 2, kExempt = 3;
@@ -106,7 +105,7 @@ namespace Ts3Fixes
         }
     }
 
-    // Game-independent rules of tendclip / tendcliphh (TendSkip.cs, docs/895 §5). Self-check: tools/selftest/tendskip.
+    // Game-independent rules of tendclip / tendcliphh (TendSkip.cs, docs/895 §2). Self-check: tools/selftest/tendskip.
     // A plant whose route failed: (1) the shared grace, then the same plan again; (2) the plan with only the objects that
     // block it ignored (at most kMaxIgnored; never Sims, walls, doors, stairs, cribs); walked only when it ends at a
     // tending spot (within kEndMax of the plant, on its level), on no Sim and in no crib; (3) otherwise EA's failed route.
@@ -126,7 +125,14 @@ namespace Ts3Fixes
         }
 
         // the clip walk's end
-        public static bool EndOk(float flatToPlant, float dy, bool simThere, bool crib) { return ChoreClipCore.EndOk(flatToPlant, dy, simThere, crib, kEndMax); }
+        public static bool EndOk(float flatToPlant, float dy, bool simThere, bool crib) { return EndOk(flatToPlant, dy, simThere, crib, kEndMax); }
+
+        // the clip walk's end: within endMax (flat) of the place, on its level, on no Sim, in no crib
+        public static bool EndOk(float flat, float dy, bool simThere, bool crib, float endMax)
+        {
+            if (dy < 0f) dy = -dy;
+            return flat >= 0f && flat <= endMax && dy <= kEndMaxDy && !simThere && !crib;
+        }
 
         public static int Step(bool graceOk, bool clipPlanned, bool endOk)
         {
@@ -134,8 +140,8 @@ namespace Ts3Fixes
             return clipPlanned && endOk ? kClip : kKeep;
         }
 
-        // A failed plan's "destination portal locked" (RoutePlanResultType 18) read for the clip engine (docs/895 §9a,
-        // §9b). The planner gives 18 both for a real lock (a door the Sim's door rule refuses: a player-set lock,
+        // A failed plan's "destination portal locked" (RoutePlanResultType 18) read for the clip engine (docs/895 §2a,
+        // §2b). The planner gives 18 both for a real lock (a door the Sim's door rule refuses: a player-set lock,
         // a hidden room; a privacy situation that holds for him) and, with no lock at all, when a lane end of a portal on
         // the way fails the native cell test because a footprint covers it (an object or another Sim standing there).
         // kNotPortal: not 18. kLocked: a door rule or a privacy lock holds for this Sim; never clipped. kLaneEnd: no lock
@@ -151,7 +157,7 @@ namespace Ts3Fixes
         }
 
         // Did the plan that ended with resultType fail in the native goal step, before any search? Then the lane-end
-        // answers it cached are still in the routing world's search scratch (docs/895 §9b): the lane cell test keeps a
+        // answers it cached are still in the routing world's search scratch (docs/895 §2b): the lane cell test keeps a
         // cell's class keyed only by its query flags, not by the route's ignore list, and only a search clears it. A plan
         // planned again right after with another object ignored reads the old answer, so it is preceded by a probe plan.
         // 10 = no destination (every goal rejected), 11-15 = the destination generators' own codes, 18 = destination portal
@@ -222,10 +228,13 @@ namespace Ts3Fixes
         }
 
         // the clip walk's end: within endMax (flat) of the place, on its level, on no Sim, in no crib
-        public static bool EndOk(float flat, float dy, bool simThere, bool crib, float endMax)
-        {
-            if (dy < 0f) dy = -dy;
-            return flat >= 0f && flat <= endMax && dy <= TendClipCore.kEndMaxDy && !simThere && !crib;
-        }
+        public static bool EndOk(float flat, float dy, bool simThere, bool crib, float endMax) { return TendClipCore.EndOk(flat, dy, simThere, crib, endMax); }
     }
 }
+// mutant: ["household skipped without the hh switch","if (player && !hhOn) return kExempt;",""]
+// mutant: ["off still acts","if (!on) return kWould;",""]
+// mutant: ["memo outlives its run","if (r.Run != run) { mRecs.Remove(sim); return false; }",""]
+// mutant: ["reached plant still skipped","if (r.N == 0) mRecs.Remove(sim);","if (r.N == 0) { r.N = 1; }"]
+// mutant: ["clip walk ignores a Sim","return !isSim && !isTarget && !isPortal","return !isTarget && !isPortal"]
+// mutant: ["real lock clipped","return doorLockedForSim || privacyLocking > 0 ? kLocked : kLaneEnd;","return privacyLocking > 0 ? kLocked : kLaneEnd;"]
+// mutant: ["clip walk ends on a Sim","dy <= kEndMaxDy && !simThere && !crib;","dy <= kEndMaxDy && !crib;"]

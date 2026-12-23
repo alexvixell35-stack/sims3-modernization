@@ -32,6 +32,7 @@ namespace Ts3Agent
             Dispatcher.Register("set_speed", SetSpeed);
             Dispatcher.Register("clock_state", ClockState);
             Dispatcher.Register("list_lots", ListLots);
+            Dispatcher.Register("pick_lot", PickLot);
             Dispatcher.Register("list_objects", ListObjects);
             Dispatcher.Register("object_details", ObjectDetails);
             Dispatcher.Register("list_interactions", ListInteractions);
@@ -302,6 +303,64 @@ namespace Ts3Agent
                 list.Add(d);
             }
             return list;
+        }
+
+        // pick_lot: a read-only, deterministic lot pick for repro steps (tiers: this first, the hard-coded name or id after it). One of
+        //   {role: "npc_home", minDistance?}  nearest residential lot of a non-active household with an adult Sim in the world, at least minDistance m from the selected Sim
+        //   {role: "community", minDistance?} nearest community lot at least minDistance m away
+        //   {sim: <name|id>}                   that Sim's own home lot      {lot: <id|name>}  that lot (the hard-coded form)
+        // Answer {id, name, role, resident (full name of the first adult Sim in the world, by id, or null), distance, how}. The repro keeps
+        // them ("keep") and names {{id}} later. A miss is "no lot named '...'", which the harness reads as hollow (repro-loop.ts stepFailText).
+        static string ResidentOf(Lot lot)
+        {
+            if (lot == null || lot.Household == null) return null;
+            SimDescription best = null;
+            foreach (SimDescription sd in lot.Household.SimDescriptions)
+            {
+                if (sd == null || !Util.InWorldNow(sd)) continue;
+                if ((sd.Age & (Sims3.SimIFace.CAS.CASAgeGenderFlags.YoungAdult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Adult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Elder)) == 0) continue;
+                if (best == null || sd.SimDescriptionId < best.SimDescriptionId) best = sd;
+            }
+            return best == null ? null : best.FullName;
+        }
+
+        static object PickLot(Args a)
+        {
+            Lot pick = null;
+            string role = a.Str("role", ""), how;
+            Sim me = PlumbBob.SelectedActor;
+            Vector3 from = me != null ? me.Position : LotManager.ActiveLot.GetCenterPosition();
+            if (a.Has("sim"))
+            {
+                SimDescription sd = Util.FindSimDescription(a, "sim");
+                if (sd.Household == null || sd.Household.LotHome == null) throw new McpException("no lot named 'home of " + sd.FullName + "' (the Sim has no home lot)");
+                pick = sd.Household.LotHome; role = "sim_home"; how = "sim " + sd.FullName;
+            }
+            else if (a.Has("lot")) { pick = FindLot(a.Str("lot")); role = "lot"; how = "lot " + a.Str("lot"); }
+            else
+            {
+                if (role != "npc_home" && role != "community") throw new McpException("pick_lot: role must be npc_home or community, or give sim or lot");
+                double min = a.Double("minDistance", 0), bestD = double.MaxValue;
+                Household act = Household.ActiveHousehold;
+                foreach (Lot l in LotManager.Lots)
+                {
+                    if (l == null || l.IsWorldLot) continue;
+                    if (role == "community" ? !l.IsCommunityLot : (l.IsCommunityLot || l.Household == null || l.Household == act || ResidentOf(l) == null)) continue;
+                    double d = Math.Sqrt((l.GetCenterPosition() - from).LengthSqr());
+                    if (d < min) continue;
+                    if (pick == null || d < bestD || (d == bestD && l.LotId < pick.LotId)) { pick = l; bestD = d; }
+                }
+                how = "role " + role + " minDistance " + min;
+                if (pick == null) throw new McpException("no lot named '" + how + "' (this world has no such lot)");
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["id"] = Util.Id(pick.LotId);
+            r["name"] = Util.LotName(pick);
+            r["role"] = role;
+            r["resident"] = ResidentOf(pick);
+            r["distance"] = Math.Round(Math.Sqrt((pick.GetCenterPosition() - from).LengthSqr()), 1);
+            r["how"] = how;
+            return r;
         }
 
         static object ListObjects(Args a)
@@ -1088,7 +1147,9 @@ namespace Ts3Agent
                 sProductOfType[tl] = pk;
             }
             Dictionary<string, object> args = new Dictionary<string, object>();
-            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "label", "must_place" }) if (a.Has(k)) args[k] = a.Raw(k);
+            // 2026-12-13: must_place, label and kind were dropped here, so a type buy with no free spot went to the family
+            // inventory in silence (29 must_place steps in 6 repros) and "@label:" never named a type buy
+            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "must_place", "label", "kind" }) if (a.Has(k)) args[k] = a.Raw(k);
             args["product"] = pk;
             return BuyObject(new Args(args));
         }

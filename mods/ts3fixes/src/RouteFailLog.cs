@@ -64,8 +64,8 @@ namespace Ts3Fixes
         {
             if (sRflPlaced == null)
             {
-                sRflPlaced = delegate(object o, EventArgs e) { World.OnObjectPlacedInLotEventArgs a = e as World.OnObjectPlacedInLotEventArgs; if (a != null) RflObjectEvent(a.LotId, 1); };
-                sRflGone = delegate(object o, EventArgs e) { World.OnObjectPendingDestructionEventArgs a = e as World.OnObjectPendingDestructionEventArgs; if (a != null) RflObjectEvent(a.LotId, 2); };
+                sRflPlaced = delegate(object o, EventArgs e) { World.OnObjectPlacedInLotEventArgs a = e as World.OnObjectPlacedInLotEventArgs; if (a != null) { RflObjectEvent(a.LotId, 1); SlvEdit(a.ObjectId, a.LotId, true); } };
+                sRflGone = delegate(object o, EventArgs e) { World.OnObjectPendingDestructionEventArgs a = e as World.OnObjectPendingDestructionEventArgs; if (a != null) { RflObjectEvent(a.LotId, 2); SlvEdit(a.ObjectId, a.LotId, false); } };
             }
             World.OnObjectPlacedInLotEventHandler -= sRflPlaced;
             World.OnObjectPlacedInLotEventHandler += sRflPlaced;
@@ -288,7 +288,7 @@ namespace Ts3Fixes
                 if (sim == null || !sRflCmds.TryGetValue(sim.ObjectId.Value, out c) || c.Attempts == 0) return;
                 // a route of a later interaction (the order ended): not the command's. The Sim's routes all raise this event, so
                 // without this check every later walk was reported as the command's end (log 1209c: a Dance order that reached its
-                // goal "ended" 400 s later 376 m away, at home; docs/895 §3)
+                // goal "ended" 400 s later 376 m away, at home; docs/895 §11)
                 if (!ReferenceEquals(c.Ia.Target, sim.CurrentInteraction)) { sRflCmds.Remove(sim.ObjectId.Value); return; }
                 DiagLine("gohere end: cmd " + c.Id + " route " + (ok ? "ok" : "false") + ", last plan " + c.Last + (sim.HasExitReason() ? " exit " + sim.ExitReason : "")
                     + ", " + (sim.Position - c.Goal).Length().ToString("0.0", CultureInfo.InvariantCulture) + " m from goal " + V(c.Goal) + ", at " + V(sim.Position) + ", plans " + c.Attempts
@@ -356,6 +356,7 @@ namespace Ts3Fixes
                 IScriptProxy f = r.Follower;
                 Sim sim = f != null ? f.Target as Sim : null;
                 if (sNePending.Count > 0) NeLearn(r, f, res);  // npccarexit (UnseenTraffic.cs)
+                if (!ok) VfwNoDest(f, res);  // vhomenodest lines (VhomeFadeWalk.cs, docs/783), logging only; boats' drivers too
                 if (sim == null) return;
                 if (!ok) BtPlanFailed(r, sim, res);  // burnttilefloor: learn MopBurnt tiles EA's planner finds no destination for (BurntTileFloor.cs)
                 if (!ok) SrlReplan(r, sim, kind, res);  // socialreplanlog (SocialReplanLog.cs, docs/577 §2), logging only
@@ -363,6 +364,7 @@ namespace Ts3Fixes
                 if (!ok) PfmPlan(sim, res);  // poolfailmemo (PoolFailMemo.cs, docs/645 §2)
                 if (!ok) TofPlan(sim, res);  // trashoutsidefallback (TrashOutsideFallback.cs, docs/646 §2): note no-path plans
                 if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
+                if (!ok) SlvPlan(sim, res);  // stalelevellog (StaleLevel.cs), logging only: cached level / room against the live lot location
                 if (!ok) StrandPlan(r, sim, kind, res);  // strand lines (StrandLog.cs, docs/183 §8), logging only: the household's cross-level no-path plans
                 if (!ok) PssPlan(sim, res);  // petstartleskip (PetStartleSkip.cs, docs/656 §8.1)
                 if (!ok) WlsPlan(sim, res);  // wildlotskip (WildLotSkip.cs, docs/656 §8.3): note no-path plans

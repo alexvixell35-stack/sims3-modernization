@@ -30,12 +30,12 @@ namespace Ts3Fixes
     // to the same object answers at once as EA's failed route does (RouteFailed, false), with no plan and no balloon.
     // The run then ends its chores on that plant and goes on to the next plant as EA's loop does. The player's pick is
     // still tried first and keeps EA's full answer; no other target is chosen than EA's loop would choose.
-    // Scope: tendskip = Sims the player does not control; tendskiphh = household and selected Sims, only with tendskip
-    // on (Tend Garden is user-directed only, so in practice this is the household switch). Off = compare mode:
+    // Scope: tendskip = every Sim, household and selected too (docs/1024: a skip of a failed re-plan, no teleport, fake
+    // or save change; tendskiphh and tendcliphh are no longer read by the callers). Off = compare mode:
     // counted as "would". Installed only when tendskip is on at load (ApplyTuned).
     // Counters 8420-8424: skipped / would / exempt / remembered / errors. Check: TendSkipCheck.
     //
-    // tendclip / tendcliphh (docs/895 §5, default off; hh only with tendclip). A player's wish: a Sim may clip through to
+    // tendclip / tendcliphh (docs/895 §2, default off; hh only with tendclip). A player's wish: a Sim may clip through to
     // tend a boxed-in plant. [verified, decompiled] blockeduse does not see plant routes: Plant.DoPlantRoute plans a
     // RadialRangeDestination (a ring from 0.7 m round the soil, the plant's room), not a routing slot. reachuse's plant
     // kind only walks to a normal plan's nearest point in reach; a plant boxed in on every side by objects has none.
@@ -48,7 +48,8 @@ namespace Ts3Fixes
     // and Sims still block). Walked only when it ends at EA's tending ring (TendClipCore.EndOk: within 1.6 m of the
     // plant, its level), on no Sim and in no crib. No teleport. (3) otherwise EA's failed route (route-fail walk,
     // RouteFailed) and tendskip's memo as before. With reachuse on, tendclip runs first; reachuse still gets the failed
-    // plan of step 3. Steps 1-2 are ChoreClip.cs's engine (CcPlan), shared with choreclip (docs/895 §9).
+    // plan of step 3. Steps 1-2 are ClipEngine.cs (CcPlan); an 18 (destination portal locked) is read first there
+    // (docs/895 §2a, §2b).
     // Off = compare mode: a failed plant route counts as "would". Installed when tendskip or tendclip
     // is on at load. Counters 8630-8637: cases / grace walks / clip walks / kept / would / exempt / walk stopped /
     // errors. Check: TendSkipCheck (both rules).
@@ -90,7 +91,7 @@ namespace Ts3Fixes
         {
             if (sTs.Count == 0 || !sTs.Skip(sim.ObjectId.Value, run, obj.ObjectId.Value)) return false;
             int[] c = PatchCounters();
-            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), IsPlayerSim(sim));
+            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), false);
             string what = sim.FullName + " " + sim.CurrentInteraction.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X");
             if (d == TendSkipCore.kWould) { c[kTsWould]++; TsLine("would skip (off): " + what + ", its route failed earlier in this run"); return false; }
             if (d == TendSkipCore.kExempt) { c[kTsExempt]++; return false; }
@@ -155,7 +156,7 @@ namespace Ts3Fixes
                 if (sim == null || sim.HasBeenDestroyed || plant == null || plant.HasBeenDestroyed || !BuSimOk(sim)) return HhSharedCore.kNone;
                 Lot lot = plant.LotCurrent;
                 if (lot == null || lot.IsWorldLot) return HhSharedCore.kNone;
-                return TendClipCore.Scope(sim.IsHuman, IsPlayerSim(sim), ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
+                return TendClipCore.Scope(sim.IsHuman, false, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTcErrors]++; return HhSharedCore.kNone; }
@@ -192,6 +193,10 @@ namespace Ts3Fixes
             return true;
         }
 
+        // The plant itself, its soil, a plant on the same spot (was a closure: a class of ours on the frame while CcPlan sleeps in its grace
+        // fails the Sim's save, docs/handoff/unsavable-frames-rc4-1220.md).
+        static bool CcIsTarget(GameObject o, GameObject target) { return o == target || o is Soil || o is Plant && BuFlat(o.Position, target.Position) < 0.05f; }
+
         // The whole plant route for a Sim in tendclip's scope; DoPlantRouteAndCheckInUse's answer.
         static bool TcRoute(Sim sim, IGameObject plantObj)
         {
@@ -219,11 +224,11 @@ namespace Ts3Fixes
                     TcLine(head + ": kept, a lock holds for him");
                     return TcAnswer(sim, plantObj, sim.DoRoute(r));
                 }
-                // 1. the grace, then the same plan; 2. only the blocking objects ignored (ChoreClip.cs's engine)
+                // 1. the grace, then the same plan; 2. only the blocking objects ignored (ClipEngine.cs)
                 Vector3 end;
                 string why;
                 int step = CcPlan(sim, r, saved, plant.Position, plant.LotCurrent,
-                    delegate(GameObject o) { return o == plant || o == plantObj || o is Soil || o is Plant && BuFlat(o.Position, plant.Position) < 0.05f; },
+                    delegate(GameObject o) { return CcIsTarget(o, plant); },
                     kTcNear, TendClipCore.kEndMax, ignored, doors, k18 == TendClipCore.kLaneEnd, out end, out why);
                 if (step == TendClipCore.kGrace)
                 {
@@ -268,14 +273,14 @@ namespace Ts3Fixes
                 && !m.Skip(1, 7, 9) && m.Failed(1, 7, 9) && !m.Skip(1, 7, 10) && !m.Skip(1, 8, 9) && m.Count == 0;
             m.Failed(1, 7, 9);
             bool repeat = m.Skip(1, 7, 9);
-            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), true);
+            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), false);
             bool fixedNow = repeat && d == TendSkipCore.kGo;
             controls &= TendClipCore.Scope(true, true, false, true) == HhSharedCore.kWould && TendClipCore.Scope(true, true, true, false) == HhSharedCore.kExempt
                 && TendClipCore.Scope(true, false, true, false) == HhSharedCore.kGo && TendClipCore.EndOk(0.9f, 0f, false, false)
                 && !TendClipCore.EndOk(3f, 0f, false, false) && !TendClipCore.EndOk(0.9f, 0f, true, false) && !TendClipCore.EndOk(0.9f, 0f, false, true)
                 && !TendClipCore.Ignorable(true, false, false, false, true, false, 0) && !TendClipCore.Ignorable(false, false, true, false, true, false, 0)
                 && !TendClipCore.Ignorable(false, false, false, false, true, false, TendClipCore.kMaxIgnored);
-            int dc = TendClipCore.Scope(true, true, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
+            int dc = TendClipCore.Scope(true, false, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
             return "tendskip check: controls ok=" + controls + ", tendclip household decision " + dc + ", members found=" + sTsPatched + ", household decision " + d + ", verdict: " + (fixedNow ? "FIXED" : "BROKEN");
         }
     }

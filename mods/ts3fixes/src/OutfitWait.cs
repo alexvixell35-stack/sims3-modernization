@@ -177,7 +177,7 @@ namespace Ts3Fixes
         {
             Sim s = sSohSim.GetValue(h) as Sim;
             bool live = s != null && !s.HasBeenDestroyed;
-            return OutfitWaitCore.PollAllowed(live, live && IsPlayerSim(s));
+            return OutfitWaitCore.PollAllowed(live, false);  // docs/1024: no HouseholdExempt here by design, the minute poll is realistic and applies to every Sim
         }
 
         static int sOwEndLines;
@@ -263,7 +263,7 @@ namespace Ts3Fixes
             {
                 Sim s = sSohSim.GetValue(h) as Sim;
                 bool live = s != null && !s.HasBeenDestroyed && s.SimDescription != null;
-                bool npc = live && !IsPlayerSim(s);  // household rule (PlayerSims.cs): unknown scope counts as household
+                bool npc = OutfitWaitCore.MayEnd(live, live && IsPlayerSim(s));  // docs/1024: the instant switch is a faked result: household, selected, unknown scope exempt
                 bool onScreen = live && World.IsObjectOnScreen(s.ObjectId);
                 int cause = npc ? OutfitWaitCauseCode(h, s) : -1;
                 bool inChange = npc && (cause == OutfitWaitCore.kCauseOwn || cause == OutfitWaitCore.kCauseCleared) && OutfitWaitInChangeOutfit();

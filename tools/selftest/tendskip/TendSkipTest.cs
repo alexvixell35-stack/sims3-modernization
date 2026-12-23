@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of TendSkipCore and TendClipCore (docs/895): tendskip, tendclip, fridgeskip, rakeskip.
+// Offline self-check of TendSkipCore and TendClipCore (docs/895): tendskip, tendclip.
 static class TendSkipTest
 {
     static int sFails;
@@ -41,12 +41,6 @@ static class TendSkipTest
         m.Failed(1, 9, 5);
         Check(m.Skip(1, 9, 5) && !m.Skip(1, 9, 20) && m.Failures(1, 9, f) == 1, "a new run starts an empty list");
 
-        // rakeskip keys and scope
-        Check(TendSkipCore.TileKey(0, 0, 0, 0) != 0, "tile key never 0");
-        Check(TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(5, 2, 1, 0) && TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(5, 1, 2, 1)
-            && TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(6, 1, 2, 0) && TendSkipCore.TileKey(5, 1, 2, 0) == TendSkipCore.TileKey(5, 1, 2, 0), "tile keys differ by tile, level and lot");
-        Check(TendSkipCore.HourScope(0, 100) == 1 && TendSkipCore.HourScope(99, 100) == 1 && TendSkipCore.HourScope(100, 100) == 2 && TendSkipCore.HourScope(5, 0) == 1, "hour scope, 1-based");
-
         // tendclip rules
         Check(TendClipCore.Scope(true, false, false, false) == HhSharedCore.kWould && TendClipCore.Scope(true, true, false, true) == HhSharedCore.kWould, "tendclip off (hh alone too): would");
         Check(TendClipCore.Scope(true, false, true, false) == HhSharedCore.kGo && TendClipCore.Scope(true, true, true, false) == HhSharedCore.kExempt
@@ -59,6 +53,9 @@ static class TendSkipTest
         Check(TendClipCore.EndOk(0.8f, 0.1f, false, false) && TendClipCore.EndOk(TendClipCore.kEndMax, -0.5f, false, false), "an end on the tending ring");
         Check(!TendClipCore.EndOk(TendClipCore.kEndMax + 0.1f, 0f, false, false) && !TendClipCore.EndOk(0.8f, 1.5f, false, false) && !TendClipCore.EndOk(0.8f, 0f, true, false)
             && !TendClipCore.EndOk(0.8f, 0f, false, true), "never off the ring, another level, on a Sim or in a crib");
+        Check(TendClipCore.EndOk(1f, 0f, false, false) == TendClipCore.EndOk(1f, 0f, false, false, TendClipCore.kEndMax)
+            && !TendClipCore.EndOk(1f, 0f, false, false, 0.5f), "the plant's end test is the engine's with the ring bound");
+        Check(!TendClipCore.EndOk(0.8f, -1.5f, false, false) && !TendClipCore.EndOk(0.8f, -1.5f, false, false, TendClipCore.kEndMax), "a level below is another level too");
         Check(TendClipCore.Step(true, false, false) == TendClipCore.kGrace && TendClipCore.Step(false, true, true) == TendClipCore.kClip
             && TendClipCore.Step(false, true, false) == TendClipCore.kKeep && TendClipCore.Step(false, false, true) == TendClipCore.kKeep, "steps: grace, clip, else EA");
 
@@ -81,7 +78,7 @@ static class TendSkipTest
         Check(TendClipCore.EndOk(1f, 0f, false, false) == ChoreClipCore.EndOk(1f, 0f, false, false, TendClipCore.kEndMax), "tendclip's end test is the shared one");
         // 18 (FailedBecauseDestinationPortalLocked): an occupied lane end may be clipped, a lock for this Sim never (s2854)
         Check(TendClipCore.PortalLock(16, false, 0) == TendClipCore.kNotPortal && TendClipCore.PortalLock(18, false, 0) == TendClipCore.kLaneEnd, "18 with no lock is an occupied lane end");
-        // a goal-step failure (10-15, 18) is followed by a probe plan before the next replan; a search's 16 and a success are not (docs/895 §9b)
+        // a goal-step failure (10-15, 18) is followed by a probe plan before the next replan; a search's 16 and a success are not (docs/895 §2b)
         Check(TendClipCore.GoalStepFailure(18) && TendClipCore.GoalStepFailure(10) && TendClipCore.GoalStepFailure(15)
             && !TendClipCore.GoalStepFailure(16) && !TendClipCore.GoalStepFailure(1) && !TendClipCore.GoalStepFailure(17) && !TendClipCore.GoalStepFailure(2),
             "goal-step failures (10-15, 18) get the probe plan, a search's 16 does not");
