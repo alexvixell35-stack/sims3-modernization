@@ -1,6 +1,6 @@
 # 917: Wild animals' stuck check floods the route graph (wildstuck)
 
-Status: built 2026-12-03 on branch `post/wildhorse-1203`, default off. Switches `wildstuck`, `wildstucklog`; counters 5340-5344.
+Status: built 2026-12-03 on branch `post/wildhorse-1203`, default off. Switches `wildstuck`, `wildstucklog`; counters 97900-97904.
 Proof: measured in one Sunset Valley load (forced rounds, off and on alternating); not a repros.json repro.
 
 ## 1. What the combined test saw [measured]

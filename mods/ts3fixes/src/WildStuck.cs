@@ -27,8 +27,8 @@ namespace Ts3Fixes
     // a pocket wider than 2 m is called not stuck where EA's random points might all fail and reset it at round 3; wild
     // animals keep walking off by EA's herd / role picks (and wildlotskip's walk guard), so the check is only skipped.
     // wildstucklog: one line per stuck check of a wild animal (plans, ok, ms, lot, short or EA's), either switch state.
-    // Counters [5340] checks of wild animals seen, [5341] ended by a 2 m probe, [5342] EA's full check ran (all 2 m probes
-    // failed or switch off), [5343] full-check plans, [5344] errors.
+    // Counters [97900] checks of wild animals seen, [97901] ended by a 2 m probe, [97902] EA's full check ran (all 2 m probes
+    // failed or switch off), [97903] full-check plans, [97904] errors.
     public static partial class Fixes
     {
         static readonly LineCapCore sWstCap = new LineCapCore(10, 60000, 300);
@@ -54,7 +54,7 @@ namespace Ts3Fixes
                 // EA's own early returns plan nothing: leave them to it
                 if (lot == null || lot.IsWorldLot || lot == Household.ActiveHouseholdLot || sim.Position != stuckLoc || sim.SimInRabbitHolePosture) return false;
                 int[] c = PatchCounters();
-                c[5340]++;
+                c[97900]++;
                 sWstWild = true;
                 sWstWho = sim.FullName + " on " + lot.Name;
                 sWstT0 = System.Environment.TickCount; sWstPlans0 = sStuckPlans; sWstOk0 = sStuckOk;
@@ -66,14 +66,14 @@ namespace Ts3Fixes
                 {
                     if (sim.CreateRoute().PlanToPoint(pos + 2f * Quaternion.VRotate(q, v)).Succeeded())
                     {
-                        c[5341]++;
+                        c[97901]++;
                         sWstShort = true;
                         return true;
                     }
                 }
                 return false;
             }
-            catch (Exception) { PatchCounters()[5344]++; return false; }
+            catch (Exception) { PatchCounters()[97904]++; return false; }
         }
 
         // StuckCheckRun's finally
@@ -85,11 +85,11 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 int plans = sStuckPlans - sWstPlans0, ok = sStuckOk - sWstOk0, ms = System.Environment.TickCount - sWstT0;
-                if (!sWstShort) { c[5342]++; c[5343] += plans; }
+                if (!sWstShort) { c[97902]++; c[97903] += plans; }
                 if (ShortcutOn("wildstucklog") && sWstCap.Take(System.Environment.TickCount))
                     DiagLine("wildstuck: " + sWstWho + ", " + (sWstShort ? "ended by a 2 m probe" : "EA's lot check") + ", plans " + plans + " ok " + ok + ", " + ms + " ms, round " + sStuckRound);
             }
-            catch (Exception) { PatchCounters()[5344]++; }
+            catch (Exception) { PatchCounters()[97904]++; }
         }
 
         // Harness: arm EA's stuck check (round `attempt`, due in 1 sim-minute) for every wild horse and NPC animal standing on a
@@ -117,8 +117,8 @@ namespace Ts3Fixes
         public static string WildStuckCheck(string what)
         {
             int[] c = PatchCounters();
-            return "wildstuck (" + (ShortcutOn("wildstuck") ? "on" : "off") + ", log " + (ShortcutOn("wildstucklog") ? "on" : "off") + "): wild-animal checks " + c[5340]
-                + ", ended by a 2 m probe " + c[5341] + ", EA's full check " + c[5342] + " (plans " + c[5343] + "), errors " + c[5344]
+            return "wildstuck (" + (ShortcutOn("wildstuck") ? "on" : "off") + ", log " + (ShortcutOn("wildstucklog") ? "on" : "off") + "): wild-animal checks " + c[97900]
+                + ", ended by a 2 m probe " + c[97901] + ", EA's full check " + c[97902] + " (plans " + c[97903] + "), errors " + c[97904]
                 + "; " + GlMembers(CkLive("wildstuck"));
         }
     }
