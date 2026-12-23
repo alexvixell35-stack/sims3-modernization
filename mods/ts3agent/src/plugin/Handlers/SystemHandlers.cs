@@ -225,6 +225,7 @@ namespace Ts3Agent
             RegisterForceProclaim(); // ForceProclaimHandlers.cs, repros proclaimaway-force, proclaimwait-force, lecturelisten-force (docs/12315)
             RegisterForcePetOrders(); // ForcePetOrdersHandlers.cs, repros for docs/12316
             RegisterForceVenueOrders(); // ForceVenueOrdersHandlers.cs, repros bakesalecancel-force, bakesalepoor-force, contestplaces-force (docs/12317)
+            RegisterForceEmptyPickAdopt(); // ForceEmptyPickAdoptHandlers.cs, forced repro of docs/929 par. 4 site 3 (emptypickendhh)
         }
 
         static object Ping(Args a)

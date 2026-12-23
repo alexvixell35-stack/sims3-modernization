@@ -27,7 +27,7 @@ namespace Ts3Fixes
                         + ", shoo 7612=" + c[7612] + ", bowling 7613=" + c[7613] + ", telescope 7614=" + c[7614] + ", professor 7615=" + c[7615] + ", grouping 7616=" + c[7616];
                 default:
                     return head + "would 7621=" + c[7621] + ", fixed 7620=" + c[7620] + ", errors 7622=" + c[7622] + ", ghost hunter 7628=" + c[7628]
-                        + "; hh " + (ShortcutOn("emptypickendhh") ? "on" : "off");
+                        + "; hh " + (ShortcutOn("emptypickendhh") ? "on" : "off") + ", adoption 7626=" + c[7626];
             }
         }
 
