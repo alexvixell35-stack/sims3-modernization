@@ -270679,6 +270679,659 @@
     ]
   },
   {
+    "id": "innerbeautyabort-force",
+    "bug": "SocialCallback.PreInnerBeauty adds the moodlet paused; only OnBestowInnerBeauty after a finished social applies it and starts its timer (docs/6503)",
+    "fix": "ts3fixes FairyGifts.cs: innerbeautyabort (default on, EA bug fix), docs/6503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SocialInteractionA.Run calls CallProceduralEffectAfterUpdate only when flag || num2 > 0. InnerBeautyOutfitReady does nothing while mWaitToApplyUniform is set, and nothing else clears it before a load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54050 up). on: 'verdict: FIXED' (fixed 54051 up). errors 54052 = 0.",
+    "switches": [
+      "innerbeautyabort"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyabort": false
+        },
+        "mustMatch": "\"innerbeautyabort\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs without an occult"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: runs EA's PreInnerBeauty and then the social's Cleanup, as a gift that fails before its animation does"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyAbortCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyabort": true
+        },
+        "mustMatch": "\"innerbeautyabort\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs without an occult"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: runs EA's PreInnerBeauty and then the social's Cleanup, as a gift that fails before its animation does"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InnerBeautyAbortCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyabort": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "innerbeautyabort": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "innerbeautyabort_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"innerbeautyabort\":false": {
+        "match": [
+          "{\"innerbeautyabort\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyabort\":true}"
+        ]
+      },
+      "\"innerbeautyabort\":true": {
+        "match": [
+          "{\"innerbeautyabort\":true}"
+        ],
+        "noMatch": [
+          "{\"innerbeautyabort\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "innerbeautyabort result (switch off): would 54050=1, fixed 54051=0, errors 54052=0"
+        ],
+        "noMatch": [
+          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=0",
+          "innerbeautyabort result (switch off): would 54050=0, fixed 54051=0, errors 54052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=0"
+        ],
+        "noMatch": [
+          "innerbeautyabort result (switch off): would 54050=1, fixed 54051=0, errors 54052=0",
+          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=2",
+          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=0, errors 54052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skivviestest-force",
+    "bug": "FairySocialPlayTrick.Definition.Test has no DisallowClothesChange test, BestowFairyGift.Test has (docs/6503)",
+    "fix": "ts3fixes FairyGifts.cs: skivviestest (default on, EA bug fix), docs/6503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SwitchToOutfitWithSpin(Force, Sleepwear) makes a SwitchOutfitHelper whose Init sets mNoChange for these Sims, so nothing changes; Run still counts the trick and can add Embarrassed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54053 up). on: 'verdict: FIXED' (fixed 54054 up). errors 54055 = 0.",
+    "switches": [
+      "skivviestest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skivviestest": false
+        },
+        "mustMatch": "\"skivviestest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, the giver with maxed Fairy Magic"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's Skivvies test with the giver marked a fairy and the target a mummy for that call"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkivviesTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skivviestest": true
+        },
+        "mustMatch": "\"skivviestest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, the giver with maxed Fairy Magic"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's Skivvies test with the giver marked a fairy and the target a mummy for that call"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkivviesTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skivviestest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skivviestest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skivviestest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skivviestest\":false": {
+        "match": [
+          "{\"skivviestest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skivviestest\":true}"
+        ]
+      },
+      "\"skivviestest\":true": {
+        "match": [
+          "{\"skivviestest\":true}"
+        ],
+        "noMatch": [
+          "{\"skivviestest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skivviestest result (switch off): would 54053=1, fixed 54054=0, errors 54055=0"
+        ],
+        "noMatch": [
+          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=0",
+          "skivviestest result (switch off): would 54053=0, fixed 54054=0, errors 54055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=0"
+        ],
+        "noMatch": [
+          "skivviestest result (switch off): would 54053=1, fixed 54054=0, errors 54055=0",
+          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=2",
+          "skivviestest result (switch on): would 54053=1, fixed 54054=0, errors 54055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pollenpunch-force",
+    "bug": "FairyHouse.Drink.Run gives the moodlet chance and sends kDrinkFairyNectar without looking at the loop's result (docs/6503)",
+    "fix": "ts3fixes FairyGifts.cs: pollenpunch (default on, logic improvement), docs/6503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: DoLoop returns false for UserCanceled; Run uses that only in EndCommodityUpdates. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54056 up). on: 'verdict: FIXED' (fixed 54057 up). errors 54058 = 0.",
+    "switches": [
+      "pollenpunch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FairyHouse",
+          "name": "fairy",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fairy house on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pollenpunch": false
+        },
+        "mustMatch": "\"pollenpunch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a household Sim made a fairy for the test"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: queues Drink Pollen Punch"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 8,
+        "note": "off arm: the alarm cancelled the drink"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PollenPunchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pollenpunch": true
+        },
+        "mustMatch": "\"pollenpunch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a household Sim made a fairy for the test"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: queues Drink Pollen Punch"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 8,
+        "note": "on arm: the alarm cancelled the drink"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PollenPunchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pollenpunch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pollenpunch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pollenpunch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pollenpunch\":false": {
+        "match": [
+          "{\"pollenpunch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pollenpunch\":true}"
+        ]
+      },
+      "\"pollenpunch\":true": {
+        "match": [
+          "{\"pollenpunch\":true}"
+        ],
+        "noMatch": [
+          "{\"pollenpunch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pollenpunch result (switch off): would 54056=1, fixed 54057=0, errors 54058=0"
+        ],
+        "noMatch": [
+          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=0",
+          "pollenpunch result (switch off): would 54056=0, fixed 54057=0, errors 54058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=0"
+        ],
+        "noMatch": [
+          "pollenpunch result (switch off): would 54056=1, fixed 54057=0, errors 54058=0",
+          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=2",
+          "pollenpunch result (switch on): would 54056=1, fixed 54057=0, errors 54058=0"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,658 +274516,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "innerbeautyabort-force",
-    "bug": "SocialCallback.PreInnerBeauty adds the moodlet paused; only OnBestowInnerBeauty after a finished social applies it and starts its timer (docs/6503)",
-    "fix": "ts3fixes FairyGifts.cs: innerbeautyabort (default on, EA bug fix), docs/6503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: SocialInteractionA.Run calls CallProceduralEffectAfterUpdate only when flag || num2 > 0. InnerBeautyOutfitReady does nothing while mWaitToApplyUniform is set, and nothing else clears it before a load. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 54050 up). on: 'verdict: FIXED' (fixed 54051 up). errors 54052 = 0.",
-    "switches": [
-      "innerbeautyabort"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "innerbeautyabort": false
-        },
-        "mustMatch": "\"innerbeautyabort\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs without an occult"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "off arm: runs EA's PreInnerBeauty and then the social's Cleanup, as a gift that fails before its animation does"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InnerBeautyAbortCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "innerbeautyabort": true
-        },
-        "mustMatch": "\"innerbeautyabort\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs without an occult"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 40,
-        "note": "on arm: runs EA's PreInnerBeauty and then the social's Cleanup, as a gift that fails before its animation does"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.InnerBeautyAbortCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "innerbeautyabort": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "innerbeautyabort": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "innerbeautyabort_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"innerbeautyabort force (switch off): aborted gift: moodlet there true, timer paused true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"innerbeautyabort force (switch on): aborted gift: moodlet there true, timer paused true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"innerbeautyabort\":false": {
-        "match": [
-          "{\"innerbeautyabort\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"innerbeautyabort\":true}"
-        ]
-      },
-      "\"innerbeautyabort\":true": {
-        "match": [
-          "{\"innerbeautyabort\":true}"
-        ],
-        "noMatch": [
-          "{\"innerbeautyabort\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "innerbeautyabort result (switch off): would 54050=1, fixed 54051=0, errors 54052=0"
-        ],
-        "noMatch": [
-          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=0",
-          "innerbeautyabort result (switch off): would 54050=0, fixed 54051=0, errors 54052=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=0"
-        ],
-        "noMatch": [
-          "innerbeautyabort result (switch off): would 54050=1, fixed 54051=0, errors 54052=0",
-          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=1, errors 54052=2",
-          "innerbeautyabort result (switch on): would 54050=1, fixed 54051=0, errors 54052=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "skivviestest-force",
-    "bug": "FairySocialPlayTrick.Definition.Test has no DisallowClothesChange test, BestowFairyGift.Test has (docs/6503)",
-    "fix": "ts3fixes FairyGifts.cs: skivviestest (default on, EA bug fix), docs/6503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: SwitchToOutfitWithSpin(Force, Sleepwear) makes a SwitchOutfitHelper whose Init sets mNoChange for these Sims, so nothing changes; Run still counts the trick and can add Embarrassed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 54053 up). on: 'verdict: FIXED' (fixed 54054 up). errors 54055 = 0.",
-    "switches": [
-      "skivviestest"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skivviestest": false
-        },
-        "mustMatch": "\"skivviestest\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs, the giver with maxed Fairy Magic"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's Skivvies test with the giver marked a fairy and the target a mummy for that call"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkivviesTestCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skivviestest": true
-        },
-        "mustMatch": "\"skivviestest\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs, the giver with maxed Fairy Magic"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's Skivvies test with the giver marked a fairy and the target a mummy for that call"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SkivviesTestCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "skivviestest": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "skivviestest": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "skivviestest_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"skivviestest force (switch off): Skivvies test passes for a mummy true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"skivviestest force (switch on): Skivvies test passes for a mummy true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"skivviestest\":false": {
-        "match": [
-          "{\"skivviestest\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"skivviestest\":true}"
-        ]
-      },
-      "\"skivviestest\":true": {
-        "match": [
-          "{\"skivviestest\":true}"
-        ],
-        "noMatch": [
-          "{\"skivviestest\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "skivviestest result (switch off): would 54053=1, fixed 54054=0, errors 54055=0"
-        ],
-        "noMatch": [
-          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=0",
-          "skivviestest result (switch off): would 54053=0, fixed 54054=0, errors 54055=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=0"
-        ],
-        "noMatch": [
-          "skivviestest result (switch off): would 54053=1, fixed 54054=0, errors 54055=0",
-          "skivviestest result (switch on): would 54053=1, fixed 54054=1, errors 54055=2",
-          "skivviestest result (switch on): would 54053=1, fixed 54054=0, errors 54055=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "pollenpunch-force",
-    "bug": "FairyHouse.Drink.Run gives the moodlet chance and sends kDrinkFairyNectar without looking at the loop's result (docs/6503)",
-    "fix": "ts3fixes FairyGifts.cs: pollenpunch (default on, logic improvement), docs/6503",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: DoLoop returns false for UserCanceled; Run uses that only in EndCommodityUpdates. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 54056 up). on: 'verdict: FIXED' (fixed 54057 up). errors 54058 = 0.",
-    "switches": [
-      "pollenpunch"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "FairyHouse",
-          "name": "fairy",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fairy house on the home lot (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pollenpunch": false
-        },
-        "mustMatch": "\"pollenpunch\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: a household Sim made a fairy for the test"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "off arm: queues Drink Pollen Punch"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "end"
-        },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 8,
-        "note": "off arm: the alarm cancelled the drink"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PollenPunchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 10,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pollenpunch": true
-        },
-        "mustMatch": "\"pollenpunch\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: a household Sim made a fairy for the test"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "on arm: queues Drink Pollen Punch"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "end"
-        },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 8,
-        "note": "on arm: the alarm cancelled the drink"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PollenPunchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 10,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pollenpunch": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pollenpunch": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pollenpunch_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pollenpunch force (switch off): cancelled drink, drank-it events 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pollenpunch force (switch on): cancelled drink, drank-it events 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pollenpunch\":false": {
-        "match": [
-          "{\"pollenpunch\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pollenpunch\":true}"
-        ]
-      },
-      "\"pollenpunch\":true": {
-        "match": [
-          "{\"pollenpunch\":true}"
-        ],
-        "noMatch": [
-          "{\"pollenpunch\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pollenpunch result (switch off): would 54056=1, fixed 54057=0, errors 54058=0"
-        ],
-        "noMatch": [
-          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=0",
-          "pollenpunch result (switch off): would 54056=0, fixed 54057=0, errors 54058=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=0"
-        ],
-        "noMatch": [
-          "pollenpunch result (switch off): would 54056=1, fixed 54057=0, errors 54058=0",
-          "pollenpunch result (switch on): would 54056=1, fixed 54057=1, errors 54058=2",
-          "pollenpunch result (switch on): would 54056=1, fixed 54057=0, errors 54058=0"
-        ]
-      },
-      "\"ready\":\\s*true": {
-        "match": [
-          "{\"ready\": true}"
-        ],
-        "noMatch": [
-          "{\"ready\": false}"
-        ]
-      }
-    }
   }
 ]
