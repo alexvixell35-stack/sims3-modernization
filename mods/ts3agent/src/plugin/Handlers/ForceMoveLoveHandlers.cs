@@ -304,10 +304,10 @@ namespace Ts3Agent
 
         // ---- the save: a copy as the library places it, in an empty house
 
-        static object MvlfSave(Args args)
+        static object MvlfSave(Args a) { RequireLive(); return MvlfSaved(a.Str("op", "check")); }
+
+        static object MvlfSaved(string op)
         {
-            RequireLive();
-            string op = args.Str("op", "check");
             if (op == "undo") { sMvlfMade.Clear(); return Util.Obj(); }
             Household h = null; int ia = -1, ib = -1;
             if (op == "plant")
