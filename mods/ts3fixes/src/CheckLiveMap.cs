@@ -1163,6 +1163,8 @@ namespace Ts3Fixes
                 case "wishpromisedecayhh": return EpLive(typeof(WcPromiseDecayHook), 1);
                 case "wishschoolgatehh": return EpLive(typeof(WcSchoolGateHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
+                case "wishswitchkeep": return EpJoin(EpLive(typeof(WskMgrHook), 1), EpLive(typeof(WskSimHook), 1));
+                case "wishswitchpromises": return EpJoin(EpLive(typeof(WskMgrHook), 1), EpLive(typeof(WskSimHook), 1));
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "workleadclamp": return EpLive(typeof(WlcHook), 1);

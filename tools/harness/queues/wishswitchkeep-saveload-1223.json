@@ -1,0 +1,37 @@
+{
+  "note": "wishswitchkeep-saveload (2026-12-23): A real save and load: the count is set, another household is played, the game is saved and loaded, and the first household is played again; once with the switch off, once on. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "wishswitchkeep-saveload",
+      "note": "[est 20 min] A real save and load: the count is set, another household is played, the game is saved and loaded, and the first household is played again; once with the switch off, once on. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishswitchkeep-saveload"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

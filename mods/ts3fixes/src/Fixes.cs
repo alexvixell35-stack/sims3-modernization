@@ -743,6 +743,7 @@ namespace Ts3Fixes
             ApplyOthersOrder();        // OthersOrder.cs (docs/12401): telescopequeued, photoboothstay, dominoqueued, portaluselist, pethouseline, queuedwork; hooks only when on at load
             ApplyFamilyGroup();        // FamilyGroup.cs (docs/12172): groupkidsalong, lonerfamily, rockwithone, homeworkall; hooks only when on at load
             ApplyGhostNights();        // GhostNights.cs (docs/12223): ghosthomeagain, protectedcoward, gnomehauntload; hooks only when on at load
+            ApplyWishSwitchKeep();     // WishSwitchKeep.cs (docs/12214): wishswitchkeep, wishswitchpromises; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2125,6 +2126,7 @@ namespace Ts3Fixes
         // [111010-111027] telescopequeued / photoboothstay / dominoqueued / portaluselist / pethouseline / queuedwork (OthersOrder.cs, docs/12401; block 111010-111029): would / fixed / errors each, in that order.
         // [113100-113111] groupkidsalong / lonerfamily / rockwithone / homeworkall (FamilyGroup.cs, docs/12172; block 113100-113129): would / fixed / errors each, in that order.
         // [113500-113508] ghosthomeagain / protectedcoward / gnomehauntload (GhostNights.cs, docs/12223; block 113500-113529): would / fixed / errors each, in that order.
+        // [113300-113305] wishswitchkeep / wishswitchpromises (WishSwitchKeep.cs, docs/12214; block 113300-113329): would / fixed / errors each, in that order.
         const int kCounterSlots = 113530;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2933,6 +2935,8 @@ namespace Ts3Fixes
                 case "ghosthomeagain": return Instantiator.kGhosthomeagain;  // GhostNights.cs (docs/12223): a ghost whose way home was interrupted is asked again every hour and after a load, so his grave can haunt again, ON (EA bug fix)
                 case "protectedcoward": return Instantiator.kProtectedcoward;  // GhostNights.cs (docs/12223): a Coward under a promise of protection reacts to a ghost, a mummy or an angry ghost without a script error, ON (EA bug fix)
                 case "gnomehauntload": return Instantiator.kGnomehauntload;  // GhostNights.cs (docs/12223): the haunted gnome keeps the time it has waited over a load and a reset, and rests while it is in a pocket, ON (EA bug fix)
+                case "wishswitchkeep": return Instantiator.kWishswitchkeep;  // WishSwitchKeep.cs (docs/12214): the lifetime wish keeps its count when another household is played, ON (EA bug fix)
+                case "wishswitchpromises": return Instantiator.kWishswitchpromises;  // WishSwitchKeep.cs (docs/12214): the other promised wishes come back too, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -96,6 +96,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kGhosthomeagain = true;  // ON by default (EA bug fix); ghosthomeagain (docs/12223): a ghost whose way home was interrupted is asked again every hour and after a load, so his grave can haunt again
         [Tunable] public static bool kProtectedcoward = true;  // ON by default (EA bug fix); protectedcoward (docs/12223): a Coward under a promise of protection reacts to a ghost, a mummy or an angry ghost without a script error
         [Tunable] public static bool kGnomehauntload = true;  // ON by default (EA bug fix); gnomehauntload (docs/12223): the haunted gnome keeps the time it has waited over a load and a reset, and rests while it is in a pocket
+        [Tunable] public static bool kWishswitchkeep = true;  // ON by default (EA bug fix); wishswitchkeep (docs/12214): the lifetime wish keeps its count when another household is played
+        [Tunable] public static bool kWishswitchpromises = false;  // off by default; wishswitchpromises (docs/12214): the other promised wishes come back too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
