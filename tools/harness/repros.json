@@ -271104,7 +271104,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -271113,7 +271114,8 @@
         },
         "mustMatch": "\"elderoffworld\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -271165,7 +271167,8 @@
         },
         "mustMatch": "\"elderoffworld\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "elderoffworld_force",
@@ -271215,7 +271218,8 @@
         "args": {
           "elderoffworld": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
@@ -271308,7 +271312,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -271317,7 +271322,8 @@
         },
         "mustMatch": "\"elderservice\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "elderservice_force",
@@ -271369,7 +271375,8 @@
         },
         "mustMatch": "\"elderservice\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "elderservice_force",
@@ -271419,7 +271426,8 @@
         "args": {
           "elderservice": false
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [

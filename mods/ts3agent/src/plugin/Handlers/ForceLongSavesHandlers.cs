@@ -178,7 +178,9 @@ namespace Ts3Agent
         // What EA's death alarm calls for an elder.
         static void FlnBirthday(SimDescription d)
         {
-            ((FlnElderFn)FlnFn(typeof(FlnElderFn), AgingManager.Singleton, typeof(AgingManager), "AgeTransitionWithoutCake"))(d.AgingState, false);
+            // AgingManager has a second AgeTransitionWithoutCake, for a Sim in the world: named by its parameters.
+            MethodInfo m = typeof(AgingManager).GetMethod("AgeTransitionWithoutCake", kFlnAll, null, new Type[] { typeof(AgingState), typeof(bool) }, null);
+            ((FlnElderFn)Delegate.CreateDelegate(typeof(FlnElderFn), AgingManager.Singleton, m))(d.AgingState, false);  // bind-ok: EA's concrete method
         }
 
         // As KillSim leaves a known Sim in a town without a mausoleum: dead, no household, no grave; only an NPC still knows him.
