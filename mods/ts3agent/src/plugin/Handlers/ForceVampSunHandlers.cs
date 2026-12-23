@@ -143,6 +143,13 @@ namespace Ts3Agent
                 if (part == 0)
                 {
                     if (sVsuSim.LotCurrent != sVsuSim.LotHome || !sVsuSim.IsOutside) throw new McpException(sw + "_force: the NPC is not outside at home any more");
+                    if (Umbrella.SearchForHoldingUmbrellaPosture(sVsuSim) != null)
+                    {
+                        // under one he does not burn, and EA's "go inside" test says no. Putting it away is an animation: in a task, and the step is asked again
+                        Sim holder = sVsuSim;
+                        Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { Umbrella.PopUmbrellaPostureIfNecessary(holder, false); }));
+                        throw new McpException(sw + "_force: he still holds an umbrella");
+                    }
                     InteractionDefinition d = (InteractionDefinition)VsuField(typeof(Sim).GetNestedType("GoInside", BindingFlags.Public | BindingFlags.NonPublic), "FixTemperatureSingleton").GetValue(null);
                     Buff b = BuffManager.BuffDictionary[(ulong)BuffNames.HeatingUp].mBuff;
                     BuffInstance bi = b.CreateBuffInstance();
@@ -151,6 +158,16 @@ namespace Ts3Agent
                     bool goes = sVsuSim.InteractionQueue.HasInteractionOfType(d);
                     sVsuBroken = !goes; sVsuOk = goes;
                     sVsuDetail = "vampire heating up in its own yard goes inside " + goes;
+                    if (!goes)
+                    {
+                        // EA's own test asked again: a refusal is a setup that shows nothing, not a verdict
+                        InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(d, sVsuSim), sVsuSim, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+                        GreyedOutTooltipCallback tip = null;
+                        InteractionTestResult why = d.Test(ref ip, ref tip);
+                        if (!InteractionDefinitionUtilities.IsPass(why))
+                            throw new McpException(sw + "_force: EA does not let him go inside yet: " + why + ", protected from the sun " + OccultVampire.IsProtectedFromTheSun(sVsuSim) + ", room " + sVsuSim.RoomId
+                                + ", posture " + (sVsuSim.Posture != null ? sVsuSim.Posture.GetType().Name : "none") + ", busy with " + (sVsuSim.CurrentInteraction != null ? sVsuSim.CurrentInteraction.GetType().FullName : "nothing"));
+                    }
                 }
                 else if (part == 1)
                 {
