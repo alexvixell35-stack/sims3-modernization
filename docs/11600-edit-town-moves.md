@@ -1,6 +1,6 @@
 # 11600. Households split and merged in Edit Town (2026-12-22)
 
-Status: `mergeproperties` off BROKEN, on FIXED in game (r22-rerun1a, 2026-12-23). `mergeguard` only its off arm (BROKEN), `binsplitpockets` without a verdict (see Repros). Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
+Status: `mergeproperties` off BROKEN, on FIXED in game (r22-rerun1a, 2026-12-23). `mergeguard` off BROKEN, on FIXED (r22-rerun1c, 2026-12-23), `binsplitpockets` without a verdict (see Repros). Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -76,6 +76,13 @@ The step now decides it: it counts the apples right before the family goes into 
 inventory of a household just made), and stores and reads back two apples without any clipboard. "setup: the count of stored apples does not work" = the step is wrong. "setup: lost on
 the way into the clipboard" = EA loses them earlier and this fix has to begin there. Not run since.
 
-`mergeguard` in the same run: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
+r22-rerun1c (2026-12-23), `binsplitpockets` off: stopped in the setup again: "before the clipboard the Sims carried 0/0/0", and the two apples of the control read back as 0. The step was
+wrong, not EA's clipboard: the apples never lay in a pocket. `Inventory.TryToAdd` destroys an item and still answers yes when the owner of the pocket is a Sim nobody plays and the item is
+not `INonPurgeableFromNPCInventory` (`AddInternal`, `testPurge`) [verified, decompiled]; the test family and the Sim that reads are such Sims. Fridge and family inventory belong to no Sim and
+are not affected. A stored pocket is imported without that rule (`Inventory.ImportContent`: `testPurge: false`), so a family that was played keeps its things in the clipboard and in the
+split. The step now adds the apples with `TryToAddTemporary` (the same without the rule) and stops when they are not there right after. Store and read back were called as EA calls them
+and are unchanged. Whether the split loses pockets is still NOT shown in game; this step has not run since.
+
+`mergeguard` in the same run (r22-rerun1c): off BROKEN (would 1), on FIXED (fixed 1, errors 0), and the played Sim was selected again after each arm. In r22-rerun1a: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
 and every later repro failed. The undo now selects the Sim that was played before, removes the empty household the broken move leaves behind, and the step fails if nobody is played after it.
-It still runs last or alone. Not run since. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.
+It still runs last or alone. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.

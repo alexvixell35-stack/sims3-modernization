@@ -50,10 +50,15 @@ namespace Ts3Agent
 
         static void FetBreak(Household a, Household b, List<Sim> l, bool all) { throw new InvalidOperationException("mergeguard repro"); }  // EA's Apply swallows it
 
+        // EA's TryToAdd destroys the item and still says yes when the pocket belongs to a Sim nobody plays (Inventory.AddInternal); the test Sims are such Sims.
+        // TryToAddTemporary leaves that out, as EA's own import of a stored pocket does.
         static void FetApples(Inventory inv, int n)
         {
+            int had = FetCount(inv);
             for (int i = 0; i < n; i++)
-                if (!inv.TryToAdd(Sims3.Gameplay.Objects.FoodObjects.Ingredient.Create(Sims3.Gameplay.Objects.FoodObjects.IngredientData.NameToDataMap["Apple"]))) throw new McpException("an apple did not fit");
+                if (!inv.TryToAddTemporary(Sims3.Gameplay.Objects.FoodObjects.Ingredient.Create(Sims3.Gameplay.Objects.FoodObjects.IngredientData.NameToDataMap["Apple"]))) throw new McpException("an apple did not fit");
+            int has = FetCount(inv);
+            if (has != had + n) throw new McpException("setup: " + n + " apples given, " + (has - had) + " are there");
         }
 
         static int FetCount(Inventory inv) { return inv.FindAll<Sims3.Gameplay.Objects.FoodObjects.Ingredient>(false).Count; }
