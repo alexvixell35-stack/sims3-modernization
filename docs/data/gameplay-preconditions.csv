@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bonfirecold_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): a townie who stands about (University Life); makes a bonfire beside him, lights it and puts it out",stress,,handler,none
+firepitjoin_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): a townie who stands about with nothing to do; makes a fire pit, gives him the orders of an invitation and takes them away again",stress,,handler,none
+ghoststoryend_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): two townies who stand about (Generations); a story and a listener that never run",stress,,handler,none
+calljarsfree_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): a townie who stands about (World Adventures); puts six canopic jars into his pocket and takes them out again",stress,,handler,none

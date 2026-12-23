@@ -270679,6 +270679,730 @@
     ]
   },
   {
+    "id": "bonfirecold-force",
+    "bug": "a bonfire that was put out goes on warming the Sims beside it (docs/12377)",
+    "fix": "ts3fixes BonfireSmall.cs: bonfirecold (default on, EA bug fix), docs/12377",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12377, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118831 up). on: 'verdict: FIXED' (fixed 118832 up). errors 118833 = 0.",
+    "switches": [
+      "bonfirecold"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirecoldCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirecold": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"bonfirecold\":false"
+      },
+      {
+        "cmd": "bonfirecold_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirecoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirecold": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"bonfirecold\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirecoldCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 1,
+        "note": "the look at world load, on the bonfire the off arm left warm",
+        "mustMatch": "sweep: ended [1-9]"
+      },
+      {
+        "cmd": "bonfirecold_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirecoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "bonfirecold_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirecold": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonfirecold_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "sweep: ended [1-9]": {
+        "match": [
+          "bonfirecold sweep: ended 1"
+        ],
+        "noMatch": [
+          "bonfirecold sweep: ended 0"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonfirecold force (switch off): put out and still warm True, lit warm True, burnt out by itself cold True, lit again warm not asked; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonfirecold force (switch on): put out and still warm False, lit warm True, burnt out by itself cold True, lit again warm True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"bonfirecold force (switch off): put out and still warm False, lit warm True, burnt out by itself cold True, lit again warm True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonfirecold force (switch on): put out and still warm False, lit warm True, burnt out by itself cold True, lit again warm True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonfirecold force (switch off): put out and still warm True, lit warm True, burnt out by itself cold True, lit again warm not asked; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"bonfirecold force (switch off): put out and still warm False, lit warm True, burnt out by itself cold True, lit again warm True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonfirecold result (switch off): would 118831=1, fixed 118832=0, errors 118833=0"
+        ],
+        "noMatch": [
+          "bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=0",
+          "bonfirecold result (switch off): would 118831=0, fixed 118832=0, errors 118833=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=0"
+        ],
+        "noMatch": [
+          "bonfirecold result (switch off): would 118831=1, fixed 118832=0, errors 118833=0",
+          "bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=2",
+          "bonfirecold result (switch on): would 118831=1, fixed 118832=0, errors 118833=0"
+        ]
+      },
+      "\"bonfirecold\":false": {
+        "match": [
+          "{\"bonfirecold\":false}"
+        ],
+        "noMatch": [
+          "{\"bonfirecold\":true}"
+        ]
+      },
+      "\"bonfirecold\":true": {
+        "match": [
+          "{\"bonfirecold\":true}"
+        ],
+        "noMatch": [
+          "{\"bonfirecold\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "bonfirecold check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "bonfirecold check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firepitjoin-force",
+    "bug": "half of all invitations to a fire pit give the guest nothing to do (docs/12377)",
+    "fix": "ts3fixes BonfireSmall.cs: firepitjoin (default on, EA bug fix), docs/12377",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12377, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118834 up). on: 'verdict: FIXED' (fixed 118835 up). errors 118836 = 0.",
+    "switches": [
+      "firepitjoin"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitjoinCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitjoin": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"firepitjoin\":false"
+      },
+      {
+        "cmd": "firepitjoin_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitjoin": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"firepitjoin\":true"
+      },
+      {
+        "cmd": "firepitjoin_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepitjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "firepitjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firepitjoin": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firepitjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firepitjoin force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firepitjoin force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"firepitjoin force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firepitjoin force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firepitjoin force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"firepitjoin force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firepitjoin result (switch off): would 118834=1, fixed 118835=0, errors 118836=0"
+        ],
+        "noMatch": [
+          "firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=0",
+          "firepitjoin result (switch off): would 118834=0, fixed 118835=0, errors 118836=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=0"
+        ],
+        "noMatch": [
+          "firepitjoin result (switch off): would 118834=1, fixed 118835=0, errors 118836=0",
+          "firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=2",
+          "firepitjoin result (switch on): would 118834=1, fixed 118835=0, errors 118836=0"
+        ]
+      },
+      "\"firepitjoin\":false": {
+        "match": [
+          "{\"firepitjoin\":false}"
+        ],
+        "noMatch": [
+          "{\"firepitjoin\":true}"
+        ]
+      },
+      "\"firepitjoin\":true": {
+        "match": [
+          "{\"firepitjoin\":true}"
+        ],
+        "noMatch": [
+          "{\"firepitjoin\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "firepitjoin check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "firepitjoin check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghoststoryend-force",
+    "bug": "listeners of a ghost story whose teller is gone listen without end (docs/12377)",
+    "fix": "ts3fixes BonfireSmall.cs: ghoststoryend (default on, EA bug fix), docs/12377",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12377, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118837 up). on: 'verdict: FIXED' (fixed 118838 up). errors 118839 = 0.",
+    "switches": [
+      "ghoststoryend"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststoryendCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststoryend": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"ghoststoryend\":false"
+      },
+      {
+        "cmd": "ghoststoryend_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststoryendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststoryend": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"ghoststoryend\":true"
+      },
+      {
+        "cmd": "ghoststoryend_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhoststoryendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "ghoststoryend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghoststoryend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghoststoryend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghoststoryend force (switch off): listener of a story that is over gets free False, at a running story he stays True and EA's end frees him True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststoryend force (switch on): listener of a story that is over gets free True, at a running story he stays True and EA's end frees him True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"ghoststoryend force (switch off): listener of a story that is over gets free True, at a running story he stays True and EA's end frees him True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghoststoryend force (switch on): listener of a story that is over gets free True, at a running story he stays True and EA's end frees him True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghoststoryend force (switch off): listener of a story that is over gets free False, at a running story he stays True and EA's end frees him True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"ghoststoryend force (switch off): listener of a story that is over gets free True, at a running story he stays True and EA's end frees him True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghoststoryend result (switch off): would 118837=1, fixed 118838=0, errors 118839=0"
+        ],
+        "noMatch": [
+          "ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=0",
+          "ghoststoryend result (switch off): would 118837=0, fixed 118838=0, errors 118839=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=0"
+        ],
+        "noMatch": [
+          "ghoststoryend result (switch off): would 118837=1, fixed 118838=0, errors 118839=0",
+          "ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=2",
+          "ghoststoryend result (switch on): would 118837=1, fixed 118838=0, errors 118839=0"
+        ]
+      },
+      "\"ghoststoryend\":false": {
+        "match": [
+          "{\"ghoststoryend\":false}"
+        ],
+        "noMatch": [
+          "{\"ghoststoryend\":true}"
+        ]
+      },
+      "\"ghoststoryend\":true": {
+        "match": [
+          "{\"ghoststoryend\":true}"
+        ],
+        "noMatch": [
+          "{\"ghoststoryend\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "ghoststoryend check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "ghoststoryend check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "calljarsfree-force",
+    "bug": "with six canopic jars calling a mummy fails and five jars stay in use (docs/12377)",
+    "fix": "ts3fixes BonfireSmall.cs: calljarsfree (default on, EA bug fix), docs/12377",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12377, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118840 up). on: 'verdict: FIXED' (fixed 118841 up). errors 118842 = 0.",
+    "switches": [
+      "calljarsfree"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CalljarsfreeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "calljarsfree": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"calljarsfree\":false"
+      },
+      {
+        "cmd": "calljarsfree_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CalljarsfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "calljarsfree": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"calljarsfree\":true"
+      },
+      {
+        "cmd": "calljarsfree_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CalljarsfreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "calljarsfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "calljarsfree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "calljarsfree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"calljarsfree force (switch off): with 6 jars the order gets 6 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"calljarsfree force (switch on): with 6 jars the order gets 5 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"calljarsfree force (switch off): with 6 jars the order gets 5 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"calljarsfree force (switch on): with 6 jars the order gets 5 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"calljarsfree force (switch off): with 6 jars the order gets 6 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"calljarsfree force (switch off): with 6 jars the order gets 5 (it wants 5) and 5 are taken; with 5 it gets 5, 5 taken; with 4 it gets 4, 0 taken; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "calljarsfree result (switch off): would 118840=1, fixed 118841=0, errors 118842=0"
+        ],
+        "noMatch": [
+          "calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=0",
+          "calljarsfree result (switch off): would 118840=0, fixed 118841=0, errors 118842=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=0"
+        ],
+        "noMatch": [
+          "calljarsfree result (switch off): would 118840=1, fixed 118841=0, errors 118842=0",
+          "calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=2",
+          "calljarsfree result (switch on): would 118840=1, fixed 118841=0, errors 118842=0"
+        ]
+      },
+      "\"calljarsfree\":false": {
+        "match": [
+          "{\"calljarsfree\":false}"
+        ],
+        "noMatch": [
+          "{\"calljarsfree\":true}"
+        ]
+      },
+      "\"calljarsfree\":true": {
+        "match": [
+          "{\"calljarsfree\":true}"
+        ],
+        "noMatch": [
+          "{\"calljarsfree\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "calljarsfree check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "calljarsfree check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

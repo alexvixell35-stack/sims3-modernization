@@ -1,0 +1,167 @@
+{
+ "note": "docs/12377 bonfirecold, firepitjoin, ghoststoryend and calljarsfree, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "bonfirecold",
+   "note": "[est 3 min] bonfirecold off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "bonfirecold-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: bonfirecold result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: bonfirecold result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: bonfirecold result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=0"
+     ],
+     "noMatch": [
+      "ts3fixes: bonfirecold result (switch off): would 118831=1, fixed 118832=0, errors 118833=0",
+      "ts3fixes: bonfirecold result (switch on): would 118831=1, fixed 118832=0, errors 118833=0"
+     ]
+    },
+    "^ts3fixes: bonfirecold result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=2"
+     ],
+     "noMatch": [
+      "ts3fixes: bonfirecold result (switch on): would 118831=1, fixed 118832=1, errors 118833=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "firepitjoin",
+   "note": "[est 3 min] firepitjoin off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "firepitjoin-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: firepitjoin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: firepitjoin result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: firepitjoin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=0"
+     ],
+     "noMatch": [
+      "ts3fixes: firepitjoin result (switch off): would 118834=1, fixed 118835=0, errors 118836=0",
+      "ts3fixes: firepitjoin result (switch on): would 118834=1, fixed 118835=0, errors 118836=0"
+     ]
+    },
+    "^ts3fixes: firepitjoin result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=2"
+     ],
+     "noMatch": [
+      "ts3fixes: firepitjoin result (switch on): would 118834=1, fixed 118835=1, errors 118836=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ghoststoryend",
+   "note": "[est 3 min] ghoststoryend off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "ghoststoryend-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: ghoststoryend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: ghoststoryend result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: ghoststoryend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=0"
+     ],
+     "noMatch": [
+      "ts3fixes: ghoststoryend result (switch off): would 118837=1, fixed 118838=0, errors 118839=0",
+      "ts3fixes: ghoststoryend result (switch on): would 118837=1, fixed 118838=0, errors 118839=0"
+     ]
+    },
+    "^ts3fixes: ghoststoryend result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=2"
+     ],
+     "noMatch": [
+      "ts3fixes: ghoststoryend result (switch on): would 118837=1, fixed 118838=1, errors 118839=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "calljarsfree",
+   "note": "[est 3 min] calljarsfree off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "calljarsfree-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: calljarsfree result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: calljarsfree result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: calljarsfree result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=0"
+     ],
+     "noMatch": [
+      "ts3fixes: calljarsfree result (switch off): would 118840=1, fixed 118841=0, errors 118842=0",
+      "ts3fixes: calljarsfree result (switch on): would 118840=1, fixed 118841=0, errors 118842=0"
+     ]
+    },
+    "^ts3fixes: calljarsfree result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=2"
+     ],
+     "noMatch": [
+      "ts3fixes: calljarsfree result (switch on): would 118840=1, fixed 118841=1, errors 118842=0"
+     ]
+    }
+   }
+  }
+ ]
+}
