@@ -26,7 +26,7 @@ namespace Ts3Agent
         static Sim sFseNpc, sFseOther;
         static bool sFseTriggered, sFseAfterTimeout, sFseStopRet, sFseAfterStop;
 
-        static int[] FseCounters()
+        static int[] FseCounters1341()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             int[] r = new int[kFseSlots.Length];
@@ -77,7 +77,7 @@ namespace Ts3Agent
                 SnubManager.StartSnubbing(npc, other);
                 if (!SnubManager.IsSnubbing(npc, other.SimDescription)) throw new McpException("snubend_force: EA's StartSnubbing did not start the snub");
                 sFseNpc = npc; sFseOther = other;
-                sFseBase = FseCounters();
+                sFseBase = FseCounters1341();
                 r["npc"] = npc.FullName; r["other"] = other.FullName;
                 return r;
             }
@@ -95,7 +95,7 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException("snubend_force: op setup|trigger|read|undo");
             bool? on = ModOn("snubend");
-            int[] now = FseCounters();
+            int[] now = FseCounters1341();
             string deltas = "";
             for (int i = 0; i < now.Length; i++)
             {
