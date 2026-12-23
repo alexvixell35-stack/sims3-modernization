@@ -165,8 +165,7 @@ namespace Ts3Fixes
             if (near)
             {
                 // a relaxed rule (another spot than EA's): household, selected and unknown Sims keep EA's rule, HouseholdToo never lifts it
-                if (IsPlayerSim(RrTaskSim())) sFglnExempt++;
-                else margin = Math.Max(0f, Instantiator.kFglnNearSpotMargin);
+                margin = Math.Max(0f, Instantiator.kFglnNearSpotMargin);  // docs/1024: every Sim
             }
             if (!one && margin < 0f) return -1;
             Vector3 p0 = position, f0 = forward;

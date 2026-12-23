@@ -94,3 +94,50 @@ a stale sidecar; the key covers driver, GPU, RAM and OS changes. Mode 2 stays te
 fallback, which can change presets on plain d3d9).
 
 Note (probe `0x6135E0`, docs/51 §508): `Cores:` in DeviceConfig.log depends on the process affinity at launch (EA sets and restores the mask while probing, racing the harness pin), so the menu-ddc jobs run `pin:false` and `devcfg-check.ts` should treat `Cores:` as unstable; nothing EA sizes depends on 6 vs 8.
+
+## 7. Wine / Linux: the hit also keeps the GL stack out of the 32-bit address space (2026-12-03, measured, run s1160)
+
+Under Wine, DxDiag's display node is filled by Wine's `dxdiagn.dll`, which asks DirectDraw for the video memory; DirectDraw
+is `wined3d`, which brings up OpenGL: Mesa's `libLLVM` (168 MB), `libgallium` (38 MB), `libicudata` (32 MB), `libEGL_mesa`,
+`libgbm` and a render node map. This is the GL stack docs/191 found ("`TS3W.exe` imports `DDRAW.dll`"): the import alone
+maps `ddraw.dll` / `wined3d.dll` / `opengl32.dll` but no Mesa library; the load happens inside `VRAM_DxDiag`.
+`VRAM_QueryDirectDraw 0x612130` is not involved: its one call (`0x613E97`) is behind the Cider check `0x58E110` and never
+runs on Wine (docs/40 §1).
+
+Run s1160 (Steam Deck class AMD APU, Wine 11.6 staging + DXVK, ts3native 0.36.308, Sunset Valley, ~3 min in live mode,
+`/proc/<pid>/maps` polled every 50 ms from launch to exit, `tools/harness/linux-address-space.py` in world):
+
+| Arm | DxDiagCache | VRAM answer | GL stack | Free VA (Linux maps) | Largest free block | Unix-side mapped |
+|---|---|---|---|---|---|---|
+| miss (= vanilla query) | 1, no sidecar | 528 MB | `dxdiagn.dll` at +0.89 s, `libLLVM`/`libgallium`/`libicudata` 53 ms later, mapped until exit | 1247 MB | 1082 MB | 477 MB |
+| hit | 1, sidecar | 528 MB | never mapped (launch to exit) | 1632 MB | 1461 MB | 216 MB |
+
+So on Wine the hit gives **+385 MB free and +379 MB largest free block** in world (one sample per arm; the libraries are
+~245 MB of it, the rest is the GL driver's own maps), with the same VRAM answer, so the same `GraphicsRules.sgr` result.
+Nothing else maps the GL stack later in the hit arm (world load, live mode, quit). The miss arm pays it once, at the launch that
+writes the sidecar. A separate VRAM source for Wine (DXGI or `GetAvailableTextureMem` through DXVK) was not built: it would
+change the answer (528 MB is wined3d's figure), while the sidecar replays the game's own one.
+
+### 7.1 30-minute confirmation (2026-12-03, run s1220)
+
+Same machine and stack as above, both arms launched through the Steam shortcut as a player does (Steam overlay and the
+harness's Frida probe attached in both), ts3native 0.36.308, Sunset Valley, `route_storm` (40 NPC route pushes every 30 s)
+for 30 min after the world load. `/proc/<pid>/maps` sampled every 60 s (free and largest free = gaps in the low 4 GB;
+Linux-side = `.so` files + `/dev/dri` maps); sim ticks from ts3agent `tick_stats`, hitches from `hitch_watch` (>= 100 ms).
+
+| | DxDiagCache=0 (vanilla query) | DxDiagCache=1, sidecar written beforehand by `dxdiag-vram.exe` |
+|---|---|---|
+| VRAM answer | 528 MB | 528 MB (`DxDiagCache: hit`, 2 ms) |
+| Free VA, world +1 min -> +30 min | 1265 -> 1183 MB | 1646 -> 1553 MB |
+| Largest free block, +1 -> +30 min | 1085 -> 1005 MB | 1467 -> 1359 MB |
+| Linux-side mapped, +1 -> +30 min | 476 -> 484 MB | 215 -> 220 MB |
+| Threads | 156-158 | 146-148 (no Mesa GL / gallium threads) |
+| Sim tick avg / p95 / p99 / max | 34.1 / 45.1 / 77.1 / 386 ms | 34.0 / 45.1 / 77.1 / 578 ms |
+| Ticks >= 250 ms / >= 1 s | 10 / 0 | 9 / 0 |
+| Hitches >= 100 / >= 200 / >= 500 ms | 217 / 22 / 0 | 207 / 19 / 1 |
+| Crashes, exit | none, clean quit | none, clean quit |
+
+So the gain holds for the whole session: **+370 to +381 MB free and +354 to +382 MB largest free block** at every sample
+from world load to +30 min, the Linux side stays ~264 MB smaller, and both arms lose address space at the same rate
+(-82 / -93 MB free over 30 min, mostly EA heap growth on the Windows side: `eaCom` 556 -> 664 MB). Tick times match;
+the one 578 ms tick in the hit arm is a single outlier (p99 identical), not a trend. One run per arm.

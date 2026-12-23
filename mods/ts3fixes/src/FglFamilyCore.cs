@@ -7,6 +7,9 @@ namespace Ts3Fixes
     public static class FglFamilyCore
     {
         // FindGoodLocationStrategies bits [verified, ilspycmd]
+        // #911 review: the strategies of fglnsaneany's fallback: Anywhere, and EA's Outdoors filter when the caller asked for it
+        public static int AnywhereFallback(int s) { return kAnywhere | (s & kOutdoors); }
+
         public const int kSamePosition = 1, kSameRoom = 2, kAdjacent = 4, kIndoors = 8, kSameLot = 0x10, kAnywhere = 0x20, kOutdoors = 0x40;
         // Door.GetAdjoiningRoom's "not a side of this door" answer [verified, RoomConnectionObject.GetAdjoiningRoom]
         public const int kNoRoom = 36863;
@@ -25,7 +28,7 @@ namespace Ts3Fixes
             return Answer(have, found, age, failTtl, spotTtl, epochSame, lotSame, true);
         }
 
-        // nearSame: the objects near the start (Sims left out) are the ones the failure was stored with, at the same tiles.
+        // nearSame (fglnmemodrop): the objects near the start (Sims left out) are the ones the failure was stored with, at the same tiles.
         // A failure is only kept while nothing near the start moved; a stored spot is re-tested by the caller anyway.
         public static int Answer(bool have, bool found, long age, long failTtl, long spotTtl, bool epochSame, bool lotSame, bool nearSame)
         {
@@ -48,7 +51,7 @@ namespace Ts3Fixes
         // FindGoodLocationBooleans.PreferEmptyTiles [verified, ilspycmd]
         public const int kPreferEmptyTiles = 4;
 
-        // fglnsaneany: its lot search (caller's constraints minus PreferEmptyTiles / StayInRoom, RequiredRoomID -1, no check or
+        // fglnsaneskip: fglnsaneany's lot search (caller's constraints minus PreferEmptyTiles / StayInRoom, RequiredRoomID -1, no check or
         // the outdoor check) can find a spot EA's same-lot stage did not only when the caller asked for PreferEmptyTiles: without
         // it the constraints are the same-lot stage's (EA clears StayInRoom before it, RequiredRoomID -1, no check) or tighter,
         // and that stage already searched from the same start in this call and failed. A failed search walks every lot tile

@@ -74,24 +74,30 @@ namespace Ts3Fixes
         static int sCpmUses;
         static bool sCpmOff;
 
-        // Called by CsRun for a rider on the pickup lot. once: the Run's answer (EA's check does not read the Sim), 0 unknown,
-        // 1 skip, 2 ride, 3 EA asked with the switch off (no answer kept).
-        static bool CpmSkip(CsSkipFn ea, Sim rider, Lot start, Lot dest, ref int once)
+        // The Run whose riders are asked now, and its answer (EA's check does not read the Sim): 0 unknown, 1 skip, 2 ride, 3 EA
+        // asked with the switch off (no answer kept). Kept here and not in CsRun: that body sleeps on a saved stack and has to
+        // stay as released (docs/242 §2). Its rider loop never sleeps, so one Run's riders come one after the other.
+        static WeakReference sCpmRun;
+        static int sCpmOnce;
+
+        // Called by CsSkip (Batch589Logic.cs) for a rider on the pickup lot; run = the driver's interaction instance
+        static bool CpmSkip(object run, CsSkipFn ea, Sim rider, Lot start, Lot dest)
         {
             if (sCpmOff || start == null || dest == null) return ea(rider, start, dest);
             int[] c = PatchCounters();
+            if (sCpmRun == null || !object.ReferenceEquals(sCpmRun.Target, run)) { sCpmRun = new WeakReference(run); sCpmOnce = 0; }
             if (!ShortcutOn("carpoolskipmemo"))
             {
-                if (once != 0) c[kCpmWould]++;  // would: a repeat EA check in the same Run (same lots, the rider is not read)
-                once = 3;
+                if (sCpmOnce != 0) c[kCpmWould]++;  // would: a repeat EA check in the same Run (same lots, the rider is not read)
+                sCpmOnce = 3;
                 return ea(rider, start, dest);
             }
-            if (once == 1 || once == 2) { c[kCpmRun]++; return once == 1; }
+            if (sCpmOnce == 1 || sCpmOnce == 2) { c[kCpmRun]++; return sCpmOnce == 1; }
             bool r;
             try { r = CpmAnswer(ea, rider, start, dest, c); }
             catch (ResetException) { throw; }
             catch (Exception) { c[kCpmErr]++; r = ea(rider, start, dest); }
-            once = r ? 1 : 2;
+            sCpmOnce = r ? 1 : 2;
             return r;
         }
 

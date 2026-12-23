@@ -39,7 +39,7 @@ namespace Ts3Fixes
             if (sPfmLogged++ < 10) DiagLine("poolfailmemo: " + s);
         }
 
-        static bool PfmExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+        static bool PfmExempt(Sim s) { return false; }  // docs/1024: a memo applies to every Sim
 
         // from RflPlan (RouteFailLog.cs), failed plans of a Sim follower only
         static void PfmPlan(Sim sim, RoutePlanResult res)
