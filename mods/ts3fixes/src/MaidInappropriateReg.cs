@@ -68,7 +68,7 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[kMirErrors]++; }
                 }
             }
-            Patch(typeof(MaidSituation), "get_InappropriateActions", Type.EmptyTypes, typeof(MirHook), "GetHook", "GetOrig");
+            Patch(typeof(MaidSituation), "get_InappropriateActions", Type.EmptyTypes, typeof(MirHook1306), "GetHook", "GetOrig");
         }
 
         // Pure (also used by the check): drop the cached list? EA: only on not alone -> alone; fixed: on any change.
@@ -77,7 +77,7 @@ namespace Ts3Fixes
             return fixedRule ? alone != wasAlone : alone && !wasAlone;
         }
 
-        public class MirHook
+        public class MirHook1306
         {
             public List<Maid.ActionFinder> GetHook()
             {
