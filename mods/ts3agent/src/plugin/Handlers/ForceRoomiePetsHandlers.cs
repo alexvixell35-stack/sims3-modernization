@@ -142,6 +142,7 @@ namespace Ts3Agent
                 if (!FrmpTeen(d) || d.CreatedSim.Parent != null) continue;
                 Sim s = d.CreatedSim;
                 sFrmpHome.Add(s);
+                TstgHold(s, true);  // both arms use the same family: after the first one they are on their way again, some of them in a car
                 if (s.TraitManager.HasElement(TraitNames.AnimalLover)) continue;
                 Sims3.Gameplay.Function lent = FrmpTrait(s.TraitManager, TraitNames.AnimalLover);
                 if (lent == null) throw new McpException("setup: the trait was refused");
@@ -209,11 +210,16 @@ namespace Ts3Agent
             foreach (Sim s in sFrmpHome)
             {
                 if (s.HasBeenDestroyed) { where += " gone"; continue; }
-                if (s.LotCurrent != lot) FrspStand(s, lot.EntryPoint());
+                if (s.LotCurrent != lot) TstgPlace(s, lot);
                 if (s.LotCurrent == lot) home++;
                 where += " " + (s.LotCurrent == lot);
             }
-            if (home < 2 || sFrmpHome[0].HasBeenDestroyed || sFrmpHome[0].LotCurrent != lot) throw new McpException("setup: fewer than two of the family are at home, or the caller is not (caller first:" + where + ")");
+            // any of the family may be the one who called: one who is at home now
+            int first = sFrmpHome.FindIndex(delegate (Sim s) { return !s.HasBeenDestroyed && s.LotCurrent == lot; });
+            if (home < 2) throw new McpException("setup: fewer than two of the family are at home (" + where.Trim() + ")");
+            Sim calls = sFrmpHome[first];
+            sFrmpHome.RemoveAt(first);
+            sFrmpHome.Insert(0, calls);
             // control: the caller lives elsewhere (moved out): the draw stays EA's, nobody is left out
             FrmpDrawPets(sFrmpStranger, out other, out otherMark, out callerMark);
             if (other != kFrmpDraws || c[116253] != sFrmpBase[116253] || c[116254] != sFrmpBase[116254]) throw new McpException("control: a caller who does not live here changed the draw");
@@ -403,6 +409,7 @@ namespace Ts3Agent
             }
             foreach (Sims3.Gameplay.Function lent in sFrmpTraited) lent();
             FrspBack();
+            TstgBack();
             foreach (GameObject o in sFrmpMade)
             {
                 if (o == null || o.HasBeenDestroyed) continue;
