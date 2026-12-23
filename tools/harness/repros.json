@@ -270737,6 +270737,136 @@
     ]
   },
   {
+    "id": "studentleave-forced",
+    "bug": "docs/2143: AcademicCareer.RemoveStudent (from LeaveJobNow) calls Coworkers.Remove on every same-degree student, the leaving one included, with no null check; a student alone in a major has Coworkers null (ActiveCareer.Clone is a MemberwiseClone, SetUpStudent makes a list only when a classmate exists), so LeaveJob throws NullReferenceException and the career is never left",
+    "fix": "ts3fixes StudentLeave.cs: studentleave (NPC students) / studentleavehh (household) give the empty Coworkers list SetUpStudent would have made before EA's RemoveStudent; off, the same scan counts studentleave_would",
+    "save": "Baseline-BP (needs University Life for AcademicCareer; the student is a new NPC enrolled by EA's API, no trip to the university world)",
+    "note": "Case check (decompiled Sims3GameplaySystems): ActiveCareer.LeaveJob(showTNS, reason) calls base.LeaveJob then LeaveJobNow; AcademicCareer.LeaveJobNow calls RemoveStudent before base.LeaveJobNow; RemoveStudent loops sAcademicSims and calls academicCareer.Coworkers.Remove(OwnerDescription) for every career of the same DegreeGuid, the leaving Sim's own included. Occupation.Coworkers has no initializer, ActiveCareer.Clone is MemberwiseClone, and SetUpStudent assigns Coworkers only when another listed student has the same degree. Step repro_studentleave enrolls a new NPC young adult with EA's EnrollSimInAcademicCareer in a degree no listed student has (answer coworkers=null proves the case) and calls EA's LeaveJob(false, kJobBecameInvalid). Off: NullReferenceException, the AcademicCareer stays, the Sim stays in sAcademicSims, studentleave_would +1. On: lists +1, no exception, occupation none. Both studentleave and studentleavehh are flipped in each arm (the 12-19 forced run flipped only studentleave; a made Sim with no household reads as household scope, so studentleavehh still acted in its off arm, which is the likely cause of that inconclusive result). The step removes its Sim from sAcademicSims and destroys it after each arm.",
+    "expect": "OFF: coworkers=null thrown=NullReferenceException, studentleave_would >= 1; ON: thrown=none occupation_after=none still_listed=false, studentleave_lists >= 1, studentleave_errors 0; 0 script errors",
+    "fixesRequire": "studentleave_would>=1,studentleave_lists>=1,studentleave_errors<1",
+    "regexCases": {
+      "\"studentleave\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"studentleave\":false,\"studentleave_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"studentleave\":true,\"studentleave_would\":0}"
+        ]
+      },
+      "\"studentleave\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"studentleave\":true,\"studentleave_lists\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"studentleave\":false,\"studentleave_lists\":0}"
+        ]
+      },
+      "\"studentleave_would\":[1-9]": {
+        "match": [
+          "{\"studentleave\":false,\"studentleave_lists\":0,\"studentleave_would\":2,\"studentleave_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"studentleave\":false,\"studentleave_lists\":0,\"studentleave_would\":0,\"studentleave_errors\":0}"
+        ]
+      },
+      "\"studentleave_lists\":[1-9]": {
+        "match": [
+          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_would\":2,\"studentleave_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"studentleave\":true,\"studentleave_lists\":0,\"studentleave_would\":2,\"studentleave_errors\":0}"
+        ]
+      },
+      "\"studentleave_errors\":0[,}]": {
+        "match": [
+          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_errors\":0}",
+          "{\"studentleave\":true,\"studentleave_errors\":0,\"studentleave_lists\":1}"
+        ],
+        "noMatch": [
+          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_errors\":1}",
+          "{\"studentleave\":true,\"studentleave_errors\":10}"
+        ]
+      },
+      "coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer": {
+        "match": [
+          "repro_studentleave degree=FineArts coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer still_listed=true"
+        ],
+        "noMatch": [
+          "repro_studentleave degree=FineArts coworkers=null thrown=none occupation_after=none still_listed=false",
+          "repro_studentleave degree=FineArts coworkers=0 thrown=none occupation_after=none still_listed=false"
+        ]
+      },
+      "coworkers=null thrown=none occupation_after=none still_listed=false": {
+        "match": [
+          "repro_studentleave degree=Science coworkers=null thrown=none occupation_after=none still_listed=false"
+        ],
+        "noMatch": [
+          "repro_studentleave degree=Science coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer still_listed=true",
+          "repro_studentleave degree=Science coworkers=0 thrown=none occupation_after=none still_listed=false"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studentleave": false,
+          "studentleavehh": false
+        },
+        "mustMatch": "\"studentleave\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_studentleave",
+        "args": {},
+        "mustMatch": "coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer",
+        "note": "OFF: EA's LeaveJob throws and the career stays"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"studentleave_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studentleave": true,
+          "studentleavehh": true
+        },
+        "mustMatch": "\"studentleave\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_studentleave",
+        "args": {},
+        "mustMatch": "coworkers=null thrown=none occupation_after=none still_listed=false",
+        "note": "ON: the student leaves cleanly"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"studentleave_lists\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"studentleave_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studentleave": true,
+          "studentleavehh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273921,135 +274051,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "studentleave-forced",
-    "bug": "docs/2143: AcademicCareer.RemoveStudent (from LeaveJobNow) calls Coworkers.Remove on every same-degree student, the leaving one included, with no null check; a student alone in a major has Coworkers null (ActiveCareer.Clone is a MemberwiseClone, SetUpStudent makes a list only when a classmate exists), so LeaveJob throws NullReferenceException and the career is never left",
-    "fix": "ts3fixes StudentLeave.cs: studentleave (NPC students) / studentleavehh (household) give the empty Coworkers list SetUpStudent would have made before EA's RemoveStudent; off, the same scan counts studentleave_would",
-    "save": "Baseline-BP (needs University Life for AcademicCareer; the student is a new NPC enrolled by EA's API, no trip to the university world)",
-    "note": "Case check (decompiled Sims3GameplaySystems): ActiveCareer.LeaveJob(showTNS, reason) calls base.LeaveJob then LeaveJobNow; AcademicCareer.LeaveJobNow calls RemoveStudent before base.LeaveJobNow; RemoveStudent loops sAcademicSims and calls academicCareer.Coworkers.Remove(OwnerDescription) for every career of the same DegreeGuid, the leaving Sim's own included. Occupation.Coworkers has no initializer, ActiveCareer.Clone is MemberwiseClone, and SetUpStudent assigns Coworkers only when another listed student has the same degree. Step repro_studentleave enrolls a new NPC young adult with EA's EnrollSimInAcademicCareer in a degree no listed student has (answer coworkers=null proves the case) and calls EA's LeaveJob(false, kJobBecameInvalid). Off: NullReferenceException, the AcademicCareer stays, the Sim stays in sAcademicSims, studentleave_would +1. On: lists +1, no exception, occupation none. Both studentleave and studentleavehh are flipped in each arm (the 12-19 forced run flipped only studentleave; a made Sim with no household reads as household scope, so studentleavehh still acted in its off arm, which is the likely cause of that inconclusive result). The step removes its Sim from sAcademicSims and destroys it after each arm.",
-    "expect": "OFF: coworkers=null thrown=NullReferenceException, studentleave_would >= 1; ON: thrown=none occupation_after=none still_listed=false, studentleave_lists >= 1, studentleave_errors 0; 0 script errors",
-    "fixesRequire": "studentleave_would>=1,studentleave_lists>=1,studentleave_errors<1",
-    "regexCases": {
-      "\"studentleave\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"studentleave\":false,\"studentleave_would\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"studentleave\":true,\"studentleave_would\":0}"
-        ]
-      },
-      "\"studentleave\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"studentleave\":true,\"studentleave_lists\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"studentleave\":false,\"studentleave_lists\":0}"
-        ]
-      },
-      "\"studentleave_would\":[1-9]": {
-        "match": [
-          "{\"studentleave\":false,\"studentleave_lists\":0,\"studentleave_would\":2,\"studentleave_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"studentleave\":false,\"studentleave_lists\":0,\"studentleave_would\":0,\"studentleave_errors\":0}"
-        ]
-      },
-      "\"studentleave_lists\":[1-9]": {
-        "match": [
-          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_would\":2,\"studentleave_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"studentleave\":true,\"studentleave_lists\":0,\"studentleave_would\":2,\"studentleave_errors\":0}"
-        ]
-      },
-      "\"studentleave_errors\":0[,}]": {
-        "match": [
-          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_errors\":0}",
-          "{\"studentleave\":true,\"studentleave_errors\":0,\"studentleave_lists\":1}"
-        ],
-        "noMatch": [
-          "{\"studentleave\":true,\"studentleave_lists\":1,\"studentleave_errors\":1}",
-          "{\"studentleave\":true,\"studentleave_errors\":10}"
-        ]
-      },
-      "coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer": {
-        "match": [
-          "repro_studentleave degree=FineArts coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer still_listed=true"
-        ],
-        "noMatch": [
-          "repro_studentleave degree=FineArts coworkers=null thrown=none occupation_after=none still_listed=false",
-          "repro_studentleave degree=FineArts coworkers=0 thrown=none occupation_after=none still_listed=false"
-        ]
-      },
-      "coworkers=null thrown=none occupation_after=none still_listed=false": {
-        "match": [
-          "repro_studentleave degree=Science coworkers=null thrown=none occupation_after=none still_listed=false"
-        ],
-        "noMatch": [
-          "repro_studentleave degree=Science coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer still_listed=true",
-          "repro_studentleave degree=Science coworkers=0 thrown=none occupation_after=none still_listed=false"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "studentleave": false,
-          "studentleavehh": false
-        },
-        "mustMatch": "\"studentleave\":false",
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "repro_studentleave",
-        "args": {},
-        "mustMatch": "coworkers=null thrown=NullReferenceException occupation_after=AcademicCareer",
-        "note": "OFF: EA's LeaveJob throws and the career stays"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"studentleave_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studentleave": true,
-          "studentleavehh": true
-        },
-        "mustMatch": "\"studentleave\":true",
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "repro_studentleave",
-        "args": {},
-        "mustMatch": "coworkers=null thrown=none occupation_after=none still_listed=false",
-        "note": "ON: the student leaves cleanly"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"studentleave_lists\":[1-9]",
-        "note": "ON: fixed counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"studentleave_errors\":0[,}]",
-        "note": "ON: errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "studentleave": true,
-          "studentleavehh": true
-        }
-      }
-    ]
   }
 ]
