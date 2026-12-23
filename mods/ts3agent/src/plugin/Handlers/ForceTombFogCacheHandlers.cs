@@ -112,18 +112,12 @@ namespace Ts3Agent
                 MethodInfo cache = typeof(Autonomy).GetMethod("CacheValuesToOptimizeTestFunctions", kTfcfInst);
                 MethodInfo adj = typeof(TombRoomManager).GetMethod("UnfogAdjacentRooms", kTfcfInst);
                 if (add == null || rco == null || st == null || fog == null || cache == null || adj == null) throw new McpException("tombfogcache_force: an EA method was not found");
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfConnRcoFn rcoFn = (TfcfConnRcoFn)Delegate.CreateDelegate(typeof(TfcfConnRcoFn), m, rco);
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfConnStairsFn stFn = (TfcfConnStairsFn)Delegate.CreateDelegate(typeof(TfcfConnStairsFn), m, st);
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfAddFn addFn = (TfcfAddFn)Delegate.CreateDelegate(typeof(TfcfAddFn), add);
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfFogFn fogFn = (TfcfFogFn)Delegate.CreateDelegate(typeof(TfcfFogFn), m, fog);
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfCacheFn cacheFn = (TfcfCacheFn)Delegate.CreateDelegate(typeof(TfcfCacheFn), sTfcfNpc.Autonomy, cache);
-                // bind-ok: EA's concrete TombRoomManager and Autonomy methods (hooked: Invoke threw TargetException in the 12-22 load)
-                TfcfAdjFn adjFn = (TfcfAdjFn)Delegate.CreateDelegate(typeof(TfcfAdjFn), m, adj);
+                TfcfConnRcoFn rcoFn = (TfcfConnRcoFn)Delegate.CreateDelegate(typeof(TfcfConnRcoFn), m, rco);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
+                TfcfConnStairsFn stFn = (TfcfConnStairsFn)Delegate.CreateDelegate(typeof(TfcfConnStairsFn), m, st);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
+                TfcfAddFn addFn = (TfcfAddFn)Delegate.CreateDelegate(typeof(TfcfAddFn), add);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
+                TfcfFogFn fogFn = (TfcfFogFn)Delegate.CreateDelegate(typeof(TfcfFogFn), m, fog);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
+                TfcfCacheFn cacheFn = (TfcfCacheFn)Delegate.CreateDelegate(typeof(TfcfCacheFn), sTfcfNpc.Autonomy, cache);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
+                TfcfAdjFn adjFn = (TfcfAdjFn)Delegate.CreateDelegate(typeof(TfcfAdjFn), m, adj);  // bind-ok: concrete EA method, hooked (Invoke threw TargetException in the 12-22 load)
                 int expected = 0;
                 foreach (RoomConnectionObject o in sTfcfLot.GetObjects<RoomConnectionObject>()) if (rcoFn(o)) expected++;
                 foreach (Stairs s in sTfcfLot.GetObjects<Stairs>()) if (stFn(s)) expected++;
