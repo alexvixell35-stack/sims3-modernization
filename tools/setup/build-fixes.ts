@@ -2156,6 +2156,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBedTakenOver value="True" />
     <kWooHooSleepOwner value="True" />
     <kPartnerBed value="True" />
+    <kEggCancelKeep value="True" />
+    <kEggHuntLate value="True" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kWorkPushRetry value="True" />

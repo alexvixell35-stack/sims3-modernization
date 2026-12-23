@@ -213,6 +213,7 @@ namespace Ts3Agent
             RegisterReproLocKeyRemap(); // ReproLocKeyRemapHandlers.cs, repro lockeyremap-forced (docs/2202)
             RegisterForceNapSleep(); // ForceNapSleepHandlers.cs, docs/12314
             RegisterForcePetShower(); // ForcePetShowerHandlers.cs, forced repros docs/12304
+            RegisterForceEggHunt(); // ForceEggHuntHandlers.cs, repros eggcancelkeep-force, egghuntlate-force, egghuntlate-saveload (docs/12311)
         }
 
         static object Ping(Args a)

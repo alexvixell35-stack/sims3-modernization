@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro egghuntlate-force (2026-12-23): an empty community lot is made a spring festival lot and the clock goes through the daily clean-up and the hour of the refill. (runtime switch, default on); off = BROKEN (would 116666), on = FIXED (fixed 116667). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-egghuntlate",
+      "note": "[est 12 min] egghuntlate off then on (runtime switch, default on): an empty community lot is made a spring festival lot and the clock goes through the daily clean-up and the hour of the refill. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "egghuntlate-force"
+      },
+      "timeoutMin": 36,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEggHuntLate(, |$)": 1,
+        "^ts3fixes: egghuntlate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: egghuntlate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEggHuntLate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEggHuntLate, kZzz",
+            "ts3fixes: settings on: kEggHuntLate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEggHuntLateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: egghuntlate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+          ],
+          "noMatch": [
+            "ts3fixes: egghuntlate result (switch off): would 116666=0, fixed 116667=0, errors 116668=0",
+            "ts3fixes: egghuntlate result (switch on): would 116666=1, fixed 116667=0, errors 116668=0",
+            "egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+          ]
+        },
+        "^ts3fixes: egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0"
+          ],
+          "noMatch": [
+            "ts3fixes: egghuntlate result (switch on): would 116666=1, fixed 116667=0, errors 116668=0",
+            "ts3fixes: egghuntlate result (switch off): would 116666=0, fixed 116667=1, errors 116668=0",
+            "egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0"
+          ]
+        },
+        "^ts3fixes: egghuntlate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=2"
+          ],
+          "noMatch": [
+            "ts3fixes: egghuntlate result (switch on): would 116666=0, fixed 116667=1, errors 116668=0",
+            "ts3fixes: egghuntlate result (switch off): would 116666=1, fixed 116667=0, errors 116668=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

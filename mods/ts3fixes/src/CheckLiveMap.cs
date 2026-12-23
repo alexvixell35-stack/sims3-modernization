@@ -378,6 +378,8 @@ namespace Ts3Fixes
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
                 case "eclipsefog": return EpJoin(EpLive(typeof(EcfHook), 0), EpLive(typeof(VumHook), 0, "sVumTraits", sVumTraits, null, "sVumTraits", sVumTraits, "static", "sVumChance", sVumChance, typeof(float), "sVumChance", sVumChance, "static"));
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
+                case "eggcancelkeep": return EpJoin(EpLive(typeof(EghCleanupHook), 1), EpLive(typeof(EghDestroyHook), 0));
+                case "egghuntlate": return EpJoin(EpLive(typeof(EghCleanupHook), 1), EpLive(typeof(EghDestroyHook), 0));
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
                 case "elderoffworld": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));
                 case "elderservice": return EpJoin(EpLive(typeof(LngElderHook), 0), EpLive(typeof(LngPregnancyHook), 0));

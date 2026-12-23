@@ -695,6 +695,7 @@ namespace Ts3Fixes
             ApplyBuffPauseLeak();  // BuffPauseLeak.cs (docs/2135): buffpauseleak, ON (restores EA intent); handlers / hooks only when on at load
             ApplyHolidaySeasonLen(); // HolidaySeasonLen.cs (docs/2586): holidayseasonlen, ON; swaps HolidayManager.OnSeasonLengthChanged only when on at load
             ApplyBedTakeover();        // docs/12303 (BedTakeover.cs): bedtakenover, woohoosleepowner, partnerbed, ON (counts either way)
+            ApplyEggHunt1223();        // docs/12311 (EggHunt1223.cs): eggcancelkeep, egghuntlate, ON (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyStageChatCooldown();  // StageChatCooldown.cs (docs/2136): stagechatcooldown, ON; swaps ShowStage+ChatWithAudience.Run only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
@@ -2343,6 +2344,7 @@ namespace Ts3Fixes
         // [14180-14189] guestfoodleak (GuestFoodLeak.cs, docs/2543): 14180 would destroy (switch off at run time), 14181-14189 spare.
         // [116733-116741] loungenapsleep, rocknapdone (NapSleep.cs, docs/12314; block 116733-116752).
         // [116523-116552] petputupitems, petputupfree, showerwoohoowait, showerwoohoofail (PetShower.cs, docs/12304)
+        // [116663-116668] eggcancelkeep / egghuntlate (EggHunt1223.cs, docs/12311; block 116663-116682): would / fixed / errors each
         const int kCounterSlots = 116753;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3777,6 +3779,8 @@ namespace Ts3Fixes
                 case "bedtakenover": return Instantiator.kBedTakenOver;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
                 case "woohoosleepowner": return Instantiator.kWooHooSleepOwner;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
                 case "partnerbed": return Instantiator.kPartnerBed;  // BedTakeover.cs (docs/12303), ON (EA bug fix)
+                case "eggcancelkeep": return Instantiator.kEggCancelKeep;  // EggHunt1223.cs (docs/12311), ON (EA bug fix)
+                case "egghuntlate": return Instantiator.kEggHuntLate;  // EggHunt1223.cs (docs/12311), ON (EA bug fix)
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC

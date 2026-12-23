@@ -966,3 +966,5 @@ petputupitems_force,ForcePetShowerHandlers,Live,none: a new dog of the played fa
 petputupfree_force,ForcePetShowerHandlers,Live,none: the social worker's visit for a new dog of the played family ends after she has taken hold of it (docs/12304 repro),stress,,handler,none
 showerwoohoowait_force,ForcePetShowerHandlers,Live,none: another Sim is ordered to WooHoo with the selected Sim in the shower and has trips to make first (docs/12304 repro),stress,,handler,none
 showerwoohoofail_force,ForcePetShowerHandlers,Live,none: WooHoo in the shower is cancelled while the others are sent out (docs/12304 repro),stress,,handler,none
+eggcancelkeep_force,ForceEggHuntHandlers,Live,"none: the active Sim is sent to an egg of the Easter hunt and the walk is cancelled (docs/12311 repro)",stress,,handler,none
+egghuntlate_force,ForceEggHuntHandlers,Live,"none: an empty community lot is made a spring festival lot and the clock is moved through the daily clean-up and the hour of the refill (docs/12311 repro)",stress,,handler,none
