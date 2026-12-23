@@ -143,6 +143,7 @@ namespace Ts3Agent
             FctqSet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", d);
             if (sFctqCat.OppFelineFisherCompleted != (fish > 0)) throw new McpException("the setup of the challenge did not take");
             Terrain.CatFishHere i = new Terrain.CatFishHere();
+            i.Actor = sFctqSim;  // EA sets both, and its body reads this one
             i.InstanceActor = sFctqSim;
             FctqFish ask = (FctqFish)FctqFn(typeof(FctqFish), i, typeof(Terrain.CatFishHere), "GetCaughtFishType");
             int n = 0;
@@ -285,6 +286,8 @@ namespace Ts3Agent
                     Collecting k = FctqSkill<Collecting>(SkillNames.Collecting);
                     System.Collections.IDictionary d = FctqFlies(k);
                     bool done = k.IsGlowBugCollector();
+                    // simler90's core asks for 8 kinds itself, so with it there is no fault to show.
+                    if (done && ModOn("fireflyall") != true) throw new McpException("the installed Collecting.IsGlowBugCollector is complete with " + d.Count + " kinds already (simler90's core mod): run this in the load without it");
                     sFctqBug = !done;
                     sFctqWhat = "all " + d.Count + " kinds of fireflies of the game caught: Firefly Collector complete " + done;
                     break;
