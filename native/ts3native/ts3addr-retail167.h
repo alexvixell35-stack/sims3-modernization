@@ -312,10 +312,12 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00652C50, 0x00653590},
     {0x00654110, 0x006546E0},
     {0x00654CC0, 0x00000000},
+    {0x00654240, 0x00000000},
     {0x00655AFB, 0x0065612B},
     {0x00656277, 0x00000000},
     {0x00657650, 0x00657BF0},
     {0x006583E0, 0x00658830},
+    {0x006595B0, 0x00000000},
     {0x0065BB90, 0x0065BFE0},
     {0x0065BC20, 0x00000000},
     {0x0065DF90, 0x00000000},
@@ -607,6 +609,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00782BC0, 0x00782F50},
     {0x007868A0, 0x00786C80},
     {0x007868E0, 0x00786CC0},
+    {0x00787240, 0x00000000},
     {0x00788310, 0x007886A0},
     {0x007883C0, 0x00788750},
     {0x00788800, 0x00788B90},
@@ -1753,9 +1756,12 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
+// unresolved: 0x006595B0 no-retail-1.67-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00787240 no-retail-1.67-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00654240 no-retail-1.67-address native/ts3native/wpgather.cpp
+constexpr int ts3addr_count = 1728;
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
 // unresolved: 0x005BF1FB xref-none native/ts3native/vcallsites3.h:5
 // unresolved: 0x0060AA00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

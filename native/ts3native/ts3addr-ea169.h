@@ -310,6 +310,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00652C50, 0x006542A0},
     {0x00654110, 0x006553F0},
     {0x00654CC0, 0x00000000},
+    {0x00654240, 0x00000000},
     {0x00655AFB, 0x00656D9B},
     {0x00656277, 0x00657517},
     {0x00657650, 0x00658860},
@@ -317,6 +318,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0065BB90, 0x0065CC50},
     {0x0065BC20, 0x00000000},
     {0x0065DF90, 0x00000000},
+    {0x006595B0, 0x00000000},
     {0x0065E0D0, 0x0065F190},
     {0x0065EF77, 0x00000000},
     {0x0065F3DF, 0x00000000},
@@ -600,6 +602,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00782BC0, 0x00783D90},
     {0x007868A0, 0x00787A70},
     {0x007868E0, 0x00787AB0},
+    {0x00787240, 0x00000000},
     {0x00788310, 0x00789490},
     {0x007883C0, 0x00789540},
     {0x00788800, 0x00789980},
@@ -1722,6 +1725,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x004DAF06 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x00612640 no-ea-1.69-address native/ts3native/dxdiagcache.cpp ([Startup] DxDiagCache, no decrypted EA exe on hand)
+// unresolved: 0x006595B0 no-ea-1.69-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00787240 no-ea-1.69-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00654240 no-ea-1.69-address native/ts3native/wpgather.cpp
 // unresolved: 0x0061BCE0 no-ea-1.69-address native/ts3native/routespeed.cpp (docs/663)
 // unresolved: 0x00631A60 no-ea-1.69-address native/ts3native/ts3native.cpp:4941
 // unresolved: 0x0063DCB0 no-ea-1.69-address native/ts3native/connro.cpp (docs/670, docs/671)
@@ -1823,4 +1829,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+constexpr int ts3addr_count = 1714;
