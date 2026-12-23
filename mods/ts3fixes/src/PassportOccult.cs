@@ -8,7 +8,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // passportoccult (tuning kPassportOccult, docs/2096), default off. [verified, decompiled]
+    // passportoccult (tuning kPassportOccult, docs/2096), default on. [verified, decompiled]
     //
     // Passport.RemoveCommon (a sent Sim comes home, or the last Sim died) calls
     // OccultManager.AddOccultType(GetSimOccultInfo().OccultType, addOutfit, false, fromRestore: true) on the Sim, which is
@@ -24,10 +24,11 @@ namespace Ts3Fixes
     //
     // The hooks: Passport.RemoveCommon (private static) marks the return; OccultManager.AddOccultType, 4-argument overload
     // (DoorGen.cs swaps the 5-argument one, which this overload calls), reads the mark.
-    // Counters 10020-10024 (fixes-10020): [10020] re-adds skipped (on), [10021] would (off), [10022] errors, 10023-10024 spare.
+    // Counters 10020-10024 (fixes-10020): [10020] re-adds skipped (on), [10021] would (off), [10022] errors,
+    // [10023] returns seen, [10024] re-adds in a return whose occult is not in the list (EA runs; both arms).
     public static partial class Fixes
     {
-        const int kPoSkip = 10020, kPoWould = 10021, kPoErr = 10022;
+        const int kPoSkip = 10020, kPoWould = 10021, kPoErr = 10022, kPoReturns = 10023, kPoNotHeld = 10024;
         static FieldInfo sPoList;
         static int sPoInReturn;
         static string sPoWhy = "";
@@ -45,6 +46,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             return "passportoccult " + what + ": hooks=" + (EpSwapCount(typeof(PoReturnHook)) + EpSwapCount(typeof(PoAddHook))) + "/2 switch="
                 + (ShortcutOn("passportoccult") ? 1 : 0) + " skipped=" + c[kPoSkip] + " would=" + c[kPoWould] + " errors=" + c[kPoErr]
+                + " returns=" + c[kPoReturns] + " notheld=" + c[kPoNotHeld]
                 + (sPoWhy.Length > 0 ? " note=" + sPoWhy : "");
         }
 
@@ -60,6 +62,7 @@ namespace Ts3Fixes
                 if (list != null)
                     for (int i = 0; i < list.Count; i++)
                         if (list[i] != null && list[i].ClassOccultType == type) { inList = true; break; }
+                if (!inList) c[kPoNotHeld]++;
                 int act = PassportOccultCore.Decide(ShortcutOn("passportoccult"), true, fromRestore, inList);
                 if (act == PassportOccultCore.kWould) { c[kPoWould]++; return false; }
                 if (act != PassportOccultCore.kSkip) return false;
@@ -73,6 +76,7 @@ namespace Ts3Fixes
         {
             public static void RcHook(SimDescription performer, Passport.RemovalReasons removalReason)
             {
+                PatchCounters()[kPoReturns]++;
                 sPoInReturn++;
                 try { RcOrig(performer, removalReason); }
                 finally { sPoInReturn--; }

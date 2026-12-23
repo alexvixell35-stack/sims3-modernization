@@ -273867,7 +273867,7 @@
   {
     "id": "passportoccult-check",
     "bug": "docs/2096: Passport.RemoveCommon re-adds the occult a returning Sim still holds; VerifyOccultList drops the old instance without OnRemoval, its alarms and listeners leak (double vampire day/night alarms, werewolf/fairy moonrise listeners) and state without MergeOccultData is lost (vampire mSimsDrunkFrom/mSimsTurned, werewolf mConvertedSims, fairy counts, PlantSim saved skin/hair)",
-    "fix": "ts3fixes PassportOccult.cs: passportoccult (default off) skips that one re-add when the type's instance is still in the list",
+    "fix": "ts3fixes PassportOccult.cs: passportoccult (default on) skips that one re-add when the type's instance is still in the list",
     "save": "any world with Showtime (EP9); live case: an occult Sim in the active household (arm and status check)",
     "note": "Arms the switch and reads the hooks and counters back. Live case: send an active-household werewolf on a Passport gig, force the return; then count kMoonRise listeners for that Sim and its OccultWerewolf instance identity. Off: two listeners, new instance, mConvertedSims 0. On: one listener, same instance, skipped=+1.",
     "expect": "status line: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
@@ -273914,7 +273914,7 @@
       {
         "cmd": "patches",
         "args": {
-          "passportoccult": false
+          "passportoccult": true
         }
       }
     ]
@@ -273963,6 +273963,18 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "off before the return"
+          ]
+        },
+        "mustMatch": "hooks=2/2 ",
+        "waitS": 1,
+        "note": "OFF arm: both hooks are installed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Sims3.Gameplay.Passport.Passport.Remove",
           "args": [
             "@picked:1.SimDescription",
@@ -273972,6 +273984,17 @@
         },
         "waitS": 2,
         "note": "OFF arm: EA's public Passport.Remove(desc, Removed, showConfirmation false) -> RemoveCommon re-adds the vampire occult with fromRestore"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "off after the return"
+          ]
+        },
+        "waitS": 1,
+        "note": "OFF arm: the counts after the return (docs/2096 section 4 says how to read them)"
       },
       {
         "cmd": "patches",
@@ -274001,6 +274024,18 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "on before the return"
+          ]
+        },
+        "mustMatch": "hooks=2/2 ",
+        "waitS": 1,
+        "note": "ON arm: both hooks are installed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Sims3.Gameplay.Passport.Passport.Remove",
           "args": [
             "@picked:2.SimDescription",
@@ -274010,6 +274045,17 @@
         },
         "waitS": 2,
         "note": "ON arm: the same EA return on townie 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PassportOccultCheck",
+          "args": [
+            "on after the return"
+          ]
+        },
+        "waitS": 1,
+        "note": "ON arm: the counts after the return (docs/2096 section 4 says how to read them)"
       },
       {
         "cmd": "patches",
@@ -274034,6 +274080,14 @@
       }
     ],
     "regexCases": {
+      "hooks=2/2 ": {
+        "match": [
+          "passportoccult off before the return: hooks=2/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
+        ],
+        "noMatch": [
+          "passportoccult off before the return: hooks=1/2 switch=0 skipped=0 would=0 errors=0 returns=0 notheld=0"
+        ]
+      },
       "\"passportoccult\":false": {
         "match": [
           "{\"applied\":\"passportoccult\",\"passportoccult\":false,\"x\":true}"

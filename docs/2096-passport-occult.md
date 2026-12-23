@@ -1,6 +1,6 @@
 # 2096. A Sim back from a Passport gig gets its occult added again: the old instance's handlers leak and its state is lost (`passportoccult`)
 
-2026-12-18. Built from code, not yet run in game. Switch `passportoccult` (tuning `kPassportOccult`), default off; every
+2026-12-18. Built from code, not yet run in game. Switch `passportoccult` (tuning `kPassportOccult`), default on; every
 Sim (EA bug fix; no teleport, fake or save-path hook). Counters 10020-10024 (registry `fixes-10020`, taken with `--at` past
 9999 because every contributor block is full). Code: `mods/ts3fixes/src/PassportOccult.cs`, rule `PassportOccultCore.cs`,
 self-check `tools/selftest/passportoccult`, repro `passportoccult-check`.
@@ -49,7 +49,17 @@ the in-game check below shows it: compare the outfits after a return, off and on
 
 ## 4. Counters and proof needed
 
-[10020] re-adds skipped (on), [10021] would (off), [10022] errors, 10023-10024 spare. Proof: the live case in repro
+[10020] re-adds skipped (on), [10021] would (off), [10022] errors, [10023] returns seen (`RemoveCommon` entered), [10024] re-adds
+in a return whose occult is not in the list. The last two count in both arms.
+
+The forced repro `passportoccult-forced` failed once with no count in the off arm; the cause is open. It now asks for both hooks
+before each return and prints the status line after it. That line tells the cases apart:
+- hooks below 2/2: a hook is not installed.
+- returns=0: `Passport.Remove` did not reach `RemoveCommon`.
+- returns up, notheld up: EA asked for an occult that is not in the Sim's list (EA's restore while it creates an absent Sim counts here too).
+- returns up, would, skipped and notheld all 0: EA never asked for the re-add (it threw before, or had no Sim; its own catch hides both).
+
+Proof: the live case in repro
 `passportoccult-check`. Send an occult Sim on a gig, then read its listener count and instance identity. Off: two listeners
 and a new instance. On: one listener, the same instance, and skipped=+1. Also compare the outfits.
 
