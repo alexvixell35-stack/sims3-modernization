@@ -67,6 +67,6 @@ Queue `force-ownreleased-1223`, three repros. None is a real quit and second loa
 |---|---|---|
 | `rhexitstale-force` | stamps the held exit slots of one rabbit hole two days ahead: a Sim must share one at once. Control: a time of now waits | none in one build |
 | `alarmquit-force` | runs the world-quit step for the three starters and gives a handle left behind the number of a throwaway alarm | off: that alarm is gone |
-| `fightstaycap-force` (a first run on 2026-12-23 gave no verdict: the NPC did not wait in the fight within 90 s, and neither the step nor the log said why; now the NPC is put beside the fight, the step says what he does, and up to six NPCs are asked) | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none in one build |
+| `fightstaycap-force` (two runs on 2026-12-23 gave no verdict. EA ends a fight with one player at the fight's next sim-minute, so the NPC was in it for a moment only and the next step came too late. Now a task looks every tick and the check runs in the tick in which the NPC waits there; not run since) | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none in one build |
 
 Offline: `tools/selftest/alarmquit` and `tools/selftest/rhexitshare`.
