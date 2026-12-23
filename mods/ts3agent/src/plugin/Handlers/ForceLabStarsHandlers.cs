@@ -267,12 +267,14 @@ namespace Ts3Agent
             StateMachineClient smc = StateMachineClient.Acquire(sFlbSim, "Telescope");
             smc.SetActor("x", sFlbSim);
             smc.SetActor("telescope", sFlbScope);
-            smc.EnterState("x", "Enter");
-            smc.RequestState("x", "Loop Look");
-            FlbPut(sFlbScope, t, "mCurrentSim", sFlbSim);
-            FlbPut(sFlbScope, t, "mCurrentStateMachine", smc);
+            string step = "the animation to the telescope", first = null;
             try
             {
+                smc.EnterState("x", "Enter");
+                smc.RequestState("x", "Loop Look");
+                FlbPut(sFlbScope, t, "mCurrentSim", sFlbSim);
+                FlbPut(sFlbScope, t, "mCurrentStateMachine", smc);
+                step = "EA's look";
                 DateAndTime from = SimClock.CurrentTime();
                 if (ghost)
                 {
@@ -290,13 +292,19 @@ namespace Ts3Agent
                     sFlbWhat = "the star he named is unknown to the telescope " + !Telescope.DiscoveredObjects.Contains(sFlbStar) + ", a find of another save is known " + foreign + " (finds known " + Telescope.DiscoveredObjects.Count + ")";
                 }
             }
+            catch (ResetException) { smc.Dispose(); throw; }
+            catch (Exception e) { first = "setup: " + step + " failed: " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace; }
             finally
             {
                 FlbPut(sFlbScope, t, "mCurrentSim", null);
                 FlbPut(sFlbScope, t, "mCurrentStateMachine", null);
-                smc.RequestState("x", "Exit");
-                smc.Dispose();
             }
+            // Not in the finally: there the game lets nothing wait after an exception, and its own error took the place of the first one.
+            try { smc.RequestState("x", "Exit"); }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+            finally { smc.Dispose(); }
+            if (first != null) throw new McpException(first.Length > 600 ? first.Substring(0, 600) : first);
         }
 
         // The queue asks InteractionInstance.Test once more before it starts an order.
