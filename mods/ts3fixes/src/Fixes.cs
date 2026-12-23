@@ -844,6 +844,7 @@ namespace Ts3Fixes
             ApplyGradBeds();         // GradBeds.cs (docs/12287): murphyhalffree, gradguestgone, gradsoundonce, movekeeproommates, harpcolouralarm, selfregcancel; hooks only when on at load
             ApplyRoomiePets();         // RoomiePets.cs (docs/12288): petadoptcaller, roommatemarkgone, woohooresetend; hooks only when on at load
             ApplyOldLeads();         // OldLeads.cs (docs/12292): skipwishsplit, repairsmoke, nectarshock, chewcancel, digsitelast, raccoonwish; hooks only when on at load; after ApplyWishFeedbackKeep and ApplySeasonFix1214 (same methods)
+            ApplyOppOwn();             // OppOwn.cs (docs/12294): oppturninown, oppworkmoved, oppgiverback; hooks only when on at load; after ApplyCloudedAdvKeys and the parked-career hooks (same methods)
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2262,7 +2263,8 @@ namespace Ts3Fixes
         // [116253-116261] petadoptcaller / roommatemarkgone / woohooresetend (RoomiePets.cs, docs/12288; block 116253-116282): would / fixed / errors each, in that order.
         // [116293-116310] skipwishsplit / repairsmoke / nectarshock / chewcancel / digsitelast / raccoonwish (OldLeads.cs, docs/12292; block 116293-116322): would / fixed / errors each, in that order.
         // [116323-116331] cleanwishdone / rabbitwoohoofx / scratchwear (DoneOnly.cs, docs/12293; block 116323-116352): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116353;
+        // [116353-116364] oppturninown would / fixed / errors / put back after an import / second copies not added, oppworkmoved would / fixed / errors, oppgiverback would / target / giver / errors (OppOwn.cs, docs/12294; block 116353-116382).
+        const int kCounterSlots = 116383;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -4549,6 +4551,9 @@ namespace Ts3Fixes
                 case "chewcancel": return Instantiator.kChewcancel;  // OldLeads.cs (docs/12292): a pet that stops chewing early does not swallow the toy, ON (EA bug fix)
                 case "digsitelast": return Instantiator.kDigsitelast;  // OldLeads.cs (docs/12292): two Sims at one dig site do not both get the last find, OFF (takes a small gain from the player, EA's intent is open)
                 case "raccoonwish": return Instantiator.kRaccoonwish;  // OldLeads.cs (docs/12292): Play with a Raccoon also counts when the raccoon began the chase, ON (EA bug fix)
+                case "oppturninown": return Instantiator.kOppturninown;  // OppOwn.cs (docs/12294): an opportunity that ends takes only its own hand-in entry away, ON (EA bug fix)
+                case "oppworkmoved": return Instantiator.kOppworkmoved;  // OppOwn.cs (docs/12294): "go to work" counts at the current workplace, ON (EA bug fix)
+                case "oppgiverback": return Instantiator.kOppgiverback;  // OppOwn.cs (docs/12294): a giver whose Sim object was made anew is found again, ON (EA bug fix)
                 case "mausoleumghostguard": return Instantiator.kMausoleumGhostGuard;  // EA bug fix, ON, no household gate: also keeps a playable ghost out of the NPC household (SpawnPop.cs, docs/2043 §3)
                 case "straycap": return Instantiator.kStrayCap;  // EA cap fix, ON; household and selected pets are never sent home (StrayCap.cs, docs/2051)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;

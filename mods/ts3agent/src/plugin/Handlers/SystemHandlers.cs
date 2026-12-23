@@ -179,6 +179,7 @@ namespace Ts3Agent
             RegisterForceHolidaySeasonLen(); // ForceHolidaySeasonLenHandlers.cs, holidayseasonlen-force (docs/2586)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
             RegisterForceLeadfix(); // ForceLeadfixHandlers.cs, forced repros of docs/929 (missingkeyremove, emptylistguard, emptypickend)
+            RegisterForceOppOwn(); // ForceOppOwnHandlers.cs, docs/12294
         }
 
         static object Ping(Args a)

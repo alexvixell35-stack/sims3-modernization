@@ -16835,6 +16835,26 @@
       "what": "cleanwishdone 116323-116325, rabbitwoohoofx 116326-116328, scratchwear 116329-116331, the rest spare",
       "at": "2026-12-23T17:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12294",
+      "kind": "doc",
+      "from": 12294,
+      "to": 12294,
+      "by": "oppfix-build-1223",
+      "what": "oppturninown, oppworkmoved, oppgiverback",
+      "at": "2026-12-23T17:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116353",
+      "kind": "fixes",
+      "from": 116353,
+      "to": 116382,
+      "by": "oppfix-build-1223",
+      "what": "oppturninown 116353-116357, oppworkmoved 116358-116360, oppgiverback 116361-116364, the rest spare",
+      "at": "2026-12-23T17:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

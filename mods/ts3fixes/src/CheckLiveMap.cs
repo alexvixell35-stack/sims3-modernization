@@ -832,7 +832,10 @@ namespace Ts3Fixes
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
                 case "oppskillmax": return EpLive(typeof(Rp3StepHook), 0);
+                case "oppgiverback": return EpJoin(EpLive(typeof(OtxEndHook), 0), EpLive(typeof(OtxUpdateHook), 0));
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
+                case "oppturninown": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OtxBuildingHook), 0), EpLive(typeof(OtxComputerHook), 0)), EpLive(typeof(OtxEndHook), 0)), EpLive(typeof(OtxImportHook), 0)), EpLive(typeof(OtxUpdateHook), 0));
+                case "oppworkmoved": return EpJoin(EpJoin(EpLive(typeof(OtxEndHook), 0), EpLive(typeof(OtxUpdateHook), 0)), EpLive(typeof(OtxWorkHook), 0));
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
                 case "orphanroommate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfrFireHook), 0, "sFfrLotId", sFfrLotId, typeof(ulong)), EpLive(typeof(FfrHouseHook), 0)), EpLive(typeof(FfrReactHook), 0)), EpLive(typeof(FfrStartHook), 0));
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);

@@ -9,6 +9,7 @@
 # mindcontrolfx, theoryballoon (docs/12266), built 2026-12-23: default ON, so not listed.
 
 # petadoptcaller, roommatemarkgone, woohooresetend (docs/12288), built 2026-12-23: default ON, so not listed.
+# oppturninown, oppworkmoved, oppgiverback (docs/12294), built 2026-12-23: default ON, so not listed.
 # +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
 # murphyhalffree, gradguestgone, gradsoundonce, harpcolouralarm, selfregcancel (docs/12287), built 2026-12-23: default ON, so not listed.
 reachmemofirehh
