@@ -66,13 +66,19 @@ namespace Ts3Fixes
         // Once after a load: moodlets that stood still in the save. Only Sims with no order at all, so no chat can be going on.
         static void MdckHeal()
         {
-            try
-            {
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (s != null && s.InteractionQueue != null && s.InteractionQueue.Count == 0 && s.InteractionQueue.RunningInteraction == null) MdckStart(s);
-            }
+            Sim[] sims;
+            try { sims = Sims3.Gameplay.Queries.GetObjects<Sim>(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { MdckError("chatmoodstay", kMdckChat, e); }
+            catch (Exception e) { MdckError("chatmoodstay", kMdckChat, e); return; }
+            foreach (Sim s in sims)
+            {
+                try  // each for himself: one broken Sim must not keep the others from it
+                {
+                    if (s != null && s.InteractionQueue != null && s.InteractionQueue.Count == 0 && s.InteractionQueue.RunningInteraction == null) MdckStart(s);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MdckError("chatmoodstay", kMdckChat, e); }
+            }
         }
 
         public class MdckChatHook  // `this` is the social; its clean-up gives the moodlets, after both may have left the chat
