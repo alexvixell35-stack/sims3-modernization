@@ -14,9 +14,10 @@ namespace Ts3Fixes
     //   massagebackache [115050-115052] ON  a Deep Tissue or Swedish massage on the massage table also cures Backache and Overworked
     //                                       when the Sim is not Sore, as the day spa does
     //   vibrateamused   [115053-115055] ON  the vibrating bed gives EA's Amused with a time limit, not the one that belongs to the Fun bar
+    //   prankamused     [115056-115058] ON  the same for a booby trap, a fairy trap and mixology advice from a bartender
     public static partial class Fixes
     {
-        const int kMduBack = 115050, kMduBed = 115053;
+        const int kMduBack = 115050, kMduBed = 115053, kMduPrank = 115056;
         const BindingFlags kMduAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). MduDone counts fixed, or an error when the changed state
@@ -44,7 +45,7 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("massagebackache") && MduHave("massagebackache", sMduWhat, "GiveMassage.mMassInfo") && MduHave("massagebackache", sMduWho, "GiveMassage.mMassagee"))
                 Patch(sMduGive, "GiveLoopDelegate", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(MduMassageHook), "LoopHook", "LoopOrig");
-            if (ShortcutOn("vibrateamused"))
+            if (ShortcutOn("vibrateamused") || ShortcutOn("prankamused"))
                 Patch(typeof(BuffManager), "AddBuff", new Type[] { typeof(BuffNames), typeof(int), typeof(float), typeof(bool), typeof(MoodAxis), typeof(Origin), typeof(bool) }, typeof(MduBedHook), "AddHook", "AddOrig");
         }
 
@@ -61,6 +62,12 @@ namespace Ts3Fixes
         internal static bool MduHeals(MassageTable.MassageType t) { return t == MassageTable.MassageType.DeepTissue || t == MassageTable.MassageType.Swedish; }
 
         internal static bool MduBedAmused(BuffNames guid, Origin origin) { return guid == BuffNames.Amused && origin == Origin.FromVibratingBed; }
+
+        // The origins of EA's other places that give Amused for one event. The Fun bar's own has the origin None.
+        internal static bool MduPrankAmused(BuffNames guid, Origin origin)
+        {
+            return guid == BuffNames.Amused && (origin == Origin.FromPrankWhoopeeCushion || origin == Origin.FromPrankComputer || origin == Origin.FromFairy || origin == Origin.FromBartenderMixologyAdvice);
+        }
 
         // ---- massagebackache ---------------------------------------------------------------------------------------------
 
@@ -86,17 +93,23 @@ namespace Ts3Fixes
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
         }
 
-        // ---- vibrateamused -----------------------------------------------------------------------------------------------
+        // ---- vibrateamused, prankamused ---------------------------------------------------------------------------------
 
         public class MduBedHook
         {
             // BedVibrate and CuddleRelaxingVibrate are the only two that use this origin.
             public bool AddHook(BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer)
             {
-                if (!MduBedAmused(guid, origin) || !MduTry("vibrateamused", kMduBed)) return AddOrig(guid, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer);
-                bool added = AddOrig(BuffNames.AmusedWithTimeout, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer);
-                if (added) MduDone(((BuffManager)(object)this).HasElement(BuffNames.AmusedWithTimeout), kMduBed);
-                return added;
+                bool bed = MduBedAmused(guid, origin);
+                int would = bed ? kMduBed : kMduPrank;
+                // Refused: EA's table lets a Plumbot with the humor chip have Amused, and no Plumbot the timed one. Then EA's own stays.
+                if (!(bed || MduPrankAmused(guid, origin)) || !MduTry(bed ? "vibrateamused" : "prankamused", would)
+                    || !AddOrig(BuffNames.AmusedWithTimeout, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer))
+                    return AddOrig(guid, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer);
+                MduDone(((BuffManager)(object)this).HasElement(BuffNames.AmusedWithTimeout), would);
+                // Told true, the bartender talk looks up Amused by name to see whether it is a bad moodlet, and would find null. Told
+                // false, it counts the talk as a good one, which is what EA does with Amused.
+                return origin != Origin.FromBartenderMixologyAdvice;
             }
             public bool AddOrig(BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer) { return false; }
         }

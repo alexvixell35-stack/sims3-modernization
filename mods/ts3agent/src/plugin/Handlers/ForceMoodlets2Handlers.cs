@@ -10,6 +10,9 @@ using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.Seating;
 using Sims3.Store.Objects;
 
 namespace Ts3Agent
@@ -22,10 +25,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("massagebackache_force", delegate (Args a) { return FmdRun(a, 0); });
             Dispatcher.Register("vibrateamused_force", delegate (Args a) { return FmdRun(a, 1); });
+            Dispatcher.Register("prankamused_force", delegate (Args a) { return FmdRun(a, 2); });
         }
 
-        static readonly string[] kFmdSwitch = { "massagebackache", "vibrateamused" };
-        static readonly int[] kFmdWould = { 115050, 115053 };
+        static readonly string[] kFmdSwitch = { "massagebackache", "vibrateamused", "prankamused" };
+        static readonly int[] kFmdWould = { 115050, 115053, 115056 };
         const BindingFlags kFmdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFmdBase;
         static bool sFmdSet;
@@ -78,6 +82,45 @@ namespace Ts3Agent
             m.UpdateMotiveBuffs(s, CommodityKind.Fun, value);
         }
 
+        // A trap object that is not armed: an armed one would be used up.
+        static T FmdTrap<T>() where T : class, IGameObject, IBoobyTrap
+        {
+            foreach (T o in Sims3.Gameplay.Queries.GetObjects<T>())
+                if (o != null && o.InWorld && !(o is HoloComputer) && o.BoobyTrapComponent != null && !o.BoobyTrapComponent.TrapSet) return o;
+            return null;
+        }
+
+        // An adult townsperson on a lot whom every trap amuses, with no moodlet of an earlier trap.
+        static Sim FmdPranked(params IBoobyTrap[] traps)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.SimDescription.IsRobot || s.IsEP11Bot
+                    || s.Service != null || s.Household == null || s.LotCurrent == null || s.BuffManager.HasAnyElement(BuffNames.PrankedPositive, BuffNames.AmusedWithTimeout)) continue;
+                bool all = true;
+                foreach (IBoobyTrap t in traps) all &= t == null || s.TraitManager.HasAnyElement(t.BoobyTrapComponent.TrapTuning.PositivePrankTraits);
+                if (all) return s;
+            }
+            throw new McpException("no adult townsperson on a lot who likes pranks");
+        }
+
+        // One moodlet, then the Fun bar's update; "True" when the Sim still has the timed Amused.
+        static string FmdAmused(Sim s, IBoobyTrap trap, Origin line)
+        {
+            BuffManager bm = s.BuffManager;
+            bm.RemoveElement(BuffNames.AmusedWithTimeout);
+            FmdFun(s, 80);
+            if (trap != null) trap.TriggerTrap(s);
+            else if (bm.AddElement(BuffNames.Amused, line) && line == Origin.FromBartenderMixologyAdvice && bm.GetElement(BuffNames.Amused) == null)
+                throw new McpException("control: EA's bartender talk would find no Amused after it was told that the Sim got it");
+            if (!bm.HasAnyElement(BuffNames.Amused, BuffNames.AmusedWithTimeout)) throw new McpException("control: no Amused at all from " + (trap == null ? line.ToString() : trap.GetType().Name));
+            FmdFun(s, 80);
+            if (bm.HasElement(BuffNames.Amused)) throw new McpException("control: the Fun bar at 80 left its Amused");
+            bool there = bm.HasElement(BuffNames.AmusedWithTimeout);
+            sFmdBug |= !there;
+            return there.ToString();
+        }
+
         static object FmdRun(Args a, int part)
         {
             RequireLive();
@@ -87,7 +130,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFmdSet; FmdUndo(); return r; }
             if (!sFmdSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 115055) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 115058) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFmdBase = (int[])c.Clone(); FmdTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFmdBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -150,6 +193,23 @@ namespace Ts3Agent
                     sFmdWhat = "Fun 80: the bed's Amused stays " + full + " (the one of the Fun bar gone " + gone + "); Fun 30: next to the Fun bar's one " + both + ", minutes " + (timed == null ? "none" : timed.mTimeoutCount.ToString("0"));
                     break;
                 }
+                case "prankamused":
+                {
+                    IBoobyTrap chair = FmdTrap<ChairDining>(), sofa = FmdTrap<MultiSeatObject>(), pc = FmdTrap<Computer>();
+                    if (chair == null) chair = FmdTrap<ChairBarStool>();
+                    if (chair == null && sofa == null && pc == null) throw new McpException("no chair, sofa or computer in this world");
+                    Sim s = FmdPranked(chair, sofa, pc);
+                    sFmdSim = s;
+                    sFmdBug = false;
+                    string w = "Amused after the Fun bar's update: chair " + (chair == null ? "none here" : FmdAmused(s, chair, Origin.None)) + ", sofa " + (sofa == null ? "none here" : FmdAmused(s, sofa, Origin.None))
+                        + ", computer " + (pc == null ? "none here" : FmdAmused(s, pc, Origin.None)) + ", fairy trap " + FmdAmused(s, null, Origin.FromFairy) + ", bartender " + FmdAmused(s, null, Origin.FromBartenderMixologyAdvice);
+                    BuffInstance timed = s.BuffManager.GetElement(BuffNames.AmusedWithTimeout);
+                    s.BuffManager.RemoveElement(BuffNames.AmusedWithTimeout);
+                    FmdFun(s, 30);
+                    if (!s.BuffManager.HasElement(BuffNames.Amused) || s.BuffManager.HasElement(BuffNames.AmusedWithTimeout)) throw new McpException("control: Fun at 30 did not give its own Amused");
+                    sFmdWhat = w + ", minutes " + (timed == null ? "none" : timed.mTimeoutCount.ToString("0"));
+                    break;
+                }
             }
         }
 
@@ -164,7 +224,7 @@ namespace Ts3Agent
         {
             if (sFmdSim != null && !sFmdSim.HasBeenDestroyed)
             {
-                foreach (BuffNames b in new BuffNames[] { BuffNames.Backache, BuffNames.Overworked, BuffNames.AmusedWithTimeout }) sFmdSim.BuffManager.RemoveElement(b);
+                foreach (BuffNames b in new BuffNames[] { BuffNames.Backache, BuffNames.Overworked, BuffNames.AmusedWithTimeout, BuffNames.PrankedPositive }) sFmdSim.BuffManager.RemoveElement(b);
                 FmdFun(sFmdSim, (int)sFmdSim.Motives.GetValue(CommodityKind.Fun));
             }
             sFmdSim = null;

@@ -324298,5 +324298,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "prankamused-force",
+    "bug": "a booby trap (chair, bar stool, sofa, computer), a fairy trap (sofa, mailbox, outside bin, portal) and mixology advice from a bartender give the Amused moodlet that belongs to the Fun bar. It has no time limit, and the Fun bar takes it away at its next update when Fun is not between 10 and 49 (docs/12245)",
+    "fix": "ts3fixes Moodlets2.cs: prankamused (default on, EA bug fix, moodlet and duration EA's), docs/12245",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with a trait that likes pranks sets off a trap, or a Sim asks a bartender for mixology advice and gets the good outcome. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115056 up). on: 'verdict: FIXED' (fixed 115057 up). errors 115058 = 0.",
+    "switches": [
+      "prankamused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prankamused": false
+        },
+        "mustMatch": "\"prankamused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a townsperson who likes pranks sets off EA's own trap code on a chair, a sofa and a computer, and EA's own line gives the moodlet of a fairy trap and of a bartender's advice, all with the moodlets of Fun 80"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankamusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prankamused": true
+        },
+        "mustMatch": "\"prankamused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a townsperson who likes pranks sets off EA's own trap code on a chair, a sofa and a computer, and EA's own line gives the moodlet of a fairy trap and of a bartender's advice, all with the moodlets of Fun 80"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankamusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prankamused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prankamused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "prankamused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"prankamused force (switch off): Amused after the Fun bar's update: chair False, sofa False, computer False, fairy trap False, bartender False, minutes none; would 5, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"prankamused force (switch on): Amused after the Fun bar's update: chair True, sofa True, computer True, fairy trap True, bartender True, minutes 240; would 0, fixed 5, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"prankamused force (switch off): Amused after the Fun bar's update: chair False, sofa False, computer False, fairy trap False, bartender False, minutes none; would 5, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"prankamused force (switch on): Amused after the Fun bar's update: chair True, sofa True, computer True, fairy trap True, bartender True, minutes 240; would 0, fixed 5, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"prankamused force (switch off): Amused after the Fun bar's update: chair False, sofa False, computer False, fairy trap False, bartender False, minutes none; would 5, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"prankamused force (switch on): Amused after the Fun bar's update: chair True, sofa True, computer True, fairy trap True, bartender True, minutes 240; would 0, fixed 5, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"prankamused\":false": {
+        "match": [
+          "{\"prankamused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"prankamused\":true}"
+        ]
+      },
+      "\"prankamused\":true": {
+        "match": [
+          "{\"prankamused\":true}"
+        ],
+        "noMatch": [
+          "{\"prankamused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prankamused result (switch off): would 115056=1, fixed 115057=0, errors 115058=0"
+        ],
+        "noMatch": [
+          "prankamused result (switch on): would 115056=1, fixed 115057=1, errors 115058=0",
+          "prankamused result (switch off): would 115056=0, fixed 115057=0, errors 115058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "prankamused result (switch on): would 115056=1, fixed 115057=1, errors 115058=0"
+        ],
+        "noMatch": [
+          "prankamused result (switch off): would 115056=1, fixed 115057=0, errors 115058=0",
+          "prankamused result (switch on): would 115056=1, fixed 115057=1, errors 115058=2",
+          "prankamused result (switch on): would 115056=1, fixed 115057=0, errors 115058=0"
+        ]
+      }
+    }
   }
 ]
