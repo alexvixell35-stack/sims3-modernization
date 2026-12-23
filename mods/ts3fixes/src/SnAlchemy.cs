@@ -64,6 +64,32 @@ namespace Ts3Fixes
 
         static void ApsDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
 
+        const int kApsGoneTicks = 30;  // ours: how many simulator ticks a destroyed object may take to go
+
+        // Destroys o and counts later: the simulator drops the object after Destroy has returned, so HasBeenDestroyed still says false here.
+        static void ApsDestroy(string sw, GameObject o, int would)
+        {
+            o.Destroy();
+            Simulator.AddObject(new LoopTask(delegate
+            {
+                for (int i = 0; i < kApsGoneTicks && !o.HasBeenDestroyed; i++) Simulator.Sleep(0u);
+                ApsDone(o.HasBeenDestroyed, would);
+                if (!o.HasBeenDestroyed) DiagLine(sw + ": " + o.GetType().Name + " is still there " + kApsGoneTicks + " ticks after Destroy");
+            }));
+        }
+
+        static readonly List<string> sApsThrew = new List<string>();
+
+        // Counts an exception and writes its text once per switch and type.
+        static void ApsThrew(string sw, int would, Exception e)
+        {
+            PatchCounters()[would + 2]++;
+            string kind = sw + ": threw " + e.GetType().Name;
+            if (sApsThrew.Contains(kind)) return;
+            sApsThrew.Add(kind);
+            DiagLine(kind + ": " + e);
+        }
+
         static bool ApsHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -157,14 +183,14 @@ namespace Ts3Fixes
                 if (fate == 0 || !ApsTry("potionreset", kApsReset)) return;
                 p.UnParent();
                 p.ResetBindPoseWithRotation();
-                if (fate == 2) { p.Destroy(); ApsDone(p.HasBeenDestroyed, kApsReset); return; }
+                if (fate == 2) { ApsDestroy("potionreset", p, kApsReset); return; }
                 p.mHideIdleVFX = false;
                 // TryToAdd destroys an elixir given to an NPC and still says true (Inventory.AddInternal); TryToAddTemporary keeps it
                 if (a.IsNPC) a.Inventory.TryToAddTemporary(p); else a.Inventory.TryToAdd(p);
                 ApsDone(!p.HasBeenDestroyed && p.InInventory, kApsReset);
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kApsReset + 2]++; }
+            catch (Exception e) { ApsThrew("potionreset", kApsReset, e); }
         }
 
         public class ApsResetHook
@@ -467,12 +493,11 @@ namespace Ts3Fixes
             try
             {
                 if (s == null || s.HasBeenDestroyed || s.Position != Vector3.OutOfWorld || !ApsTry("alchspawnerfail", kApsSpawner)) return s;
-                s.Destroy();
-                ApsDone(s.HasBeenDestroyed, kApsSpawner);
+                ApsDestroy("alchspawnerfail", s, kApsSpawner);
                 return null;  // both callers test the type, so null is skipped
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kApsSpawner + 2]++; return s; }
+            catch (Exception e) { ApsThrew("alchspawnerfail", kApsSpawner, e); return s; }
         }
 
         public class ApsSpawnerHook

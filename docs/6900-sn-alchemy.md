@@ -56,6 +56,8 @@ is tried, then the old trait returns. The trait itself is never picked as its ow
 - `LearnARecipe` (books) does not check the challenges, research does. The last recipe from a book announces nothing until the next elixir.
 - `CreateAndPlaceSpawner` ignores a failed placement. The insect and gem spawners stay outside the world, count for no lot, and every
   research session makes two more. The bot station has the same method. Fix: destroy it. The next session tries again.
+  The first game run destroyed it and counted an error: `HasBeenDestroyed` is still false right after `Destroy()`, the simulator drops
+  the object later. The counter is set by a task that waits for that (also in `potionreset`). Not yet run in game again.
 - `Cleanup` of research and mixing puts out the station's candles and bubbles even when that Sim never arrived. Fix: not while somebody
   else uses the station.
 
