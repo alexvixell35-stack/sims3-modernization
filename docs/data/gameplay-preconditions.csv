@@ -252,7 +252,6 @@ footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harnes
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
 occultbabypool_force,ForceCrossPackHandlers,Live,"none (forced repro, test set-up): nothing to set up; EA's own draw is made 400 times",stress,,handler,none
-joblotep5_force,ForceCrossPackHandlers,Live,"none (forced repro, test set-up): a community lot is picked; the lot gets the type of the Ambitions fire station, the Pets fire station and the Pets salon for a moment, and EA's test is asked each time",stress,,handler,none
 prefbikegroup_force,ForceCrossPackHandlers,Live,"none (forced repro, test set-up): a bicycle in the active Sim's pocket, set as preferred; EA's vehicle search is asked once with bikes and once without",stress,,handler,none
 swimwearplaces_force,ForceCrossPackHandlers,Live,"none (forced repro, test set-up): a Sim on a community lot without a pool is picked; the Sim wears swimwear for a moment, and EA's test runs on an ordinary lot, a diving lot and a port",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

@@ -28,7 +28,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kOccultbabypool value="True" />
-    <kJoblotep5 value="True" />
     <kPrefbikegroup value="True" />
     <kSwimwearplaces value="True" />
     <kInstantiator value="True" />

@@ -24,18 +24,16 @@ namespace Ts3Agent
         static void RegisterForceCrossPack()
         {
             Dispatcher.Register("occultbabypool_force", delegate (Args a) { return FxpRun(a, 0); });
-            Dispatcher.Register("joblotep5_force", delegate (Args a) { return FxpRun(a, 1); });
-            Dispatcher.Register("prefbikegroup_force", delegate (Args a) { return FxpRun(a, 2); });
-            Dispatcher.Register("swimwearplaces_force", delegate (Args a) { return FxpRun(a, 3); });
+            Dispatcher.Register("prefbikegroup_force", delegate (Args a) { return FxpRun(a, 1); });
+            Dispatcher.Register("swimwearplaces_force", delegate (Args a) { return FxpRun(a, 2); });
         }
 
-        static readonly string[] kFxpSwitch = { "occultbabypool", "joblotep5", "prefbikegroup", "swimwearplaces" };
-        static readonly int[] kFxpWould = { 114350, 114353, 114356, 114359 };
+        static readonly string[] kFxpSwitch = { "occultbabypool", "prefbikegroup", "swimwearplaces" };
+        static readonly int[] kFxpWould = { 114350, 114356, 114359 };
         const BindingFlags kFxpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFxpBase;
         static bool sFxpSet;
         delegate OccultTypes FxpDraw();
-        delegate bool FxpLotFn(Lot l);
         static Lot sFxpLot;
         static Sim sFxpSim;
         static Bicycle sFxpBike;
@@ -95,12 +93,6 @@ namespace Ts3Agent
             string sw = kFxpSwitch[part];
             switch (sw)
             {
-                case "joblotep5":
-                {
-                    foreach (Lot l in LotManager.AllLots) if (l != null && l.IsCommunityLot && !l.IsWorldLot) { sFxpLot = l; break; }
-                    if (sFxpLot == null) throw new McpException("no community lot");
-                    break;
-                }
                 case "prefbikegroup":
                 {
                     Sim a = Sim.ActiveActor;
@@ -154,25 +146,6 @@ namespace Ts3Agent
                     foreach (KeyValuePair<OccultTypes, int> k in seen) list += (list == "" ? "" : ", ") + k.Key + " " + k.Value;
                     sFxpBug = bad > 0;
                     sFxpWhat = "400 draws, " + bad + " of them nothing a baby can be (" + list + ")";
-                    break;
-                }
-                case "joblotep5":
-                {
-                    FxpLotFn known = (FxpLotFn)Delegate.CreateDelegate(typeof(FxpLotFn), typeof(Sims3.Gameplay.Careers.Occupation).GetMethod("IsLotAnActiveCareerLocation", kFxpAll));  // bind-ok: static
-                    bool ep2, station, salon;
-                    FxpType(CommercialLotSubType.kEP2_FireStation);
-                    try
-                    {
-                        ep2 = known(sFxpLot);
-                        FxpType(CommercialLotSubType.kEP5_FireStation);
-                        station = known(sFxpLot);
-                        FxpType(CommercialLotSubType.kEP5_Salon);
-                        salon = known(sFxpLot);
-                    }
-                    finally { FxpLotBack(); }
-                    if (!ep2) throw new McpException("the Ambitions fire station is not known as a job lot either");
-                    sFxpBug = !station && !salon;
-                    sFxpWhat = "known as job lot: Ambitions fire station " + ep2 + ", Pets fire station " + station + ", Pets salon " + salon;
                     break;
                 }
                 case "prefbikegroup":

@@ -4,7 +4,6 @@ using System.Reflection;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
-using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Vehicles;
@@ -19,12 +18,11 @@ namespace Ts3Fixes
     // No tuning value changes. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   occultbabypool  [114350-114352] the "Magic in the Air" draw holds only life states a baby can have
-    //   joblotep5       [114353-114355] the Pets copies of the fire station and the salon are known as job lots
     //   prefbikegroup   [114356-114358] a preferred bike or broom is not handed out when the caller said no bikes
     //   swimwearplaces  [114359-114361] swimwear is fine on diving lots, at ports and on houseboats
     public static partial class Fixes
     {
-        const int kXpkBaby = 114350, kXpkJob = 114353, kXpkBike = 114356, kXpkSwim = 114359;
+        const int kXpkBaby = 114350, kXpkBike = 114356, kXpkSwim = 114359;
         const BindingFlags kXpkAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). XpkDone counts fixed, or an error when the changed state
@@ -51,8 +49,6 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("occultbabypool"))
                 Patch(typeof(Pregnancy), "GetAllowedOccultsForRandomOccultMutation", new Type[0], typeof(XpkPoolHook), "PoolHook", "PoolOrig");
-            if (ShortcutOn("joblotep5"))
-                Patch(typeof(Occupation), "IsLotAnActiveCareerLocation", new Type[] { typeof(Lot) }, typeof(XpkLotHook), "LotHook", "LotOrig");
             if (ShortcutOn("prefbikegroup"))
                 Patch(typeof(Sim), "GetOwnedAndUsableVehicle", new Type[] { typeof(Lot), typeof(bool), typeof(bool), typeof(bool), typeof(bool) }, typeof(XpkRideHook), "RideHook", "RideOrig");
             if (ShortcutOn("swimwearplaces") && XpkHave("swimwearplaces", sXpkOutfit, "Sim.mVisibleOutfitInfo") && XpkHave("swimwearplaces", sXpkPending, "Sim.mPendingOutfitInfo")
@@ -65,8 +61,6 @@ namespace Ts3Fixes
         // Entries of the draw that no baby can have: None is no occult at all, EA's AddOccultType has no class for Ghost, a robot has to be
         // an adult, and a time traveler is one person with his own traits who never ages.
         internal static bool XpkNoBaby(OccultTypes t) { return t == OccultTypes.None || t == OccultTypes.Ghost || t == OccultTypes.Robot || t == OccultTypes.TimeTraveler; }
-
-        internal static bool XpkJobLot(CommercialLotSubType t) { return t == CommercialLotSubType.kEP5_FireStation || t == CommercialLotSubType.kEP5_Salon; }
 
         // EA's answer is the preferred vehicle although it is a bike or broom and none was asked for. A vehicle of the running action or a
         // reserved one was chosen for this trip and stays.
@@ -94,20 +88,6 @@ namespace Ts3Fixes
                 return l;
             }
             public static List<OccultTypes> PoolOrig() { return null; }
-        }
-
-        // ---- joblotep5 ---------------------------------------------------------------------------------------------------
-
-        public class XpkLotHook
-        {
-            public static bool LotHook(Lot l)
-            {
-                bool r = LotOrig(l);
-                if (r || l == null || !XpkJobLot(l.CommercialLotSubType) || !XpkTry("joblotep5", kXpkJob)) return r;
-                XpkDone(true, kXpkJob);
-                return true;
-            }
-            public static bool LotOrig(Lot l) { return false; }
         }
 
         // ---- prefbikegroup -----------------------------------------------------------------------------------------------

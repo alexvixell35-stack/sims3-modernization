@@ -14168,7 +14168,7 @@
       "from": 12227,
       "to": 12227,
       "by": "mail-school-build-1222",
-      "what": "occultbabypool, joblotep5, prefbikegroup, swimwearplaces",
+      "what": "occultbabypool, prefbikegroup, swimwearplaces",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 114350,
       "to": 114399,
       "by": "mail-school-build-1222",
-      "what": "occultbabypool 114350-114352, joblotep5 114353-114355, prefbikegroup 114356-114358, swimwearplaces 114359-114361, the rest spare",
+      "what": "occultbabypool 114350-114352, 114353-114355 unused, prefbikegroup 114356-114358, swimwearplaces 114359-114361, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
     }
