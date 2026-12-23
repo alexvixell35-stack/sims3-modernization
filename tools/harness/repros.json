@@ -270679,6 +270679,217 @@
     ]
   },
   {
+    "id": "fryerfritter-forced",
+    "bug": "Every Vegas deep fryer listens globally for the 'fritter got its ice cream' event and OnFritterGotIceCream has no target test: one fritter rewrites every fryer's last plate, and a fryer that never served throws, so EventTracker drops its listener for the session (docs/2169)",
+    "fix": "ts3fixes FryerFritter.cs: fryerfritter (+hh), docs/2169",
+    "save": "Baseline-BP (needs the Store's DeepFryerVegas in the install; buy_object must_place fails clearly when it is missing)",
+    "note": "Case trace (ilspycmd, Sims3StoreObjects): DeepFryerVegas.OnStartup adds EventTracker.AddListener((EventTypeId)287454023, OnFritterGotIceCream, null, null), a global listener; IceCreamMaker+MakeDeepFriedIceCreamFritter.Run sends EventTracker.SendEvent(287454023, Actor, Target.GetClosestDeepFryer(Actor)); EventTracker.ProcessEvent runs it synchronously on every listener and removes a listener whose handler throws. OnFritterGotIceCream casts mFoodContainer (null on a fryer that never served) and calls DestroyContainedFood: NullReferenceException. The repro buys two fresh fryers on the home lot (never served, so no plate and the active Sim is on no plate) and sends EA's event with the active Sim as the cook and the closest fryer as the target (repro_fryerfritter). Hook FfLeaveAlone: cook set, plate null -> RunOnThisFryer false -> leave alone; the fryers stand on the active household's lot, so both switches are set in the arms. Off: would 11251 +1 per fryer, EA's handler throws and its listener is dropped. On: fixed 11250 +1 per fryer, ListenerAction.Keep. Fresh fryers in the ON arm (the OFF arm's listeners are gone). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: fryerfritter_would >= 1, EA's behaviour kept; ON arm: fryerfritter_fixed >= 1; fryerfritter_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "fryerfritter_would>=1,fryerfritter_fixed>=1,fryerfritter_errors<1",
+    "regexCases": {
+      "\"fryerfritter\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"fryerfritter\":false,\"fryerfritter_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fryerfritter\":true,\"fryerfritter_errors\":0}"
+        ]
+      },
+      "\"where\":\"placed\"": {
+        "match": [
+          "{\"id\":\"2\",\"name\":\"Deep Fryer\",\"price\":0,\"where\":\"placed\",\"funds\":100}"
+        ],
+        "noMatch": [
+          "{\"id\":\"2\",\"name\":\"Deep Fryer\",\"price\":0,\"where\":\"family inventory\",\"funds\":100}"
+        ]
+      },
+      "\"no_plate\":[1-9]": {
+        "match": [
+          "{\"fryers\":2,\"no_plate\":2,\"target\":\"5\",\"cook\":\"A B\",\"sent\":true}"
+        ],
+        "noMatch": [
+          "{\"fryers\":2,\"no_plate\":0,\"target\":\"5\",\"cook\":\"A B\",\"sent\":true}"
+        ]
+      },
+      "\"fryerfritter_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"fryerfritter_would\":1,\"fryerfritter_errors\":0}",
+          "{\"fryerfritter_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"fryerfritter_would\":0,\"fryerfritter_errors\":0}"
+        ]
+      },
+      "\"fryerfritter\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"fryerfritter\":true,\"fryerfritter_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"fryerfritter\":false,\"fryerfritter_errors\":0}"
+        ]
+      },
+      "\"fryerfritter_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"fryerfritter_fixed\":1,\"fryerfritter_errors\":0}",
+          "{\"fryerfritter_fixed\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"fryerfritter_fixed\":0,\"fryerfritter_errors\":0}"
+        ]
+      },
+      "\"fryerfritter_errors\":0[,}]": {
+        "match": [
+          "{\"fryerfritter_fixed\":1,\"fryerfritter_errors\":0,\"x\":1}",
+          "{\"fryerfritter_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"fryerfritter_fixed\":1,\"fryerfritter_errors\":3}",
+          "{\"fryerfritter_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fryerfritter": false,
+          "fryerfritterhh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"fryerfritter\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DeepFryerVegas",
+          "free": true,
+          "must_place": true,
+          "label": "fryer1"
+        },
+        "waitS": 3,
+        "note": "OFF arm: first fresh Vegas deep fryer (Store object) on the home lot",
+        "mustMatch": "\"where\":\"placed\"",
+        "hollow": "no DeepFryerVegas could be placed (Store content missing?)",
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DeepFryerVegas",
+          "free": true,
+          "must_place": true,
+          "label": "fryer2"
+        },
+        "waitS": 3,
+        "note": "OFF arm: second fresh fryer: the event reaches both",
+        "mustMatch": "\"where\":\"placed\"",
+        "hollow": "no second DeepFryerVegas could be placed",
+        "max": 300
+      },
+      {
+        "cmd": "repro_fryerfritter",
+        "args": {},
+        "waitS": 2,
+        "note": "OFF arm: EA's fritter-got-ice-cream event, cook = active Sim, target = closest fryer",
+        "mustMatch": "\"no_plate\":[1-9]",
+        "hollow": "no fryer without a plate got the event",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"fryerfritter_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fryerfritter": true,
+          "fryerfritterhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"fryerfritter\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DeepFryerVegas",
+          "free": true,
+          "must_place": true,
+          "label": "fryer1"
+        },
+        "waitS": 3,
+        "note": "ON arm: first fresh Vegas deep fryer (Store object) on the home lot (fresh state)",
+        "mustMatch": "\"where\":\"placed\"",
+        "hollow": "no DeepFryerVegas could be placed (Store content missing?)",
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DeepFryerVegas",
+          "free": true,
+          "must_place": true,
+          "label": "fryer2"
+        },
+        "waitS": 3,
+        "note": "ON arm: second fresh fryer: the event reaches both (fresh state)",
+        "mustMatch": "\"where\":\"placed\"",
+        "hollow": "no second DeepFryerVegas could be placed",
+        "max": 300
+      },
+      {
+        "cmd": "repro_fryerfritter",
+        "args": {},
+        "waitS": 2,
+        "note": "ON arm: EA's fritter-got-ice-cream event, cook = active Sim, target = closest fryer (fresh state)",
+        "mustMatch": "\"no_plate\":[1-9]",
+        "hollow": "no fryer without a plate got the event",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"fryerfritter_fixed\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"fryerfritter_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fryerfritter": true,
+          "fryerfritterhh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "bought fryers removed"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,216 +274074,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fryerfritter-forced",
-    "bug": "Every Vegas deep fryer listens globally for the 'fritter got its ice cream' event and OnFritterGotIceCream has no target test: one fritter rewrites every fryer's last plate, and a fryer that never served throws, so EventTracker drops its listener for the session (docs/2169)",
-    "fix": "ts3fixes FryerFritter.cs: fryerfritter (+hh), docs/2169",
-    "save": "Baseline-BP (needs the Store's DeepFryerVegas in the install; buy_object must_place fails clearly when it is missing)",
-    "note": "Case trace (ilspycmd, Sims3StoreObjects): DeepFryerVegas.OnStartup adds EventTracker.AddListener((EventTypeId)287454023, OnFritterGotIceCream, null, null), a global listener; IceCreamMaker+MakeDeepFriedIceCreamFritter.Run sends EventTracker.SendEvent(287454023, Actor, Target.GetClosestDeepFryer(Actor)); EventTracker.ProcessEvent runs it synchronously on every listener and removes a listener whose handler throws. OnFritterGotIceCream casts mFoodContainer (null on a fryer that never served) and calls DestroyContainedFood: NullReferenceException. The repro buys two fresh fryers on the home lot (never served, so no plate and the active Sim is on no plate) and sends EA's event with the active Sim as the cook and the closest fryer as the target (repro_fryerfritter). Hook FfLeaveAlone: cook set, plate null -> RunOnThisFryer false -> leave alone; the fryers stand on the active household's lot, so both switches are set in the arms. Off: would 11251 +1 per fryer, EA's handler throws and its listener is dropped. On: fixed 11250 +1 per fryer, ListenerAction.Keep. Fresh fryers in the ON arm (the OFF arm's listeners are gone). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: fryerfritter_would >= 1, EA's behaviour kept; ON arm: fryerfritter_fixed >= 1; fryerfritter_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "fryerfritter_would>=1,fryerfritter_fixed>=1,fryerfritter_errors<1",
-    "regexCases": {
-      "\"fryerfritter\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"fryerfritter\":false,\"fryerfritter_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"fryerfritter\":true,\"fryerfritter_errors\":0}"
-        ]
-      },
-      "\"where\":\"placed\"": {
-        "match": [
-          "{\"id\":\"2\",\"name\":\"Deep Fryer\",\"price\":0,\"where\":\"placed\",\"funds\":100}"
-        ],
-        "noMatch": [
-          "{\"id\":\"2\",\"name\":\"Deep Fryer\",\"price\":0,\"where\":\"family inventory\",\"funds\":100}"
-        ]
-      },
-      "\"no_plate\":[1-9]": {
-        "match": [
-          "{\"fryers\":2,\"no_plate\":2,\"target\":\"5\",\"cook\":\"A B\",\"sent\":true}"
-        ],
-        "noMatch": [
-          "{\"fryers\":2,\"no_plate\":0,\"target\":\"5\",\"cook\":\"A B\",\"sent\":true}"
-        ]
-      },
-      "\"fryerfritter_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"fryerfritter_would\":1,\"fryerfritter_errors\":0}",
-          "{\"fryerfritter_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"fryerfritter_would\":0,\"fryerfritter_errors\":0}"
-        ]
-      },
-      "\"fryerfritter\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"fryerfritter\":true,\"fryerfritter_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"fryerfritter\":false,\"fryerfritter_errors\":0}"
-        ]
-      },
-      "\"fryerfritter_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"fryerfritter_fixed\":1,\"fryerfritter_errors\":0}",
-          "{\"fryerfritter_fixed\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"fryerfritter_fixed\":0,\"fryerfritter_errors\":0}"
-        ]
-      },
-      "\"fryerfritter_errors\":0[,}]": {
-        "match": [
-          "{\"fryerfritter_fixed\":1,\"fryerfritter_errors\":0,\"x\":1}",
-          "{\"fryerfritter_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"fryerfritter_fixed\":1,\"fryerfritter_errors\":3}",
-          "{\"fryerfritter_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fryerfritter": false,
-          "fryerfritterhh": false
-        },
-        "note": "OFF arm: switch read-back (hh switch off too)",
-        "mustMatch": "\"fryerfritter\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "DeepFryerVegas",
-          "free": true,
-          "must_place": true,
-          "label": "fryer1"
-        },
-        "waitS": 3,
-        "note": "OFF arm: first fresh Vegas deep fryer (Store object) on the home lot",
-        "mustMatch": "\"where\":\"placed\"",
-        "hollow": "no DeepFryerVegas could be placed (Store content missing?)",
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "DeepFryerVegas",
-          "free": true,
-          "must_place": true,
-          "label": "fryer2"
-        },
-        "waitS": 3,
-        "note": "OFF arm: second fresh fryer: the event reaches both",
-        "mustMatch": "\"where\":\"placed\"",
-        "hollow": "no second DeepFryerVegas could be placed",
-        "max": 300
-      },
-      {
-        "cmd": "repro_fryerfritter",
-        "args": {},
-        "waitS": 2,
-        "note": "OFF arm: EA's fritter-got-ice-cream event, cook = active Sim, target = closest fryer",
-        "mustMatch": "\"no_plate\":[1-9]",
-        "hollow": "no fryer without a plate got the event",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"fryerfritter_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fryerfritter": true,
-          "fryerfritterhh": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"fryerfritter\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "DeepFryerVegas",
-          "free": true,
-          "must_place": true,
-          "label": "fryer1"
-        },
-        "waitS": 3,
-        "note": "ON arm: first fresh Vegas deep fryer (Store object) on the home lot (fresh state)",
-        "mustMatch": "\"where\":\"placed\"",
-        "hollow": "no DeepFryerVegas could be placed (Store content missing?)",
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "DeepFryerVegas",
-          "free": true,
-          "must_place": true,
-          "label": "fryer2"
-        },
-        "waitS": 3,
-        "note": "ON arm: second fresh fryer: the event reaches both (fresh state)",
-        "mustMatch": "\"where\":\"placed\"",
-        "hollow": "no second DeepFryerVegas could be placed",
-        "max": 300
-      },
-      {
-        "cmd": "repro_fryerfritter",
-        "args": {},
-        "waitS": 2,
-        "note": "ON arm: EA's fritter-got-ice-cream event, cook = active Sim, target = closest fryer (fresh state)",
-        "mustMatch": "\"no_plate\":[1-9]",
-        "hollow": "no fryer without a plate got the event",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"fryerfritter_fixed\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"fryerfritter_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fryerfritter": true,
-          "fryerfritterhh": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "remove_objects",
-        "args": {},
-        "waitS": 2,
-        "note": "bought fryers removed"
-      }
-    ]
   }
 ]
