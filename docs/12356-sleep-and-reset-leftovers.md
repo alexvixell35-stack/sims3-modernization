@@ -14,6 +14,7 @@
 
 - What the player sees: a Sim is reset during a trick at the Store's hypnotizer. Onlookers within 20 m keep watching or cheering at the idle machine; after the last part of a trick they also get Fun each time.
 - Cause: `HypnotizeInteractionBase.Run` and `PerformTrick.Run` end the two reactions only on their normal way. The next trick overwrites the field, so EA can never end the old one.
+- Shipped tuning of both reactions: no end by time (`TimeDuration` -1), again every 20 Sim minutes, 20 m, same room, and only for a Sim who has the machine before his eyes. So the player sees Sims who face the idle machine watch or cheer again and again, and each time after a "complete" reaction 10 Fun.
 - Fix: when an order that has begun but not reached `StandardExit` is cleaned up, both reactions end. An order cancelled while it waited changes nothing.
 - Sold or destroyed machine: the clean-up of the broken-off order ends them too. Without an order EA's lot drops a reaction whose object is gone.
 - Not healed: a reaction that already sits in a save.

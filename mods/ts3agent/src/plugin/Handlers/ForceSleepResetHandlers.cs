@@ -309,13 +309,22 @@ namespace Ts3Agent
             System.Collections.IDictionary noted = (System.Collections.IDictionary)SrzfGet(b, typeof(ReactionBroadcaster), "SimsAlreadyConsidered");
             if (noted != null) noted.Remove(other.ObjectId);
             sSrzfSeen = false;
+            int blind = 0, looks = 0;
             DateAndTime from = SimClock.CurrentTime();
             while (!sSrzfSeen && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f)
             {
                 yield return "another Sim stands beside it";
+                // the shipped tuning lets only a Sim react who has the object before his eyes
+                Vector3 to = at.Position - other.Position;
+                to.y = 0f;
+                other.SetForward(to.Normalize());
+                if (b.BroadcasterParams.ReactorLineOfSight && !other.CanSeeObject(at)) { blind++; continue; }
+                looks++;
                 b.Simulate(1.1f, true);
                 sSrzfSeen = SrzfGet(b, typeof(ReactionBroadcaster), "SimsAlreadyConsidered") != null && !b.IsFirstTime(other);
             }
+            if (looks == 0 || !other.CanReact(b.BroadcasterParams.AutonomyLevelToReact))
+                throw new McpException("setup: the other Sim can't react (object out of sight " + blind + " times, seen " + looks + " times, posture " + (other.Posture == null ? "none" : other.Posture.GetType().Name) + ")");
         }
 
         static ReactionBroadcaster SrzfOf(GameObject o, Type t, string f)
@@ -381,7 +390,7 @@ namespace Ts3Agent
             SrzfTake();
             sSrzfBug = seen[0] && seen[1] && !ended[0] && !ended[1];
             sSrzfGood = !seen[0] && !seen[1] && ended[0] && ended[1] && forgot;
-            sSrzfWhat = "after a reset the idle machine reaches a newcomer: stage trick " + seen[0] + ", command " + seen[1] + "; machine destroyed during a trick: reaction ended by the reset " + forgot;
+            sSrzfWhat = "after a reset the idle machine reaches a newcomer: stage trick " + seen[0] + ", command " + seen[1] + " (ended by the reset " + ended[0] + "/" + ended[1] + "); machine destroyed during a trick: reaction ended by the reset " + forgot;
         }
 
         // ---- tentwoohooreset: EA's start of the reactions with EA's order, without the animation
