@@ -90,6 +90,7 @@ tools/selftest/bakesale/run.ts
 tools/selftest/blanktns/run.ts
 tools/selftest/blockeduse/run.ts
 tools/selftest/boatgetoutdiag/run.ts
+tools/selftest/boatgone/run.ts PURE
 tools/selftest/boatroamcap/run.ts
 tools/selftest/bookcarry/run.ts
 tools/selftest/bookhand/run.ts
