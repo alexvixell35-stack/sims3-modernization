@@ -271045,6 +271045,574 @@
     ]
   },
   {
+    "id": "reachmemo-puddle",
+    "bug": "Sim+AutonomousSplashInPuddle plans a sync PlanToPoint to the nearest three valid rain puddles on every autonomous pick, with no memory of the ones it cannot reach; its Test only asks whether the lot has a valid puddle (IP soaks s2781-s2784, Collins: 82+ NoDestinationSpecified routefails per run to a level-2 room-12 puddle no room of theirs connects to; docs/721 §7)",
+    "fix": "ts3fixes ReachMemoPuddle.cs: reachmemopuddle / reachmemopuddlehh keep a failed puddle plan (no destination, no path, locked portal) per (lot, puddle point, Sim, room, level) until the lot's portal-cache version changes or 30 sim-min; the autonomy test answers false while every valid puddle of the lot is remembered",
+    "save": "Isla Paradiso save with the Collins household (the IP soak save), raining or with puddles",
+    "switches": [
+      "reachmemopuddle",
+      "reachmemopuddlehh"
+    ],
+    "note": "UNVERIFIED (2026-12-10, built from code, not yet run in game). Natural case only (a forced repro needs rain puddles on an unreachable outdoor tile). Package built --on kReachMemoPuddle (hooks installed at load). A/B the IP soak: count routefail lines 'AutonomousSplashInPuddle .* NoDestinationSpecified' per arm.",
+    "expect": "on arm: ReachMemoPuddleCheck result 'answers remembered' >= 1 and 'tests refused ... household' >= 1, errors 0; SplashInPuddle routefails far below the off arm (82+ per run).",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "puddles and memo for the selected Sim",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters",
+        "waitS": 2
+      }
+    ]
+  },
+  {
+    "id": "reachmemo-puddle-force",
+    "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
+    "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
+    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
+    "switches": [
+      "reachmemopuddle",
+      "reachmemopuddlehh"
+    ],
+    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, heavy rain forced until his lot has >= 3 valid rain puddles (rain_puddle rain; s2839: the TEST-ONLY RainPuddle floor feature never reached GetRainPuddles, valid 0), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so the 3 nearest at distinct distances (rain_puddle answers 'nearest'; the rain keeps falling through both arms, a new nearer puddle between Run and Test makes the off arm VOID, not a fail of the fix). Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle. 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 (strandr1210b): the boxed strand worked, but after rain_puddle's rain request the weather stayed Sunny with 0 puddles for 300 s. EA's ForceRequestWeather does replace a forced weather and stop the running event [verified, decompiled WeatherManager.ForceRequestWeather / UpdateCurrentWeather], so why the rain never started is not known from the log; the repro now pins sunny for 1 h only, asks the rain through test_env with a gate on weather Rain (150 s), and rain_puddle only reads. strand_box polls its deferred ring. 2026-12-21: household arm added (reachmemopuddlehh): switch_household {household: \"@of\", sim: \"picked:1\"} makes the boxed townie's household the active one, so the same Sim in the same box is a household Sim; Run is queued again, then the Test with hh off (Pass, would) and hh on (refused household). ReachMemoPuddleCheck result now logs \"reachmemopuddle result (switch on|off): would 8758=n, fixed 8756=n, errors 8760=n, hh fixed 8757=n, remembered 8759=n; hh on|off\" (DiagLine) for the queue force-pr1025-1221; built 2026-12-21 from code, not yet run in game.",
+    "expect": "setup: sim_where in the box, rain_puddle valid >= 3 within 300 s of rain, splash_puddle queued true. off: ReachMemoPuddleCheck result 'answers remembered' >= 3, 'would' >= 1, test Pass, tests refused npc 0. on: test not Pass, 'tests refused npc' >= 1, errors 0. hh arm: hh off test Pass with would >= 2; hh on test not Pass, hh fixed (8757) >= 1, errors 0.",
+    "area": [
+      389.4,
+      1360.1
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 1,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny for 1 h only (strandr1210b: pinned sunny for 12 h, the rain asked later never came, weather Sunny and 0 puddles after 300 s): a short sunny event ends by itself, so a forced rain starts at the latest when it ends",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
+        }
+      },
+      {
+        "cmd": "pick_sims",
+        "setup": true,
+        "args": {
+          "age": "youngadult,adult",
+          "count": 1,
+          "townies": true,
+          "noPets": true,
+          "settled": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
+        "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
+        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot; the picked Brigid Steele had no home lot and left the world (GoToVirtualHome packs such Sims) before strand_box, and strandrefail-box's bouncer was moved to his venue by his role"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "East Tradewinds Shipping Co. (bp-idle-unroutable's strand lot)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the repro's pushes run"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200,
+          "rings": 60
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b)",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: in the box"
+      },
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "rain",
+          "intensity": "Heavy",
+          "weather_hours": 8
+        },
+        "waitS": 2,
+        "note": "heavy rain for 8 h through test_env (SeasonsManager.ForceRequestRainWithIntensity, the weather cheat's call): only the weather makes rain puddles (s2839); the gate shows at once whether the rain started (test_env read also reports the temperature, so a stopped SeasonsManager shows)",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Rain"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 150,
+          "hollow": "the forced heavy rain never started (weather still not Rain after 150 s)"
+        }
+      },
+      {
+        "cmd": "rain_puddle",
+        "args": {
+          "near": "picked:1"
+        },
+        "waitS": 2,
+        "max": 400,
+        "note": "the lot's rain puddles (no new rain request: asking again stops the running rain event); every outdoor puddle of the lot lies outside the counter ring, so Run's three nearest picks all fail",
+        "until": {
+          "cmd": "rain_puddle",
+          "args": {
+            "near": "picked:1"
+          },
+          "all": [
+            {
+              "path": "valid",
+              "atLeast": 3
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "fewer than 3 valid rain puddles on his lot after 300 s of rain"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false,
+          "reachmemopuddlehh": false,
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false
+        },
+        "waitS": 1,
+        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box",
+        "mustMatch": "\"reachmemopuddle\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "max": 400,
+        "mustMatch": "\"queued\":true",
+        "note": "Sim.AutonomousSplashInPuddle queued as autonomy would: Run plans PlanToPoint to the 3 nearest valid puddles, each fails NoPath out of the box (the plans' goals are not RoutingComponent followers, so the unseen fallback's D refuses them and the plan runs), Run returns false; RmpAfter stores 3 answers (counter 8759)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"test\":\"Pass\"",
+        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
+        "note": "arm off: the autonomy Test with all three picks remembered: EA's answer stays (Pass), would +1 (8758)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": true,
+          "reachmemopuddlehh": false
+        },
+        "waitS": 1,
+        "note": "arm on (NPC switch)",
+        "mustMatch": "\"reachmemopuddle\":true"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "note": "arm on: the same Test now answers false (EA's 'nothing to splash in'), tests refused npc +1 (8756)",
+        "mustMatch": "\"test\":\"(?!Pass\")\\w+\""
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@of",
+          "sim": "picked:1"
+        },
+        "waitS": 3,
+        "note": "household arm (2026-12-21): his own household becomes the active one, so the same boxed townie is now a household Sim (IsPlayerSim) where he stands; EA PrepareToBecomeActiveHousehold only instantiates missing members at home, BinCommon.ActivateSim only selects"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: still in the box after the switch"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "max": 400,
+        "mustMatch": "\"queued\":true",
+        "note": "Run again as a household Sim: the 3 nearest plans fail again and are stored again (in case the switch moved the lot stamp)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"test\":\"Pass\"",
+        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
+        "note": "hh off (base on): a household Sim keeps EA's answer (Pass), would +1 (8758)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "mustMatch": "\\(switch on\\): would \\d+=([2-9]|\\d\\d+),.*; hh off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddlehh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"reachmemopuddlehh\":true",
+        "note": "hh on (with the base on)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"test\":\"(?!Pass\")\\w+\"",
+        "note": "hh on: the Test answers false (EA's 'nothing to splash in'), tests refused household +1 (8757)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0, hh fixed \\d+=[1-9].*; hh on"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 3,
+        "optional": true,
+        "note": "the save's active household back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false,
+          "reachmemopuddlehh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"reachmemopuddle\":false"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the rain off again (the puddles dry with the weather)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "optional": true
+      },
+      {
+        "cmd": "strand_box_end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false,
+          "reachmemopuddlehh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"reachmemopuddle\":false": {
+        "match": [
+          "{\"applied\":1,\"reachmemopuddle\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"reachmemopuddle\":true}"
+        ]
+      },
+      "\"reachmemopuddle\":true": {
+        "match": [
+          "{\"applied\":1,\"reachmemopuddle\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"reachmemopuddle\":false}"
+        ]
+      },
+      "\"reachmemopuddlehh\":true": {
+        "match": [
+          "{\"applied\":1,\"reachmemopuddlehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"reachmemopuddlehh\":false}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"queued\":false}"
+        ]
+      },
+      "\"test\":\"Pass\"": {
+        "match": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"Pass\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"FailedSilently\"}"
+        ]
+      },
+      "\"test\":\"(?!Pass\")\\w+\"": {
+        "match": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"FailedSilently\"}",
+          "{\"sim\":\"W\",\"lot_puddles\":5,\"test\":\"Fail\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"Pass\"}"
+        ]
+      },
+      "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true": {
+        "match": [
+          "{\"count\":1,\"short\":false,\"settled\":true,\"picked\":[\"Wogan Hemlock\"]}"
+        ],
+        "noMatch": [
+          "{\"count\":0,\"settled\":true}",
+          "{\"count\":1,\"settled\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reachmemopuddle result (switch off): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ],
+        "noMatch": [
+          "reachmemopuddle result (switch off): would 8758=0, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 0, household 0, would 0, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ],
+        "noMatch": [
+          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=1, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 1, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch off): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ]
+      },
+      "\\(switch on\\): would \\d+=([2-9]|\\d\\d+),.*; hh off": {
+        "match": [
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ],
+        "noMatch": [
+          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0, hh fixed \\d+=[1-9].*; hh on": {
+        "match": [
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=1, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 1, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
+        ],
+        "noMatch": [
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=1, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 1, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
+          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=1, hh fixed 8757=1, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 1, would 2, answers remembered 6, errors 1, lots 1, stale dropped (all sites) 0; "
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -274229,573 +274797,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "reachmemo-puddle",
-    "bug": "Sim+AutonomousSplashInPuddle plans a sync PlanToPoint to the nearest three valid rain puddles on every autonomous pick, with no memory of the ones it cannot reach; its Test only asks whether the lot has a valid puddle (IP soaks s2781-s2784, Collins: 82+ NoDestinationSpecified routefails per run to a level-2 room-12 puddle no room of theirs connects to; docs/721 §7)",
-    "fix": "ts3fixes ReachMemoPuddle.cs: reachmemopuddle / reachmemopuddlehh keep a failed puddle plan (no destination, no path, locked portal) per (lot, puddle point, Sim, room, level) until the lot's portal-cache version changes or 30 sim-min; the autonomy test answers false while every valid puddle of the lot is remembered",
-    "save": "Isla Paradiso save with the Collins household (the IP soak save), raining or with puddles",
-    "switches": [
-      "reachmemopuddle",
-      "reachmemopuddlehh"
-    ],
-    "note": "UNVERIFIED (2026-12-10, built from code, not yet run in game). Natural case only (a forced repro needs rain puddles on an unreachable outdoor tile). Package built --on kReachMemoPuddle (hooks installed at load). A/B the IP soak: count routefail lines 'AutonomousSplashInPuddle .* NoDestinationSpecified' per arm.",
-    "expect": "on arm: ReachMemoPuddleCheck result 'answers remembered' >= 1 and 'tests refused ... household' >= 1, errors 0; SplashInPuddle routefails far below the off arm (82+ per run).",
-    "steps": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "lot"
-          ]
-        },
-        "note": "puddles and memo for the selected Sim",
-        "waitS": 2
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "counters",
-        "waitS": 2
-      }
-    ]
-  },
-  {
-    "id": "reachmemo-puddle-force",
-    "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
-    "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
-    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
-    "switches": [
-      "reachmemopuddle",
-      "reachmemopuddlehh"
-    ],
-    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, heavy rain forced until his lot has >= 3 valid rain puddles (rain_puddle rain; s2839: the TEST-ONLY RainPuddle floor feature never reached GetRainPuddles, valid 0), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so the 3 nearest at distinct distances (rain_puddle answers 'nearest'; the rain keeps falling through both arms, a new nearer puddle between Run and Test makes the off arm VOID, not a fail of the fix). Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle. 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 (strandr1210b): the boxed strand worked, but after rain_puddle's rain request the weather stayed Sunny with 0 puddles for 300 s. EA's ForceRequestWeather does replace a forced weather and stop the running event [verified, decompiled WeatherManager.ForceRequestWeather / UpdateCurrentWeather], so why the rain never started is not known from the log; the repro now pins sunny for 1 h only, asks the rain through test_env with a gate on weather Rain (150 s), and rain_puddle only reads. strand_box polls its deferred ring. 2026-12-21: household arm added (reachmemopuddlehh): switch_household {household: \"@of\", sim: \"picked:1\"} makes the boxed townie's household the active one, so the same Sim in the same box is a household Sim; Run is queued again, then the Test with hh off (Pass, would) and hh on (refused household). ReachMemoPuddleCheck result now logs \"reachmemopuddle result (switch on|off): would 8758=n, fixed 8756=n, errors 8760=n, hh fixed 8757=n, remembered 8759=n; hh on|off\" (DiagLine) for the queue force-pr1025-1221; built 2026-12-21 from code, not yet run in game.",
-    "expect": "setup: sim_where in the box, rain_puddle valid >= 3 within 300 s of rain, splash_puddle queued true. off: ReachMemoPuddleCheck result 'answers remembered' >= 3, 'would' >= 1, test Pass, tests refused npc 0. on: test not Pass, 'tests refused npc' >= 1, errors 0. hh arm: hh off test Pass with would >= 2; hh on test not Pass, hh fixed (8757) >= 1, errors 0.",
-    "area": [
-      389.4,
-      1360.1
-    ],
-    "steps": [
-      {
-        "cmd": "test_env",
-        "args": {
-          "mode": "fixed",
-          "season": "spring",
-          "weather": "sunny",
-          "weather_hours": 1,
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "10:00, sunny for 1 h only (strandr1210b: pinned sunny for 12 h, the rain asked later never came, weather Sunny and 0 puddles after 300 s): a short sunny event ends by itself, so a forced rain starts at the latest when it ends",
-        "until": {
-          "cmd": "test_env",
-          "args": {
-            "mode": "read"
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Sunny"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90,
-          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
-        }
-      },
-      {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 1,
-          "townies": true,
-          "noPets": true,
-          "settled": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
-        "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
-        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot; the picked Brigid Steele had no home lot and left the world (GoToVirtualHome packs such Sims) before strand_box, and strandrefail-box's bouncer was moved to his venue by his role"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (bp-idle-unroutable's strand lot)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "only the repro's pushes run"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b)",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120,
-          "hollow": "no sealed strand box on the lot in 60 rings"
-        },
-        "max": 700
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: in the box"
-      },
-      {
-        "cmd": "test_env",
-        "args": {
-          "mode": "fixed",
-          "season": "spring",
-          "weather": "rain",
-          "intensity": "Heavy",
-          "weather_hours": 8
-        },
-        "waitS": 2,
-        "note": "heavy rain for 8 h through test_env (SeasonsManager.ForceRequestRainWithIntensity, the weather cheat's call): only the weather makes rain puddles (s2839); the gate shows at once whether the rain started (test_env read also reports the temperature, so a stopped SeasonsManager shows)",
-        "until": {
-          "cmd": "test_env",
-          "args": {
-            "mode": "read"
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Rain"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 150,
-          "hollow": "the forced heavy rain never started (weather still not Rain after 150 s)"
-        }
-      },
-      {
-        "cmd": "rain_puddle",
-        "args": {
-          "near": "picked:1"
-        },
-        "waitS": 2,
-        "max": 400,
-        "note": "the lot's rain puddles (no new rain request: asking again stops the running rain event); every outdoor puddle of the lot lies outside the counter ring, so Run's three nearest picks all fail",
-        "until": {
-          "cmd": "rain_puddle",
-          "args": {
-            "near": "picked:1"
-          },
-          "all": [
-            {
-              "path": "valid",
-              "atLeast": 3
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "fewer than 3 valid rain puddles on his lot after 300 s of rain"
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "reachmemopuddle": false,
-          "reachmemopuddlehh": false,
-          "routefaillog": true,
-          "watchdogidle": false,
-          "unseenfbstuck": false
-        },
-        "waitS": 1,
-        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box",
-        "mustMatch": "\"reachmemopuddle\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 8,
-        "max": 400,
-        "mustMatch": "\"queued\":true",
-        "note": "Sim.AutonomousSplashInPuddle queued as autonomy would: Run plans PlanToPoint to the 3 nearest valid puddles, each fails NoPath out of the box (the plans' goals are not RoutingComponent followers, so the unseen fallback's D refuses them and the plan runs), Run returns false; RmpAfter stores 3 answers (counter 8759)"
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1",
-          "test": true
-        },
-        "waitS": 1,
-        "max": 400,
-        "mustMatch": "\"test\":\"Pass\"",
-        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
-        "note": "arm off: the autonomy Test with all three picks remembered: EA's answer stays (Pass), would +1 (8758)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "reachmemopuddle": true,
-          "reachmemopuddlehh": false
-        },
-        "waitS": 1,
-        "note": "arm on (NPC switch)",
-        "mustMatch": "\"reachmemopuddle\":true"
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1",
-          "test": true
-        },
-        "waitS": 1,
-        "max": 400,
-        "note": "arm on: the same Test now answers false (EA's 'nothing to splash in'), tests refused npc +1 (8756)",
-        "mustMatch": "\"test\":\"(?!Pass\")\\w+\""
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "@of",
-          "sim": "picked:1"
-        },
-        "waitS": 3,
-        "note": "household arm (2026-12-21): his own household becomes the active one, so the same boxed townie is now a household Sim (IsPlayerSim) where he stands; EA PrepareToBecomeActiveHousehold only instantiates missing members at home, BinCommon.ActivateSim only selects"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: still in the box after the switch"
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 8,
-        "max": 400,
-        "mustMatch": "\"queued\":true",
-        "note": "Run again as a household Sim: the 3 nearest plans fail again and are stored again (in case the switch moved the lot stamp)"
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1",
-          "test": true
-        },
-        "waitS": 1,
-        "max": 400,
-        "mustMatch": "\"test\":\"Pass\"",
-        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
-        "note": "hh off (base on): a household Sim keeps EA's answer (Pass), would +1 (8758)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "mustMatch": "\\(switch on\\): would \\d+=([2-9]|\\d\\d+),.*; hh off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "reachmemopuddlehh": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"reachmemopuddlehh\":true",
-        "note": "hh on (with the base on)"
-      },
-      {
-        "cmd": "splash_puddle",
-        "args": {
-          "sim": "picked:1",
-          "test": true
-        },
-        "waitS": 1,
-        "max": 400,
-        "mustMatch": "\"test\":\"(?!Pass\")\\w+\"",
-        "note": "hh on: the Test answers false (EA's 'nothing to splash in'), tests refused household +1 (8757)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "mustMatch": "\\(switch on\\): .*errors \\d+=0, hh fixed \\d+=[1-9].*; hh on"
-      },
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "@previous"
-        },
-        "waitS": 3,
-        "optional": true,
-        "note": "the save's active household back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "reachmemopuddle": false,
-          "reachmemopuddlehh": false
-        },
-        "waitS": 1,
-        "mustMatch": "\"reachmemopuddle\":false"
-      },
-      {
-        "cmd": "weather",
-        "args": {
-          "set": "clear",
-          "hours": 12
-        },
-        "waitS": 1,
-        "optional": true,
-        "note": "the rain off again (the puddles dry with the weather)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "@previous"
-        },
-        "optional": true
-      },
-      {
-        "cmd": "strand_box_end"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "reachmemopuddle": false,
-          "reachmemopuddlehh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"reachmemopuddle\":false": {
-        "match": [
-          "{\"applied\":1,\"reachmemopuddle\":false,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"reachmemopuddle\":true}"
-        ]
-      },
-      "\"reachmemopuddle\":true": {
-        "match": [
-          "{\"applied\":1,\"reachmemopuddle\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"reachmemopuddle\":false}"
-        ]
-      },
-      "\"reachmemopuddlehh\":true": {
-        "match": [
-          "{\"applied\":1,\"reachmemopuddlehh\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"reachmemopuddlehh\":false}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"queued\":true}"
-        ],
-        "noMatch": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"queued\":false}"
-        ]
-      },
-      "\"test\":\"Pass\"": {
-        "match": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"Pass\"}"
-        ],
-        "noMatch": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"FailedSilently\"}"
-        ]
-      },
-      "\"test\":\"(?!Pass\")\\w+\"": {
-        "match": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"FailedSilently\"}",
-          "{\"sim\":\"W\",\"lot_puddles\":5,\"test\":\"Fail\"}"
-        ],
-        "noMatch": [
-          "{\"sim\":\"Wogan Hemlock\",\"lot_puddles\":5,\"test\":\"Pass\"}"
-        ]
-      },
-      "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true": {
-        "match": [
-          "{\"count\":1,\"short\":false,\"settled\":true,\"picked\":[\"Wogan Hemlock\"]}"
-        ],
-        "noMatch": [
-          "{\"count\":0,\"settled\":true}",
-          "{\"count\":1,\"settled\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "reachmemopuddle result (switch off): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ],
-        "noMatch": [
-          "reachmemopuddle result (switch off): would 8758=0, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 0, household 0, would 0, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ],
-        "noMatch": [
-          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=0, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 0, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=1, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 1, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch off): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch off, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ]
-      },
-      "\\(switch on\\): would \\d+=([2-9]|\\d\\d+),.*; hh off": {
-        "match": [
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ],
-        "noMatch": [
-          "reachmemopuddle result (switch on): would 8758=1, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 0, would 1, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ]
-      },
-      "\\(switch on\\): .*errors \\d+=0, hh fixed \\d+=[1-9].*; hh on": {
-        "match": [
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=1, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 1, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; "
-        ],
-        "noMatch": [
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=0, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 0, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=0, hh fixed 8757=1, remembered 8759=6; hh off; reachmemopuddle (switch on, household off): tests refused npc 1, household 1, would 2, answers remembered 6, errors 0, lots 1, stale dropped (all sites) 0; ",
-          "reachmemopuddle result (switch on): would 8758=2, fixed 8756=1, errors 8760=1, hh fixed 8757=1, remembered 8759=6; hh on; reachmemopuddle (switch on, household on): tests refused npc 1, household 1, would 2, answers remembered 6, errors 1, lots 1, stale dropped (all sites) 0; "
-        ]
-      }
-    }
   }
 ]
