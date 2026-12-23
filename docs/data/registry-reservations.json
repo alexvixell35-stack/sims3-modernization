@@ -14178,7 +14178,7 @@
       "from": 114730,
       "to": 114759,
       "by": "upgradewait1223-build",
-      "what": "upgradewait 114730-114732, the rest spare",
+      "what": "upgradewait 114730-114732, 114733 greyed out, 114734 limit reached, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
     }

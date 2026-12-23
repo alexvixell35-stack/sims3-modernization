@@ -20,7 +20,7 @@ otherwise.
 |---|---|---|---|
 | `upgradewait` | on | 114730 / 114731 / 114732 | upgrades of an object in use stay in the menu; the Sim waits beside it |
 
-114733-114759 are spare.
+114733 counts entries shown greyed out, 114734 waits that ended at the limit. 114735-114759 are spare.
 
 ## upgradewait
 
