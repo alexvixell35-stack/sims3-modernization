@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+alchemistmind_force,ForceSkillRewardsHandlers,Live,none: an NPC with the reward and one without throw a harmful elixir at another NPC each (docs/12331 repro),stress,,handler,none
+hazmattraps_force,ForceSkillRewardsHandlers,Live,none: an NPC with the reward and one without disarm a water trap each (docs/12331 repro),stress,,handler,none
+gooddreamstart_force,ForceSkillRewardsHandlers,Live,none: a dream begins for an angry NPC with the reward and an angry one without it (docs/12331 repro),stress,,handler,none
+botplumber_force,ForceSkillRewardsHandlers,Live,none: a Plumbot with the reward and one without repair a broken toilet each (docs/12331 repro),stress,,handler,none

@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "alchemistmind-force",
+    "bug": "the friendship lost for a harmful elixir is doubled by the reward (shipped 2.0), but its text says that the other Sims do not mind (docs/12331)",
+    "fix": "ts3fixes SkillRewards.cs: alchemistmind (default on, EA bug fix), docs/12331",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim with the skill challenge throws a harmful elixir at a friend and loses twice the friendship. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117261 up). on: 'verdict: FIXED' (fixed 117262 up). errors 117263 = 0.",
+    "switches": [
+      "alchemistmind"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemistmind": false
+        },
+        "mustMatch": "\"alchemistmind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "off arm: an NPC with the reward and one without throw a harmful elixir at another NPC each"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchemistmindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemistmind": true
+        },
+        "mustMatch": "\"alchemistmind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "on arm: an NPC with the reward and one without throw a harmful elixir at another NPC each"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlchemistmindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemistmind": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alchemistmind": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alchemistmind_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alchemistmind\":false": {
+        "match": [
+          "{\"alchemistmind\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alchemistmind\":true}"
+        ]
+      },
+      "\"alchemistmind\":true": {
+        "match": [
+          "{\"alchemistmind\":true}"
+        ],
+        "noMatch": [
+          "{\"alchemistmind\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alchemistmind result (switch off): would 117261=1, fixed 117262=0, errors 117263=0"
+        ],
+        "noMatch": [
+          "alchemistmind result (switch on): would 117261=1, fixed 117262=1, errors 117263=0",
+          "alchemistmind result (switch off): would 117261=0, fixed 117262=0, errors 117263=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alchemistmind result (switch on): would 117261=1, fixed 117262=1, errors 117263=0"
+        ],
+        "noMatch": [
+          "alchemistmind result (switch off): would 117261=1, fixed 117262=0, errors 117263=0",
+          "alchemistmind result (switch on): would 117261=1, fixed 117262=1, errors 117263=2",
+          "alchemistmind result (switch on): would 117261=1, fixed 117262=0, errors 117263=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hazmattraps-force",
+    "bug": "the reward's factor is multiplied into a time that is still 0; the chance to fail never gets it (docs/12331)",
+    "fix": "ts3fixes SkillRewards.cs: hazmattraps (default on, EA bug fix), docs/12331",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Hazmat Sim fails at traps as often as before. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117264 up). on: 'verdict: FIXED' (fixed 117265 up). errors 117266 = 0.",
+    "switches": [
+      "hazmattraps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hazmattraps": false
+        },
+        "mustMatch": "\"hazmattraps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "off arm: an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HazmattrapsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hazmattraps": true
+        },
+        "mustMatch": "\"hazmattraps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "on arm: an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HazmattrapsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hazmattraps": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hazmattraps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hazmattraps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hazmattraps\":false": {
+        "match": [
+          "{\"hazmattraps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hazmattraps\":true}"
+        ]
+      },
+      "\"hazmattraps\":true": {
+        "match": [
+          "{\"hazmattraps\":true}"
+        ],
+        "noMatch": [
+          "{\"hazmattraps\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hazmattraps result (switch off): would 117264=1, fixed 117265=0, errors 117266=0"
+        ],
+        "noMatch": [
+          "hazmattraps result (switch on): would 117264=1, fixed 117265=1, errors 117266=0",
+          "hazmattraps result (switch off): would 117264=0, fixed 117265=0, errors 117266=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hazmattraps result (switch on): would 117264=1, fixed 117265=1, errors 117266=0"
+        ],
+        "noMatch": [
+          "hazmattraps result (switch off): would 117264=1, fixed 117265=0, errors 117266=0",
+          "hazmattraps result (switch on): would 117264=1, fixed 117265=1, errors 117266=2",
+          "hazmattraps result (switch on): would 117264=1, fixed 117265=0, errors 117266=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gooddreamstart-force",
+    "bug": "BeginDream sets EA's limit for a good dream first and multiplies by the mood afterwards (angry 0.5, stressed 0.75) (docs/12331)",
+    "fix": "ts3fixes SkillRewards.cs: gooddreamstart (default on, EA bug fix), docs/12331",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Digital Dreamer goes angry to the pod and the dream starts as a neutral one. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117267 up). on: 'verdict: FIXED' (fixed 117268 up). errors 117269 = 0.",
+    "switches": [
+      "gooddreamstart"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gooddreamstart": false
+        },
+        "mustMatch": "\"gooddreamstart\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a dream begins for an angry NPC with the reward and an angry one without it"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GooddreamstartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gooddreamstart": true
+        },
+        "mustMatch": "\"gooddreamstart\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a dream begins for an angry NPC with the reward and an angry one without it"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GooddreamstartCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gooddreamstart": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gooddreamstart": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gooddreamstart_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gooddreamstart force (switch off): with the reward: dream starts at 52.0 of 100; without it: dream starts at 22.0 of 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gooddreamstart force (switch on): with the reward: dream starts at 100.0 of 100; without it: dream starts at 22.0 of 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gooddreamstart force (switch off): with the reward: dream starts at 52.0 of 100; without it: dream starts at 22.0 of 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gooddreamstart force (switch on): with the reward: dream starts at 100.0 of 100; without it: dream starts at 22.0 of 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gooddreamstart force (switch off): with the reward: dream starts at 52.0 of 100; without it: dream starts at 22.0 of 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gooddreamstart force (switch on): with the reward: dream starts at 100.0 of 100; without it: dream starts at 22.0 of 100; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gooddreamstart\":false": {
+        "match": [
+          "{\"gooddreamstart\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gooddreamstart\":true}"
+        ]
+      },
+      "\"gooddreamstart\":true": {
+        "match": [
+          "{\"gooddreamstart\":true}"
+        ],
+        "noMatch": [
+          "{\"gooddreamstart\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gooddreamstart result (switch off): would 117267=1, fixed 117268=0, errors 117269=0"
+        ],
+        "noMatch": [
+          "gooddreamstart result (switch on): would 117267=1, fixed 117268=1, errors 117269=0",
+          "gooddreamstart result (switch off): would 117267=0, fixed 117268=0, errors 117269=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gooddreamstart result (switch on): would 117267=1, fixed 117268=1, errors 117269=0"
+        ],
+        "noMatch": [
+          "gooddreamstart result (switch off): would 117267=1, fixed 117268=0, errors 117269=0",
+          "gooddreamstart result (switch on): would 117267=1, fixed 117268=1, errors 117269=2",
+          "gooddreamstart result (switch on): would 117267=1, fixed 117268=0, errors 117269=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botplumber-force",
+    "bug": "the Plumbot's repair order throws away the answer of Handiness.ObjectRepaired, which a repair by hand stores as 'never breaks again' (docs/12331)",
+    "fix": "ts3fixes SkillRewards.cs: botplumber (default on, EA bug fix), docs/12331",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Plumbot who is a Plumber repairs the sink and it breaks again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117270 up). on: 'verdict: FIXED' (fixed 117271 up). errors 117272 = 0.",
+    "switches": [
+      "botplumber"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botplumber": false
+        },
+        "mustMatch": "\"botplumber\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "off arm: a Plumbot with the reward and one without repair a broken toilet each"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotplumberCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botplumber": true
+        },
+        "mustMatch": "\"botplumber\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: a Plumbot with the reward and one without repair a broken toilet each"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotplumberCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botplumber": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botplumber": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botplumber_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botplumber\":false": {
+        "match": [
+          "{\"botplumber\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botplumber\":true}"
+        ]
+      },
+      "\"botplumber\":true": {
+        "match": [
+          "{\"botplumber\":true}"
+        ],
+        "noMatch": [
+          "{\"botplumber\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botplumber result (switch off): would 117270=1, fixed 117271=0, errors 117272=0"
+        ],
+        "noMatch": [
+          "botplumber result (switch on): would 117270=1, fixed 117271=1, errors 117272=0",
+          "botplumber result (switch off): would 117270=0, fixed 117271=0, errors 117272=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botplumber result (switch on): would 117270=1, fixed 117271=1, errors 117272=0"
+        ],
+        "noMatch": [
+          "botplumber result (switch off): would 117270=1, fixed 117271=0, errors 117272=0",
+          "botplumber result (switch on): would 117270=1, fixed 117271=1, errors 117272=2",
+          "botplumber result (switch on): would 117270=1, fixed 117271=0, errors 117272=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
