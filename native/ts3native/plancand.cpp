@@ -549,7 +549,7 @@ static void** WgcOwner() { return g_wgcOwn && g_wgcNext ? &g_wgcNext : NULL; }
 static void InstallPlanCand(const wchar_t* ini) {
     PlanCandCounters& c = ts3native_plancand;
     const bool split = GetPrivateProfileIntW(L"RouteJobPhases", L"CandidateSplit", 0, ini) != 0;
-    const int cut = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CandidateCut", 0, ini), 0, 1);
+    const int cut = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CandidateCut", 1, ini), 0, 1);
     const int wgc = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"WaterGoalCheck", 0, ini), 0, 2);
     if (!split && !cut && !wgc) { Log("route candidate cut off (CandidateCut=0, WaterGoalCheck=0, [RouteJobPhases] CandidateSplit=0)"); return; }
 #ifdef TS3A_TABLE

@@ -3,7 +3,7 @@
 2026-11-19, static (disassembly of the Steam 1.67 exe with capstone, Ghidra decompiles of `0x65E0D0`, `0x65BB90`, `0x6595B0`,
 `0x65BC20`, `0x654CC0`, `0x65DF90`, `0x650D80`, `0x6443A0`, `0x671930`, `0x620560`; none committed), built, **NOT RUN**.
 Code: `native/ts3native/plancand.cpp` (+ `plancand-rule.h`, `plancand-test.h`), included after `plandeadline.cpp`.
-Switches (ts3native.ini, all default 0): `[RouteAsync] CandidateCut`, `[RouteAsync] WaterGoalCheck`,
+Switches (ts3native.ini, default 0 except `CandidateCut`, on since 2026-12-23, docs/850 §6): `[RouteAsync] CandidateCut`, `[RouteAsync] WaterGoalCheck`,
 `[RouteJobPhases] CandidateSplit` (+ `CandidateSplitLogMs`, default 100). Export `ts3native_plancand` (offsets +0x00-+0x24, docs/registry.md)
 (docs/registry.md). Build check: clang-cl `/Zs` of `ts3native.cpp` (Steam and `/DTS3A_TABLE`) and `selftest.cpp` only; the
 pure rules ran as a host test. Not game-safe until CI's MSVC build.

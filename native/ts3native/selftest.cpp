@@ -691,7 +691,7 @@ static void CaStart(DWORD h, LONG workMs) {
     while (g_async.state != A_RUNNING || !g_caRuns) Sleep(0);
 }
 static void TestCutAgain() {
-    static_assert(offsetof(Ts3nCounters, cowAgain) == 0x4EE8, "hgSpare's slot before scqMode");
+    static_assert(offsetof(Ts3nCounters, cowAgain) == 0x4EE8, "one of hgSpare's slots");
     Ts3nCounters& k = ts3native_counters;
     const IcPlanFn icSaved = g_icPlanOrig;
     const LONG rdyS = k.fbjdReady, fmS = k.fbjdMode, ucS = k.kdUncutCeilUs, umS = k.kdUncutMode, cmS = k.cowMode, usS = g_cowAgainUs, n0 = g_cowAgainN;

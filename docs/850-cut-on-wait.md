@@ -109,3 +109,31 @@ machine's A/B.
 - A repeat-failure backoff for seen NPCs: CutOnWait makes more seen-NPC jobs end cut, so `KdNpcBackoff`-style backoff is the
   natural next A/B [inferred].
 - Deferring the event-9 insert or gating the other drain sites: larger simulated saving, but footprints go stale.
+
+## 6. `CutOnWaitAgain`: the job ends early and is planned again (2026-12-23)
+
+`CutOnWait` ends a townie's job for good, so its follower gets a failed plan. `[RouteAsync] CutOnWaitAgain=1` (default on)
+asks every job, household Sims too, and loses no route: after `CutOnWaitAgainMs` (8 ms) of waiting the running job ends, the
+sim thread gets the lock, and the worker plans the same job again. A job is restarted at most `kCowRuns` (6) times. Its last
+run is left alone, except that a townie's job still ends when somebody waits (unseen after 100 ms, seen NPC after 300 ms).
+
+Where the job looks for the question: the planner's candidate helpers and the cell A* loop at `0x61E76E` (docs/644 §8), so
+`CandidateCut=1` is needed and is now the default. That loop check never ran before: `CutOnWait` and `ClosestWpsCut` put their
+stub on `0x65BB90` first, `CandidateCut` refused to install because the bytes had changed, and with it the loop stub was left
+out too. The log only said `PART route candidate cut`. `InstallPlanCand` now chains its helper behind that stub.
+
+In game (Icopolis, about 119 active Sims, ultra speed, camera moving, one load, 2 minute slices; `CutOnWaitAgain` on in both
+arms, `CandidateCut` switched) [measured]:
+
+| per minute | off (9.6 min) | on (20.4 min) |
+|---|---|---|
+| sim freezes >= 100 ms | 9.7 | 4.9 (p < 0.01) |
+| ms in those freezes | 1590 | 707 |
+| sim thread waits for a route job, ms | 1026 | 401 |
+| waits >= 100 ms | 3.75 | 0.39 |
+| frames >= 50 ms | 6.7 | 2.5 |
+
+Cost: 945 restarts in 30 minutes, 33 s of worker time. Actions, autonomy and the share of Sims without an action did not differ
+beyond noise.
+
+Log: `OK   route candidate cut: cell A* loop stub at 0x0061E76E`, `cut on wait: ...`, `cut on wait again: mode 1, asks N, ...`.
