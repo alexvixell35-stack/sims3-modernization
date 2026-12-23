@@ -227,7 +227,7 @@ namespace Ts3Agent
                 sSrzfGain = (s.Motives.GetValue(CommodityKind.Energy) - was) / SimClock.ElapsedTime(TimeUnit.Minutes, from);
             }
             finally { i.EndCommodityUpdates(false); }
-            if (sSrzfRate <= 0f || sSrzfGain <= 0f) throw new McpException("setup: " + order.Name + " gives no Energy here (pack or its tuning missing?)");
+            if (sSrzfRate <= 0f || sSrzfGain <= 0f) throw new McpException("setup: " + order.Name + " gives no Energy here (rate " + sSrzfRate + ", gained " + sSrzfGain + ", EA's data " + (i.InteractionObjectPair.Tuning != null) + ")");
         }
 
         static IEnumerable<string> SrzfSleepRun()
@@ -254,7 +254,7 @@ namespace Ts3Agent
                 rate[k] = sSrzfRate; gain[k] = sSrzfGain; other[k] = sSrzfOther;
             }
             SrzfControl("a Sim without the reward and the elixir", true);
-            s.TraitManager.AddHiddenElement(TraitNames.MeditativeTranceSleep);
+            if (!s.TraitManager.AddHiddenElement(TraitNames.MeditativeTranceSleep)) s.TraitManager.AddElement(TraitNames.MeditativeTranceSleep);
             if (!s.HasTrait(TraitNames.MeditativeTranceSleep)) throw new McpException("setup: the reward was refused");
             InteractionInstance carried = SrzfMake(typeof(ResortTower.CarriedTurnInForTheNight), at[1], s);
             carried.BeginCommodityUpdates(1.5f);
@@ -286,9 +286,11 @@ namespace Ts3Agent
 
         static bool SrzfEnded(ReactionBroadcaster b) { return b.BroadcastingObject == null || (bool)SrzfGet(b, typeof(ReactionBroadcaster), "bReadyToDispose"); }
 
-        // EA's reset of a Sim in the middle of the order: put among the running ones as EA does it, then reset.
+        // EA's reset of a Sim in the middle of the order: at the head of his queue and among the running ones, as EA has it, then reset. EA's
+        // OnReset cleans nothing up while the queue is empty.
         static IEnumerable<string> SrzfReset(Sim s, InteractionInstance i)
         {
+            ((IList<InteractionInstance>)SrzfGet(s.InteractionQueue, typeof(InteractionQueue), "mInteractionList")).Insert(0, i);
             s.InteractionQueue.PushRunningInteraction(i);
             s.SetObjectToReset();
             foreach (string w in SrzfRest("after the reset", 3)) yield return w;
@@ -297,6 +299,7 @@ namespace Ts3Agent
         static bool sSrzfSeen;
 
         // A Sim who comes only now: within 10 Sim minutes (our number; it looks for Sims every Sim minute) the reaction notes him or not.
+        // EA's lot asks its reactions only while somebody watches the lot, so EA's look is called here each time (it does nothing once ended).
         static IEnumerable<string> SrzfLook(ReactionBroadcaster b, GameObject at, Sim other)
         {
             FrspStand(other, at.Position);
@@ -310,6 +313,7 @@ namespace Ts3Agent
             while (!sSrzfSeen && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f)
             {
                 yield return "another Sim stands beside it";
+                b.Simulate(1.1f, true);
                 sSrzfSeen = SrzfGet(b, typeof(ReactionBroadcaster), "SimsAlreadyConsidered") != null && !b.IsFirstTime(other);
             }
         }
@@ -386,13 +390,13 @@ namespace Ts3Agent
         {
             sSrzfBack.Add(FrspBack);
             Sim s = SrzfPick(null), with = SrzfPick(null), other = SrzfPick(null);
-            BedMultiPart[] beds = { SrzfBody<Tent>(s), SrzfBody<Igloo>(s) };
+            BedMultiPart[] beds = { SrzfBody<TentCheap>(s), SrzfBody<Igloo>(s) };
             string seen = "";
             bool bug = true, good = true;
             int would = 0, did = 0;
             foreach (BedMultiPart bed in beds)
             {
-                Type t = bed.GetType();
+                Type t = bed is Tent ? typeof(Tent) : typeof(Igloo);  // the class that holds the field
                 SrzfMark();
                 WooHoo w = SrzfWooHoo(s, with, bed);
                 bed.PreWooHooBehavior(s, with, w);
