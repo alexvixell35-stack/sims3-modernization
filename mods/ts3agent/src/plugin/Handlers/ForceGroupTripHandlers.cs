@@ -77,7 +77,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kFgtBack + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "setup") { FgtSetup(a.Str("who", "near")); r["lot"] = sFgtTo.Name; r["who"] = sFgtWho; return r; }
+            if (op == "setup") { FgtSetup(a.Str("who", "near"), a); r["lot"] = sFgtTo.Name; r["who"] = sFgtWho; return r; }
             if (op == "undo") { FgtUndo(); return r; }
             if (sFgtTo == null) throw new McpException("grouptrip_force: run op setup first");
             if (op == "trigger") { sFgtBase = (int[])c.Clone(); FgtTrigger(); return r; }
@@ -104,7 +104,7 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FgtSetup(string who)
+        static void FgtSetup(string who, Args a)
         {
             if (who != "near" && who != "far" && who != "busy" && who != "lost") throw new McpException("grouptrip_force: who near|far|busy|lost");
             FgtUndo();
@@ -126,6 +126,7 @@ namespace Ts3Agent
             }
             List<Sim> four = fit.GetRange(0, 4);
             if (fit.Count > 4) foreach (Sim s in fit) if (s.SimDescription.Child) { if (!four.Contains(s)) four[3] = s; break; }
+            Util.SelectGuard(four[0], a);
             if (PlumbBob.SelectedActor != four[0]) PlumbBob.ForceSelectActor(four[0]);
             bool ready = true;
             foreach (Sim s in four) if (!(s == four[3] && who == "far" && FgtFar(s, four[0])) && !FgtHome(s, s == four[0])) ready = false;

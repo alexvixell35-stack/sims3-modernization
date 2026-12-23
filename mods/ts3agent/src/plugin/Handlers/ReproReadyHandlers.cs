@@ -100,7 +100,7 @@ namespace Ts3Agent
                 // somebody already on the way (a teleport asked for by the last call) stays the choice
                 if (any == null || s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) any = s;
             }
-            if (PlumbBob.SelectedActor == null && (at ?? any) != null) { PlumbBob.ForceSelectActor(at ?? any); did.Add("selected " + (at ?? any).FullName); }
+            if (PlumbBob.SelectedActor == null && (at ?? any) != null) { Util.SelectGuard(at ?? any, a); PlumbBob.ForceSelectActor(at ?? any); did.Add("selected " + (at ?? any).FullName); }
             if (at == null && any != null && !any.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) RrBring(any, home, true, did);
             int npcs = 0;
             List<Sim> spare = new List<Sim>();
