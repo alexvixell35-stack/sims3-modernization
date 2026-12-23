@@ -274071,7 +274071,7 @@
   {
     "id": "muralmaster-force",
     "bug": "no code asks for the finished challenge, so the chance for a masterpiece stays that of the skill level (docs/12160)",
-    "fix": "ts3fixes ChallengeRewards.cs: muralmaster (default on, promised by EA's text, number from Painting), docs/12160",
+    "fix": "ts3fixes ChallengeRewards.cs: muralmaster (default off), docs/12160",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: A Sim completes Master Muralist and makes murals. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 109903 up). on: 'verdict: FIXED' (fixed 109904 up). errors 109905 = 0.",
@@ -274195,7 +274195,7 @@
       {
         "cmd": "patches",
         "args": {
-          "muralmaster": true
+          "muralmaster": false
         },
         "note": "switch back to the default"
       }
@@ -274204,7 +274204,7 @@
       {
         "cmd": "patches",
         "args": {
-          "muralmaster": true
+          "muralmaster": false
         },
         "note": "switch back to the default"
       },

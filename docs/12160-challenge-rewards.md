@@ -4,19 +4,19 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChallengeRew
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Where the number of each benefit comes from: first a number in EA's own text, then a shipped number for this very benefit that no code reads, then EA's number for the same kind of benefit in the nearest sibling. A challenge with none of these is not built. EA's own counters decide whether a challenge is complete, so one that is complete in a save counts at once.
+Where the number of each benefit comes from: first a number in EA's own text, then a shipped number for this very benefit that no code reads, then EA's number for the same kind of benefit in the nearest sibling. A challenge with none of these is not built. A switch is on by default only when the number is EA's own for this very benefit, or when no number is needed. `muralmaster` is off by default: EA gives no number for it, and using Painting's bonus for murals is our own choice. EA's own counters decide whether a challenge is complete, so one that is complete in a save counts at once.
 
 | Benefit | Number | Source |
 |---|---|---|
 | Precision Sprayer | 15 percent | EA's text: "all future Street Art projects will complete 15 percent faster" |
-| Master Muralist | weight +25 for the masterpiece row | no number for it in text or tuning; taken from Painting's Proficient Painter, shipped 35 against 10, read live. EA adds the Avant Garde bonus to the same row in the same way |
+| Master Muralist | weight +25 for the masterpiece row | no number for it in text or tuning. OUR CHOICE, so off by default: Painting's Proficient Painter bonus, shipped 35 against 10, read live. EA adds the Avant Garde bonus to the same row in the same way |
 | Free Range Scientist | half the wait | EA's `kExperiencedExperimentalistCooldownScaler`, shipped 0.5, the only number for a shorter wait |
 | Homing Whiskers | none needed | only the count changes; the limit stays EA's 20 |
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `sprayerfast` | on | 109900 / 109901 / 109902 | Precision Sprayer: street art takes 15 percent less time, and tags count as projects |
-| `muralmaster` | on | 109903 / 109904 / 109905 | Master Muralist: a mural is a masterpiece more often |
+| `muralmaster` | off | 109903 / 109904 / 109905 | Master Muralist: a mural is a masterpiece more often |
 | `freerangewait` | on | 109906 / 109907 / 109908 | Free Range Scientist: shorter wait before the next Correlate Scientific Data |
 | `homingrarest` | on | 109909 / 109910 / 109911 | Homing Whiskers: the very rarest catches count as rare prey |
 
@@ -58,7 +58,7 @@ Challenges whose benefit no code gives either, and what is missing:
 
 - Vine Vizard (own grapevines yield more): no number in text or tuning, and no challenge in Gardening gives a higher yield.
 - Blog Baron (more donations from followers): no number for it. `kFollowerEffectDonations` has no reader, but it is about the number of followers, not about this challenge.
-- Feline Fisher, Frequent Flyer, Professional Greeter, Matchmaker, Firefly Collector: not built yet.
+- Feline Fisher, Frequent Flyer, Professional Greeter, Matchmaker, Firefly Collector: not on this branch.
 - `kChanceToProduceMasterPiece` of street art (0 to 22 by level) has no reader. It is the general chance by level, not the bonus of Master Muralist, so it is not used.
 
 ## Repros
