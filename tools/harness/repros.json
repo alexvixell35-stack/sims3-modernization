@@ -270679,6 +270679,629 @@
     ]
   },
   {
+    "id": "computerteardown-force",
+    "bug": "Computer.ComputerInteraction.Cleanup runs the shared teardown (loop sound, StopVideo, TurnOffLightEffect, laptop back to inventory) only when Target.UseCount == 0, tested before base.Cleanup does the StandardExit; an interaction that ends without its own StandardExit (CreateDatingProfile, BrowseDatingProfiles, CheckDatingMessages return false after StartComputing when IsOkayToStartModalDialog is false; a reset) leaves the computer humming with its light on (docs/5501)",
+    "fix": "ts3fixes ComputerTeardown.cs: computerteardown (default on, EA bug fix), docs/5501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Computer.ComputerInteraction.Cleanup tests Target.UseCount == 0 before base.Cleanup; InteractionInstance.Cleanup does StandardExit only for an instance in the StandardEntry state, so the Sim is still counted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (loop sound left, would 46610 up). on: 'verdict: FIXED' (sound disposed, fixed 46611 up). errors 46613 = 0.",
+    "switches": [
+      "computerteardown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "computerteardown": false
+        },
+        "mustMatch": "\"computerteardown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a free computer on a lot"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds EA's Computer.BrowseWeb for the Sim, StandardEntry, the loop sound as StartComputing makes it, then Cleanup without StandardExit (what a dating interaction's early return false does)"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComputerTeardownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "computerteardown": true
+        },
+        "mustMatch": "\"computerteardown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a free computer on a lot"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds EA's Computer.BrowseWeb for the Sim, StandardEntry, the loop sound as StartComputing makes it, then Cleanup without StandardExit (what a dating interaction's early return false does)"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComputerTeardownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "computerteardown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "computerteardown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "computerteardown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"computerteardown\":false": {
+        "match": [
+          "{\"computerteardown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"computerteardown\":true}"
+        ]
+      },
+      "\"computerteardown\":true": {
+        "match": [
+          "{\"computerteardown\":true}"
+        ],
+        "noMatch": [
+          "{\"computerteardown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+        ],
+        "noMatch": [
+          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0",
+          "computerteardown result (switch off): would 46610=0, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0"
+        ],
+        "noMatch": [
+          "computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0",
+          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=2, own sound only 46612=0",
+          "computerteardown result (switch on): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bubblebarstop-force",
+    "bug": "BubbleBar+BlowBubbles.Cleanup stops the bubble ReactionBroadcaster only when ActorsUsingMe.Count == 0, tested before base.Cleanup does the StandardExit, so a blower reset mid-use leaves the broadcaster giving reactions with nobody at the bar (docs/5501)",
+    "fix": "ts3fixes ComputerTeardown.cs: bubblebarstop (default on, EA bug fix), docs/5501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BlowBubbles.Cleanup tests Target.ActorsUsingMe.Count == 0 before base.Cleanup's StandardExit. Needs the BubbleBar (Late Night). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (broadcaster left, would 46614 up). on: 'verdict: FIXED' (stopped, fixed 46615 up). errors 46616 = 0.",
+    "switches": [
+      "bubblebarstop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BubbleBar",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "a BubbleBar on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblebarstop": false
+        },
+        "mustMatch": "\"bubblebarstop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a BubbleBar (bought by the pre-step)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds EA's BlowBubbles for the Sim, StandardEntry, EA's StartBroadcaster, then Cleanup without StandardExit (what a reset does)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleBarStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblebarstop": true
+        },
+        "mustMatch": "\"bubblebarstop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a BubbleBar (bought by the pre-step)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds EA's BlowBubbles for the Sim, StandardEntry, EA's StartBroadcaster, then Cleanup without StandardExit (what a reset does)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleBarStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblebarstop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblebarstop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bubblebarstop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bubblebarstop\":false": {
+        "match": [
+          "{\"bubblebarstop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bubblebarstop\":true}"
+        ]
+      },
+      "\"bubblebarstop\":true": {
+        "match": [
+          "{\"bubblebarstop\":true}"
+        ],
+        "noMatch": [
+          "{\"bubblebarstop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0"
+        ],
+        "noMatch": [
+          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0",
+          "bubblebarstop result (switch off): would 46614=0, fixed 46615=0, errors 46616=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0"
+        ],
+        "noMatch": [
+          "bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0",
+          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=2",
+          "bubblebarstop result (switch on): would 46614=1, fixed 46615=0, errors 46616=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "digsitecleanup-force",
+    "bug": "DigSite+ExcavateBase.Cleanup destroys an emptied dig site only when !Target.InUse, tested before base.Cleanup does the StandardExit, so a digger reset on the last treasure leaves an empty dig site in the world (docs/5501)",
+    "fix": "ts3fixes ComputerTeardown.cs: digsitecleanup (default on, EA bug fix), docs/5501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ExcavateBase.Cleanup tests NumTreasuresRemaining <= 0 && !Target.InUse before base.Cleanup's StandardExit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (empty dig site left, would 46617 up). on: 'verdict: FIXED' (destroyed, fixed 46618 up). errors 46619 = 0.",
+    "switches": [
+      "digsitecleanup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitecleanup": false
+        },
+        "mustMatch": "\"digsitecleanup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a new empty dig site from EA's DigSite.CreateDigSite(Regular, GenericDigSite, 0)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds EA's Excavate for the Sim, StandardEntry, then Cleanup without StandardExit (what a reset does)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigSiteCleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitecleanup": true
+        },
+        "mustMatch": "\"digsitecleanup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a new empty dig site from EA's DigSite.CreateDigSite(Regular, GenericDigSite, 0)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds EA's Excavate for the Sim, StandardEntry, then Cleanup without StandardExit (what a reset does)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigSiteCleanupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitecleanup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitecleanup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "digsitecleanup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"digsitecleanup\":false": {
+        "match": [
+          "{\"digsitecleanup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"digsitecleanup\":true}"
+        ]
+      },
+      "\"digsitecleanup\":true": {
+        "match": [
+          "{\"digsitecleanup\":true}"
+        ],
+        "noMatch": [
+          "{\"digsitecleanup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0"
+        ],
+        "noMatch": [
+          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0",
+          "digsitecleanup result (switch off): would 46617=0, fixed 46618=0, errors 46619=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0"
+        ],
+        "noMatch": [
+          "digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0",
+          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=2",
+          "digsitecleanup result (switch on): would 46617=1, fixed 46618=0, errors 46619=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,628 +274486,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "computerteardown-force",
-    "bug": "Computer.ComputerInteraction.Cleanup runs the shared teardown (loop sound, StopVideo, TurnOffLightEffect, laptop back to inventory) only when Target.UseCount == 0, tested before base.Cleanup does the StandardExit; an interaction that ends without its own StandardExit (CreateDatingProfile, BrowseDatingProfiles, CheckDatingMessages return false after StartComputing when IsOkayToStartModalDialog is false; a reset) leaves the computer humming with its light on (docs/5501)",
-    "fix": "ts3fixes ComputerTeardown.cs: computerteardown (default on, EA bug fix), docs/5501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Computer.ComputerInteraction.Cleanup tests Target.UseCount == 0 before base.Cleanup; InteractionInstance.Cleanup does StandardExit only for an instance in the StandardEntry state, so the Sim is still counted. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (loop sound left, would 46610 up). on: 'verdict: FIXED' (sound disposed, fixed 46611 up). errors 46613 = 0.",
-    "switches": [
-      "computerteardown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "computerteardown": false
-        },
-        "mustMatch": "\"computerteardown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a free computer on a lot"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: builds EA's Computer.BrowseWeb for the Sim, StandardEntry, the loop sound as StartComputing makes it, then Cleanup without StandardExit (what a dating interaction's early return false does)"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ComputerTeardownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "computerteardown": true
-        },
-        "mustMatch": "\"computerteardown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a free computer on a lot"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: builds EA's Computer.BrowseWeb for the Sim, StandardEntry, the loop sound as StartComputing makes it, then Cleanup without StandardExit (what a dating interaction's early return false does)"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ComputerTeardownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "computerteardown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "computerteardown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "computerteardown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"computerteardown force (switch off): Ann Lee on ComputerCheap, loop sound left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"computerteardown force (switch on): Ann Lee on ComputerCheap, loop sound left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"computerteardown\":false": {
-        "match": [
-          "{\"computerteardown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"computerteardown\":true}"
-        ]
-      },
-      "\"computerteardown\":true": {
-        "match": [
-          "{\"computerteardown\":true}"
-        ],
-        "noMatch": [
-          "{\"computerteardown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
-        ],
-        "noMatch": [
-          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0",
-          "computerteardown result (switch off): would 46610=0, fixed 46611=0, errors 46613=0, own sound only 46612=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=0, own sound only 46612=0"
-        ],
-        "noMatch": [
-          "computerteardown result (switch off): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0",
-          "computerteardown result (switch on): would 46610=1, fixed 46611=1, errors 46613=2, own sound only 46612=0",
-          "computerteardown result (switch on): would 46610=1, fixed 46611=0, errors 46613=0, own sound only 46612=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bubblebarstop-force",
-    "bug": "BubbleBar+BlowBubbles.Cleanup stops the bubble ReactionBroadcaster only when ActorsUsingMe.Count == 0, tested before base.Cleanup does the StandardExit, so a blower reset mid-use leaves the broadcaster giving reactions with nobody at the bar (docs/5501)",
-    "fix": "ts3fixes ComputerTeardown.cs: bubblebarstop (default on, EA bug fix), docs/5501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: BlowBubbles.Cleanup tests Target.ActorsUsingMe.Count == 0 before base.Cleanup's StandardExit. Needs the BubbleBar (Late Night). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (broadcaster left, would 46614 up). on: 'verdict: FIXED' (stopped, fixed 46615 up). errors 46616 = 0.",
-    "switches": [
-      "bubblebarstop"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "BubbleBar",
-          "free": true,
-          "near": "home"
-        },
-        "waitS": 3,
-        "setup": true,
-        "note": "a BubbleBar on the home lot (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bubblebarstop": false
-        },
-        "mustMatch": "\"bubblebarstop\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a BubbleBar (bought by the pre-step)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: builds EA's BlowBubbles for the Sim, StandardEntry, EA's StartBroadcaster, then Cleanup without StandardExit (what a reset does)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BubbleBarStopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bubblebarstop": true
-        },
-        "mustMatch": "\"bubblebarstop\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a BubbleBar (bought by the pre-step)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: builds EA's BlowBubbles for the Sim, StandardEntry, EA's StartBroadcaster, then Cleanup without StandardExit (what a reset does)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BubbleBarStopCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bubblebarstop": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bubblebarstop": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bubblebarstop_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bubblebarstop force (switch off): Ann Lee on BubbleBar, broadcaster left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bubblebarstop force (switch on): Ann Lee on BubbleBar, broadcaster left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bubblebarstop\":false": {
-        "match": [
-          "{\"bubblebarstop\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bubblebarstop\":true}"
-        ]
-      },
-      "\"bubblebarstop\":true": {
-        "match": [
-          "{\"bubblebarstop\":true}"
-        ],
-        "noMatch": [
-          "{\"bubblebarstop\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0"
-        ],
-        "noMatch": [
-          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0",
-          "bubblebarstop result (switch off): would 46614=0, fixed 46615=0, errors 46616=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0"
-        ],
-        "noMatch": [
-          "bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0",
-          "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=2",
-          "bubblebarstop result (switch on): would 46614=1, fixed 46615=0, errors 46616=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "digsitecleanup-force",
-    "bug": "DigSite+ExcavateBase.Cleanup destroys an emptied dig site only when !Target.InUse, tested before base.Cleanup does the StandardExit, so a digger reset on the last treasure leaves an empty dig site in the world (docs/5501)",
-    "fix": "ts3fixes ComputerTeardown.cs: digsitecleanup (default on, EA bug fix), docs/5501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: ExcavateBase.Cleanup tests NumTreasuresRemaining <= 0 && !Target.InUse before base.Cleanup's StandardExit. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (empty dig site left, would 46617 up). on: 'verdict: FIXED' (destroyed, fixed 46618 up). errors 46619 = 0.",
-    "switches": [
-      "digsitecleanup"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "digsitecleanup": false
-        },
-        "mustMatch": "\"digsitecleanup\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a new empty dig site from EA's DigSite.CreateDigSite(Regular, GenericDigSite, 0)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: builds EA's Excavate for the Sim, StandardEntry, then Cleanup without StandardExit (what a reset does)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DigSiteCleanupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "digsitecleanup": true
-        },
-        "mustMatch": "\"digsitecleanup\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a new empty dig site from EA's DigSite.CreateDigSite(Regular, GenericDigSite, 0)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: builds EA's Excavate for the Sim, StandardEntry, then Cleanup without StandardExit (what a reset does)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DigSiteCleanupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "digsitecleanup": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "digsitecleanup": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "digsitecleanup_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"digsitecleanup force (switch off): Ann Lee on DigSite, empty dig site left True, use count 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"digsitecleanup force (switch on): Ann Lee on DigSite, empty dig site left False, use count 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"digsitecleanup\":false": {
-        "match": [
-          "{\"digsitecleanup\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"digsitecleanup\":true}"
-        ]
-      },
-      "\"digsitecleanup\":true": {
-        "match": [
-          "{\"digsitecleanup\":true}"
-        ],
-        "noMatch": [
-          "{\"digsitecleanup\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0"
-        ],
-        "noMatch": [
-          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0",
-          "digsitecleanup result (switch off): would 46617=0, fixed 46618=0, errors 46619=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0"
-        ],
-        "noMatch": [
-          "digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0",
-          "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=2",
-          "digsitecleanup result (switch on): would 46617=1, fixed 46618=0, errors 46619=0"
-        ]
-      }
-    }
   }
 ]
