@@ -270679,6 +270679,907 @@
     ]
   },
   {
+    "id": "petadoptcaller-force",
+    "bug": "SocialWorkerPetAdoptionSituation.AdoptPet.PostPetTeleportToLot draws any teen or older of the family who is on the lot, not the Sim who ordered the pet (docs/12288)",
+    "fix": "ts3fixes RoomiePets.cs: petadoptcaller (default on, EA bug fix), docs/12288",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim orders a kitten by phone, and his housemate greets the worker, talks to the kitten and becomes its parent. EA's own hand-over step runs 20 times (our number) for a kitten made for the test, with a situation made for the test. It ends where the service car would open, because there is none: the car, the greeting and the talk are not covered. Everyone at home gets the Animal Lover trait for the test, else EA gives no parent mark. Control: with a caller who lives elsewhere EA's draw stays. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116253 up). on: 'verdict: FIXED' (fixed 116254 up). errors 116255 = 0.",
+    "switches": [
+      "petadoptcaller"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptcaller": false
+        },
+        "mustMatch": "\"petadoptcaller\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "timeoutS": 90,
+        "note": "off arm: test Sims and objects"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a kitten ordered by one of the family arrives 20 times"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptcallerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptcaller": true
+        },
+        "mustMatch": "\"petadoptcaller\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "timeoutS": 90,
+        "note": "on arm: test Sims and objects"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a kitten ordered by one of the family arrives 20 times"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetadoptcallerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptcaller": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petadoptcaller": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petadoptcaller_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petadoptcaller force (switch off): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 13 times, somebody else becomes its parent 13 times, the caller 7; would 20, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptcaller force (switch on): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 0 times, somebody else becomes its parent 0 times, the caller 20; would 0, fixed 20, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petadoptcaller force (switch off): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 13 times, somebody else becomes its parent 13 times, the caller 7; would 20, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petadoptcaller force (switch on): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 0 times, somebody else becomes its parent 0 times, the caller 20; would 0, fixed 20, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petadoptcaller force (switch off): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 13 times, somebody else becomes its parent 13 times, the caller 7; would 20, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petadoptcaller force (switch on): 3 at home, one of them ordered a kitten, 20 arrivals: somebody else goes to the kitten 0 times, somebody else becomes its parent 0 times, the caller 20; would 0, fixed 20, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petadoptcaller\":false": {
+        "match": [
+          "{\"petadoptcaller\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petadoptcaller\":true}"
+        ]
+      },
+      "\"petadoptcaller\":true": {
+        "match": [
+          "{\"petadoptcaller\":true}"
+        ],
+        "noMatch": [
+          "{\"petadoptcaller\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petadoptcaller result (switch off): would 116253=20, fixed 116254=0, errors 116255=0"
+        ],
+        "noMatch": [
+          "petadoptcaller result (switch on): would 116253=20, fixed 116254=20, errors 116255=0",
+          "petadoptcaller result (switch off): would 116253=0, fixed 116254=0, errors 116255=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petadoptcaller result (switch on): would 116253=20, fixed 116254=20, errors 116255=0"
+        ],
+        "noMatch": [
+          "petadoptcaller result (switch off): would 116253=20, fixed 116254=0, errors 116255=0",
+          "petadoptcaller result (switch on): would 116253=20, fixed 116254=20, errors 116255=2",
+          "petadoptcaller result (switch on): would 116253=20, fixed 116254=0, errors 116255=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roommatemarkgone-force",
+    "bug": "RoommateManager.RemoveRoommateInternal clears the roommate marks by walking the household the Sim is in; after a move or a death he is in none (docs/12288)",
+    "fix": "ts3fixes RoomiePets.cs: roommatemarkgone (default on, EA bug fix), docs/12288",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a roommate dies or moves out, and the relationship panel shows him as a roommate for ever. Two NPCs become roommates through EA's own list; one leaves the household by EA's own Household.Remove and is put back at once. Control: the other one keeps his place and his mark. Nobody dies in the test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116256 up). on: 'verdict: FIXED' (fixed 116257 up). errors 116258 = 0.",
+    "switches": [
+      "roommatemarkgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": false
+        },
+        "mustMatch": "\"roommatemarkgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: test Sims and objects"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a roommate leaves the household without being dismissed"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatemarkgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": true
+        },
+        "mustMatch": "\"roommatemarkgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: test Sims and objects"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a roommate leaves the household without being dismissed"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatemarkgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommatemarkgone force (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemarkgone force (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roommatemarkgone force (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roommatemarkgone force (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemarkgone force (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"roommatemarkgone force (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roommatemarkgone\":false": {
+        "match": [
+          "{\"roommatemarkgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemarkgone\":true}"
+        ]
+      },
+      "\"roommatemarkgone\":true": {
+        "match": [
+          "{\"roommatemarkgone\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemarkgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommatemarkgone result (switch off): would 116256=1, fixed 116257=0, errors 116258=0"
+        ],
+        "noMatch": [
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=1, errors 116258=0",
+          "roommatemarkgone result (switch off): would 116256=0, fixed 116257=0, errors 116258=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=1, errors 116258=0"
+        ],
+        "noMatch": [
+          "roommatemarkgone result (switch off): would 116256=1, fixed 116257=0, errors 116258=0",
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=1, errors 116258=2",
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=0, errors 116258=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "woohooresetend-force",
+    "bug": "Tent, Igloo and ActorTrailer end the broadcaster of a WooHoo only at the undisturbed end of the act, never at a reset; the shipped TimeDuration is -1, so it never ends by itself (docs/12288)",
+    "fix": "ts3fixes RoomiePets.cs: woohooresetend (default on, EA bug fix), docs/12288",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is reset during WooHoo in a tent, and passers-by react to the empty tent for days. EA's own start and clean-up run for orders made for the test; what is read is the lot's list of running broadcasters, which EA works through every minute. No Sim is really reset and nobody plays the act. The igloo is not covered (same code). Control: an order that never began leaves the reactions of another one running. The product names 'tent' and 'trailer' are guesses. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116259 up). on: 'verdict: FIXED' (fixed 116260 up). errors 116261 = 0.",
+    "switches": [
+      "woohooresetend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohooresetend": false
+        },
+        "mustMatch": "\"woohooresetend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: test Sims and objects"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: a WooHoo in a tent and one in a trailer are cleaned up as a reset does it"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohooresetendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohooresetend": true
+        },
+        "mustMatch": "\"woohooresetend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: test Sims and objects"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm: a WooHoo in a tent and one in a trailer are cleaned up as a reset does it"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WoohooresetendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohooresetend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohooresetend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohooresetend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohooresetend force (switch off): WooHoo broken off by a reset: passers-by still react to the empty tent True, to the empty trailer True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohooresetend force (switch on): WooHoo broken off by a reset: passers-by still react to the empty tent False, to the empty trailer False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohooresetend force (switch off): WooHoo broken off by a reset: passers-by still react to the empty tent True, to the empty trailer True; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohooresetend force (switch on): WooHoo broken off by a reset: passers-by still react to the empty tent False, to the empty trailer False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohooresetend force (switch off): WooHoo broken off by a reset: passers-by still react to the empty tent True, to the empty trailer True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohooresetend force (switch on): WooHoo broken off by a reset: passers-by still react to the empty tent False, to the empty trailer False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohooresetend\":false": {
+        "match": [
+          "{\"woohooresetend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohooresetend\":true}"
+        ]
+      },
+      "\"woohooresetend\":true": {
+        "match": [
+          "{\"woohooresetend\":true}"
+        ],
+        "noMatch": [
+          "{\"woohooresetend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohooresetend result (switch off): would 116259=2, fixed 116260=0, errors 116261=0"
+        ],
+        "noMatch": [
+          "woohooresetend result (switch on): would 116259=2, fixed 116260=2, errors 116261=0",
+          "woohooresetend result (switch off): would 116259=0, fixed 116260=0, errors 116261=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohooresetend result (switch on): would 116259=2, fixed 116260=2, errors 116261=0"
+        ],
+        "noMatch": [
+          "woohooresetend result (switch off): would 116259=2, fixed 116260=0, errors 116261=0",
+          "woohooresetend result (switch on): would 116259=2, fixed 116260=2, errors 116261=2",
+          "woohooresetend result (switch on): would 116259=2, fixed 116260=0, errors 116261=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roommatemark-save",
+    "bug": "A roommate mark left over from before the fix has to go when the save is loaded, and a real roommate has to stay one (docs/12288)",
+    "fix": "ts3fixes RoomiePets.cs: roommatemarkgone (default on, EA bug fix), docs/12288",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. The leftover mark is made with the switch off, saved, and loaded twice: with the switch off (it is in the save) and with it on (it goes). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Loaded with the switch off the mark is still there; loaded with it on it is gone. In both the roommate who stayed is on EA's list and marked. No script error.",
+    "switches": [
+      "roommatemarkgone"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": false
+        },
+        "mustMatch": "\"roommatemarkgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "two NPC families"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "one roommate leaves, one stays"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "the leftover mark is there"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-roommark1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-roommark1.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-roommark1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-roommark1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load it in the same session, switch still off"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "afterload \\(switch off\\): .*still calls him a roommate True; the roommate who stayed is still one True",
+        "note": "the mark and the real roommate are in the save"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": true
+        },
+        "mustMatch": "\"roommatemarkgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-roommark1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-roommark1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load the same save again, switch on"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "afterload \\(switch on\\): .*still calls him a roommate False; the roommate who stayed is still one True",
+        "note": "the mark is gone, the real roommate stays"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommatemarkgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roommatemarkgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-roommark1"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch save"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemarkgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommatemarkgone force (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemarkgone force (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roommatemarkgone force (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roommatemarkgone\":false": {
+        "match": [
+          "{\"roommatemarkgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemarkgone\":true}"
+        ]
+      },
+      "\"roommatemarkgone\":true": {
+        "match": [
+          "{\"roommatemarkgone\":true}"
+        ],
+        "noMatch": [
+          "{\"roommatemarkgone\":false}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=1, errors 116258=0"
+        ],
+        "noMatch": [
+          "roommatemarkgone result (switch off): would 116256=1, fixed 116257=0, errors 116258=0",
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=1, errors 116258=2",
+          "roommatemarkgone result (switch on): would 116256=1, fixed 116257=0, errors 116258=0"
+        ]
+      },
+      "afterload \\(switch off\\): .*still calls him a roommate True; the roommate who stayed is still one True": {
+        "match": [
+          "{\"line\": \"roommatemarkgone afterload (switch off): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemarkgone afterload (switch off): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; verdict: FIXED\"}",
+          "{\"line\": \"roommatemarkgone afterload (switch on): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; verdict: BROKEN\"}"
+        ]
+      },
+      "afterload \\(switch on\\): .*still calls him a roommate False; the roommate who stayed is still one True": {
+        "match": [
+          "{\"line\": \"roommatemarkgone afterload (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatemarkgone afterload (switch on): a roommate left the household: the relationship panel still calls him a roommate True; the roommate who stayed is still one True; verdict: BROKEN\"}",
+          "{\"line\": \"roommatemarkgone afterload (switch on): a roommate left the household: the relationship panel still calls him a roommate False; the roommate who stayed is still one False; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

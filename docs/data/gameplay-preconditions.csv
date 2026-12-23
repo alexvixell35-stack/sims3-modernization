@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+petadoptcaller_force,ForceRoomiePetsHandlers,Live,none: EA's step that hands an adopted kitten over runs for a kitten made for the test (docs/12288 repro),stress,,handler,none
+roommatemarkgone_force,ForceRoomiePetsHandlers,Live,none: two NPCs become roommates in EA's list and one leaves the household (docs/12288 repro),stress,,handler,none
+woohooresetend_force,ForceRoomiePetsHandlers,Live,none: EA's clean-up of a WooHoo order in a tent and a trailer runs without the act (docs/12288 repro),stress,,handler,none
