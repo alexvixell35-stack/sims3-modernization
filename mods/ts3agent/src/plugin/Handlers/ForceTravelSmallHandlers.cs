@@ -34,9 +34,9 @@ namespace Ts3Agent
         static readonly List<CollectableRelic> sRsfPieces = new List<CollectableRelic>();
         static CollectableRelic sRsfTaken;
         static ReactionBroadcaster sRsfCast;
-        static int[] sRsfBase;
+        static int[] sRsfBase1634;
 
-        static int[] TsfCounters()
+        static int[] TsfCounters1634()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 49025) throw new McpException("ts3fixes counters missing or too short (need slot 49025)");
@@ -55,7 +55,7 @@ namespace Ts3Agent
             if (sRsfCast != null && sRsfCast.BroadcastingObject != null) RsfMethod("StopBroadcasterInRoom").Invoke(null, new object[] { sRsfCast.BroadcastingObject.LotCurrent, sRsfCast.BroadcastingObject.RoomId });
             foreach (CollectableRelic r in sRsfPieces) if (r != null && !r.HasBeenDestroyed) r.Destroy();
             sRsfPieces.Clear();
-            sRsfCast = null; sRsfTaken = null; sRsfBase = null;
+            sRsfCast = null; sRsfTaken = null; sRsfBase1634 = null;
             if (Sim.ActiveActor != null) Sim.ActiveActor.BuffManager.RemoveElement(BuffNames.WonderousCollection);
         }
 
@@ -93,18 +93,18 @@ namespace Ts3Agent
                 if (all != null) foreach (ReactionBroadcaster b in all) { CollectableRelic r = b.BroadcastingObject as CollectableRelic; if (r != null && sRsfPieces.Contains(r)) sRsfCast = b; }
                 if (sRsfCast == null) throw new McpException("relicset_force: EA started no broadcaster for the complete set");
                 foreach (CollectableRelic r in sRsfPieces) if (r != sRsfCast.BroadcastingObject) { sRsfTaken = r; break; }
-                sRsfBase = (int[])TsfCounters().Clone();
+                sRsfBase1634 = (int[])TsfCounters1634().Clone();
                 if (!s.Inventory.TryToAdd(sRsfTaken)) throw new McpException("relicset_force: the Sim's inventory took no relic");
                 res["line"] = "relicset force take: a broadcaster runs for the complete set, one piece taken";
                 return res;
             }
             if (op != "read") throw new McpException("relicset_force: op setup|take|read|cleanup");
-            if (sRsfBase == null) throw new McpException("relicset_force: run op take first");
+            if (sRsfBase1634 == null) throw new McpException("relicset_force: run op take first");
             if (sRsfCast.BroadcastingObject != null)
                 ((RsfEnterFn)Delegate.CreateDelegate(typeof(RsfEnterFn), RsfMethod("OnEnteredRoomWithCompleteCollection")))(s, sRsfCast);  // bind-ok: static method, no target
             bool running = sRsfCast.BroadcastingObject != null, buff = s.BuffManager.HasElement(BuffNames.WonderousCollection);
-            int[] c = TsfCounters();
-            int would = c[49020] - sRsfBase[49020], fix = c[49021] - sRsfBase[49021], err = c[49022] - sRsfBase[49022];
+            int[] c = TsfCounters1634();
+            int would = c[49020] - sRsfBase1634[49020], fix = c[49021] - sRsfBase1634[49021], err = c[49022] - sRsfBase1634[49022];
             bool? on = ModOn("relicsetbonus");
             string v = err > 0 ? "NOBUG" : on != true && running && buff && would > 0 && fix == 0 ? "BROKEN" : on == true && !running && !buff && fix > 0 ? "FIXED" : "NOBUG";
             res["line"] = "relicsetbonus force (switch " + (on == true ? "on" : "off") + "): " + (sRsfPieces.Count - 1) + " of " + sRsfPieces.Count + " pieces left, bonus " + (running ? "runs" : "ended") + ", moodlet " + (buff ? "given" : "none")
@@ -127,7 +127,7 @@ namespace Ts3Agent
             foreach (Lot lot in lots) old.Add(kind.GetValue(lot));
             List<PropertyData> all = (List<PropertyData>)props.GetValue(hh.RealEstateManager);
             PropertyData owned = new PropertyData.VacationHome(lots[0], hh.RealEstateManager);
-            int[] c = TsfCounters(), b = (int[])c.Clone();
+            int[] c = TsfCounters1634(), b = (int[])c.Clone();
             List<Lot> got, want = new List<Lot>();
             try
             {
