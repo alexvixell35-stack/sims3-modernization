@@ -17,7 +17,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12266 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Two NPCs at the first one's home play the real social, built the way the menu builds it; a task looks at it every tick.
+    // Two NPCs (Mind Control: at the first one's home, theory: at the played home) play the real social, built the way the menu builds it; a task looks at it every tick.
     public static partial class Handlers
     {
         static void RegisterForceLostSocials()
@@ -34,6 +34,8 @@ namespace Ts3Agent
         static int sFlsoSeen, sFlsoRound;
         static float sFlsoDna, sFlsoChance;
         static Sim sFlsoOne, sFlsoTwo;
+        static Lot sFlsoLot;
+        static bool sFlsoGreeted;
         static SocialInteractionA sFlsoSocial;
         static string sFlsoOutcome;
 
@@ -55,15 +57,19 @@ namespace Ts3Agent
             sFlsoDna = sFlsoOne.SimDescription.AlienDNAPercentage;
             sFlsoChance = AlienUtils.kMindControlBaseChance;
             sFlsoTwo = FlsoPick(sFlsoOne, sFlsoOne.LotCurrent);
-            if (sFlsoTwo == null)
+            if (sFlsoTwo == null) sFlsoTwo = FlsoPick(sFlsoOne, null);
+            if (sFlsoTwo == null) throw new McpException("setup: no second adult NPC");
+            // Mind Control: EA's test wants both on the alien's own home lot. Postulate Theory: EA shows no balloon over a Sim who is neither on
+            // the played household's lot nor on the screen (ThoughtBalloonManager.AddToQueue), so the two meet at the played household's home.
+            sFlsoLot = part == 0 ? sFlsoOne.LotHome : Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            if (sFlsoLot == null) throw new McpException("setup: the played household has no home lot");
+            if (part == 1)
             {
-                sFlsoTwo = FlsoPick(sFlsoOne, null);
-                if (sFlsoTwo == null) throw new McpException("setup: no second adult NPC");
-                sFlsoTwo.InteractionQueue.CancelAllInteractions();
-                if (!GlobalFunctions.PlaceAtGoodLocation(sFlsoTwo, new World.FindGoodLocationParams(sFlsoOne.Position), false)) throw new McpException("setup: no room for the second Sim");
+                sFlsoGreeted = true;
+                sFlsoOne.GreetSimOnLot(sFlsoLot);
+                sFlsoTwo.GreetSimOnLot(sFlsoLot);
             }
-            sFlsoOne.InteractionQueue.CancelAllInteractions();
-            sFlsoTwo.InteractionQueue.CancelAllInteractions();
+            FlsoTogether();
             Relationship r = Relationship.Get(sFlsoOne, sFlsoTwo, true);
             r.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
             if (part == 0)
@@ -77,6 +83,19 @@ namespace Ts3Agent
                 sFlsoOne.SkillManager.AddElement(SkillNames.Science);
                 // a Genius always likes a theory (first rule in the social's data)
                 sFlsoGenius = !sFlsoTwo.TraitManager.HasElement(TraitNames.Genius) && sFlsoTwo.TraitManager.AddHiddenElement(TraitNames.Genius);
+            }
+        }
+
+        // Puts whoever is not on the test lot there, beside the other one when he is.
+        static void FlsoTogether()
+        {
+            foreach (Sim s in new Sim[] { sFlsoOne, sFlsoTwo })
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                if (s.LotCurrent == sFlsoLot) continue;
+                Sim other = s == sFlsoOne ? sFlsoTwo : sFlsoOne;
+                if ((other.LotCurrent != sFlsoLot || !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(other.Position), false) || LotManager.GetLotAtPoint(s.Position) != sFlsoLot)
+                    && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFlsoLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim on the lot");
             }
         }
 
@@ -116,7 +135,14 @@ namespace Ts3Agent
             sFlsoSocial = i;
             FieldInfo speech = typeof(SocialInteractionA).GetField("mSpeechBalloon", kFlsoAll);
             if (i == null || speech == null) throw new McpException("setup: the social cannot be built");
-            if (!sFlsoOne.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+            if (sFlsoOne.LotCurrent != sFlsoLot || sFlsoTwo.LotCurrent != sFlsoLot) { FlsoTogether(); throw new McpException("setup: a test Sim had left the lot, he was put back; run trigger again"); }
+            if (part == 1 && !sFlsoTwo.Autonomy.IsRunningHighLODSimulation) throw new McpException("setup: the game shows no balloons over the listener here");
+            if (!sFlsoOne.InteractionQueue.Add(i))
+            {
+                InteractionInstanceParameters ps = i.GetInteractionParameters();
+                GreyedOutTooltipCallback tip = null;
+                throw new McpException("setup: the order was not taken: " + i.InteractionDefinition.Test(ref ps, ref tip) + (tip != null ? ", " + tip() : "") + ", brain power " + sFlsoOne.Motives.GetValue(Sims3.Gameplay.Autonomy.CommodityKind.AlienBrainPower));
+            }
             Sim one = sFlsoOne, two = sFlsoTwo;
             int round = ++sFlsoRound;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
@@ -149,6 +175,8 @@ namespace Ts3Agent
             if (sFlsoSet && sFlsoOne != null)
             {
                 AlienUtils.kMindControlBaseChance = sFlsoChance;
+                if (sFlsoGreeted)
+                    foreach (Sim s in new Sim[] { sFlsoOne, sFlsoTwo }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.RemoveSimGreetedOnLot(sFlsoLot); }
                 if (!sFlsoOne.HasBeenDestroyed) { sFlsoOne.InteractionQueue.CancelAllInteractions(); sFlsoOne.SimDescription.SetAlienDNAPercentage(sFlsoDna); }
                 if (sFlsoTwo != null && !sFlsoTwo.HasBeenDestroyed)
                 {
@@ -156,7 +184,7 @@ namespace Ts3Agent
                     sFlsoTwo.BuffManager.RemoveElement(BuffNames.Servitude);
                 }
             }
-            sFlsoGenius = sFlsoSet = false;
+            sFlsoGenius = sFlsoSet = sFlsoGreeted = false; sFlsoLot = null;
             sFlsoOne = sFlsoTwo = null; sFlsoSocial = null; sFlsoBase = null;
         }
     }

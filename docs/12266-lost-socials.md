@@ -60,8 +60,8 @@ table. Roulette's missing file and missing `AddInteraction` fit together: the or
 
 ## Repros
 
-`mindcontrolfx-force`, `theoryballoon-force`, queues `force-<switch>-1223`. Two NPCs at the first one's home play the real social, built
-as the menu builds it, and a task looks at it every tick.
+`mindcontrolfx-force`, `theoryballoon-force`, queues `force-<switch>-1223`. Two NPCs play the real social, at the first one's home (Mind Control: EA's test asks for it) or at the
+played home (theory: EA shows balloons only near the played household or on the screen), built as the menu builds it, and a task looks at it every tick.
 
 - `mindcontrolfx-force`: the first NPC becomes an alien for the test and success is certain. Off: 0 light effects in the animation; on: 2.
 - `theoryballoon-force`: the listener gets the Genius trait, so he likes the theory. Off: he does not answer with the speaker's topic; on: he does.
