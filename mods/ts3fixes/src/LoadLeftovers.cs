@@ -16,11 +16,14 @@ namespace Ts3Fixes
     // (docs/909 §7, not proven), where a forgotten one would run beside the new one.
     // All alarms behind these fields are NeverPersisted: the save does not know them, before or after the quit.
     // Not covered: numbers inside objects of our own (a class, a struct, a pair in a table).
+    // Second part: notes of ours with a sim time or a count, kept by the id of a Sim, an object or a lot. The same save has the same ids
+    // when it is loaded again, and an earlier save has an earlier clock: "less than N minutes ago" is then true until the old time is
+    // reached again. LloNotes empties the tables whose reader does not reject a time in the future.
     // Counters: [116283] numbers a quit would leave behind (switch off, forced check only), [116284] forgotten, [116285] errors,
-    // [116286] world quits handled.
+    // [116286] world quits handled, [116287] notes forgotten.
     public static partial class Fixes
     {
-        const int kLloWould = 116283, kLloDone = 116284, kLloErrors = 116285, kLloQuits = 116286;
+        const int kLloWould = 116283, kLloDone = 116284, kLloErrors = 116285, kLloQuits = 116286, kLloNotes = 116287;
 
         static List<FieldInfo> sLloFields;  // found at the first quit
 
@@ -29,8 +32,33 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("loadleftovers")) return;
             int n = LloSweep(true, null);
+            int notes = LloForgetNotes();
             PatchCounters()[kLloQuits]++;
-            DiagLine("loadleftovers: world quit: " + n + " alarm numbers forgotten, " + sLloFields.Count + " fields");
+            DiagLine("loadleftovers: world quit: " + n + " alarm numbers forgotten, " + sLloFields.Count + " fields, " + notes + " notes forgotten");
+        }
+
+        static IDictionary[] LloNotes()
+        {
+            return new IDictionary[]
+            {
+                sEskLastSkip, sEskNoExitAt,  // ElevSkip: a Sim set through at the elevator, or without a ride, not long ago
+                sFpCool,                     // FacilityPlan: a Sim that changed its toilet, shower or sink not long ago
+                sCpExit,                     // CrowdPort: how many wait to come out of a building; those still waiting at the quit never count down
+                sStageAt,                    // TripStage: a Sim whose trip began not long ago
+                sCdFirst,                    // CleanDefer: since when the cleaning of a toilet waits
+                sPrxServed,                  // PetRelax: pets that moved out of a Sim's way not long ago
+                sShlLanes,                   // ShareLanes: where the lanes of a lot's pools end
+                sUnRecs,                     // Unstuck: since when a Sim fails to leave its spot
+                sRxsGrant,                   // RhExitShare: when an exit of a building was last used
+            };
+        }
+
+        static int LloForgetNotes()
+        {
+            int n = 0;
+            foreach (IDictionary t in LloNotes()) { n += t.Count; t.Clear(); }
+            PatchCounters()[kLloNotes] += n;
+            return n;
         }
 
         static List<FieldInfo> LloFields()
@@ -100,7 +128,8 @@ namespace Ts3Fixes
 
         // Repro loadleftovers-force. run: the search finds the fields (nothing is changed). force: the quit step for one starter
         // (MoveHang) and one table, then "the next world": an alarm of somebody else that has the starter's old number, and the starter's
-        // world load. Off: that alarm is gone. On: it lives. result: the counter line, also in ts3native.log.
+        // world load. Off: that alarm is gone. On: it lives. notes: a note with a time ahead of the clock, and a count, before and after the quit
+        // step; the tables are really emptied. result: the counter line, also in ts3native.log.
         public static object LoadleftoversCheck(string what)
         {
             int[] c = PatchCounters();
@@ -126,8 +155,24 @@ namespace Ts3Fixes
                 }
                 return "loadleftovers check" + sw + "single " + one + ", tables " + many + ", errors " + c[kLloErrors] + "; verdict: " + (hang && table && c[kLloErrors] == 0 ? on ? "FIXED" : "BROKEN" : "UNEXPECTED");
             }
-            if (what != "force") return "loadleftovers <run|force|result>";
             const ulong nobody = ulong.MaxValue;  // no Sim has this id
+            if (what == "notes")
+            {
+                // An hour from now: what a note of the game played before looks like after an earlier save is loaded.
+                sEskLastSkip[nobody] = SimClock.CurrentTicks + SimClock.ConvertToTicks(1f, TimeUnit.Hours);
+                CpExitOf(nobody).Pending = 5;
+                bool before = EskRecent(sEskLastSkip, nobody, 1f);
+                if (on) LloForgetNotes();
+                bool recent = EskRecent(sEskLastSkip, nobody, 1f);
+                int waiting = CpExitOf(nobody).Pending;
+                sEskLastSkip.Remove(nobody);
+                sCpExit.Remove(nobody);
+                string nv = !before ? "UNEXPECTED" : !recent && waiting == 0 ? "FIXED" : recent && waiting == 5 ? "BROKEN" : "UNEXPECTED";
+                string nr = "loadleftovers notes" + sw + "a time one hour ahead counts as just now " + recent + ", waiting at an exit " + waiting + "; verdict: " + nv;
+                DiagLine(nr);
+                return nr;
+            }
+            if (what != "force") return "loadleftovers <run|force|notes|result>";
             if (sMvhAlarm == AlarmHandle.kInvalidHandle) return "loadleftovers force" + sw + "setup: the starter's alarm does not run";
             if (sSfwAlarms.Count > 0) return "loadleftovers force" + sw + "setup: the service walk table is in use, try again";
             AlarmHandle old = sMvhAlarm, row = am.AddAlarm(5f, TimeUnit.Hours, delegate { }, "ts3fixes loadleftovers check", AlarmType.NeverPersisted, null);

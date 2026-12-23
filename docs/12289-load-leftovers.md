@@ -31,20 +31,42 @@ searched once per game start, the values are read once per quit. The time this t
   `sBswAlarm`, `sCtAlarm` and `sVwfAlarm` also compare the manager and behave as before. Read-only single fields are constants and are left out.
 - With both switches on, `alarmquitremove` finds nothing left, so its counter 5498 stays 0. It keeps working when `loadleftovers` is off.
 
+## Notes with a time or a count
+
+Ten tables of ours note a sim time or a count by the id of a Sim, an object or a lot and were not emptied when the world was left. Load the
+same save again, or an earlier one: the ids are the same, the clock is behind the note, and "less than N minutes ago" is true until the old
+time is reached **[verified in code; that ids stay the same after a load is inferred]**. What a player can see until then:
+
+| Table | After loading an earlier save |
+|---|---|
+| `sEskLastSkip`, `sEskNoExitAt` | the Sim is not helped through at the elevator |
+| `sFpCool` | the Sim does not change to a free toilet, shower or sink |
+| `sCpExit` | quit while Sims wait to come out of a building: they still count, and Sims leave that building without the game's gap |
+| `sStageAt` | the Sim counts as just gone on a trip |
+| `sCdFirst` | a Sim's own cleaning of a toilet waits longer than our limit while others queue |
+| `sPrxServed` | pets count as having made way already |
+| `sShlLanes` | a pool changed since then keeps the old lane ends |
+| `sUnRecs` | a Sim that cannot leave its spot is helped later |
+| `sRxsGrant` | an exit of a building counts as just used |
+
+The same world-quit step empties them. A trip needs none of them back: each covers minutes. Tables whose reader already rejects a time in the
+future (`BlockedUseCore.Cooling` and others) are left alone.
+
 ## Not covered
 
 - Numbers inside our own objects or in pairs (`sUfaPending` keeps the manager beside each number and asks only that one).
 - Alarms whose number we do not keep (`doorgen`).
 - Alarms that EA saves with a callback of ours.
-- Statics that are not alarms: times, Sims, lots.
+- Other statics that are not alarms.
 
 ## Counters
 
-116283 numbers a quit would leave behind (forced check with the switch off), 116284 forgotten, 116285 errors, 116286 quits. 116287-116292 spare.
-Each quit writes one log line: `loadleftovers: world quit: N alarm numbers forgotten, M fields`.
+116283 numbers a quit would leave behind (forced check with the switch off), 116284 forgotten, 116285 errors, 116286 quits, 116287 notes forgotten. 116288-116292 spare.
+Each quit writes one log line: `loadleftovers: world quit: N alarm numbers forgotten, M fields, K notes forgotten`.
 
 ## Test
 
 Queue `force-loadleftovers-1223`, repro `loadleftovers-force`. The quit step runs for one starter (MoveHang) and one table; then an alarm of
 somebody else gets the starter's old number and the starter's world load runs. Off: that alarm is gone. On: it lives. It is not a real
 quit and second load.
+Step `notes`: a note one hour ahead of the clock and a count of 5 waiting Sims, then the quit step. Off: both are believed. On: both are gone.

@@ -270715,6 +270715,18 @@
         "args": {
           "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
           "args": [
+            "notes"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: a note of the game before is still believed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
             "result"
           ]
         },
@@ -270760,6 +270772,18 @@
         "args": {
           "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
           "args": [
+            "notes"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: the note is forgotten"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadleftoversCheck",
+          "args": [
             "result"
           ]
         },
@@ -270780,7 +270804,8 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: BROKEN"
+          "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: BROKEN",
+          "loadleftovers notes (switch off): a time one hour ahead counts as just now True, waiting at an exit 5; verdict: BROKEN"
         ],
         "noMatch": [
           "loadleftovers force (switch on): old number kept False, in the table False, its alarm runs on False; the other alarm with the old number lives True; our own runs again True; verdict: FIXED",
@@ -270790,7 +270815,8 @@
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
           "loadleftovers force (switch on): old number kept False, in the table False, its alarm runs on False; the other alarm with the old number lives True; our own runs again True; verdict: FIXED",
-          "loadleftovers check (switch on): single 30, tables 2, errors 0; verdict: FIXED"
+          "loadleftovers check (switch on): single 30, tables 2, errors 0; verdict: FIXED",
+          "loadleftovers notes (switch on): a time one hour ahead counts as just now False, waiting at an exit 0; verdict: FIXED"
         ],
         "noMatch": [
           "loadleftovers force (switch off): old number kept True, in the table True, its alarm runs on True; the other alarm with the old number lives False; our own runs again True; verdict: BROKEN",
