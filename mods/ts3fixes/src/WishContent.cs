@@ -518,7 +518,7 @@ namespace Ts3Fixes
                     if (res == ActiveNodeBase.CheckResult.kThrowAway || res == ActiveNodeBase.CheckResult.kNotSupported) continue;
                     List<ActiveNodeBase> l = t.ActivateTreeForSim(s);
                     if (l == null || l.Count == 0) continue;
-                    sWcAddActiveList.Invoke(m, new object[] { l });
+                    ((Action<List<ActiveNodeBase>>)Fixes.Bind(typeof(Action<List<ActiveNodeBase>>), m, sWcAddActiveList))(l);  // bound, not Invoke: AddActiveNode is swapped (WishDispatch.cs)
                     added++; PatchCounters()[5592]++;
                 }
                 catch (ResetException) { throw; }
