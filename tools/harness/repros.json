@@ -273863,5 +273863,437 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "costumeguest-force",
+    "bug": "a costume party that is planned on the phone has everyday wear as its dress code, and the party's rule calls every other outfit wrong. EA's own code puts the hosts and all guests into costumes when the party begins (docs/12218)",
+    "fix": "ts3fixes PartyStage.cs: costumeguest (default on, EA bug fix), docs/12218",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every costume party of a player household: Sims around react to each guest in a costume as to somebody who is dressed wrongly, and the one who changes back into everyday wear is dressed right. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114030 up). on: 'verdict: FIXED' (fixed 114031 up). errors 114032 = 0.",
+    "switches": [
+      "costumeguest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumeguest": false
+        },
+        "mustMatch": "\"costumeguest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult resident"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a costume party of the test's own is asked about a costume, everyday wear and swimwear"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CostumeguestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumeguest": true
+        },
+        "mustMatch": "\"costumeguest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult resident"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a costume party of the test's own is asked about a costume, everyday wear and swimwear"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CostumeguestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumeguest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "costumeguest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "costumeguest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"costumeguest force (switch off): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"costumeguest force (switch on): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"costumeguest force (switch off): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"costumeguest force (switch on): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"costumeguest force (switch off): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"costumeguest force (switch on): guest at a costume party: costume is wrong True, everyday wear is wrong False, swimwear is wrong True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"costumeguest\":false": {
+        "match": [
+          "{\"costumeguest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"costumeguest\":true}"
+        ]
+      },
+      "\"costumeguest\":true": {
+        "match": [
+          "{\"costumeguest\":true}"
+        ],
+        "noMatch": [
+          "{\"costumeguest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "costumeguest result (switch off): would 114030=1, fixed 114031=0, errors 114032=0"
+        ],
+        "noMatch": [
+          "costumeguest result (switch on): would 114030=1, fixed 114031=1, errors 114032=0",
+          "costumeguest result (switch off): would 114030=0, fixed 114031=0, errors 114032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "costumeguest result (switch on): would 114030=1, fixed 114031=1, errors 114032=0"
+        ],
+        "noMatch": [
+          "costumeguest result (switch off): would 114030=1, fixed 114031=0, errors 114032=0",
+          "costumeguest result (switch on): would 114030=1, fixed 114031=1, errors 114032=2",
+          "costumeguest result (switch on): would 114030=1, fixed 114031=0, errors 114032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simfestnostars-force",
+    "bug": "performers are called once, when the SimFest is announced. When none of them arrives, EA's ten-minute check only sends the host back to his place; the check during the show, in contrast, calls a new performer each time. Once no more performers are accepted, the wait still goes on until the venue closes (docs/12218)",
+    "fix": "ts3fixes PartyStage.cs: simfestnostars (default on, EA bug fix), docs/12218",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The performers called at the start are stopped on their way: they get another task, cannot reach the lot or leave again. Guests and map tags then stay with a SimFest that never begins. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114033 up). on: 'verdict: FIXED' (fixed 114034 up). errors 114035 = 0.",
+    "switches": [
+      "simfestnostars"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ShowStage",
+          "name": "show stage",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a show stage on the home lot"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 21
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "evening, the venue hours have begun"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestnostars": false
+        },
+        "mustMatch": "\"simfestnostars\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a free show stage and a resident who stands in for the proprietor"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a SimFest without a performer goes through one step of EA's ten-minute wait, once two and once eight hours before closing"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestnostarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestnostars": true
+        },
+        "mustMatch": "\"simfestnostars\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a free show stage and a resident who stands in for the proprietor"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimFest without a performer goes through one step of EA's ten-minute wait, once two and once eight hours before closing"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimfestnostarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestnostars": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simfestnostars": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simfestnostars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simfestnostars force (switch off): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestnostars force (switch on): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simfestnostars force (switch off): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simfestnostars force (switch on): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simfestnostars force (switch off): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simfestnostars force (switch on): SimFest without a performer: too late for one, still waiting True; time left, performers asked 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simfestnostars\":false": {
+        "match": [
+          "{\"simfestnostars\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestnostars\":true}"
+        ]
+      },
+      "\"simfestnostars\":true": {
+        "match": [
+          "{\"simfestnostars\":true}"
+        ],
+        "noMatch": [
+          "{\"simfestnostars\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0"
+        ],
+        "noMatch": [
+          "simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0",
+          "simfestnostars result (switch off): would 114033=0, fixed 114034=0, errors 114035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0"
+        ],
+        "noMatch": [
+          "simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0",
+          "simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=2",
+          "simfestnostars result (switch on): would 114033=1, fixed 114034=0, errors 114035=0"
+        ]
+      }
+    }
   }
 ]

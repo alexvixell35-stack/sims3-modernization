@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro simfestnostars-force (2026-12-23): simfestnostars off then on (runtime switch, default on): a SimFest without a performer goes through one step of EA's ten-minute wait, once two and once eight hours before closing; off = BROKEN (would 114033), on = FIXED (fixed 114034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simfestnostars",
+      "note": "[est 8 min] simfestnostars off then on (runtime switch, default on): a SimFest without a performer goes through one step of EA's ten-minute wait, once two and once eight hours before closing; off = BROKEN (would 114033), on = FIXED (fixed 114034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "simfestnostars-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSimfestnostars(, |$)": 1,
+        "^ts3fixes: simfestnostars result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simfestnostars result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simfestnostars result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSimfestnostars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSimfestnostars, kZzz",
+            "ts3fixes: settings on: kSimfestnostars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSimfestnostarsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: simfestnostars result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestnostars result (switch off): would 114033=0, fixed 114034=0, errors 114035=0",
+            "ts3fixes: simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0",
+            "simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0"
+          ]
+        },
+        "^ts3fixes: simfestnostars result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestnostars result (switch on): would 114033=1, fixed 114034=0, errors 114035=0",
+            "ts3fixes: simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0",
+            "simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0"
+          ]
+        },
+        "^ts3fixes: simfestnostars result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: simfestnostars result (switch on): would 114033=1, fixed 114034=1, errors 114035=0",
+            "ts3fixes: simfestnostars result (switch off): would 114033=1, fixed 114034=0, errors 114035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

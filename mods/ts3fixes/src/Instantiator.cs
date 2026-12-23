@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCostumeguest = true;  // ON by default (EA bug fix); costumeguest (docs/12218): a guest in a costume is no longer treated as wrongly dressed at a costume party
+        [Tunable] public static bool kSimfestnostars = true;  // ON by default (EA bug fix); simfestnostars (docs/12218): a SimFest without a performer asks for another one, and ends when it is too late
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
