@@ -28,6 +28,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kInstantiator value="True" />
+    <kAutospeedswitch value="True" />
+    <kAlarmpartner value="False" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

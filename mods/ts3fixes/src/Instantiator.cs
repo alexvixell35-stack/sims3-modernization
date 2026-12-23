@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAutospeedswitch = true;  // ON by default (EA bug fix); autospeedswitch (docs/12305): after a switch of the family or a load the automatic night speed belongs to the family that is played now
+        [Tunable] public static bool kAlarmpartner = false;  // OFF by default (EA meant it; the player decides); alarmpartner (docs/12305): the alarm clock of a Sim who is up and at home doesn't wake the others in its room
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
