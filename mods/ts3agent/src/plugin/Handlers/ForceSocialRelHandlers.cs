@@ -32,7 +32,7 @@ namespace Ts3Agent
     //                          of another home (EA's VisitSituation made for the adult on the active household's lot).
     public static partial class Handlers
     {
-        sealed class SrfState
+        sealed class SrfwState
         {
             public Sim A, B;
             public SimDescription AddedTo;
@@ -42,12 +42,12 @@ namespace Ts3Agent
             public string Facts = "";
         }
 
-        static readonly string[] sSrfNames = { "ltrgainloss", "kissmakeupliking", "petbffactor", "stcdecayoffender", "contextswitchfun", "petbonushuman", "dislikeschildrenvisit" };
-        static readonly int[] sSrfBases = { 22440, 22443, 22446, 22449, 22452, 22456, 22459 };
-        static readonly Dictionary<string, SrfState> sSrf = new Dictionary<string, SrfState>();
-        const BindingFlags kSrfAll = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        static readonly string[] sSrfwNames = { "ltrgainloss", "kissmakeupliking", "petbffactor", "stcdecayoffender", "contextswitchfun", "petbonushuman", "dislikeschildrenvisit" };
+        static readonly int[] sSrfwBases = { 22440, 22443, 22446, 22449, 22452, 22456, 22459 };
+        static readonly Dictionary<string, SrfwState> sSrfw = new Dictionary<string, SrfwState>();
+        const BindingFlags kSrfwAll = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
         // EA's private hooked Conversation.UpdateSimBeforeInteraction called like the game calls it, so the swapped hook runs
-        delegate void SrfBeforeFn(Sim sim, Sim targetSim, SocialRule bestEffect);
+        delegate void SrfwBeforeFn(Sim sim, Sim targetSim, SocialRule bestEffect);
 
         static void RegisterForceSocialRel()
         {
@@ -60,27 +60,27 @@ namespace Ts3Agent
             Dispatcher.Register("dislikeschildrenvisit_force", delegate(Args a) { return ForceSocialRel("dislikeschildrenvisit", a); });
         }
 
-        static int[] SrfCounters()
+        static int[] SrfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 22461) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or a package without SocialRel.cs counters)");
             return c;
         }
 
-        static bool SrfUsable(Sim s)
+        static bool SrfwUsable(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.TraitManager != null && !s.SimDescription.IsGhost;
         }
 
-        static bool SrfNpc(Sim s)
+        static bool SrfwNpc(Sim s)
         {
-            return SrfUsable(s) && !s.IsSelectable && s.SimDescription.IsHuman && (s.Household == null || s.Household != Household.ActiveHousehold);
+            return SrfwUsable(s) && !s.IsSelectable && s.SimDescription.IsHuman && (s.Household == null || s.Household != Household.ActiveHousehold);
         }
 
-        static bool SrfAdult(Sim s) { return s.SimDescription.YoungAdultOrAbove; }
+        static bool SrfwAdult(Sim s) { return s.SimDescription.YoungAdultOrAbove; }
 
         // A Sim of `pool` that has the trait, else one that takes it with EA's TraitManager.AddElement (noted for undo).
-        static Sim SrfWithTrait(List<Sim> pool, TraitNames trait, SrfState st)
+        static Sim SrfwWithTrait(List<Sim> pool, TraitNames trait, SrfwState st)
         {
             foreach (Sim s in pool) if (s.TraitManager.HasElement(trait)) return s;
             foreach (Sim s in pool)
@@ -91,7 +91,7 @@ namespace Ts3Agent
             return null;
         }
 
-        static void SrfUndo(SrfState st)
+        static void SrfwUndo(SrfwState st)
         {
             if (st == null) return;
             if (st.AddedTo != null && st.AddedTo.TraitManager != null) st.AddedTo.TraitManager.RemoveElement(st.Added);
@@ -103,15 +103,15 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            SrfState st;
-            sSrf.TryGetValue(sw, out st);
-            if (op == "undo") { bool had = st != null && (st.AddedTo != null || st.Visit != null); SrfUndo(st); sSrf.Remove(sw); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            SrfwState st;
+            sSrfw.TryGetValue(sw, out st);
+            if (op == "undo") { bool had = st != null && (st.AddedTo != null || st.Visit != null); SrfwUndo(st); sSrfw.Remove(sw); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
             if (op == "setup")
             {
-                SrfUndo(st);
-                st = new SrfState();
-                SrfSetup(sw, st);
-                sSrf[sw] = st;
+                SrfwUndo(st);
+                st = new SrfwState();
+                SrfwSetup(sw, st);
+                sSrfw[sw] = st;
                 Dictionary<string, object> r = Util.Obj();
                 r["a"] = st.A == null ? null : st.A.FullName; r["b"] = st.B == null ? null : st.B.FullName;
                 r["trait_added"] = st.AddedTo != null; r["setup"] = st.Facts;
@@ -122,10 +122,10 @@ namespace Ts3Agent
             {
                 // only the trigger needs the pair live: read uses the counters taken around it (the 12-21b loads lost an
                 // NPC to its car between trigger and read)
-                if (!SrfUsable(st.A) || !SrfUsable(st.B)) throw new McpException(sw + "_force: a Sim of the setup is gone; run setup again");
-                st.Base = (int[])SrfCounters().Clone();
-                string facts = SrfTrigger(sw, st);
-                st.After = (int[])SrfCounters().Clone();
+                if (!SrfwUsable(st.A) || !SrfwUsable(st.B)) throw new McpException(sw + "_force: a Sim of the setup is gone; run setup again");
+                st.Base = (int[])SrfwCounters().Clone();
+                string facts = SrfwTrigger(sw, st);
+                st.After = (int[])SrfwCounters().Clone();
                 st.Facts = facts;
                 Dictionary<string, object> t = Util.Obj();
                 t["facts"] = facts;
@@ -133,7 +133,7 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (st.After == null) throw new McpException(sw + "_force: run op trigger before read");
-            int b = sSrfBases[Array.IndexOf(sSrfNames, sw)];
+            int b = sSrfwBases[Array.IndexOf(sSrfwNames, sw)];
             int would = st.After[b] - st.Base[b], fixd = st.After[b + 1] - st.Base[b + 1], err = st.After[b + 2] - st.Base[b + 2];
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
@@ -144,16 +144,16 @@ namespace Ts3Agent
             return res;
         }
 
-        static void SrfSetup(string sw, SrfState st)
+        static void SrfwSetup(string sw, SrfwState st)
         {
             List<Sim> npcs = new List<Sim>();
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (SrfNpc(s)) npcs.Add(s);
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (SrfwNpc(s)) npcs.Add(s);
             List<Sim> adults = new List<Sim>(), young = new List<Sim>();
-            foreach (Sim s in npcs) { if (SrfAdult(s)) adults.Add(s); else if (s.SimDescription.TeenOrBelow) young.Add(s); }
+            foreach (Sim s in npcs) { if (SrfwAdult(s)) adults.Add(s); else if (s.SimDescription.TeenOrBelow) young.Add(s); }
             if (sw == "ltrgainloss")
             {
                 if (young.Count == 0) throw new McpException("ltrgainloss_force: no NPC teen or child in the world");
-                st.A = SrfWithTrait(adults, TraitNames.Nurturing, st);
+                st.A = SrfwWithTrait(adults, TraitNames.Nurturing, st);
                 if (st.A == null) throw new McpException("ltrgainloss_force: no NPC adult has or can take the Nurturing trait");
                 st.B = young[0];
                 Relationship rel = Relationship.Get(st.A, st.B, true);
@@ -187,10 +187,10 @@ namespace Ts3Agent
             {
                 Sim pet = null, human = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (SrfUsable(s) && s.SimDescription.IsPet && (pet == null || (s.Household != null && s.Household == Household.ActiveHousehold))) pet = s;
+                    if (SrfwUsable(s) && s.SimDescription.IsPet && (pet == null || (s.Household != null && s.Household == Household.ActiveHousehold))) pet = s;
                 if (pet == null) throw new McpException("petbffactor_force: no pet in the world (the repro adopts one first)");
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (SrfUsable(s) && s.SimDescription.IsHuman && SrfAdult(s) && (human == null || (pet.Household != null && s.Household == pet.Household))) human = s;
+                    if (SrfwUsable(s) && s.SimDescription.IsHuman && SrfwAdult(s) && (human == null || (pet.Household != null && s.Household == pet.Household))) human = s;
                 if (human == null) throw new McpException("petbffactor_force: no adult human in the world");
                 st.A = human; st.B = pet;
                 Relationship.Get(human, pet, true);
@@ -226,7 +226,7 @@ namespace Ts3Agent
             if (sw == "petbonushuman")
             {
                 if (adults.Count < 2) throw new McpException("petbonushuman_force: fewer than two NPC adults in the world");
-                st.A = SrfWithTrait(adults, TraitNames.AnimalLover, st);
+                st.A = SrfwWithTrait(adults, TraitNames.AnimalLover, st);
                 if (st.A == null) throw new McpException("petbonushuman_force: no NPC adult has or can take the Animal Lover trait (Pets)");
                 foreach (Sim s in adults) if (s != st.A) { st.B = s; break; }
                 Relationship r0 = Relationship.Get(st.A, st.B, false);
@@ -244,7 +244,7 @@ namespace Ts3Agent
                 if (kids.Count == 0) throw new McpException("dislikeschildrenvisit_force: no NPC child in the world");
                 List<Sim> pool = new List<Sim>();
                 foreach (Sim s in adults) if (s.LotHome != lot && !s.TraitManager.HasElement(TraitNames.SocialButterfly) && (s.BuffManager == null || !s.BuffManager.HasElement(BuffNames.InnerBeauty))) pool.Add(s);
-                st.A = SrfWithTrait(pool, TraitNames.DislikesChildren, st);
+                st.A = SrfwWithTrait(pool, TraitNames.DislikesChildren, st);
                 if (st.A == null) throw new McpException("dislikeschildrenvisit_force: no NPC adult has or can take the Dislikes Children trait");
                 foreach (Sim k in kids)
                 {
@@ -264,7 +264,7 @@ namespace Ts3Agent
             throw new McpException("unknown switch " + sw);
         }
 
-        static string SrfTrigger(string sw, SrfState st)
+        static string SrfwTrigger(string sw, SrfwState st)
         {
             if (sw == "ltrgainloss")
             {
@@ -298,20 +298,20 @@ namespace Ts3Agent
                 SocialRuleLHS lhs = SocialRuleLHS.Get("Chat", CommodityTypes.Friendly);
                 SocialRule rule = lhs == null ? null : new SocialRule("Chat", lhs);
                 if (rule == null || rule.RHS == null || !lhs.IsActionIntentionallyPositive()) throw new McpException("contextswitchfun_force: no intentionally positive Chat rule");
-                MethodInfo before = typeof(Conversation).GetMethod("UpdateSimBeforeInteraction", kSrfAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(SocialRule) }, null);
+                MethodInfo before = typeof(Conversation).GetMethod("UpdateSimBeforeInteraction", kSrfwAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(SocialRule) }, null);
                 if (before == null) throw new McpException("contextswitchfun_force: Conversation.UpdateSimBeforeInteraction not found");
                 object conv = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Conversation));
                 Relationship rel = Relationship.Get(st.A, st.B, true);
                 float fun = st.A.Motives.GetValue(CommodityKind.Fun);
                 CommodityTypes was = rel.STC.CurrentCommodity;
-                ((SrfBeforeFn)Delegate.CreateDelegate(typeof(SrfBeforeFn), conv, before))(st.A, st.B, rule);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                ((SrfwBeforeFn)Delegate.CreateDelegate(typeof(SrfwBeforeFn), conv, before))(st.A, st.B, rule);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 rel.STC.Set(rel.SimDescriptionA, rel.SimDescriptionB, CommodityTypes.Friendly, 500f);  // the social moved the context to a positive one
                 Conversation.UpdateSimAfterInteraction(st.A, st.B, rule);
                 return "Chat: context " + was + " -> " + rel.STC.CurrentCommodity + ", actor Fun " + fun + " -> " + st.A.Motives.GetValue(CommodityKind.Fun);
             }
             if (sw == "petbonushuman")
             {
-                MethodInfo adj = typeof(Conversation).GetMethod("GetAdjustedRelationshipValues", kSrfAll);
+                MethodInfo adj = typeof(Conversation).GetMethod("GetAdjustedRelationshipValues", kSrfwAll);
                 if (adj == null) throw new McpException("petbonushuman_force: Conversation.GetAdjustedRelationshipValues not found");
                 object[] args = new object[] { st.A, st.B, "Chat", 0f, LongTermRelationshipTypes.Stranger, ShortTermContextTypes.Ok, 0f };
                 adj.Invoke(null, args);
