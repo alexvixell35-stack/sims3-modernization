@@ -4,10 +4,12 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Utilities;
@@ -23,23 +25,25 @@ namespace Ts3Fixes
     //   the oldest Sim of the family (teen or older) on the lot; if none is home or he can't take it, to the family inventory; as
     //   the last way out onto the ground beside the pet. CleanUpPet runs twice per visit; the second time the pet is gone.
     // petputupfree: GrabPet.Init switches the pet's interactions, autonomy and selection off; only CleanUpPet ends that. When the
-    //   situation ends another way (worker deleted, trip) and the pet is still in the family, the four are given back.
+    //   situation ends another way (worker deleted, trip) and the pet is still in the family, the four are given back. Once after a
+    //   load the same is done for pets of the played family that an older save kept that way (all of the signs in PshFrozen).
     // showerwoohoowait: A clicks WooHoo with B, who is showering. EA puts A's real order at the end of his queue and B showers on
     //   until it has run, deaf to a cancel. Now B's extra shower time goes on only while A's order runs or is next in line; and
     //   when B's shower loop ends (cancel or any other reason; seen by a small task) and A is not there yet, B leaves. A's order stays
     //   where the player put it; when its turn comes and B is not showering for it, it ends the way EA's own "B is not in the
-    //   shower" exit does (Run returns false). If A already stands there, his order is told to stop: EA's next step ends it.
+    //   shower" exit does (Run returns false). If A already stands there, his order is told to stop: EA's next step ends it
+    //   (each route looks at the exit reasons before its first step, also one of no length; and so does EA's shooing).
     //   Once the WooHoo itself is going, EA's wait stays.
     // showerwoohoofail: when A's last step to the shower fails, EA skips the act but returns success and marks both Sims as having
     //   had their first WooHoo. The marks go back to what they were, the outfit helper is freed, the order counts as failed.
     // Counters: petputupitems [116523] items would, [116524] items moved, [116525] errors, [116526] of them to the family
-    //   inventory, [116527] of them onto the ground; petputupfree [116530] would, [116531] freed, [116532] errors;
+    //   inventory, [116527] of them onto the ground; petputupfree [116530] would, [116531] freed, [116532] errors, [116533] frozen pets found after a load, [116534] passes after a load;
     //   showerwoohoowait [116535] would (once per check), [116536] B let go, [116537] errors, [116538] A's order ended because B is
     //   not there, [116539] A told to stop; showerwoohoofail [116545] would, [116546] fixed, [116547] errors.
     public static partial class Fixes
     {
         const int kPshItemWould = 116523, kPshItemFixed = 116524, kPshItemErr = 116525, kPshItemFamily = 116526, kPshItemGround = 116527;
-        const int kPshFreeWould = 116530, kPshFreeFixed = 116531, kPshFreeErr = 116532;
+        const int kPshFreeWould = 116530, kPshFreeFixed = 116531, kPshFreeErr = 116532, kPshFreeOld = 116533, kPshFreePass = 116534;
         const int kPshWaitWould = 116535, kPshWaitFixed = 116536, kPshWaitErr = 116537, kPshWaitEnded = 116538, kPshWaitStop = 116539;
         const int kPshFailWould = 116545, kPshFailFixed = 116546, kPshFailErr = 116547;
         static FieldInfo sPshPet, sPshPetDesc, sPshInUse, sPshSteam, sPshHelper, sPshReason;
@@ -54,6 +58,8 @@ namespace Ts3Fixes
             {
                 Patch(typeof(SocialWorkerPetPutUpSituation.Leave), "CleanUpPet", Type.EmptyTypes, typeof(PshLeaveHook), "Hook", "Orig");
                 Patch(typeof(SocialWorkerPetPutUpSituation), "CleanUp", Type.EmptyTypes, typeof(PshPutUpEndHook), "Hook", "Orig");
+                World.OnWorldLoadFinishedEventHandler -= PshWorldLoaded;
+                World.OnWorldLoadFinishedEventHandler += PshWorldLoaded;
             }
             sPshInUse = typeof(Shower.WooHoo).GetField("mInUseList", kInstAll);
             sPshSteam = typeof(Shower.WooHoo).GetField("mSteamVfx", kInstAll);
@@ -155,6 +161,48 @@ namespace Ts3Fixes
             return true;
         }
 
+        // A pet an adoption visit left frozen: every trace of GrabPet.Init is there and no visit has it any more. Others set the flag
+        // too: a death (its DeathStyle), a birth (no saving meanwhile), a unicorn that goes back to the wild (left out)
+        internal static bool PshFrozen(Sim pet)
+        {
+            SimDescription d = pet == null || pet.HasBeenDestroyed ? null : pet.SimDescription;
+            if (d == null || !d.IsPet || !d.IsNeverSelectable || d.DeathStyle != SimDescription.DeathType.None || d.IsUnicorn) return false;
+            if (!pet.InteractionsAreDisabled(InteractionsDisabledType.All) || pet.Autonomy == null || !pet.Autonomy.AutonomyDisabled) return false;
+            foreach (Situation s in Situation.sAllSituations)
+                if (s is SocialWorkerPetPutUpSituation && !s.SituationExited && sPshPetDesc.GetValue(s) == d) return false;
+            return true;
+        }
+
+        static int sPshLoadGen; // a pass still waiting when the world goes is dropped
+
+        // its own task: this handler may come before the player's tuning is read (Fixes.ApplyTuned, same event)
+        static void PshWorldLoaded(object sender, EventArgs e)
+        {
+            int gen = ++sPshLoadGen;
+            Simulator.AddObject(new LoopTask(delegate { PshLoadPass(gen); }));
+        }
+
+        static void PshLoadPass(int gen)
+        {
+            try
+            {
+                Simulator.Sleep(1u);
+                if (gen != sPshLoadGen) return;
+                Household h = Household.ActiveHousehold;
+                if (h == null) return;
+                int[] c = PatchCounters();
+                c[kPshFreePass]++;
+                foreach (Sim pet in new List<Sim>(h.Pets))
+                {
+                    if (!PshFrozen(pet)) continue;
+                    c[kPshFreeOld]++;
+                    PshFree(pet, pet.SimDescription, h);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kPshFreeErr]++; }
+        }
+
         public class PshPutUpEndHook
         {
             public void Hook()
@@ -251,7 +299,7 @@ namespace Ts3Fixes
         class PshEntry { public Shower.TakeShower Ts; public Sim B; public bool Seen; }
         static readonly List<PshEntry> sPshList = new List<PshEntry>();
         static readonly FlagWaitCore.Watcher sPshWatcher = new FlagWaitCore.Watcher();
-        internal static void PshQuit() { sPshList.Clear(); sPshWatcher.Quit(); } // world quit
+        internal static void PshQuit() { sPshLoadGen++; sPshList.Clear(); sPshWatcher.Quit(); } // world quit
 
         static void PshSee(Shower.TakeShower ts)
         {
