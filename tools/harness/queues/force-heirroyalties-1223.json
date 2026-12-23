@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro heirroyalties-force (2026-12-23): heirroyalties off then on (runtime switch, default off, turned on at load for the job): three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control; off = BROKEN (would 114209), on = FIXED (fixed 114210). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-heirroyalties",
+      "note": "[est 8 min] heirroyalties off then on (runtime switch, default off, turned on at load for the job): three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control; off = BROKEN (would 114209), on = FIXED (fixed 114210).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "heirroyalties-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHeirroyalties(, |$)": 1,
+        "^ts3fixes: heirroyalties result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: heirroyalties result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: heirroyalties result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHeirroyalties(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHeirroyalties, kZzz",
+            "ts3fixes: settings on: kHeirroyalties"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHeirroyaltiesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: heirroyalties result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heirroyalties result (switch off): would 114209=0, fixed 114210=0, errors 114211=0",
+            "ts3fixes: heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0",
+            "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
+          ]
+        },
+        "^ts3fixes: heirroyalties result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heirroyalties result (switch on): would 114209=1, fixed 114210=0, errors 114211=0",
+            "ts3fixes: heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0",
+            "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0"
+          ]
+        },
+        "^ts3fixes: heirroyalties result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=2"
+          ],
+          "noMatch": [
+            "ts3fixes: heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0",
+            "ts3fixes: heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.heirroyalties",
+      "pinReason": "heirroyalties is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kHeirroyalties"
+    }
+  ]
+}

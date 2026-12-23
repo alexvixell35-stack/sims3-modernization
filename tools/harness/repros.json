@@ -274644,5 +274644,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "heirroyalties-force",
+    "bug": "The weekly royalty alarm returns when the writer has no Sim, before it pays or counts. It is saved with the game and rings on every week for nothing (docs/12224)",
+    "fix": "ts3fixes HeirRoyalties.cs: heirroyalties (default off), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A writer dies with books that still pay: up to 6 weekly payments a book (kRoyaltyLength) reach nobody, without a message. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114209 up). on: 'verdict: FIXED' (fixed 114210 up). errors 114211 = 0.",
+    "switches": [
+      "heirroyalties"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "mustMatch": "\"heirroyalties\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": true
+        },
+        "mustMatch": "\"heirroyalties\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dead test writer with a grave from the active household and a living one without a Sim, two payments left each"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: three weekly payments fall due after a writer's death, with two left; a living writer who is away is the control"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeirroyaltiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "heirroyalties": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "heirroyalties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heirroyalties force (switch off): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"heirroyalties force (switch on): 3 weeks after a writer's death with 2 payments of 100 left: the household got 0, books left 1; a living writer who is away keeps his payments True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"heirroyalties\":false": {
+        "match": [
+          "{\"heirroyalties\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"heirroyalties\":true}"
+        ]
+      },
+      "\"heirroyalties\":true": {
+        "match": [
+          "{\"heirroyalties\":true}"
+        ],
+        "noMatch": [
+          "{\"heirroyalties\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0"
+        ],
+        "noMatch": [
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0",
+          "heirroyalties result (switch off): would 114209=0, fixed 114210=0, errors 114211=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=0"
+        ],
+        "noMatch": [
+          "heirroyalties result (switch off): would 114209=1, fixed 114210=0, errors 114211=0",
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=1, errors 114211=2",
+          "heirroyalties result (switch on): would 114209=1, fixed 114210=0, errors 114211=0"
+        ]
+      }
+    }
   }
 ]

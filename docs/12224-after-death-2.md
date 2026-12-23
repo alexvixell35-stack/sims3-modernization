@@ -1,6 +1,6 @@
 # 12224. After a death: rescued Sims, second losses (2026-12-23)
 
-Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `SavedSimKeep.cs`, `SecondGrief.cs`, `KinMourn.cs`, each with its `*Checks.cs`. A swap is installed, with an
+Status: built from code, NOT RUN in game. Sources in `mods/ts3fixes/src`: `SavedSimKeep.cs`, `SecondGrief.cs`, `KinMourn.cs`, `HeirRoyalties.cs`, each with its `*Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -11,6 +11,7 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 | `savedsimkeep` | on | 114200 / 114201 / 114202 | a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower |
 | `secondgrief` | on | 114203 / 114204 / 114205 | a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person |
 | `kinmourn` | off | 114206 / 114207 / 114208 | parents, children, siblings and the spouse of a dead Sim mourn when they live in another household |
+| `heirroyalties` | off | 114209 / 114210 / 114211 | the household a writer died in gets the weekly royalties that are left |
 
 
 ## savedsimkeep
@@ -30,6 +31,12 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 - Cause: At a death EA gives grief to romantic partners, to the household, and to anybody above a liking of kMinLikingAddMourning. The shipped value is 101 and liking ends at 100, so friends are switched off on purpose, and relatives who live elsewhere are switched off with them.
 - When: A mother dies; her daughter, who has moved out, feels nothing, unless she happens to stand by.
 - Fix: after EA's step, parents, children, brothers and sisters (half ones too) and the spouse get EA's own moodlet with EA's strength, when they are in town, child or older, and don't grieve for this Sim already. Friends stay as EA tuned it. Relatives at home who are passed over because story progression took the dead Sim out of the household first are covered too. With `secondgrief` on, this grief is merged with an older one in the same way.
+
+## heirroyalties
+
+- Cause: The weekly royalty alarm returns when the writer has no Sim, before it pays or counts. It is saved with the game and rings on every week for nothing.
+- When: A writer dies with books that still pay: up to 6 weekly payments a book (kRoyaltyLength) reach nobody, without a message.
+- Fix: when the writer is dead and no longer lives in a household, the household he died in gets the payment. It is read from his gravestone, where EA notes and saves it, so nothing new is saved. EA's count goes on (6 payments in all) and the alarm ends with the last one. The active household sees EA's own message with the writer's name. A living writer without a Sim, at boarding school or on a trip, stays as he is: his payments wait. A ghost who lives with a family is paid by EA. When the household is gone, or the grave, nobody is paid. In a save with writers who died earlier, their payments start again.
 
 ## Overlap
 

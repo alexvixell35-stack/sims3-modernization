@@ -14201,6 +14201,16 @@
       "what": "kinmourn 114206-114208, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-114209",
+      "kind": "fixes",
+      "from": 114209,
+      "to": 114211,
+      "by": "after-death2-build-1223",
+      "what": "heirroyalties 114209-114211, the rest spare",
+      "at": "2026-12-23T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -29,6 +29,7 @@ namespace Ts3Agent
             RegisterForceSavedSimKeep(); // ForceSavedSimKeepHandlers.cs, repros savedsimkeep-force (docs/12224)
             RegisterForceSecondGrief(); // ForceSecondGriefHandlers.cs, repros secondgrief-force (docs/12224)
             RegisterForceKinMourn(); // ForceKinMournHandlers.cs, repros kinmourn-force (docs/12224)
+            RegisterForceHeirRoyalties(); // ForceHeirRoyaltiesHandlers.cs, repros heirroyalties-force (docs/12224)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
