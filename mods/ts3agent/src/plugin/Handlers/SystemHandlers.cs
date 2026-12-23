@@ -183,6 +183,7 @@ namespace Ts3Agent
             RegisterForcePtoPayEvent(); // ForcePtoPayEventHandlers.cs, repro ptopayevent-force (docs/2812)
             RegisterForceLtrUpdates(); // ForceLtrUpdatesHandlers.cs, repros lostfriendorigin-force / hauntedbothsides-force (docs/3010)
             RegisterBoatGone(); // BoatGoneHandlers.cs
+            RegisterForceGuestFoodLeak(); // ForceGuestFoodLeakHandlers.cs, repro guestfoodleak-force (docs/2543)
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668

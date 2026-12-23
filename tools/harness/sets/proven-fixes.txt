@@ -630,3 +630,5 @@ reachmemofirehh
 # caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset (docs/12299), built 2026-12-23: default ON, so not listed.
 # lockeyremap (docs/2202), hooks replaced 2026-12-23, not yet run in game:
 # consignreturnhh (docs/2099): built from code 2026-12-19, not yet run in game
+# guestfoodleak (docs/2543), built 2026-12-21, not yet run in game:
+#   guestfoodleak

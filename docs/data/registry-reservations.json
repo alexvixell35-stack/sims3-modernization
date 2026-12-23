@@ -17455,6 +17455,36 @@
       "what": "classtoolate 116630-116632 (would, fixed, errors; docs/8500, PR #1735); the block 116603-116629 is uniend (docs/12307, branch fix/uniend1223)",
       "at": "2026-12-23T19:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2543",
+      "kind": "doc",
+      "from": 2543,
+      "to": 2543,
+      "by": "parties-1221",
+      "what": "guestfoodleak",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13425",
+      "kind": "fixes",
+      "from": 13425,
+      "to": 13427,
+      "by": "parties-1221",
+      "what": "guestfoodleak 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14180",
+      "kind": "fixes",
+      "from": 14180,
+      "to": 14189,
+      "by": "svc-build-1221",
+      "what": "guestfoodleak 14180 would destroy (switch off at run time), 14181-14189 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

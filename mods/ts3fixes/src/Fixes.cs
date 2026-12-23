@@ -699,6 +699,7 @@ namespace Ts3Fixes
             ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
+            ApplyGuestFoodLeak();      // GuestFoodLeak.cs (docs/2543): guestfoodleak, off; no swap of its own, rides the cleanupvfx InteractionInstance.Cleanup swap
             ApplyFrontDoorNull();      // docs/698 (FrontDoorNull.cs): frontdoornull / frontdoornullhh, off by default (counts either way); swaps Lot.GetFrontDoor
             ApplyCasPropagate();       // docs/658 §6.1-6.2 (CasPropagate.cs), off by default
             ApplyCasDefaultSkin();     // docs/658 §6.3 (CasDefaultSkin.cs), off by default (logs the pick)
@@ -2336,6 +2337,8 @@ namespace Ts3Fixes
         // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
         // [61000-61020] lampkeep / itemstatekeep / showlampgift / lampquestagain / raisedeadlist / ltrorder / geniefreehome (GenieLampFix.cs, docs/7200; block 61000-61029): would / fixed / errors each, in that order.
         // [72000-72020] gradestuck / techgown / latestgown / gradfinale / gradcleanup / degreeage / examskipped (TermFixes.cs, docs/8500; block 72000-72029): would / fixed / errors each, in that order.
+        // [13425-13427] guestfoodleak (GuestFoodLeak.cs, docs/2543): 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors.
+        // [14180-14189] guestfoodleak (GuestFoodLeak.cs, docs/2543): 14180 would destroy (switch off at run time), 14181-14189 spare.
         const int kCounterSlots = 116643;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4402,6 +4405,7 @@ namespace Ts3Fixes
                 case "aptleave": return Instantiator.kAptLeave;
                 case "partyoutcome": return Instantiator.kPartyOutcome;
                 case "partymotive": return Instantiator.kPartyMotive;
+                case "guestfoodleak": return Instantiator.kGuestFoodLeak;  // GuestFoodLeak.cs (docs/2543): a party guest's prepared food is destroyed with EA's DestroyObject when its TakeFoodToLot trip ends without delivering it (out of the world, unreferenced), off
                 case "filtergridleak": return Instantiator.kFilterGridLeak;
                 case "compositorghost": return Instantiator.kCompositorGhost;
                 case "caspuckevents": return Instantiator.kCasPuckEvents;

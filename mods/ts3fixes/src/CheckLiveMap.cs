@@ -566,6 +566,7 @@ namespace Ts3Fixes
                 case "groupstudyseats": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(UwkCardHook), 0), EpLive(typeof(UwkComputerHook), 0)), EpLive(typeof(UwkGymHook), 0)), EpLive(typeof(UwkLetterHook), 0)), EpLive(typeof(UwkNeedsHook), 0)), EpLive(typeof(UwkPhoneHook), 0)), EpLive(typeof(UwkPickHook), 0, "sUwkTones", sUwkTones, null)), EpLive(typeof(UwkRaceHook), 0)), EpLive(typeof(UwkSeatsHook), 0)), EpLive(typeof(UwkTablesHook), 0)), EpLive(typeof(UwkTraitHook), 0));
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "grouptickets": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsNameHook), 0), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
+                case "guestfoodleak": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
                 case "hackcancel": return EpLive(typeof(HlfHackHook), 0);

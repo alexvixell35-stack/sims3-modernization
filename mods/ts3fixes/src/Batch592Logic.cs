@@ -133,6 +133,23 @@ namespace Ts3Fixes
             {
                 CleanupOrig();
                 AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one
+                if (sGflOn) GflOnCleanup((InteractionInstance)(object)this, ShortcutOn("guestfoodleak"));  // guestfoodleak (GuestFoodLeak.cs, docs/2543): shares this swap, no second one; off at run time counts would
+                try
+                {
+                    InteractionInstance ii = (InteractionInstance)(object)this;
+                    if (sCvList.GetValue(ii) == null || GameStates.IsGameShuttingDown) return;
+                    if (!ShortcutOn("cleanupvfx")) { PatchCounters()[3179]++; return; }
+                    if (CvDisposeList(ii, true)) PatchCounters()[3178]++;
+                }
+                catch (Exception) { PatchCounters()[3180]++; }
+            }
+
+            // CleanupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void CleanupHook_v036()
+            {
+                CleanupOrig();
+                AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one
                 try
                 {
                     InteractionInstance ii = (InteractionInstance)(object)this;
