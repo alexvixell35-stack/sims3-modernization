@@ -12,7 +12,7 @@ static class LocKeyRemapTest
     {
         string[,] p = LocKeyRemapCore.kPairs;
         Dictionary<string, string> m = LocKeyRemapCore.Map();
-        Check(p.GetLength(0) == 11, "eleven pairs");
+        Check(p.GetLength(0) == 2, "two pairs");
         Check(m.Count == p.GetLength(0), "no asked key listed twice");
         for (int i = 0; i < p.GetLength(0); i++)
         {

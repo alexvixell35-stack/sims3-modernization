@@ -8,26 +8,18 @@ namespace Ts3Fixes
     // the sibling key, but only when the asked key is still missing (a strings mod that adds it wins).
     public static class LocKeyRemapCore
     {
-        // asked key -> existing key with the text EA meant (docs/2202 §2 has the call sites and texts).
+        // the paths EA's class helpers put in front of the name
+        public const string kBffPrefix = "Gameplay/Socializing/LongTermRelationship:";
+        public const string kGamePrefix = "Gameplay/Objects/Electronics/VideoGameSystem/PlayVideoGameSystem:";
+
+        // asked key -> existing key with the text EA meant (docs/2202 section 2 has the call sites, and nine more keys no
+        // running EA code shows).
         public static readonly string[,] kPairs = new string[,]
         {
-            // AlchemyConsumptionTestFunctions.CanUse*Potion greyed-out tooltips (potions, EP7): text is under ChemistryLab.
-            { "Gameplay/Excel/AlchemyRecipes/AlchemyRecipes:NoSimBots", "Gameplay/Objects/HobbiesSkills/ChemistryLab:NoSimBots" },
-            { "Gameplay/Excel/AlchemyRecipes/AlchemyRecipes:IsPregnant", "Gameplay/Objects/HobbiesSkills/ChemistryLab:IsPregnant" },
-            { "Gameplay/Excel/AlchemyRecipes/AlchemyRecipes:NotOnVacation", "Gameplay/Objects/HobbiesSkills/ChemistryLab:NotOnVacation" },
-            { "Gameplay/Excel/AlchemyRecipes/AlchemyRecipes:RecentlyConsumed", "Gameplay/Objects/HobbiesSkills/ChemistryLab:RecentlyConsumed" },
-            { "Gameplay/Excel/AlchemyRecipes/AlchemyRecipes:IsTooYoung", "Gameplay/Objects/HobbiesSkills/ChemistryLab:IsTooYoung" },
-            // VideoGameSystemBase greyed-out tooltip (FIFA game without Nerd influence): text is under the TV's console game.
-            { "Gameplay/Objects/Electronics/VideoGameSystem/PlayVideoGameSystem:NotNerdyEnough", "Gameplay/Objects/Electronics/TV/PlayVideoGameSystemOnTV:NotNerdyEnough" },
-            // ServoBotArena.WorkInRabbitHoleName for pro athletes: copied from Stadium, text is under Stadium.
-            { "Gameplay/Objects/RabbitHoles/ServoBotArena:PracticeInteractionName", "Gameplay/Objects/RabbitHoles/Stadium:PracticeInteractionName" },
-            // TimePortal.PlaceInteractionName: the class lives in Objects/Miscellaneous, and so does its text.
-            { "Gameplay/Objects/TimePortal:Place", "Gameplay/Objects/Miscellaneous/TimePortal:Place" },
-            // LongTermRelationship (a Sim gives up a BFF) notice: text is still under SocialCallback, where the code was.
-            { "Gameplay/Socializing/LongTermRelationship:GaveUpBFF", "Gameplay/Socializing/SocialCallback:GaveUpBFF" },
-            // OccultPlantSim.AdoptPlantSim name dialog: text is under HarvestPlantSim, the same adoption.
-            { "Gameplay/ActorSystems/OccultPlantSim:AdoptPlantSimNameTitle", "Gameplay/Objects/Gardening/HarvestPlant/HarvestPlantSim:AdoptPlantSimNameTitle" },
-            { "Gameplay/ActorSystems/OccultPlantSim:AdoptPlantSimNamePrompt", "Gameplay/Objects/Gardening/HarvestPlant/HarvestPlantSim:AdoptPlantSimNamePrompt" },
+            // LongTermRelationship.FindAndRemoveBFF (a Sim gives up a BFF) notice: text is still under SocialCallback, where the code was.
+            { kBffPrefix + "GaveUpBFF", "Gameplay/Socializing/SocialCallback:GaveUpBFF" },
+            // VideoGameSystemBase greyed-out tooltip (FIFA or SSX without Nerd influence): text is under the TV's console game.
+            { kGamePrefix + "NotNerdyEnough", "Gameplay/Objects/Electronics/TV/PlayVideoGameSystemOnTV:NotNerdyEnough" },
         };
 
         static Dictionary<string, string> sMap;
