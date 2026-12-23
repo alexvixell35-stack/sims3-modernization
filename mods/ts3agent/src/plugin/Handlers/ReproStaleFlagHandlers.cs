@@ -24,7 +24,7 @@ namespace Ts3Agent
 
         static int sRsfGen, sRsfTicks;
         static bool sRsfFired;
-        static Sprinkler sRsfTarget;
+        static Sprinkler sRsfTargetRsfq;
         static readonly FieldInfo sRsfFlag = typeof(Sprinkler).GetField("IsBeingUpgraded", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
         static bool RsfFlag(Sprinkler s) { return s != null && sRsfFlag != null && (bool)sRsfFlag.GetValue(s); }
@@ -35,9 +35,9 @@ namespace Ts3Agent
             if (a.Bool("status", false))
             {
                 r["fired"] = sRsfFired;
-                r["flag_now"] = RsfFlag(sRsfTarget);
+                r["flag_now"] = RsfFlag(sRsfTargetRsfq);
                 r["ticks"] = sRsfTicks;
-                if (a.Bool("remove", false) && sRsfTarget != null && !sRsfTarget.HasBeenDestroyed) { sRsfTarget.Destroy(); r["removed"] = true; }
+                if (a.Bool("remove", false) && sRsfTargetRsfq != null && !sRsfTargetRsfq.HasBeenDestroyed) { sRsfTargetRsfq.Destroy(); r["removed"] = true; }
                 return r;
             }
             RequireLive();
@@ -51,7 +51,7 @@ namespace Ts3Agent
             InteractionInstance ii = Sprinkler.UpgradeMakeAutoWater.Singleton.CreateInstance(spr, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (ii == null || !me.InteractionQueue.Add(ii)) throw new McpException("repro_staleflag: the game refused to queue the upgrade");
             int gen = ++sRsfGen, maxTicks = (int)a.Long("maxS", 60) * 30;
-            sRsfFired = false; sRsfTicks = 0; sRsfTarget = spr;
+            sRsfFired = false; sRsfTicks = 0; sRsfTargetRsfq = spr;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 while (gen == sRsfGen && !sRsfFired && sRsfTicks < maxTicks)
