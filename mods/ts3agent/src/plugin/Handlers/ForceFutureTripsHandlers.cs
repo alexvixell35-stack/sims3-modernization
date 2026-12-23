@@ -27,20 +27,20 @@ namespace Ts3Agent
     {
         static void RegisterForceFutureTrips()
         {
-            Dispatcher.Register("tripquestlater_force", delegate (Args a) { return FtfRun(a, 0); });
-            Dispatcher.Register("futurehomefallback_force", delegate (Args a) { return FtfRun(a, 1); });
-            Dispatcher.Register("ridemodecarry_force", delegate (Args a) { return FtfRun(a, 2); });
-            Dispatcher.Register("portalcells_force", delegate (Args a) { return FtfRun(a, 3); });
-            Dispatcher.Register("portalon_force", delegate (Args a) { return FtfRun(a, 4); });
+            Dispatcher.Register("tripquestlater_force", delegate (Args a) { return FtfqRun(a, 0); });
+            Dispatcher.Register("futurehomefallback_force", delegate (Args a) { return FtfqRun(a, 1); });
+            Dispatcher.Register("ridemodecarry_force", delegate (Args a) { return FtfqRun(a, 2); });
+            Dispatcher.Register("portalcells_force", delegate (Args a) { return FtfqRun(a, 3); });
+            Dispatcher.Register("portalon_force", delegate (Args a) { return FtfqRun(a, 4); });
         }
 
-        static readonly string[] kFtfSwitch = { "tripquestlater", "futurehomefallback", "ridemodecarry", "portalcells", "portalon" };
-        static readonly int[] kFtfWould = { 101060, 101063, 101066, 101069, 101072 };
-        const BindingFlags kFtfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFtfBase;
-        static bool sFtfSet;
+        static readonly string[] kFtfqSwitch = { "tripquestlater", "futurehomefallback", "ridemodecarry", "portalcells", "portalon" };
+        static readonly int[] kFtfqWould = { 101060, 101063, 101066, 101069, 101072 };
+        const BindingFlags kFtfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFtfqBase;
+        static bool sFtfqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FtfPick(params Sim[] not)
+        static Sim FtfqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -53,44 +53,44 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        delegate bool FtfTravelFn(Sim a, TimePortal target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
-        const OpportunityNames kFtfQuest = OpportunityNames.EP11_Trigger_UtopiaFuture;
-        static Sim sFtfSim;
-        static Hoverboard sFtfRide, sFtfCopy;
-        static TimePortal sFtfPortal;
-        static readonly List<PowerCell> sFtfMade = new List<PowerCell>();
-        static int sFtfCount;
-        static bool sFtfBug, sFtfGave, sFtfNoQuest, sFtfMet, sFtfSwap;
-        static string sFtfWhat;
+        delegate bool FtfqTravelFn(Sim a, TimePortal target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        const OpportunityNames kFtfqQuest = OpportunityNames.EP11_Trigger_UtopiaFuture;
+        static Sim sFtfqSim;
+        static Hoverboard sFtfqRide, sFtfqCopy;
+        static TimePortal sFtfqPortal;
+        static readonly List<PowerCell> sFtfqMade = new List<PowerCell>();
+        static int sFtfqCount;
+        static bool sFtfqBug, sFtfqGave, sFtfqNoQuest, sFtfqMet, sFtfqSwap;
+        static string sFtfqWhat;
 
-        static MethodInfo FtfMod(string name)
+        static MethodInfo FtfqMod(string name)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes");
-                MethodInfo m = t != null ? t.GetMethod(name, kFtfAll) : null;
+                MethodInfo m = t != null ? t.GetMethod(name, kFtfqAll) : null;
                 if (m != null) return m;
             }
             throw new McpException("Ts3Fixes.Fixes." + name + " not found (an older ts3fixes package)");
         }
 
-        static object FtfRun(Args a, int part)
+        static object FtfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFtfSwitch[part], op = a.Str("op", "read");
+            string sw = kFtfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FtfUndo(); sFtfSet = true; FtfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFtfSet; FtfUndo(); return r; }
-            if (!sFtfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FtfqUndo(); sFtfqSet = true; FtfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFtfqSet; FtfqUndo(); return r; }
+            if (!sFtfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 101074) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtfBase = (int[])c.Clone(); FtfTrigger(part, r); return r; }
+            if (op == "trigger") { sFtfqBase = (int[])c.Clone(); FtfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFtfWould[part];
-            int would = c[ws] - sFtfBase[ws], fixd = c[ws + 1] - sFtfBase[ws + 1], err = c[ws + 2] - sFtfBase[ws + 2];
+            if (sFtfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFtfqWould[part];
+            int would = c[ws] - sFtfqBase[ws], fixd = c[ws + 1] - sFtfqBase[ws + 1], err = c[ws + 2] - sFtfqBase[ws + 2];
             bool bug;
-            string detail = FtfRead(part, out bug);
+            string detail = FtfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -98,170 +98,170 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FtfSetup(int part, Dictionary<string, object> r)
+        static void FtfqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFtfSwitch[part];
+            string sw = kFtfqSwitch[part];
             switch (sw)
             {
                 case "tripquestlater":
                 {
-                    sFtfSim = Sim.ActiveActor;
-                    if (sFtfSim == null || sFtfSim.OpportunityManager == null) throw new McpException("no active Sim");
-                    if (sFtfSim.OpportunityManager.HasOpportunity(kFtfQuest) || !sFtfSim.OpportunityManager.AddOpportunityNow(kFtfQuest, false, false) || !sFtfSim.OpportunityManager.HasOpportunity(kFtfQuest))
+                    sFtfqSim = Sim.ActiveActor;
+                    if (sFtfqSim == null || sFtfqSim.OpportunityManager == null) throw new McpException("no active Sim");
+                    if (sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest) || !sFtfqSim.OpportunityManager.AddOpportunityNow(kFtfqQuest, false, false) || !sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest))
                         throw new McpException("tripquestlater_force: the Sim does not get the quest (he has another special one, or Into the Future is missing)");
-                    sFtfGave = true;
+                    sFtfqGave = true;
                     break;
                 }
                 case "futurehomefallback":
                 {
-                    sFtfSim = FtfPick();
-                    if (sFtfSim.LotCurrent != sFtfSim.LotHome) { sFtfSim.SetPosition(sFtfSim.LotHome.EntryPoint()); }
+                    sFtfqSim = FtfqPick();
+                    if (sFtfqSim.LotCurrent != sFtfqSim.LotHome) { sFtfqSim.SetPosition(sFtfqSim.LotHome.EntryPoint()); }
                     break;
                 }
                 case "ridemodecarry":
                 {
                     Hoverboard h = GlobalFunctions.CreateObjectOutOfWorld("hoverboard", ProductVersion.EP11) as Hoverboard;
                     if (h == null) foreach (Hoverboard o in Sims3.Gameplay.Queries.GetObjects<Hoverboard>()) { h = o; break; }
-                    sFtfSim = FtfPick();
+                    sFtfqSim = FtfqPick();
                     if (h == null) throw new McpException("ridemodecarry_force: no hoverboard (Into the Future missing?)");
-                    sFtfRide = h;
-                    if (!h.InInventory && !sFtfSim.Inventory.TryToAdd(h)) throw new McpException("ridemodecarry_force: the board does not fit in the pocket");
+                    sFtfqRide = h;
+                    if (!h.InInventory && !sFtfqSim.Inventory.TryToAdd(h)) throw new McpException("ridemodecarry_force: the board does not fit in the pocket");
                     break;
                 }
                 case "portalcells":
                 {
-                    sFtfSim = Sim.ActiveActor;
-                    if (sFtfSim == null || sFtfSim.OpportunityManager == null) throw new McpException("no active Sim");
-                    if (sFtfSim.LotCurrent == null || sFtfSim.LotCurrent.IsWorldLot) throw new McpException("portalcells_force: the active Sim must be on a lot");
-                    sFtfCount = PowerCell.CollectPowerCell.PowerCellsCollected;
+                    sFtfqSim = Sim.ActiveActor;
+                    if (sFtfqSim == null || sFtfqSim.OpportunityManager == null) throw new McpException("no active Sim");
+                    if (sFtfqSim.LotCurrent == null || sFtfqSim.LotCurrent.IsWorldLot) throw new McpException("portalcells_force: the active Sim must be on a lot");
+                    sFtfqCount = PowerCell.CollectPowerCell.PowerCellsCollected;
                     PowerCell.CollectPowerCell.PowerCellsCollected = 0;
                     for (int n = 0; n < 3; n++)
                     {
                         PowerCell p = GlobalFunctions.CreateObjectOutOfWorld("powerCell", ProductVersion.EP11) as PowerCell;
                         if (p == null) throw new McpException("portalcells_force: no power cell (Into the Future missing?)");
-                        sFtfMade.Add(p);
-                        Vector3 at = sFtfSim.Position, to = Vector3.UnitZ;
+                        sFtfqMade.Add(p);
+                        Vector3 at = sFtfqSim.Position, to = Vector3.UnitZ;
                         if (!GlobalFunctions.FindGoodLocationNearby(p, ref at, ref to)) throw new McpException("portalcells_force: no room for the power cells");
                         p.SetPosition(at); p.SetForward(to); p.AddToWorld();
                     }
-                    sFtfNoQuest = !sFtfSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
-                    if (sFtfNoQuest && !sFtfSim.OpportunityManager.AddOpportunityNow(OpportunityNames.EP11_HelpingTheTimeTraveler01, false, false)) throw new McpException("portalcells_force: the Sim does not get the quest of the time traveler");
+                    sFtfqNoQuest = !sFtfqSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
+                    if (sFtfqNoQuest && !sFtfqSim.OpportunityManager.AddOpportunityNow(OpportunityNames.EP11_HelpingTheTimeTraveler01, false, false)) throw new McpException("portalcells_force: the Sim does not get the quest of the time traveler");
                     break;
                 }
                 case "portalon":
                 {
                     Lot home = Sim.ActiveActor.LotHome;
-                    foreach (TimePortal p in home.GetObjects<TimePortal>()) if (p != null && !p.InUse) { sFtfPortal = p; break; }
-                    if (sFtfPortal == null) throw new McpException("portalon_force: no free time portal on the home lot (the repro buys one first)");
-                    FieldInfo met = typeof(TimePortal).GetField("sTimeTravelerHasBeenSummoned", kFtfAll);
-                    sFtfMet = (bool)met.GetValue(null); sFtfSwap = true;
+                    foreach (TimePortal p in home.GetObjects<TimePortal>()) if (p != null && !p.InUse) { sFtfqPortal = p; break; }
+                    if (sFtfqPortal == null) throw new McpException("portalon_force: no free time portal on the home lot (the repro buys one first)");
+                    FieldInfo met = typeof(TimePortal).GetField("sTimeTravelerHasBeenSummoned", kFtfqAll);
+                    sFtfqMet = (bool)met.GetValue(null); sFtfqSwap = true;
                     met.SetValue(null, true);  // the time traveler has been here
                     break;
                 }
             }
         }
 
-        static void FtfTrigger(int part, Dictionary<string, object> r)
+        static void FtfqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFtfSwitch[part];
+            string sw = kFtfqSwitch[part];
             switch (sw)
             {
                 case "tripquestlater":
                 {
-                    object trip = FtfMod("FtpIn").Invoke(null, new object[] { sFtfSim, null });  // a trip that ends before the last check, as when there is no way to the portal
-                    try { sFtfSim.OpportunityManager.CancelOpportunity(kFtfQuest); }  // EA's call before the walk
-                    finally { FtfMod("FtpOut").Invoke(null, new object[] { trip }); }
-                    sFtfBug = !sFtfSim.OpportunityManager.HasOpportunity(kFtfQuest);
-                    sFtfWhat = "nobody travelled: the quest is gone " + sFtfBug;
+                    object trip = FtfqMod("FtpIn").Invoke(null, new object[] { sFtfqSim, null });  // a trip that ends before the last check, as when there is no way to the portal
+                    try { sFtfqSim.OpportunityManager.CancelOpportunity(kFtfqQuest); }  // EA's call before the walk
+                    finally { FtfqMod("FtpOut").Invoke(null, new object[] { trip }); }
+                    sFtfqBug = !sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest);
+                    sFtfqWhat = "nobody travelled: the quest is gone " + sFtfqBug;
                     break;
                 }
                 case "futurehomefallback":
                 {
-                    sFtfSim.SetOpacity(0f, 0f);  // as he left through the portal
+                    sFtfqSim.SetOpacity(0f, 0f);  // as he left through the portal
                     List<SimDescription> back = new List<SimDescription>();
-                    back.Add(sFtfSim.SimDescription);
+                    back.Add(sFtfqSim.SimDescription);
                     int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
-                    FtfMod("FtpBring").Invoke(null, new object[] { back });  // the step after EA's method, when no portal brings the family
-                    bool shown = c[101064] > sFtfBase[101064];  // a script cannot read how visible an object is, so the step that brings him back counts
-                    sFtfBug = !shown;
-                    sFtfWhat = "no portal at home: the traveller is brought back into view " + shown;
+                    FtfqMod("FtpBring").Invoke(null, new object[] { back });  // the step after EA's method, when no portal brings the family
+                    bool shown = c[101064] > sFtfqBase[101064];  // a script cannot read how visible an object is, so the step that brings him back counts
+                    sFtfqBug = !shown;
+                    sFtfqWhat = "no portal at home: the traveller is brought back into view " + shown;
                     break;
                 }
                 case "ridemodecarry":
                 {
-                    Hoverboard h = sFtfRide;
+                    Hoverboard h = sFtfqRide;
                     bool was = h.UsingHoverboardAlways;
                     h.UsingHoverboardAlways = true;
-                    sFtfCopy = h.Clone() as Hoverboard;  // writes the board out and reads it into another one, as a trip does
+                    sFtfqCopy = h.Clone() as Hoverboard;  // writes the board out and reads it into another one, as a trip does
                     h.UsingHoverboardAlways = was;
-                    if (sFtfCopy == null) throw new McpException("ridemodecarry_force: the board could not be written out and read back");
-                    if (!sFtfSim.Inventory.TryToAdd(sFtfCopy)) throw new McpException("ridemodecarry_force: the second board does not fit in the pocket");
-                    sFtfBug = !sFtfCopy.UsingHoverboardAlways;
-                    sFtfWhat = "a board in use, carried over: still in use " + sFtfCopy.UsingHoverboardAlways;
+                    if (sFtfqCopy == null) throw new McpException("ridemodecarry_force: the board could not be written out and read back");
+                    if (!sFtfqSim.Inventory.TryToAdd(sFtfqCopy)) throw new McpException("ridemodecarry_force: the second board does not fit in the pocket");
+                    sFtfqBug = !sFtfqCopy.UsingHoverboardAlways;
+                    sFtfqWhat = "a board in use, carried over: still in use " + sFtfqCopy.UsingHoverboardAlways;
                     break;
                 }
                 case "portalcells":
                 {
-                    Sim s = sFtfSim;
+                    Sim s = sFtfqSim;
                     s.Motives.MaxEverything();
                     s.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance i = PowerCell.CollectPowerCell.PickUpSingleton.CreateInstance(sFtfMade[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    InteractionInstance i = PowerCell.CollectPowerCell.PickUpSingleton.CreateInstance(sFtfqMade[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     if (!s.InteractionQueue.AddNext(i)) throw new McpException("portalcells_force: the order was refused");
-                    sFtfWhat = "the first power cell has not been picked up";
+                    sFtfqWhat = "the first power cell has not been picked up";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 900 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
-                        bool got = sFtfMade.Count > 0 && sFtfMade[0].InInventory, on = false;
+                        bool got = sFtfqMade.Count > 0 && sFtfqMade[0].InInventory, on = false;
                         foreach (InteractionInstance q in s.InteractionQueue.InteractionList) on |= q != i && q is PowerCell.CollectPowerCell;
-                        sFtfBug = got && !on;
-                        sFtfWhat = "first power cell in the pocket " + got + ", on the way to the next one " + on;
+                        sFtfqBug = got && !on;
+                        sFtfqWhat = "first power cell in the pocket " + got + ", on the way to the next one " + on;
                     }));
                     break;
                 }
                 case "portalon":
                 {
-                    if (sFtfPortal.Active) sFtfPortal.Active = false;
-                    Type t = typeof(TimePortal).GetNestedType("Travel", kFtfAll);
-                    object def = t.GetField("Singleton", kFtfAll).GetValue(null);
+                    if (sFtfqPortal.Active) sFtfqPortal.Active = false;
+                    Type t = typeof(TimePortal).GetNestedType("Travel", kFtfqAll);
+                    object def = t.GetField("Singleton", kFtfqAll).GetValue(null);
                     GreyedOutTooltipCallback tip = null;
-                    FtfTravelFn ask = (FtfTravelFn)Delegate.CreateDelegate(typeof(FtfTravelFn), def, def.GetType().GetMethod("Test", kFtfAll | BindingFlags.DeclaredOnly));  // bind-ok: EA's concrete method
-                    bool off = ask(Sim.ActiveActor, sFtfPortal, false, ref tip);
-                    sFtfPortal.Active = true;
-                    bool on = ask(Sim.ActiveActor, sFtfPortal, false, ref tip);
-                    sFtfPortal.Active = false;
+                    FtfqTravelFn ask = (FtfqTravelFn)Delegate.CreateDelegate(typeof(FtfqTravelFn), def, def.GetType().GetMethod("Test", kFtfqAll | BindingFlags.DeclaredOnly));  // bind-ok: EA's concrete method
+                    bool off = ask(Sim.ActiveActor, sFtfqPortal, false, ref tip);
+                    sFtfqPortal.Active = true;
+                    bool on = ask(Sim.ActiveActor, sFtfqPortal, false, ref tip);
+                    sFtfqPortal.Active = false;
                     if (!on) throw new McpException("portalon_force: this Sim could not travel through a portal that is on either");
-                    sFtfBug = !off;
-                    sFtfWhat = "the portal is off: the menu offers to travel " + off;
+                    sFtfqBug = !off;
+                    sFtfqWhat = "the portal is off: the menu offers to travel " + off;
                     break;
                 }
             }
         }
 
-        static string FtfRead(int part, out bool bug)
+        static string FtfqRead(int part, out bool bug)
         {
-            bug = sFtfBug;
-            return sFtfWhat;
+            bug = sFtfqBug;
+            return sFtfqWhat;
         }
 
-        static void FtfUndo()
+        static void FtfqUndo()
         {
-            if (sFtfSim != null && !sFtfSim.HasBeenDestroyed)
+            if (sFtfqSim != null && !sFtfqSim.HasBeenDestroyed)
             {
-                if (sFtfGave && sFtfSim.OpportunityManager.HasOpportunity(kFtfQuest)) sFtfSim.OpportunityManager.CancelOpportunity(kFtfQuest);
-                if (sFtfMade.Count > 0)
+                if (sFtfqGave && sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest)) sFtfqSim.OpportunityManager.CancelOpportunity(kFtfqQuest);
+                if (sFtfqMade.Count > 0)
                 {
-                    sFtfSim.InteractionQueue.CancelAllInteractions();
-                    if (sFtfNoQuest && sFtfSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01)) sFtfSim.OpportunityManager.CancelOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
-                    PowerCell.CollectPowerCell.PowerCellsCollected = sFtfCount;
+                    sFtfqSim.InteractionQueue.CancelAllInteractions();
+                    if (sFtfqNoQuest && sFtfqSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01)) sFtfqSim.OpportunityManager.CancelOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
+                    PowerCell.CollectPowerCell.PowerCellsCollected = sFtfqCount;
                 }
-                sFtfSim.SetOpacity(1f, 0f);
+                sFtfqSim.SetOpacity(1f, 0f);
             }
-            foreach (PowerCell p in sFtfMade) if (p != null && !p.HasBeenDestroyed) p.Destroy();
-            sFtfMade.Clear();
-            foreach (Hoverboard h in new Hoverboard[] { sFtfCopy, sFtfRide }) if (h != null && !h.HasBeenDestroyed) h.Destroy();
-            if (sFtfSwap) typeof(TimePortal).GetField("sTimeTravelerHasBeenSummoned", kFtfAll).SetValue(null, sFtfMet);
-            sFtfSim = null; sFtfRide = null; sFtfCopy = null; sFtfPortal = null; sFtfBug = false; sFtfGave = false; sFtfNoQuest = false; sFtfSwap = false; sFtfWhat = null;
-            sFtfSet = false; sFtfBase = null;
+            foreach (PowerCell p in sFtfqMade) if (p != null && !p.HasBeenDestroyed) p.Destroy();
+            sFtfqMade.Clear();
+            foreach (Hoverboard h in new Hoverboard[] { sFtfqCopy, sFtfqRide }) if (h != null && !h.HasBeenDestroyed) h.Destroy();
+            if (sFtfqSwap) typeof(TimePortal).GetField("sTimeTravelerHasBeenSummoned", kFtfqAll).SetValue(null, sFtfqMet);
+            sFtfqSim = null; sFtfqRide = null; sFtfqCopy = null; sFtfqPortal = null; sFtfqBug = false; sFtfqGave = false; sFtfqNoQuest = false; sFtfqSwap = false; sFtfqWhat = null;
+            sFtfqSet = false; sFtfqBase = null;
         }
     }
 }
