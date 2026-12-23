@@ -274883,5 +274883,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "queuedwork-force",
+    "bug": "the Cleanups of `BowlingLane.UpgradeCosmicBowling`, `FirePit.PutOutFire` and `Miner.Drill` clear the mark \"being upgraded\" or \"being put out\", or stop the noise of the drill, also for an order that never got to work (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: queuedwork (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims are sent to do the same job and one is called off. The lane or fire then counts as free while the other still works at it, and the miner drills without disturbing anybody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111025 up). on: 'verdict: FIXED' (fixed 111026 up). errors 111027 = 0.",
+    "switches": [
+      "queuedwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": false
+        },
+        "mustMatch": "\"queuedwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuedworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "mustMatch": "\"queuedwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QueuedworkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "queuedwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "queuedwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"queuedwork force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"queuedwork force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"queuedwork\":false": {
+        "match": [
+          "{\"queuedwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"queuedwork\":true}"
+        ]
+      },
+      "\"queuedwork\":true": {
+        "match": [
+          "{\"queuedwork\":true}"
+        ],
+        "noMatch": [
+          "{\"queuedwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0"
+        ],
+        "noMatch": [
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0",
+          "queuedwork result (switch off): would 111025=0, fixed 111026=0, errors 111027=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0"
+        ],
+        "noMatch": [
+          "queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0",
+          "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=2",
+          "queuedwork result (switch on): would 111025=1, fixed 111026=0, errors 111027=0"
+        ]
+      }
+    }
   }
 ]

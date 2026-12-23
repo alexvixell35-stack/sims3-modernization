@@ -10,6 +10,7 @@ namespace Ts3Fixes
         public static object DominoqueuedCheck(string what) { return BkoCheck("dominoqueued", what, kBkoDomino); }
         public static object PortaluselistCheck(string what) { return BkoCheck("portaluselist", what, kBkoPortal); }
         public static object PethouselineCheck(string what) { return BkoCheck("pethouseline", what, kBkoLine); }
+        public static object QueuedworkCheck(string what) { return BkoCheck("queuedwork", what, kBkoWork); }
 
         // would / fixed / errors are three slots in a row
         static object BkoCheck(string sw, string what, int would)

@@ -15,6 +15,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDominoqueued = true;  // ON by default (EA bug fix); dominoqueued (docs/12401): the order of a Sim who is not in the domino game no longer ends the game
         [Tunable] public static bool kPortaluselist = true;  // ON by default (EA bug fix); portaluselist (docs/12401): a traveller takes only himself off the use list of the portal he arrives at
         [Tunable] public static bool kPethouseline = true;  // ON by default (EA bug fix); pethouseline (docs/12401): pet WooHoo takes only its own two pets out of the line at the pet house
+        [Tunable] public static bool kQueuedwork = true;  // ON by default (EA bug fix); queuedwork (docs/12401): the same rule for the bowling lane upgrade, putting out a fire pit and the miner
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -11,8 +11,9 @@ otherwise.
 | `dominoqueued` | on | 111016 / 111017 / 111018 | the order of a Sim who is not in the domino game no longer ends the game |
 | `portaluselist` | on | 111019 / 111020 / 111021 | a traveller takes only himself off the use list of the portal he arrives at |
 | `pethouseline` | on | 111022 / 111023 / 111024 | pet WooHoo takes only its own two pets out of the line at the pet house |
+| `queuedwork` | on | 111025 / 111026 / 111027 | the same rule for the bowling lane upgrade, putting out a fire pit and the miner |
 
-111025-111029 are spare.
+111028-111029 are spare.
 
 ## telescopequeued
 
@@ -43,6 +44,12 @@ otherwise.
 - Cause: `WoohooPetHouse.Cleanup` calls `SimLine.DoReset`, which empties the whole line, also for an order that never ran.
 - When: A pet waits at the pet house while two others are in it. When they are done, or a queued order for it is cancelled, the waiting one loses its place and gives up.
 - Fix: the others get their places back, in their order. An order that never ran holds no place, so then the whole line stays.
+
+## queuedwork
+
+- Cause: the Cleanups of `BowlingLane.UpgradeCosmicBowling`, `FirePit.PutOutFire` and `Miner.Drill` clear the mark "being upgraded" or "being put out", or stop the noise of the drill, also for an order that never got to work.
+- When: Two Sims are sent to do the same job and one is called off. The lane or fire then counts as free while the other still works at it, and the miner drills without disturbing anybody.
+- Fix: the rule of `telescopequeued`. The lane and the fire pit are marked before the Sim walks there, so at those two a Sim who is still walking counts as at work.
 
 ## Overlap
 

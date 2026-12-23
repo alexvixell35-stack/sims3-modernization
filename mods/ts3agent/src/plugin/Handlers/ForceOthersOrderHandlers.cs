@@ -28,10 +28,11 @@ namespace Ts3Agent
             Dispatcher.Register("dominoqueued_force", delegate (Args a) { return FboRun(a, 2); });
             Dispatcher.Register("portaluselist_force", delegate (Args a) { return FboRun(a, 3); });
             Dispatcher.Register("pethouseline_force", delegate (Args a) { return FboRun(a, 4); });
+            Dispatcher.Register("queuedwork_force", delegate (Args a) { return FboRun(a, 5); });
         }
 
-        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued", "portaluselist", "pethouseline" };
-        static readonly int[] kFboWould = { 111010, 111013, 111016, 111019, 111022 };
+        static readonly string[] kFboSwitch = { "telescopequeued", "photoboothstay", "dominoqueued", "portaluselist", "pethouseline", "queuedwork" };
+        static readonly int[] kFboWould = { 111010, 111013, 111016, 111019, 111022, 111025 };
         const BindingFlags kFboAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFboBase;
         static bool sFboSet;
@@ -111,7 +112,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFboSet; FboUndo(); return r; }
             if (!sFboSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 111024) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 111027) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFboBase = (int[])c.Clone(); FboTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFboBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -193,6 +194,16 @@ namespace Ts3Agent
                     line.Clear();
                     if (own) throw new McpException("the one who is done still stands in the line");
                     if (!other) sFboLeft.Add("the one who waits in the line");
+                    break;
+                }
+                case "queuedwork":
+                {
+                    GameObject lane = FboNew("Sims3.Gameplay.Objects.HobbiesSkills.BowlingLane"), pit = FboNew("Sims3.Gameplay.Objects.Environment.Mimics.FirePitPatioSquare"), miner = FboNew("Sims3.Gameplay.Objects.HobbiesSkills.Inventing.Miner");
+                    FieldInfo up = lane.GetType().GetField("IsBeingUpgraded", kFboAll), put = typeof(Sims3.Gameplay.Objects.Environment.FirePit).GetField("BeingPutOut", kFboAll), noise = miner.GetType().GetField("mDrillNoiseBroadcaster", kFboAll);
+                    FboCase(lane, "UpgradeCosmicBowling", true, delegate { up.SetValue(lane, true); }, delegate { return (bool)up.GetValue(lane); });
+                    FboCase(pit, "PutOutFire", true, delegate { put.SetValue(pit, true); }, delegate { return (bool)put.GetValue(pit); });
+                    try { FboCase(miner, "Drill", false, delegate { ((Sims3.Gameplay.Objects.HobbiesSkills.Inventing.Miner)miner).StartDrillBroadcasters(); }, delegate { return noise.GetValue(miner) != null; }); }
+                    finally { ((Sims3.Gameplay.Objects.HobbiesSkills.Inventing.Miner)miner).StopDrillBroadcasters(); }
                     break;
                 }
             }

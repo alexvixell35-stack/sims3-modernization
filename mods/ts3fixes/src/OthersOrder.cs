@@ -6,7 +6,9 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Entertainment;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.HobbiesSkills.Inventing;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Pets;
 using Sims3.SimIFace;
@@ -21,12 +23,13 @@ namespace Ts3Fixes
     //   dominoqueued     [111016-111018] the order of a Sim who is not in the domino game no longer ends the game
     //   portaluselist    [111019-111021] a traveller takes only himself off the use list of the portal he arrives at
     //   pethouseline     [111022-111024] pet WooHoo takes only its own two pets out of the line at the pet house
+    //   queuedwork       [111025-111027] the rule of telescopequeued for the bowling lane upgrade, putting out a fire pit and the miner
     //
     // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
     // the whole object. Same rule as docs/8303, for other classes.
     public static partial class Fixes
     {
-        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016, kBkoPortal = 111019, kBkoLine = 111022;
+        const int kBkoScope = 111010, kBkoBooth = 111013, kBkoDomino = 111016, kBkoPortal = 111019, kBkoLine = 111022, kBkoWork = 111025;
         const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
@@ -55,6 +58,10 @@ namespace Ts3Fixes
         static readonly Type sBkoPets = typeof(PetHouse).GetNestedType("WoohooPetHouse", kBkoAll), sBkoRecord = typeof(SimQueue).GetNestedType("QueueRecord", kBkoAll);
         static readonly FieldInfo sBkoHouse = sBkoPets != null ? sBkoPets.GetField("WoohooHouse", kBkoAll) : null, sBkoLine = typeof(SimQueue).GetField("mQueue", kBkoAll),
             sBkoWaits = sBkoRecord != null ? sBkoRecord.GetField("Sim", kBkoAll) : null;
+        static readonly Type sBkoLane = typeof(Telescope).Assembly.GetType("Sims3.Gameplay.Objects.HobbiesSkills.BowlingLane");  // internal
+        static readonly Type[] sBkoCosmic = { sBkoLane != null ? sBkoLane.GetNestedType("UpgradeCosmicBowling", kBkoAll) : null };
+        static readonly Type[] sBkoPutOut = { typeof(FirePit).GetNestedType("PutOutFire", kBkoAll) };
+        static readonly Type[] sBkoDrill = { typeof(Miner).GetNestedType("Drill", kBkoAll) };
 
         static void ApplyOthersOrder()
         {
@@ -79,6 +86,12 @@ namespace Ts3Fixes
             {
                 if (BkoHave("pethouseline", sBkoHouse, "PetHouse+WoohooPetHouse.WoohooHouse") && BkoHave("pethouseline", sBkoLine, "SimQueue.mQueue") && BkoHave("pethouseline", sBkoWaits, "SimQueue+QueueRecord.Sim"))
                     Patch(sBkoPets, "Cleanup", Type.EmptyTypes, typeof(BkoPetsHook), "CleanupHook", "CleanupOrig");
+            }
+            if (ShortcutOn("queuedwork"))
+            {
+                if (BkoHave("queuedwork", sBkoCosmic[0], "BowlingLane+UpgradeCosmicBowling")) Patch(sBkoCosmic[0], "Cleanup", Type.EmptyTypes, typeof(BkoCosmicHook), "CleanupHook", "CleanupOrig");
+                if (BkoHave("queuedwork", sBkoPutOut[0], "FirePit+PutOutFire")) Patch(sBkoPutOut[0], "Cleanup", Type.EmptyTypes, typeof(BkoPutOutHook), "CleanupHook", "CleanupOrig");
+                if (BkoHave("queuedwork", sBkoDrill[0], "Miner+Drill")) Patch(sBkoDrill[0], "Cleanup", Type.EmptyTypes, typeof(BkoDrillHook), "CleanupHook", "CleanupOrig");
             }
         }
 
@@ -295,6 +308,33 @@ namespace Ts3Fixes
                 List<object> keep = BkoOthersInLine(this);
                 CleanupOrig();
                 BkoLineBack(this, keep);
+            }
+            public void CleanupOrig() { }
+        }
+
+        // ---- queuedwork: the lane and the fire pit are marked before the walk, so there a Sim who still walks counts as at work ---
+
+        public class BkoCosmicHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoSkip(this, "queuedwork", kBkoWork, sBkoCosmic, true)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+        public class BkoPutOutHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoSkip(this, "queuedwork", kBkoWork, sBkoPutOut, true)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+        public class BkoDrillHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoSkip(this, "queuedwork", kBkoWork, sBkoDrill, false)) CleanupOrig();
             }
             public void CleanupOrig() { }
         }

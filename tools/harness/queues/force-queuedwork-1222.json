@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro queuedwork-force (2026-12-22): queuedwork off then on (runtime switch, default on): one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled; off = BROKEN (would 111025), on = FIXED (fixed 111026). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-queuedwork",
+      "note": "[est 8 min] queuedwork off then on (runtime switch, default on): one NPC is at work at a bowling lane, a fire pit and a miner made for the test (at the first two still walking), the waiting order of another one is cancelled; off = BROKEN (would 111025), on = FIXED (fixed 111026).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "queuedwork-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kQueuedwork(, |$)": 1,
+        "^ts3fixes: queuedwork result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: queuedwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: queuedwork result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kQueuedwork(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kQueuedwork, kZzz",
+            "ts3fixes: settings on: kQueuedwork"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kQueuedworkX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: queuedwork result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0"
+          ],
+          "noMatch": [
+            "ts3fixes: queuedwork result (switch off): would 111025=0, fixed 111026=0, errors 111027=0",
+            "ts3fixes: queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0",
+            "queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0"
+          ]
+        },
+        "^ts3fixes: queuedwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0"
+          ],
+          "noMatch": [
+            "ts3fixes: queuedwork result (switch on): would 111025=1, fixed 111026=0, errors 111027=0",
+            "ts3fixes: queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0",
+            "queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0"
+          ]
+        },
+        "^ts3fixes: queuedwork result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=2"
+          ],
+          "noMatch": [
+            "ts3fixes: queuedwork result (switch on): would 111025=1, fixed 111026=1, errors 111027=0",
+            "ts3fixes: queuedwork result (switch off): would 111025=1, fixed 111026=0, errors 111027=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
