@@ -160,6 +160,8 @@ namespace Ts3Agent
             if (s != null)
             {
                 d["motives"] = MotiveValues(s);
+                Motive fun = s.Motives == null ? null : s.Motives.GetMotive(CommodityKind.Fun);
+                if (fun != null) d["fun_decays"] = fun.HasDecay; // docs/12338: false on a Sim without a chat = a chat stopped it and never put it back
                 if (s.MoodManager != null)
                 {
                     d["mood"] = s.MoodManager.MoodValue;

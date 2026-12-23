@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kHungerStrikeLeft = true;  // ON by default; hungerstrikeleft (docs/12338): a Sim who leaves a hunger strike early loses its moodlet
+        [Tunable] public static bool kProtestFrozen = true;  // ON by default; protestfrozen (docs/12338): a townie who dropped out of a protest gets his needs back when it ends
+        [Tunable] public static bool kCleanSheetsStay = true;  // ON by default; cleansheetsstay (docs/12338): Clean Sheets ends with the sleep outside a normal bed too
+        [Tunable] public static bool kDoingMoodlets = true;  // ON by default; doingmoodlets (docs/12338): a reset ends the moodlets that only belong to doing the thing
+        [Tunable] public static bool kFireEngineWish = true;  // ON by default; fireenginewish (docs/12338): a finished fire engine improvement always counts for the wish
 
         public const string Version = "0.1.1";
 
