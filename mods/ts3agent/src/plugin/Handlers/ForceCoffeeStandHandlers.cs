@@ -83,8 +83,13 @@ namespace Ts3Agent
             return r;
         }
 
+        // The coffee bar, the counter and the machine by their resource keys (not everything is in the buy catalogue), else from the catalogue.
         static GameObject FcofReal(Type t, Vector3 near)
         {
+            ResourceKey key = t == typeof(BaristaBar) ? new ResourceKey(0x98DB7E, 0x319E4F1D, 0x88000000) : t == typeof(Counter) ? new ResourceKey(0x1126, 0x319E4F1D, 0) : new ResourceKey(0x561, 0x319E4F1D, 0);
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject;
+            if (g != null && t.IsInstanceOfType(g)) { sFcofMade.Add(g); return g; }
+            if (g != null) g.Destroy();
             foreach (BuildBuyProduct p in Catalog())
             {
                 if (((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant().Replace(" ", "").IndexOf(t == typeof(Counter) ? "counter" : t == typeof(BaristaBar) ? "barista" : "coffee") < 0
@@ -99,10 +104,20 @@ namespace Ts3Agent
             throw new McpException("setup: no " + t.Name + " in the catalogue");
         }
 
+        // A Sim of the household whom EA lets order here: no robot (they don't eat and get no drinks) and with a Hunger motive.
+        static Sim FcofGuest()
+        {
+            Sim best = null;
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+                if (s != null && s.InWorld && s.IsHuman && !s.SimDescription.IsRobot && s.SimDescription.TeenOrAbove && s.Motives.HasMotive(CommodityKind.Hunger) && s.InteractionQueue != null && (best == null || s == Sim.ActiveActor)) best = s;
+            if (best == null) throw new McpException("setup: no teen or adult in the household who eats (all robots or occults without hunger?)");
+            return best;
+        }
+
         static void FcofSetup(int part)
         {
-            Sim a = Sim.ActiveActor;
-            if (a == null || a.LotHome == null) throw new McpException("setup: no active Sim with a home");
+            if (Sim.ActiveActor == null || Sim.ActiveActor.LotHome == null) throw new McpException("setup: no active Sim with a home");
+            Sim a = part == 3 ? Sim.ActiveActor : FcofGuest();
             if (part == 1)
             {
                 sFcofStand = new ConcessionsStand();
@@ -115,6 +130,7 @@ namespace Ts3Agent
                 sFcofSim = a;
                 sFcofHunger = a.Motives.GetMotiveValue(CommodityKind.Hunger);
                 a.Motives.SetValue(CommodityKind.Hunger, 50f);
+                if (a.Motives.GetMotiveValue(CommodityKind.Hunger) < sFcofStand.HungerToDisallowDrinks) throw new McpException("setup: the Sim counts as very hungry, EA gives him food only");
                 return;
             }
             if (part == 3)
@@ -151,12 +167,20 @@ namespace Ts3Agent
             if (sFcofFunds < 1000) a.ModifyFunds(1000);
         }
 
-        // No staffed coffee bar in this town: one is placed at home, and a test Sim gets the role. Taken away again by undo.
+        // No staffed coffee bar in this town: one is placed on an empty community lot (EA allows the order on no other lot), and a test Sim gets the role.
+        // Taken away again by undo.
         static void FcofOwnBar(Sim a)
         {
             BaristaBar bar = (BaristaBar)FcofReal(typeof(BaristaBar), a.Position);
-            World.FindGoodLocationParams at = new World.FindGoodLocationParams(a.LotHome.GetRandomPosition(true, true));
-            if (!GlobalFunctions.PlaceAtGoodLocation(bar, at, false)) throw new McpException("setup: no room for a coffee bar at home");
+            bool placed = false;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || new List<Sim>(l.GetSims()).Count > 0) continue;
+                for (int i = 0; i < 5 && !placed; i++)
+                    placed = GlobalFunctions.PlaceAtGoodLocation(bar, new World.FindGoodLocationParams(l.GetRandomPosition(true, true)), false) && bar.LotCurrent == l;
+                if (placed) break;
+            }
+            if (!placed) throw new McpException("setup: no room for a coffee bar on an empty community lot");
             sFcofMaker = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.Adult);
             Household.NpcHousehold.Add(sFcofMaker);
             Sim n = sFcofMaker.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(a.LotHome));
@@ -206,17 +230,19 @@ namespace Ts3Agent
                 List<InteractionObjectPair> rows = new List<InteractionObjectPair>();
                 any.AddInteractions(new InteractionObjectPair(any, sFcofBar), a, rows);
                 InteractionDefinition pick = null;
+                int pass = 0;
                 string shown = null;
                 foreach (InteractionObjectPair row in rows)
                 {
                     InteractionInstanceParameters q = new InteractionInstanceParameters(row, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     GreyedOutTooltipCallback why = null;
                     if (pick != null || !IUtil.IsPass(row.InteractionDefinition.Test(ref q, ref why))) continue;
+                    pass++;
                     int cost = ((BaristaBar.DrinkInfo)row.InteractionDefinition.GetType().GetField("mDrink", kFcofAll).GetValue(row.InteractionDefinition)).mDrinkCost;
                     if (cost <= 0) continue;
                     pick = row.InteractionDefinition; sFcofPrice = cost; shown = pick.GetInteractionName(ref q);
                 }
-                if (pick == null) throw new McpException("setup: no drink with a price (University Life is not installed?)");
+                if (pick == null) throw new McpException("setup: no drink with a price: " + rows.Count + " rows, " + pass + " pass EA's test");
                 r["row"] = shown;
                 if (shown == null || shown.IndexOf(sFcofPrice.ToString()) < 0) throw new McpException("control: the row does not show the price " + sFcofPrice + ": " + shown);
                 order = pick.CreateInstance(sFcofBar, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -284,6 +310,7 @@ namespace Ts3Agent
             if (sFcofBar != null && sFcofSim != null)
             {
                 sFcofSim.InteractionQueue.CancelAllInteractions();
+                if (sFcofSim.LotHome != null) GlobalFunctions.PlaceAtGoodLocation(sFcofSim, new World.FindGoodLocationParams(sFcofSim.LotHome.EntryPoint()), false);
                 if (sFcofFunds >= 0) sFcofSim.ModifyFunds(sFcofFunds - sFcofSim.FamilyFunds);
             }
             if (sFcofDrink != null && sFcofPlain != null && sFcofDrink.GetValue(sFcofPlain) == null) sFcofDrink.SetValue(sFcofPlain, sFcofOldDrink);

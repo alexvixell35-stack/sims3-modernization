@@ -21,6 +21,7 @@ original stub, only when its switch is on at load. No tuning value changes. All 
 - Fix: the price of the clicked row is written into the new definition, and EA's own code takes the money. The event for game developers goes out as at the barista. With too little money EA greys the row; that test is in place already.
 - Limit: only orders of the player. A Sim's own choice is drawn after the price was worked out, so there nobody saw one; own choices and townspeople stay as EA has them. Plain coffee has no price either way.
 - The player notices it: these drinks were free until now.
+- EA allows the order on community lots only, and not to robots. The repro puts its own coffee bar on an empty community lot.
 
 ## standemptytype
 
