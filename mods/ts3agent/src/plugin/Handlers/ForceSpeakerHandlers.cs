@@ -63,6 +63,17 @@ namespace Ts3Agent
             s.SetPosition(at); s.SetForward(to);
         }
 
+        // Onto the community lot of the test: the free place nearest to its middle can be beyond its edge, then the entry is tried.
+        static void FwpVisit(Sim s)
+        {
+            foreach (Vector3 near in new Vector3[] { sFwpLot.GetCenterPosition(), sFwpLot.EntryPoint() })
+            {
+                FwpTo(s, near);
+                if (LotManager.GetLotAtPoint(s.Position) == sFwpLot) return;
+            }
+            throw new McpException("setup: no room for a Sim on the community lot");
+        }
+
         static void FwpHold(Sim s)
         {
             s.InteractionQueue.CancelAllInteractions();
@@ -149,7 +160,7 @@ namespace Ts3Agent
         {
             if (part == 3)
             {
-                foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetSimsCount() == 0) { sFwpLot = l; break; }
+                foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && !l.IsDivingLot && !l.IsHouseboatLot() && l.GetSimsCount() == 0) { sFwpLot = l; break; }
                 if (sFwpLot == null) throw new McpException("setup: no empty community lot");
                 foreach (Sim s in Household.ActiveHousehold.Sims)
                     if (!s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && s.LotCurrent == s.LotHome) { FwpHold(s); break; }
@@ -161,7 +172,7 @@ namespace Ts3Agent
                         && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.IsSleeping && s.Household != null && s.Household != Household.ActiveHousehold && s.Parent == null) FwpHold(s);
                 }
                 if (sFwpSims.Count < 3) throw new McpException("setup: fewer than 2 idle adult NPCs in the world");
-                foreach (Sim s in sFwpSims) FwpTo(s, sFwpLot.GetCenterPosition());
+                foreach (Sim s in sFwpSims) FwpVisit(s);
                 return;  // their lots are read at the trigger, one step later
             }
             foreach (Stereo s in FwpHome<Stereo>()) if (!s.IsCommunityVariant && s.CurrentLotStereoRanking == 0) sFwpStereo = s;
@@ -234,7 +245,14 @@ namespace Ts3Agent
                 }
                 case 3:
                 {
-                    foreach (Sim s in sFwpSims) if (s.LotCurrent != sFwpLot) throw new McpException("setup: a Sim is not on the community lot");
+                    foreach (Sim s in sFwpSims)
+                        if (s.LotCurrent != sFwpLot)
+                        {
+                            string does = s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name, at = s.LotCurrent == null ? "nowhere" : s.LotCurrent == s.LotHome ? "at home" : "elsewhere";
+                            s.InteractionQueue.CancelAllInteractions();
+                            FwpVisit(s);
+                            throw new McpException("setup: a Sim is not on the community lot yet, but " + at + " (does " + does + "); he was put there again");
+                        }
                     // a party without its start: only what the "no keg" alarm uses
                     sFwpParty = new JuiceKeggerParty();
                     typeof(RootSituation).GetField("mLot", kFwpAll).SetValue(sFwpParty, sFwpLot);
