@@ -676,3 +676,6 @@ starlist_force,ForceLabStarsHandlers,Live,none (test setup: gives a Sim of the h
 ghostlook_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC as a ghost and lets another look through a new telescope; undo puts both back),harness,,handler,none
 potionagain_force,ForceLabStarsHandlers,Live,none (test setup: an NPC gets an order at a new chemistry table; nothing runs; undo destroys the table),harness,,handler,none
 yardhost_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC outside at home as asleep; undo takes the mark away),harness,,handler,none
+birthleftfollower_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and has the baby in the hospital, babies are taken away again (docs/12282 repro)",stress,"a hospital and two adults nobody plays",handler,none
+pregdadback_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and the father is cleared (docs/12282 repro); op census only reads",stress,"two adults nobody plays",handler,none
+trasheatcancel_force,ForceBirthsHandlers,Live,"none: a pile of rubbish is placed and EA's order to eat is given and stopped (docs/12282 repro)",stress,"a cat or dog nobody plays (Pets)",handler,none

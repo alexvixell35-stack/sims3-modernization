@@ -346,6 +346,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGhostlook value="True" />
     <kPotionagain value="True" />
     <kYardhost value="True" />
+    <kBirthleftfollower value="True" />
+    <kPregdadback value="True" />
+    <kTrasheatcancel value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

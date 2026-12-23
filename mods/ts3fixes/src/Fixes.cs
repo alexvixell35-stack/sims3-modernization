@@ -816,6 +816,7 @@ namespace Ts3Fixes
             ApplyHomeLife();           // HomeLifeFix.cs (docs/12277): putdownherefirst, petputdownfirst, coldfireplace, hackcancel, forumreplyfirst; hooks only when on at load
             ApplyReportsPlaypen();     // ReportsPlaypen.cs (docs/12278): overclockcancel, reportonce, reportcount, talkcastghost, penplayown, laptopmouse; hooks only when on at load; after ApplyPenWait
             ApplyLabStars();           // LabStars.cs (docs/12280): labcoatkeep, starlist, ghostlook, potionagain, yardhost; hooks only when on at load
+            ApplyBirths();       // Births.cs (docs/12282): birthleftfollower, pregdadback, trasheatcancel; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2195,7 +2196,8 @@ namespace Ts3Fixes
         // [115943-115957] putdownherefirst / petputdownfirst / coldfireplace / hackcancel / forumreplyfirst (HomeLifeFix.cs, docs/12277; block 115943-115972): would / fixed / errors each, in that order.
         // [115973-115990] overclockcancel / reportonce / reportcount / talkcastghost / penplayown / laptopmouse (ReportsPlaypen.cs, docs/12278; block 115973-116002): would / fixed / errors each, in that order.
         // [116033-116047] labcoatkeep / starlist / ghostlook / potionagain / yardhost (LabStars.cs, docs/12280; block 116033-116062): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116063;
+        // [116093-116101] birthleftfollower / pregdadback / trasheatcancel (Births.cs, docs/12282; block 116093-116122): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116123;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3242,6 +3244,9 @@ namespace Ts3Fixes
                 case "ghostlook": return Instantiator.kGhostlook;  // LabStars.cs (docs/12280): a ghost in the telescope gets a reaction from every Sim, ON (EA bug fix)
                 case "potionagain": return Instantiator.kPotionagain;  // LabStars.cs (docs/12280): Continue for a potion that is finished already is dropped, ON (EA bug fix)
                 case "yardhost": return Instantiator.kYardhost;  // LabStars.cs (docs/12280): a guest talks only to a host outside who can let him in, ON (EA bug fix)
+                case "birthleftfollower": return Instantiator.kBirthleftfollower;  // Births.cs (docs/12282): who is not in the hospital when the baby comes gets no baby in his arms and is not pulled home, ON (EA bug fix)
+                case "pregdadback": return Instantiator.kPregdadback;  // Births.cs (docs/12282): the father of an unborn child is known again after a move, ON (EA bug fix)
+                case "trasheatcancel": return Instantiator.kTrasheatcancel;  // Births.cs (docs/12282): a pet stopped before it has eaten rubbish has not eaten it, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

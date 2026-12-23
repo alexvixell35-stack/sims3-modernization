@@ -2279,3 +2279,8 @@ LbsSearchHook.SearchHook,Telescope,RunSearchGalaxyCallback,LabStars.cs,SearchOri
 LbsGhostHook.PickHook,Telescope,PickSim,LabStars.cs,PickOrig,yes,Telescope::PickSim > StateMachineClient::RequestState,ghostlook (docs/12280),"keep, stub remap (SavedStacks.cs)"
 LbsPotionHook.TestHook,sLbsMakeDef,Test,LabStars.cs,TestOrig,?,not found in the index: sLbsMakeDef::Test,potionagain (docs/12280),"keep, stub remap (SavedStacks.cs)"
 LbsYardHook.HostHook,Lot,CheckForHostWhenVisiting,LabStars.cs,HostOrig,no,no path to a yield in 1 overload(s),yardhost (docs/12280),keep
+BrtDoneHook.DoneHook,Pregnancy,PregnancyComplete,Births.cs,DoneOrig,no,not recomputed by hand,birthleftfollower: who is not in the hospital when the baby comes gets no baby and is not pulled home (docs/12282); swapped only when on at load,keep
+BrtHourHook.HourHook,Pregnancy,HourlyCallback,Births.cs,HourOrig,no,not recomputed by hand,pregdadback: the father of an unborn child is known again after a move (docs/12282); swapped only when on at load,keep
+BrtPetHourHook.PetHourHook,PetPregnancy,HourlyCallback,Births.cs,PetHourOrig,no,not recomputed by hand,pregdadback: the father of an unborn child is known again after a move (docs/12282); swapped only when on at load,keep
+BrtStartHook.StartHook,sBrtEat,PreLoopRun,Births.cs,StartOrig,no,not recomputed by hand,trasheatcancel: a pet stopped before it has eaten rubbish has not eaten it (docs/12282); swapped only when on at load,keep
+BrtAteHook.AteHook,sBrtEat,PostInteractionRun,Births.cs,AteOrig,no,not recomputed by hand,trasheatcancel: a pet stopped before it has eaten rubbish has not eaten it (docs/12282); swapped only when on at load,keep

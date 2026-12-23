@@ -355750,5 +355750,898 @@
         ]
       }
     }
+  },
+  {
+    "id": "birthleftfollower-force",
+    "bug": "Pregnancy.HaveBabyHospital hands a newborn to every teen or older on the mother's followers list and takes them all along home, and nobody is ever taken off that list (docs/12282)",
+    "fix": "ts3fixes Births.cs: birthleftfollower (default on, EA bug fix), docs/12282",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the partner takes the mother to the hospital, his order is cancelled, the twins come: one is in his arms across town. The repro starts EA's own birth order; when the mother is inside, a companion who is elsewhere is put on her list and called off, and the birth is due. A baby in his arms needs twins (a chance, raised to EA's cap); the verdict is the list. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116093 up). on: 'verdict: FIXED' (fixed 116094 up). errors 116095 = 0.",
+    "switches": [
+      "birthleftfollower"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthleftfollower": false
+        },
+        "mustMatch": "\"birthleftfollower\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pregnant woman nobody plays and a father of another household"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 300,
+        "note": "off arm: the birth is due in the hospital, the companion on the list is elsewhere"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthleftfollowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthleftfollower": true
+        },
+        "mustMatch": "\"birthleftfollower\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pregnant woman nobody plays and a father of another household"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 300,
+        "note": "on arm: the birth is due in the hospital, the companion on the list is elsewhere"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthleftfollowerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthleftfollower": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birthleftfollower": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "birthleftfollower_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"birthleftfollower force (switch off): babies 2, lost 0, companion who never came on the mother's list True, a baby in his arms True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthleftfollower force (switch on): babies 2, lost 0, companion who never came on the mother's list False, a baby in his arms False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"birthleftfollower force (switch off): babies 2, lost 0, companion who never came on the mother's list True, a baby in his arms True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"birthleftfollower force (switch on): babies 2, lost 0, companion who never came on the mother's list False, a baby in his arms False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthleftfollower force (switch off): babies 2, lost 0, companion who never came on the mother's list True, a baby in his arms True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"birthleftfollower force (switch on): babies 2, lost 0, companion who never came on the mother's list False, a baby in his arms False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"birthleftfollower\":false": {
+        "match": [
+          "{\"birthleftfollower\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"birthleftfollower\":true}"
+        ]
+      },
+      "\"birthleftfollower\":true": {
+        "match": [
+          "{\"birthleftfollower\":true}"
+        ],
+        "noMatch": [
+          "{\"birthleftfollower\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birthleftfollower result (switch off): would 116093=1, fixed 116094=0, errors 116095=0"
+        ],
+        "noMatch": [
+          "birthleftfollower result (switch on): would 116093=1, fixed 116094=1, errors 116095=0",
+          "birthleftfollower result (switch off): would 116093=0, fixed 116094=0, errors 116095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "birthleftfollower result (switch on): would 116093=1, fixed 116094=1, errors 116095=0"
+        ],
+        "noMatch": [
+          "birthleftfollower result (switch off): would 116093=1, fixed 116094=0, errors 116095=0",
+          "birthleftfollower result (switch on): would 116093=1, fixed 116094=1, errors 116095=2",
+          "birthleftfollower result (switch on): would 116093=1, fixed 116094=0, errors 116095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pregdadback-force",
+    "bug": "Pregnancy.Continue looks for the father's body when the mother's is made; when his is made later mDad stays null, and EA's CheckForDad is called only for a merge (docs/12282)",
+    "fix": "ts3fixes Births.cs: pregdadback (default on, EA bug fix), docs/12282",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a couple moves to another town and she is first in the list: he is not asked to the hospital and gets no moodlet for the birth. The repro clears the field as Continue leaves it and runs EA's hourly step. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116096 up). on: 'verdict: FIXED' (fixed 116097 up). errors 116098 = 0.",
+    "switches": [
+      "pregdadback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": false
+        },
+        "mustMatch": "\"pregdadback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pregnant woman nobody plays and a father of another household"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the father is forgotten and one hour of the pregnancy passes"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregdadbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": true
+        },
+        "mustMatch": "\"pregdadback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pregnant woman nobody plays and a father of another household"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the father is forgotten and one hour of the pregnancy passes"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregdadbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pregdadback force (switch off): an hour after he was lost the father is known False, another Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pregdadback force (switch on): an hour after he was lost the father is known True, another Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pregdadback force (switch off): an hour after he was lost the father is known False, another Sim False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pregdadback force (switch on): an hour after he was lost the father is known True, another Sim False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pregdadback force (switch off): an hour after he was lost the father is known False, another Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pregdadback force (switch on): an hour after he was lost the father is known True, another Sim False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pregdadback\":false": {
+        "match": [
+          "{\"pregdadback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pregdadback\":true}"
+        ]
+      },
+      "\"pregdadback\":true": {
+        "match": [
+          "{\"pregdadback\":true}"
+        ],
+        "noMatch": [
+          "{\"pregdadback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregdadback result (switch off): would 116096=1, fixed 116097=0, errors 116098=0"
+        ],
+        "noMatch": [
+          "pregdadback result (switch on): would 116096=1, fixed 116097=1, errors 116098=0",
+          "pregdadback result (switch off): would 116096=0, fixed 116097=0, errors 116098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pregdadback result (switch on): would 116096=1, fixed 116097=1, errors 116098=0"
+        ],
+        "noMatch": [
+          "pregdadback result (switch off): would 116096=1, fixed 116097=0, errors 116098=0",
+          "pregdadback result (switch on): would 116096=1, fixed 116097=1, errors 116098=2",
+          "pregdadback result (switch on): would 116096=1, fixed 116097=0, errors 116098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trasheatcancel-force",
+    "bug": "TrashPile.PetBaseInteraction.Run calls PostInteractionRun whatever its loop returned: a pet stopped at once has eaten a size of the pile and may be sick (docs/12282)",
+    "fix": "ts3fixes Births.cs: trasheatcancel (default on, EA bug fix), docs/12282",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a dog starts on a pile of rubbish, the player cancels at once, the pile is smaller and the dog sick. EA's own order runs at a pile placed near a pet and is stopped in its first minutes. Needs Pets. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116099 up). on: 'verdict: FIXED' (fixed 116100 up). errors 116101 = 0.",
+    "switches": [
+      "trasheatcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trasheatcancel": false
+        },
+        "mustMatch": "\"trasheatcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a medium pile of rubbish beside a cat or dog nobody plays"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: the pet eats and is stopped in the first minutes"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrasheatcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trasheatcancel": true
+        },
+        "mustMatch": "\"trasheatcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a medium pile of rubbish beside a cat or dog nobody plays"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: the pet eats and is stopped in the first minutes"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrasheatcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trasheatcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trasheatcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "trasheatcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trasheatcancel force (switch off): a pet stopped in the first minutes at the rubbish: units left 1 of 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trasheatcancel force (switch on): a pet stopped in the first minutes at the rubbish: units left 10 of 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trasheatcancel force (switch off): a pet stopped in the first minutes at the rubbish: units left 1 of 10; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trasheatcancel force (switch on): a pet stopped in the first minutes at the rubbish: units left 10 of 10; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trasheatcancel force (switch off): a pet stopped in the first minutes at the rubbish: units left 1 of 10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trasheatcancel force (switch on): a pet stopped in the first minutes at the rubbish: units left 10 of 10; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"trasheatcancel\":false": {
+        "match": [
+          "{\"trasheatcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"trasheatcancel\":true}"
+        ]
+      },
+      "\"trasheatcancel\":true": {
+        "match": [
+          "{\"trasheatcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"trasheatcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trasheatcancel result (switch off): would 116099=1, fixed 116100=0, errors 116101=0"
+        ],
+        "noMatch": [
+          "trasheatcancel result (switch on): would 116099=1, fixed 116100=1, errors 116101=0",
+          "trasheatcancel result (switch off): would 116099=0, fixed 116100=0, errors 116101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trasheatcancel result (switch on): would 116099=1, fixed 116100=1, errors 116101=0"
+        ],
+        "noMatch": [
+          "trasheatcancel result (switch off): would 116099=1, fixed 116100=0, errors 116101=0",
+          "trasheatcancel result (switch on): would 116099=1, fixed 116100=1, errors 116101=2",
+          "trasheatcancel result (switch on): would 116099=1, fixed 116100=0, errors 116101=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pregdadback-save",
+    "bug": "Pregnancy.Continue looks for the father's body when the mother's is made; when his is made later mDad stays null, and EA's CheckForDad is called only for a merge (docs/12282)",
+    "fix": "ts3fixes Births.cs: pregdadback (default on, EA bug fix), docs/12282",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test: a father lost before the save is known again within an hour after the load, and stays known over a second save. The first arm is a save as EA leaves it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "census before the save 1 or more, after the load and an hour 0 with fixed up, after the second load 0; errors 0.",
+    "switches": [
+      "pregdadback"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": false
+        },
+        "waitS": 1,
+        "note": "off, so that the save gets the fault",
+        "mustMatch": "\"pregdadback\":false"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a pregnant woman and a father nobody plays"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "the father is forgotten, the repair is off"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the first save: the father is not known",
+        "mustMatch": "father there but not known [1-9]"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-pregdad1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": true
+        },
+        "waitS": 1,
+        "note": "on",
+        "mustMatch": "\"pregdadback\":true"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-pregdad1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pregdad1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 90,
+        "note": "right after the load; no demand, an hour may have struck"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "an hour of the game later: he is known",
+        "mustMatch": "father there but not known 0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregdadbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "the load pass did it, the save had not lost it by itself",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-pregdad2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-pregdad2.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pregdad2.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "pregdadback_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "after the second load: still known",
+        "mustMatch": "father there but not known 0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pregdadback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": ["Repro-pregdad1"]
+        },
+        "note": "the test save"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": ["Repro-pregdad2"]
+        },
+        "note": "the test save"
+      }
+    ],
+    "regexCases": {
+      "father there but not known [1-9]": {
+        "match": [
+          "{\"line\":\"births census: pregnancies 3, father there but not known 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"births census: pregnancies 3, father there but not known 0\"}"
+        ]
+      },
+      "father there but not known 0\\b": {
+        "match": [
+          "{\"line\":\"births census: pregnancies 3, father there but not known 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"births census: pregnancies 3, father there but not known 1\"}"
+        ]
+      },
+      "\"pregdadback\":true": {
+        "match": [
+          "{\"pregdadback\":true}"
+        ],
+        "noMatch": [
+          "{\"pregdadback\":false}"
+        ]
+      },
+      "\"pregdadback\":false": {
+        "match": [
+          "{\"pregdadback\":false}"
+        ],
+        "noMatch": [
+          "{\"pregdadback\":true}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pregdadback result (switch on): would 116096=0, fixed 116097=1, errors 116098=0"
+        ],
+        "noMatch": [
+          "pregdadback result (switch on): would 116096=0, fixed 116097=0, errors 116098=0"
+        ]
+      }
+    }
   }
 ]

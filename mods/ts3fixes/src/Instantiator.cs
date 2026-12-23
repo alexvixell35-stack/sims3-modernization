@@ -60,6 +60,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kBillputaway = true;  // ON by default (EA bug fix); billputaway (docs/12273): a bill payment that ends early puts the bill away instead of leaving it in the hand
         [Tunable] public static bool kPaperback = true;  // ON by default (EA bug fix); paperback (docs/12273): a newspaper from the pocket goes back there when the Sim can't get to his reading spot
         [Tunable] public static bool kMailempty = true;  // ON by default (EA bug fix); mailempty (docs/12273): a Sim sent for the mail turns away when the mailbox is empty by the time he is there
+        [Tunable] public static bool kBirthleftfollower = true;  // ON by default (EA bug fix); birthleftfollower (docs/12282): who is not in the hospital when the baby comes gets no baby in his arms and is not pulled home
+        [Tunable] public static bool kPregdadback = true;  // ON by default (EA bug fix); pregdadback (docs/12282): the father of an unborn child is known again after a move
+        [Tunable] public static bool kTrasheatcancel = true;  // ON by default (EA bug fix); trasheatcancel (docs/12282): a pet stopped before it has eaten rubbish has not eaten it
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
