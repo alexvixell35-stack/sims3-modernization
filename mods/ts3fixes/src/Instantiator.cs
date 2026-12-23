@@ -45,6 +45,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kTubaskfull = true;  // ON by default (EA bug fix); tubaskfull (docs/12263): Ask to Join is greyed out while every seat of the hot tub is taken
         [Tunable] public static bool kMindcontrolfx = true;  // ON by default (EA bug fix); mindcontrolfx (docs/12266): Mind Control hands its two light effects to the animation
         [Tunable] public static bool kTheoryballoon = true;  // ON by default (EA bug fix); theoryballoon (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon
+        [Tunable] public static bool kMealeighth = true;  // ON by default (EA bug fix); mealeighth (docs/12268): a platter's line holds as many Sims as it had servings, so the eighth Sim called to eight servings can wait too
+        [Tunable] public static bool kBuyorder = true;  // ON by default (EA bug fix); buyorder (docs/12268): a shop register serves its customers in the order they came
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
