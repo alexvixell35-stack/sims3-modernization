@@ -147,24 +147,31 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { ZcsThrew("resortfirstclerk", kZcsFirst, e); }
                 NamesOrig(removeOld);
-                try
-                {
-                    if (hired != null)
-                        foreach (ResortWorker.WorkerInfo i in hired)
-                            if (ShortcutOn("resortfirstclerk")) ZcsDone("resortfirstclerk", i.DesiredSimDescriptionID == i.CurrentSimDescriptionID, kZcsFirst);
-                            else if (i.DesiredSimDescriptionID != i.CurrentSimDescriptionID) PatchCounters()[kZcsFirst]++;
-                    if (own != null)
-                        for (int n = 0; n < own.Count; n++)
-                        {
-                            if (own[n].DesiredSimDescriptionID == was[n] || !ZcsTry("resortuniformheir", kZcsHeir)) continue;
-                            own[n].IsUsingCustomUniform = false;  // as SetWorker does for one hired by hand
-                            ZcsDone("resortuniformheir", !own[n].IsUsingCustomUniform, kZcsHeir);
-                        }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e) { ZcsThrew("resortuniformheir", kZcsHeir, e); }
+                ZcsNamesAfter(hired, own, was);
             }
             public void NamesOrig(bool removeOld) { }
+        }
+
+        // The game looks up the handler with the address behind the call: a try that starts directly after EA's body would also catch
+        // what EA's body throws, count it as ours and swallow it. So the second half has its own method.
+        static void ZcsNamesAfter(List<ResortWorker.WorkerInfo> hired, List<ResortWorker.WorkerInfo> own, List<ulong> was)
+        {
+            try
+            {
+                if (hired != null)
+                    foreach (ResortWorker.WorkerInfo i in hired)
+                        if (ShortcutOn("resortfirstclerk")) ZcsDone("resortfirstclerk", i.DesiredSimDescriptionID == i.CurrentSimDescriptionID, kZcsFirst);
+                        else if (i.DesiredSimDescriptionID != i.CurrentSimDescriptionID) PatchCounters()[kZcsFirst]++;
+                if (own != null)
+                    for (int n = 0; n < own.Count; n++)
+                    {
+                        if (own[n].DesiredSimDescriptionID == was[n] || !ZcsTry("resortuniformheir", kZcsHeir)) continue;
+                        own[n].IsUsingCustomUniform = false;  // as SetWorker does for one hired by hand
+                        ZcsDone("resortuniformheir", !own[n].IsUsingCustomUniform, kZcsHeir);
+                    }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { ZcsThrew("resortuniformheir", kZcsHeir, e); }
         }
 
         // ---- resortuniformorder ------------------------------------------------------------------------------------------
