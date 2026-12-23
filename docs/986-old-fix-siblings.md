@@ -74,6 +74,8 @@ can is destroyed when used up) and `FVShoppingRegister` (empty) skip `GameObject
 mechanism (Batch582eLogic.cs `DbRunBase`), one hook per target deriving from the target's base so `base.Dispose()` is
 the base's. Object teardown, no Sim choice involved, so no household split (as disposebase).
 Counters: [7447] base disposes run, [7448] seen with the switch off, [7449] errors.
+Corrected 2026-12-23 (docs/12298): the hooks on the two empty methods never went in. The stand is now hooked at
+`FruitVeggieStand.Dispose`; `MosquitoRepellent` needs none and is no longer a target.
 
 Offline proof: `tools/selftest/oldsib1205` (11 checks of `OldSib1205Core`: who the fixes act for, how many requests are
 left over), local build of ts3fixes with Roslyn on Linux and refs-resolve-check (0 unresolved). Harness check

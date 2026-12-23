@@ -1742,8 +1742,7 @@ OsGrabRunHook.RunHook,sOsGrab,Run,OldSib1205.cs,RunOrig,yes,MagicGnomeBase+GrabA
 OsGrabCleanupHook.CleanupHook,sOsGrab,Cleanup,OldSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup),OldSib1205,"keep, stub remap (SavedStacks.cs)"
 OsSnoopRunHook.RunHook,sOsSnoop,Run,OldSib1205.cs,RunOrig,yes,PrivateEyeInteractions+SnoopForClues::Run > Sim::RouteToLot / InteractionInstance::DoLoop (row written by hand from the decompiled source; call graph not rerun),OldSib1205,"keep, stub remap (SavedStacks.cs)"
 OsSnoopCleanupHook.CleanupHook,sOsSnoop,Cleanup,OldSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup),OldSib1205,"keep, stub remap (SavedStacks.cs)"
-BDb2RepellentHook.DisposeHook,MosquitoRepellent,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (empty Dispose; no yield),OldSib1205,keep
-BDb2FvRegisterHook.DisposeHook,FVShoppingRegister,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (empty Dispose; no yield),OldSib1205,keep
+BDb2FvRegisterHook.DisposeHook,FruitVeggieStand,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (clears ids and the goods list; no yield),OldSib1205,keep
 BDb2PedestalHook.DisposeHook,ClothingPedestal,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (DestroyMannequin; no yield),OldSib1205,keep
 BDb2BowlHook.DisposeHook,PetBowlBottomless,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop; no yield),OldSib1205,keep
 Ep2SerenadeHook.PerformSetupHook,sEp2Serenade,PerformSetup,EmptyPick2.cs,PerformSetupOrig,yes,Violin+Serenade::PerformSetup > Violin::PickupViolin (animation) (row written by hand from the decompiled source; call graph not rerun),EmptyPick2,"keep, stub remap (SavedStacks.cs)"
