@@ -1,0 +1,330 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+using Sims3.Store.Objects;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12278 (one agent step per switch; ops setup|trigger|stop|read|undo, for the save test census; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // Test Sims join the household and carry a test laptop; undo takes both away. The playpen comes from the repro's buy_object step.
+    public static partial class Handlers
+    {
+        static void RegisterForceReportsPlaypen()
+        {
+            Dispatcher.Register("overclockcancel_force", delegate (Args a) { return RpwfRun(a, 0); });
+            Dispatcher.Register("reportonce_force", delegate (Args a) { return RpwfRun(a, 1); });
+            Dispatcher.Register("reportcount_force", delegate (Args a) { return RpwfRun(a, 2); });
+            Dispatcher.Register("talkcastghost_force", delegate (Args a) { return RpwfRun(a, 3); });
+            Dispatcher.Register("penplayown_force", delegate (Args a) { return RpwfRun(a, 4); });
+            Dispatcher.Register("laptopmouse_force", delegate (Args a) { return RpwfRun(a, 5); });
+        }
+
+        static readonly string[] kRpwfSwitch = { "overclockcancel", "reportonce", "reportcount", "talkcastghost", "penplayown", "laptopmouse" };
+        const int kRpwfFirst = 115973, kRpwfLast = 115990;
+        const BindingFlags kRpwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        delegate void RpwfVoidFn();
+        static int[] sRpwfBase;
+        static bool sRpwfSet, sRpwfBug, sRpwfStopped;
+        static string sRpwfWhat;
+        static int sRpwfFunds;
+        static readonly List<Sim> sRpwfSims = new List<Sim>();
+        static ComputerLaptop sRpwfPc;
+        static PlaypenClassic sRpwfPen;
+        static readonly List<KeyValuePair<FieldInfo, object>> sRpwfOld = new List<KeyValuePair<FieldInfo, object>>();  // tuning values changed for the test
+
+        static FieldInfo RpwfF(Type t, string name)
+        {
+            FieldInfo f = t.GetField(name, kRpwfAll);
+            if (f == null) throw new McpException("setup: no field " + t.Name + "." + name);
+            return f;
+        }
+
+        static void RpwfTune(Type t, string name, object value)
+        {
+            FieldInfo f = RpwfF(t, name);
+            sRpwfOld.Add(new KeyValuePair<FieldInfo, object>(f, f.GetValue(null)));
+            f.SetValue(null, value);
+        }
+
+        static Sim RpwfMember(CASAgeGenderFlags age, string name, Vector3 near)
+        {
+            SimDescription d = Genetics.MakeSim(age, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("setup: the game made no Sim for " + name);
+            d.FirstName = name;
+            d.LastName = Household.ActiveHousehold.Name;
+            Household.ActiveHousehold.Add(d);
+            Sim s = d.Instantiate(near);
+            if (s == null) { Household.ActiveHousehold.RemoveSimKeepHousehold(d); d.Dispose(); throw new McpException("setup: " + name + " did not appear"); }
+            sRpwfSims.Add(s);
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.InteractionQueue.CancelAllInteractions();
+            Vector3 at = near, to = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("setup: no room for " + name);
+            s.SetPosition(at);
+            s.SetForward(to);
+            return s;
+        }
+
+        static void RpwfGive(InteractionDefinition d, IGameObject target, Sim s)
+        {
+            InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: " + s.FirstName + " does not take the order " + d.GetType().FullName);
+        }
+
+        static InteractionDefinition RpwfDef(Type interaction, Type[] types, params object[] args)
+        {
+            return (InteractionDefinition)interaction.GetNestedType("Definition", kRpwfAll).GetConstructor(types).Invoke(args);
+        }
+
+        static void RpwfLoadPass()
+        {
+            MethodInfo m = RpwfFixes().GetMethod("RpwWorldLoad", BindingFlags.Public | BindingFlags.Static);
+            if (m == null) throw new McpException("this ts3fixes has no RpwWorldLoad");
+            m.Invoke(null, null);
+        }
+
+        static Type RpwfFixes()
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) { Type t = asm.GetType("Ts3Fixes.Fixes", false); if (t != null) return t; }
+            throw new McpException("ts3fixes is not loaded");
+        }
+
+        static object RpwfRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kRpwfSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "census") { r["line"] = RpwfCensus(); return r; }
+            if (op == "setup") { RpwfUndo(); sRpwfSet = true; RpwfSetup(part); r["sims"] = sRpwfSims.Count; return r; }
+            if (op == "undo") { r["undone"] = sRpwfSet; RpwfUndo(); return r; }
+            if (!sRpwfSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kRpwfLast) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sRpwfBase = (int[])c.Clone(); sRpwfWhat = null; sRpwfStopped = false; RpwfTrigger(part); return r; }
+            if (op == "stop" && (part == 0 || part == 4 || part == 5)) { RpwfStop(part); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|stop|read|undo|census");
+            if (sRpwfBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            RpwfRead(part);
+            int ws = kRpwfFirst + 3 * part;
+            int would = c[ws] - sRpwfBase[ws], fixd = c[ws + 1] - sRpwfBase[ws + 1], err = c[ws + 2] - sRpwfBase[ws + 2];
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sRpwfBug ? "BROKEN" : fixd > 0 && would == 0 && !sRpwfBug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sRpwfWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void RpwfSetup(int part)
+        {
+            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            if (home == null) throw new McpException("setup: the player's household has no home");
+            if (part == 3 || part == 4)
+            {
+                foreach (PlaypenClassic p in home.GetObjects<PlaypenClassic>()) if (p.InWorld && !p.HasBeenDestroyed && p.ActorsUsingMe.Count == 0) { sRpwfPen = p; break; }
+                if (sRpwfPen == null) throw new McpException("setup: no free playpen on the home lot (the repro's buy_object step buys one)");
+                if (part == 3) return;
+                RpwfTune(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), "kPlayDuration", 300f);  // long enough for the test to be in the middle of it
+                for (int k = 0; k < 2; k++)
+                {
+                    Sim adult = RpwfMember(CASAgeGenderFlags.Adult, "Playmate" + k, sRpwfPen.Position), child = RpwfMember(CASAgeGenderFlags.Toddler, "Tot" + k, sRpwfPen.Position);
+                    RpwfGive(RpwfDef(typeof(PlaypenClassic).GetNestedType("PutChildOnLotInPlaypen", kRpwfAll), new Type[] { typeof(PlaypenClassic), typeof(string), typeof(string[]) }, sRpwfPen, "Put In Playpen", new string[0]), child, adult);
+                }
+                return;
+            }
+            Sim s = RpwfMember(CASAgeGenderFlags.Adult, "Typist", home.EntryPoint());
+            if (part == 1 || part == 2)
+            {
+                if (!s.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.PrivateEye, false, true)) || !(s.Occupation is PrivateEye)) throw new McpException("setup: the game refused the career (Ambitions missing?)");
+                if (part == 2) return;
+            }
+            sRpwfPc = GlobalFunctions.CreateObjectOutOfWorld("ComputerLaptop") as ComputerLaptop;
+            if (sRpwfPc == null) throw new McpException("setup: no laptop was made");
+            s.Inventory.TryToAddTemporary(sRpwfPc);
+            if (!s.Inventory.Contains(sRpwfPc)) throw new McpException("setup: the laptop does not go into the pocket");
+            if (part == 0)
+            {
+                s.TraitManager.AddElement(TraitNames.ComputerWhiz);
+                if (!s.HasTrait(TraitNames.ComputerWhiz)) throw new McpException("setup: the Sim did not get the trait Computer Whiz");
+                RpwfTune(typeof(Computer.Overclock), "kInteractionTime", 300f);
+                RpwfTune(typeof(Computer.Overclock), "kChanceToBreak", 1f);  // one throw is enough to see whether it is thrown
+            }
+        }
+
+        static void RpwfTrigger(int part)
+        {
+            Sim s = sRpwfSims.Count == 0 ? null : sRpwfSims[0];
+            if (part == 0) RpwfGive(Computer.Overclock.Singleton, sRpwfPc, s);
+            else if (part == 5) RpwfGive(Computer.UpgradeGraphics.Singleton, sRpwfPc, s);
+            else if (part == 1)
+            {
+                PrivateEye eye = (PrivateEye)s.Occupation;
+                eye.ReportsToWrite = 1;
+                eye.ReportProgress = 90f;
+                sRpwfFunds = s.Household.FamilyFunds;
+                for (int k = 0; k < 2; k++)
+                    RpwfGive(RpwfDef(typeof(Computer.WriteStakeoutReport), new Type[] { typeof(string), typeof(bool), typeof(bool) }, "Continue Stakeout Report", true, false), sRpwfPc, s);
+            }
+            else if (part == 2)
+            {
+                ((PrivateEye)s.Occupation).ReportsToWrite = -1;
+                RpwfLoadPass();
+            }
+            else if (part == 3)
+            {
+                // two toddlers at once in EA's code: the second circle takes the place of the first in the playpen's memory
+                MethodInfo make = typeof(PlaypenClassic).GetMethod("CreateLearnToTalkBroadcaster", kRpwfAll);
+                ((RpwfVoidFn)Delegate.CreateDelegate(typeof(RpwfVoidFn), sRpwfPen, make))();
+                RpwfF(typeof(PlaypenClassic), "mLearnToTalkBroadcaster").SetValue(sRpwfPen, null);
+                RpwfLoadPass();
+            }
+            else
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    if (!(sRpwfSims[2 * k + 1].Posture is PlaypenClassic.InPlaypenPosture)) throw new McpException("setup: toddler " + k + " is not in the playpen yet");
+                    RpwfGive(RpwfDef(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), new Type[] { typeof(Sim), typeof(PlaypenClassic) }, sRpwfSims[2 * k + 1], sRpwfPen), sRpwfSims[2 * k + 1], sRpwfSims[2 * k]);
+                }
+            }
+        }
+
+        static bool RpwfDoes(Sim s, string what)
+        {
+            InteractionInstance i = s == null || s.HasBeenDestroyed ? null : s.CurrentInteraction;
+            return i != null && i.GetType().Name == what;
+        }
+
+        static void RpwfStop(int part)
+        {
+            Sim s = sRpwfSims[0];
+            if (part == 4)
+            {
+                if (!RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim") || !RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim")) throw new McpException("setup: the two pairs are not playing yet");
+            }
+            else if (sRpwfPc.GetGeometryState() != "Laptop&Mouse") throw new McpException("setup: the Sim is not at work on the laptop yet (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ")");
+            s.AddExitReason(ExitReason.UserCanceled);
+            sRpwfStopped = true;
+        }
+
+        static void RpwfRead(int part)
+        {
+            Sim s = sRpwfSims.Count == 0 ? null : sRpwfSims[0];
+            if ((part == 0 || part == 4 || part == 5) && !sRpwfStopped) throw new McpException("setup: run op stop before read");
+            if (part == 0)
+            {
+                if (RpwfDoes(s, "Overclock")) throw new McpException("setup: still at the computer");
+                sRpwfBug = sRpwfPc.Repairable.Broken;
+                sRpwfWhat = "overclock cancelled, the computer is broken " + sRpwfBug;
+            }
+            else if (part == 5)
+            {
+                if (RpwfDoes(s, "UpgradeGraphics")) throw new McpException("setup: still at the computer");
+                sRpwfBug = sRpwfPc.GetGeometryState() == "Laptop&Mouse";
+                sRpwfWhat = "upgrade over, the mouse still lies beside the laptop " + sRpwfBug;
+            }
+            else if (part == 1)
+            {
+                if (RpwfDoes(s, "WriteStakeoutReport")) throw new McpException("setup: still writing");
+                PrivateEye eye = (PrivateEye)s.Occupation;
+                int paid = s.Household.FamilyFunds - sRpwfFunds;
+                if (eye.ReportsToWrite == 1) throw new McpException("setup: no report was written");
+                sRpwfBug = eye.ReportsToWrite < 0;
+                sRpwfWhat = "one report waiting, ordered twice: paid " + paid + ", waiting now " + eye.ReportsToWrite;
+            }
+            else if (part == 2)
+            {
+                int n = ((PrivateEye)s.Occupation).ReportsToWrite;
+                sRpwfBug = n < 0;
+                sRpwfWhat = "a save with -1 waiting reports, after the load pass " + n;
+            }
+            else if (part == 3)
+            {
+                int lost = RpwfCircles();
+                sRpwfBug = lost > 0;
+                sRpwfWhat = "nobody babbles, talk circles still on " + lost;
+            }
+            else
+            {
+                if (RpwfDoes(sRpwfSims[0], "PlayWithOutsideSim")) throw new McpException("setup: the first pair is still playing");
+                if (!RpwfDoes(sRpwfSims[2], "PlayWithOutsideSim")) throw new McpException("setup: the second grown-up has stopped too");
+                bool first = RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim"), second = RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim");
+                sRpwfBug = !second;
+                sRpwfWhat = "the first grown-up stopped: his toddler still plays " + first + ", the other one " + second;
+                if (first) sRpwfWhat += " (control: the first should have stopped)";
+            }
+        }
+
+        // talk circles of playpens nobody babbles in
+        static int RpwfCircles()
+        {
+            int n = 0;
+            FieldInfo saved = RpwfF(typeof(Lot), "mSavedData"), list = RpwfF(saved.FieldType, "mReactions"), call = RpwfF(typeof(ReactionBroadcaster), "mOnEnterCallback");
+            foreach (Lot l in LotManager.AllLots)
+            {
+                IList all = l == null || saved.GetValue(l) == null ? null : list.GetValue(saved.GetValue(l)) as IList;
+                if (all == null) continue;
+                foreach (object o in all)
+                {
+                    ReactionBroadcaster b = (ReactionBroadcaster)o;
+                    PlaypenClassic pen = b.BroadcastingObject as PlaypenClassic;
+                    Delegate d = pen == null ? null : call.GetValue(b) as Delegate;
+                    if (d == null || d.Method.Name != "LearnToTalkReaction") continue;
+                    bool babbles = false;
+                    foreach (Sim s in pen.ActorsUsingMe) if (RpwfDoes(s, "LearnToTalk")) babbles = true;
+                    if (!babbles) n++;
+                }
+            }
+            return n;
+        }
+
+        static string RpwfCensus()
+        {
+            int below = 0, eyes = 0;
+            foreach (Household h in Household.sHouseholdList)
+                foreach (SimDescription d in h.AllSimDescriptions)
+                {
+                    PrivateEye eye = d.CareerManager == null ? null : d.CareerManager.Occupation as PrivateEye;
+                    if (eye == null) continue;
+                    eyes++;
+                    if (eye.ReportsToWrite < 0) below++;
+                }
+            return "census: investigators " + eyes + ", below zero " + below + ", lost talk circles " + RpwfCircles();
+        }
+
+        static void RpwfUndo()
+        {
+            foreach (KeyValuePair<FieldInfo, object> p in sRpwfOld) p.Key.SetValue(null, p.Value);
+            sRpwfOld.Clear();
+            bool playpen = sRpwfPen != null && !sRpwfPen.HasBeenDestroyed;
+            foreach (Sim s in sRpwfSims)
+            {
+                if (s == null || s.HasBeenDestroyed) continue;
+                SimDescription d = s.SimDescription;
+                s.InteractionQueue.CancelAllInteractions();
+                s.Destroy();
+                if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
+                d.Dispose();
+            }
+            sRpwfSims.Clear();
+            if (playpen) sRpwfPen.Destroy();  // with it go its marks; the next arm buys a new one
+            if (sRpwfPc != null && !sRpwfPc.HasBeenDestroyed) sRpwfPc.Destroy();
+            sRpwfPen = null; sRpwfPc = null;
+            sRpwfSet = false; sRpwfBug = false; sRpwfStopped = false; sRpwfBase = null; sRpwfWhat = null;
+        }
+    }
+}

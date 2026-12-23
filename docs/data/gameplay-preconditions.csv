@@ -343,3 +343,9 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+overclockcancel_force,ForceReportsPlaypenHandlers,Live,none (test setup: a Computer Whiz with a test laptop),harness,,handler,none
+reportonce_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator with a test laptop),harness,,handler,none
+reportcount_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator),harness,,handler,none
+talkcastghost_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot),harness,,handler,none
+penplayown_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot and four test Sims),harness,,handler,none
+laptopmouse_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test Sim with a test laptop),harness,,handler,none
