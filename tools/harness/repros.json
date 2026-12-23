@@ -270679,6 +270679,172 @@
     ]
   },
   {
+    "id": "resortmenurefresh-force",
+    "bug": "Every front desk check-in menu entry (AskToCheckIn on the clerk, AskToCheckInOffLot on the desk, each with its 'with' twin, and ResortFrontDesk.GetProxyInteractions, which runs the desk helper twice in a row) starts with ResortManager.RefreshResortData: 4 lot scans and the upkeep getters per call, 2-6 calls per menu build for the same resort (docs/2801)",
+    "fix": "ts3fixes ResortMenuRefresh.cs: resortmenurefresh (default on, exact performance fix), docs/2801",
+    "save": "Baseline-IP-Spring (Isla Paradiso: a resort lot with a front desk; any selected Sim)",
+    "note": "Case trace: GetProxyInteractions(iop, actor, lot) calls AskToCheckInOffLot.Singleton.AddInteractionsHelper and then WithSingleton.AddInteractionsHelper; each calls resortManager.RefreshResortData() before reading the price (the helper returns before it when the lot has no ResortManager yet: the step makes EA's lazy manager as EA's static resort alarms do). The two calls run in one script run with nothing in between that writes Refresh's inputs, so EA's second Refresh recomputes the same values and changes nothing. The force step calls EA's GetProxyInteractions 5 times and checks that every menu has the same entries (the menu result must not change).",
+    "expect": "off: 'verdict: BROKEN' (would 30111 up). on: 'verdict: FIXED' (saved 30110 up). errors 30112 = 0; menus differing 0 in both arms.",
+    "switches": [
+      "resortmenurefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortmenurefresh": false
+        },
+        "mustMatch": "\"resortmenurefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortmenurefresh_force",
+        "args": {
+          "op": "trigger",
+          "times": 5
+        },
+        "waitS": 1,
+        "note": "off arm: 5 calls of EA's ResortFrontDesk.GetProxyInteractions for the selected Sim"
+      },
+      {
+        "cmd": "resortmenurefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortMenuRefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortmenurefresh": true
+        },
+        "mustMatch": "\"resortmenurefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortmenurefresh_force",
+        "args": {
+          "op": "trigger",
+          "times": 5
+        },
+        "waitS": 1,
+        "note": "on arm: 5 calls of EA's ResortFrontDesk.GetProxyInteractions for the selected Sim"
+      },
+      {
+        "cmd": "resortmenurefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortMenuRefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortmenurefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortmenurefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resortmenurefresh\":false": {
+        "match": [
+          "{\"resortmenurefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortmenurefresh\":true}"
+        ]
+      },
+      "\"resortmenurefresh\":true": {
+        "match": [
+          "{\"resortmenurefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"resortmenurefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0"
+        ],
+        "noMatch": [
+          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0",
+          "resortmenurefresh result (switch off): saved 30110=0, would 30111=0, errors 30112=0"
+        ]
+      },
+      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0"
+        ],
+        "noMatch": [
+          "resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0",
+          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,171 +274029,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortmenurefresh-force",
-    "bug": "Every front desk check-in menu entry (AskToCheckIn on the clerk, AskToCheckInOffLot on the desk, each with its 'with' twin, and ResortFrontDesk.GetProxyInteractions, which runs the desk helper twice in a row) starts with ResortManager.RefreshResortData: 4 lot scans and the upkeep getters per call, 2-6 calls per menu build for the same resort (docs/2801)",
-    "fix": "ts3fixes ResortMenuRefresh.cs: resortmenurefresh (default on, exact performance fix), docs/2801",
-    "save": "Baseline-IP-Spring (Isla Paradiso: a resort lot with a front desk; any selected Sim)",
-    "note": "Case trace: GetProxyInteractions(iop, actor, lot) calls AskToCheckInOffLot.Singleton.AddInteractionsHelper and then WithSingleton.AddInteractionsHelper; each calls resortManager.RefreshResortData() before reading the price (the helper returns before it when the lot has no ResortManager yet: the step makes EA's lazy manager as EA's static resort alarms do). The two calls run in one script run with nothing in between that writes Refresh's inputs, so EA's second Refresh recomputes the same values and changes nothing. The force step calls EA's GetProxyInteractions 5 times and checks that every menu has the same entries (the menu result must not change).",
-    "expect": "off: 'verdict: BROKEN' (would 30111 up). on: 'verdict: FIXED' (saved 30110 up). errors 30112 = 0; menus differing 0 in both arms.",
-    "switches": [
-      "resortmenurefresh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortmenurefresh": false
-        },
-        "mustMatch": "\"resortmenurefresh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortmenurefresh_force",
-        "args": {
-          "op": "trigger",
-          "times": 5
-        },
-        "waitS": 1,
-        "note": "off arm: 5 calls of EA's ResortFrontDesk.GetProxyInteractions for the selected Sim"
-      },
-      {
-        "cmd": "resortmenurefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortMenuRefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortmenurefresh": true
-        },
-        "mustMatch": "\"resortmenurefresh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortmenurefresh_force",
-        "args": {
-          "op": "trigger",
-          "times": 5
-        },
-        "waitS": 1,
-        "note": "on arm: 5 calls of EA's ResortFrontDesk.GetProxyInteractions for the selected Sim"
-      },
-      {
-        "cmd": "resortmenurefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortMenuRefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortmenurefresh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortmenurefresh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortmenurefresh force (switch off): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 0, would save 5, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"resortmenurefresh force (switch on): 5 desk lot menus on Tropical Escape, 23 entries each, menus differing 0; refreshes saved 5, would save 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"resortmenurefresh\":false": {
-        "match": [
-          "{\"resortmenurefresh\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortmenurefresh\":true}"
-        ]
-      },
-      "\"resortmenurefresh\":true": {
-        "match": [
-          "{\"resortmenurefresh\":true}"
-        ],
-        "noMatch": [
-          "{\"resortmenurefresh\":false}"
-        ]
-      },
-      "\\(switch off\\): .*would \\d+=[1-9]": {
-        "match": [
-          "resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0"
-        ],
-        "noMatch": [
-          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0",
-          "resortmenurefresh result (switch off): saved 30110=0, would 30111=0, errors 30112=0"
-        ]
-      },
-      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=0"
-        ],
-        "noMatch": [
-          "resortmenurefresh result (switch off): saved 30110=0, would 30111=5, errors 30112=0",
-          "resortmenurefresh result (switch on): saved 30110=5, would 30111=5, errors 30112=2"
-        ]
-      }
-    }
   }
 ]
