@@ -218,6 +218,7 @@ namespace Ts3Agent
         }
 
         // ---- newbornparentltr ------------------------------------------------------------------------------------------
+        delegate List<Sim> FfxBirthFn(float bonusMoodPoints, bool interactive, bool homeBirth);
         static Sim sFfxMom, sFfxDad;
         static List<Sim> sFfxBabies = new List<Sim>();
         static int[] sFfxNbBase, sFfxNbAfter;
@@ -298,7 +299,7 @@ namespace Ts3Agent
                 fDad.SetValue(p, sFfxDad);
                 p.DadDescriptionId = sFfxDad.SimDescription.SimDescriptionId;
                 sFfxNbBase = (int[])FfxCounters().Clone();
-                List<Sim> born = create.Invoke(p, new object[] { 0f, false, false }) as List<Sim>;  // a hospital birth
+                List<Sim> born = ((FfxBirthFn)Delegate.CreateDelegate(typeof(FfxBirthFn), p, create))(0f, false, false);  // bind-ok: p is a Pregnancy itself; hooked (FamilyFix), so Invoke would throw. A hospital birth
                 sFfxNbAfter = (int[])FfxCounters().Clone();
                 if (born == null || born.Count == 0) throw new McpException("newbornparentltr_force: EA's CreateNewborns returned no baby");
                 sFfxBabies.AddRange(born);
