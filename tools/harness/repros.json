@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "savestaleflag-force",
+    "bug": "A save cut off by travel (NRaas Traveler's async OptionsModel.SaveGame right before the trip) leaves OptionsModel.mSaveInProgress true in the new world; EA's Mirror / Dresser / TattooChair / ClothingPedestal refuse while it is true and nothing clears it until the next completed save (docs/2074)",
+    "fix": "ts3fixes SaveStaleFlag1216.cs: savestaleflag (default on), docs/2074",
+    "save": "Baseline-SV-Spring (any world)",
+    "note": "Case trace: OptionsModel.SaveGame sets mSaveInProgress and only SaveGameSynchronous's return or the end of the queued SaveGameTask clears it; when the task dies with the old world there is no other writer, so no fallback in EA ever clears it (SaveGameInProgress just returns the field). The force step sets the field true (the state the dead task leaves) and runs the fix's world-load handler SsfWorldLoaded, the exact call CbWorldLoaded makes at World.OnWorldLoadFinished; a real travel is not made in the job. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24600 up (flag left true); on fixed 24601 up (flag cleared); errors 24602 = 0.",
+    "switches": [
+      "savestaleflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestaleflag": false
+        },
+        "mustMatch": "\"savestaleflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: stale save-in-progress flag set on OptionsModel"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the fix's world-load handler run (CbWorldLoaded's call)"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveStaleFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestaleflag": true
+        },
+        "mustMatch": "\"savestaleflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: stale save-in-progress flag set on OptionsModel"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's world-load handler run (CbWorldLoaded's call)"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveStaleFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestaleflag": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "savestaleflag": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "savestaleflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "flag back to false if the step left it true"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"savestaleflag\":false": {
+        "match": [
+          "{\"savestaleflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"savestaleflag\":true}"
+        ]
+      },
+      "\"savestaleflag\":true": {
+        "match": [
+          "{\"savestaleflag\":true}"
+        ],
+        "noMatch": [
+          "{\"savestaleflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0"
+        ],
+        "noMatch": [
+          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0",
+          "savestaleflag result (switch off): would 24600=0, fixed 24601=0, errors 24602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0"
+        ],
+        "noMatch": [
+          "savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0",
+          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=2",
+          "savestaleflag result (switch on): would 24600=1, fixed 24601=0, errors 24602=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,193 +274051,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "savestaleflag-force",
-    "bug": "A save cut off by travel (NRaas Traveler's async OptionsModel.SaveGame right before the trip) leaves OptionsModel.mSaveInProgress true in the new world; EA's Mirror / Dresser / TattooChair / ClothingPedestal refuse while it is true and nothing clears it until the next completed save (docs/2074)",
-    "fix": "ts3fixes SaveStaleFlag1216.cs: savestaleflag (default on), docs/2074",
-    "save": "Baseline-SV-Spring (any world)",
-    "note": "Case trace: OptionsModel.SaveGame sets mSaveInProgress and only SaveGameSynchronous's return or the end of the queued SaveGameTask clears it; when the task dies with the old world there is no other writer, so no fallback in EA ever clears it (SaveGameInProgress just returns the field). The force step sets the field true (the state the dead task leaves) and runs the fix's world-load handler SsfWorldLoaded, the exact call CbWorldLoaded makes at World.OnWorldLoadFinished; a real travel is not made in the job. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24600 up (flag left true); on fixed 24601 up (flag cleared); errors 24602 = 0.",
-    "switches": [
-      "savestaleflag"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savestaleflag": false
-        },
-        "mustMatch": "\"savestaleflag\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: stale save-in-progress flag set on OptionsModel"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the fix's world-load handler run (CbWorldLoaded's call)"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SaveStaleFlagCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savestaleflag": true
-        },
-        "mustMatch": "\"savestaleflag\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: stale save-in-progress flag set on OptionsModel"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix's world-load handler run (CbWorldLoaded's call)"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SaveStaleFlagCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "savestaleflag": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "savestaleflag": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "savestaleflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "flag back to false if the step left it true"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"savestaleflag force (switch off): stale save-in-progress flag set, world-load handler run; flag after true, SaveGameInProgress true; stale flag kept 1, cleared 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"savestaleflag force (switch on): stale save-in-progress flag set, world-load handler run; flag after false, SaveGameInProgress false; stale flag kept 0, cleared 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"savestaleflag\":false": {
-        "match": [
-          "{\"savestaleflag\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"savestaleflag\":true}"
-        ]
-      },
-      "\"savestaleflag\":true": {
-        "match": [
-          "{\"savestaleflag\":true}"
-        ],
-        "noMatch": [
-          "{\"savestaleflag\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0"
-        ],
-        "noMatch": [
-          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0",
-          "savestaleflag result (switch off): would 24600=0, fixed 24601=0, errors 24602=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0"
-        ],
-        "noMatch": [
-          "savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0",
-          "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=2",
-          "savestaleflag result (switch on): would 24600=1, fixed 24601=0, errors 24602=0"
-        ]
-      }
-    }
   }
 ]
