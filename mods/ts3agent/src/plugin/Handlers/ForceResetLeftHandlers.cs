@@ -237,7 +237,7 @@ namespace Ts3Agent
         {
             sRsnfBack.Add(FrspBack);
             Sim s = RsnfPick(null), other = RsnfPick(null);
-            Sink k = (Sink)RsnfReal(typeof(Sink), "sink", s);
+            Sink k = (Sink)RsnfReal(typeof(Sink), "sinkpedestal", s);
             sRsnfBack.Add(delegate { ReactionBroadcaster x = RsnfDisgust(k); if (RsnfLive(x)) x.Dispose(); });
             FrspStand(s, k.Position);
             foreach (string w in RsnfRest("he stands near the sink", 2)) yield return w;
