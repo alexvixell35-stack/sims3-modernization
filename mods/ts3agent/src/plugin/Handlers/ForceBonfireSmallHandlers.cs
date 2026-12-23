@@ -60,6 +60,7 @@ namespace Ts3Agent
         {
             foreach (GameObject g in sFbonMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFbonMade.Clear();
+            TstgBack();
         }
 
         static List<Sim> FbonTownies(int n, bool idle)
@@ -94,10 +95,7 @@ namespace Ts3Agent
 
         static void FbonBeside(GameObject o, Sim s)
         {
-            Vector3 p = s.Position + new Vector3(1.5f, 0f, 0f), f = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f)) throw new McpException("setup: no free place beside the first Sim");
-            o.SetPosition(p);
-            o.SetForward(f);
+            TstgPlace(o, s.LotHome != null ? s.LotHome : s.LotCurrent);  // in the open: indoors a fire finds no room beside a Sim
             o.AddToWorld();
             if (o.LotCurrent == null) throw new McpException("setup: the object is on no lot");
         }
@@ -141,6 +139,8 @@ namespace Ts3Agent
             Sim s = FbonTownies(1, true)[0];
             FirePit p = FbonMake<FirePit>("firepit");
             FbonBeside(p, s);
+            TstgHold(s, false);
+            TstgBeside(s, p, 5f);
             InteractionInstance ask = FirePit.AskToJoinFirePit.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             ask.InstanceActor = s;
             typeof(FirePit.AskToJoinFirePit).GetField("mFirePit", kFbonAll).SetValue(ask, p);
@@ -206,7 +206,10 @@ namespace Ts3Agent
         static void FbonJar()
         {
             Sim s = FbonTownies(1, false)[0];
-            Sarcophagus o = FbonMake<Sarcophagus>("sarcophagus");
+            // by resource key: the game does not list the tomb objects of World Adventures among its products
+            Sarcophagus o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x989761UL, 0x319E4F1Du, 0x08000000u)) as Sarcophagus;
+            if (o == null) throw new McpException("setup: the game made no sarcophagus (World Adventures)");
+            sFbonMade.Add(o);
             FbonJars get = (FbonJars)Delegate.CreateDelegate(typeof(FbonJars), o, typeof(Sarcophagus).GetMethod("GetMummyIngredients", kFbonAll));  // bind-ok: Sarcophagus.GetMummyIngredients is concrete
             List<CollectableRelic> jars = new List<CollectableRelic>();
             try
