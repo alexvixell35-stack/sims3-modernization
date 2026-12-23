@@ -17,6 +17,7 @@ using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.UI;
 using Sims3.UI.CAS;
@@ -36,6 +37,7 @@ namespace Ts3Agent
             Dispatcher.Register("swipetell_force", delegate (Args a) { return FckRun(a, 3); });
         }
 
+        static readonly ResourceKey kFckStation = new ResourceKey(0x000000000098DB1FUL, 0x02DC343F, 0x88000000);  // EA's research station (object key in University Life's package)
         static readonly string[] kFckSwitch = { "nearstation", "phonerefusenote", "freegamenote", "swipetell" };
         static readonly int[] kFckWould = { 114400, 114403, 114406, 114409 };
         const BindingFlags kFckAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -164,8 +166,8 @@ namespace Ts3Agent
                     sFckSim = a;
                     for (int n = 0; n < 2; n++)
                     {
-                        ScienceResearchStation s = GlobalFunctions.CreateObjectOutOfWorld("scienceResearchStation", ProductVersion.EP9) as ScienceResearchStation;
-                        if (s == null) throw new McpException("no research station (University Life is not installed)");
+                        ScienceResearchStation s = GlobalFunctions.CreateObjectOutOfWorld(kFckStation) as ScienceResearchStation;
+                        if (s == null) throw new McpException("setup: no research station came about; University Life installed: " + GameUtils.IsInstalled(ProductVersion.EP9));
                         sFckMade.Add(s);
                         Vector3 pos, fwd;
                         World.FindGoodLocationParams fp = new World.FindGoodLocationParams(a.Position);
@@ -191,12 +193,6 @@ namespace Ts3Agent
                     Stadium[] st = Sims3.Gameplay.Queries.GetObjects<Stadium>();
                     if (st.Length == 0) throw new McpException("no stadium in this town");
                     sFckStadium = st[0];
-                    sFckJob = sFckSim.CareerManager.Occupation;
-                    sFckJobSet = true;
-                    ProSports job = CareerManager.GetStaticOccupation(OccupationNames.ProfessionalSports).Clone() as ProSports;
-                    if (job == null) throw new McpException("no sports career");
-                    FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", job);
-                    FckSet(job, typeof(Career), "mCurLevel", FckWinLevel(job));
                     break;
                 }
                 case "swipetell":
@@ -221,6 +217,14 @@ namespace Ts3Agent
                     if (all.Length < 2) throw new McpException("only " + all.Length + " research station on the lot");
                     sFckBusy = all[0] as GameObject;
                     sFckBusy.AddToUseList(sFckSim);
+                    // The order asks for a Science level; undo puts the old one back.
+                    SkillManager sm = sFckSim.SkillManager;
+                    sFckSkillNew = sm.GetElement(SkillNames.Science) == null;
+                    if (sFckSkillNew) sm.AddElement(SkillNames.Science);
+                    sFckSkill = sm.GetElement(SkillNames.Science);
+                    if (sFckSkill == null) throw new McpException("setup: the active Sim cannot learn Science");
+                    sFckLevel = sFckSkill.SkillLevel;
+                    if (sFckLevel < Herb.HerbalMedicineExperiment.MinScienceSkillLevel) sFckSkill.SkillLevel = Herb.HerbalMedicineExperiment.MinScienceSkillLevel;
                     Herb h = null;
                     foreach (IngredientData d in IngredientData.IngredientDataList)
                     {
@@ -259,11 +263,34 @@ namespace Ts3Agent
                 }
                 case "freegamenote":
                 {
+                    // The job is there only for this step, so that nothing of the game runs with it. EA's method also answers true when the
+                    // Sim pays, so the fee is looked at too.
+                    CareerManager cm = sFckSim.CareerManager;
+                    ProSports job = CareerManager.GetStaticOccupation(OccupationNames.ProfessionalSports).Clone() as ProSports;
+                    if (job == null) throw new McpException("setup: no sports career");
+                    FckSet(job, typeof(Career), "mCurLevel", FckWinLevel(job));
                     InteractionInstance i = FckMake(typeof(Stadium.AttendGame), sFckStadium, sFckSim);
                     FckPre pre = (FckPre)FckFn(typeof(FckPre), i, typeof(Stadium.AttendGame), "InRabbitholePreLoop");
-                    bool ok = false;
-                    FckQuiet(delegate { ok = pre(); });
-                    if (!ok) throw new McpException("the visit was refused: the test Sim did not count as a sports player");
+                    bool ok = false, counts = false;
+                    int had = sFckSim.FamilyFunds, paid = 0;
+                    sFckJob = cm.Occupation;
+                    sFckJobSet = true;
+                    FckSet(cm, typeof(CareerManager), "mJob", job);
+                    try
+                    {
+                        ProSports now = sFckSim.Occupation as ProSports;
+                        counts = now != null && now.HasWinLossRecordMetric() && sFckSim.Household != null && sFckSim.Household.Sims.Contains(sFckSim);
+                        if (counts) FckQuiet(delegate { ok = pre(); });
+                    }
+                    finally
+                    {
+                        FckSet(cm, typeof(CareerManager), "mJob", sFckJob);
+                        sFckJobSet = false;
+                        paid = had - sFckSim.FamilyFunds;
+                        if (paid != 0) sFckSim.ModifyFunds(paid);
+                    }
+                    if (!counts) throw new McpException("setup: the test Sim does not count as a sports player");
+                    if (!ok || paid != 0) throw new McpException("setup: no free entry (let in " + ok + ", paid " + paid + ")");
                     sFckBug = !sFckNote;
                     sFckWhat = "a sports player enters the stadium for free: shown as a notice in the corner " + sFckNote;
                     break;
@@ -290,10 +317,20 @@ namespace Ts3Agent
             return sFckWhat;
         }
 
+        static Skill sFckSkill;  // Science for nearstation
+        static bool sFckSkillNew;
+        static int sFckLevel;
+
         static void FckUndo()
         {
             if (sFckBusy != null && sFckSim != null && sFckBusy.IsActorUsingMe(sFckSim)) sFckBusy.RemoveFromUseList(sFckSim);
             if (sFckJobSet && sFckSim != null) FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", sFckJob);
+            if (sFckSkill != null)
+            {
+                sFckSkill.SkillLevel = sFckLevel;
+                if (sFckSkillNew) sFckSim.SkillManager.RemoveElement(SkillNames.Science);
+            }
+            sFckSkill = null; sFckSkillNew = false; sFckLevel = 0;
             foreach (GameObject g in sFckMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFckMade.Clear();
             sFckSim = null; sFckOther = null; sFckBusy = null; sFckStadium = null; sFckJob = null; sFckJobSet = false; sFckWhat = null; sFckBug = false; sFckNote = false;
