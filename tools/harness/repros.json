@@ -270679,6 +270679,107 @@
     ]
   },
   {
+    "id": "buffgridtick-stale-force",
+    "bug": "v0.3.5 buffgridtick folded every buff change onto a queued grid-rebuild task while that task was alive; a task that stayed alive without running kept the moodlet panel stale (removed moodlets with no name and '-' time left) until a Sim switch or reset (1218 player report)",
+    "fix": "ts3fixes BuffGridTick.cs ChangedHook: fold only onto a task queued under 250 ms ago (kBgtStaleUs), else drop it and rebuild at once (counted in failed 9285 with the stale reason); Run reads the model through IHudModel",
+    "save": "Baseline-BP-Spring",
+    "note": "On-arm-only guard check (2026-12-21): with buffgridtick off EA rebuilds inside each change and no task exists, so no off arm can show the case. Case: BuffGridTickCheck 'stale' adds Inspired on the selected Sim (ChangedHook queues the rebuild task), holds the simulator thread 300 ms real time inside the same call so the task cannot run, then removes Inspired: the second change finds the task alive and 300 ms old. No EA fallback is involved (the hook decides before EA's SimDisplay.OnBuffsChanged runs). The grid read a frame later must match the Sim's moodlets. failed 9285 counts the stale drop (no own slot), so the verdict also needs the stale reason text.",
+    "expect": "on: queued +1 or more, folded +0, failed +1 with stale drop True; verdict: FIXED; the grid then matches (cells bad 0).",
+    "switches": [
+      "buffgridtick"
+    ],
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffgridtick": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"buffgridtick\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffGridTickCheck",
+          "args": [
+            "stale"
+          ]
+        },
+        "waitS": 2,
+        "max": 1500,
+        "note": "on: add Inspired, hold 300 ms, remove Inspired (also written to ts3native.log)",
+        "mustMatch": "buffgridtick stale result \\(switch on\\): queued 9283 \\+[1-9]\\d*, folded 9284 \\+0, failed 9285 \\+1, stale drop True; verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffGridTickCheck",
+          "args": [
+            "grid"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "note": "on: grid read a frame later",
+        "mustMatch": "matches True \\(grid \\d+, SimInfo \\d+, Sim \\d+ buffs, cells bad 0\\); switch True, ready True, "
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffgridtick": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "buffgridtick": false
+        }
+      }
+    ],
+    "regexCases": {
+      "buffgridtick stale result \\(switch on\\): queued 9283 \\+[1-9]\\d*, folded 9284 \\+0, failed 9285 \\+1, stale drop True; verdict: FIXED": {
+        "match": [
+          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +0, failed 9285 +1, stale drop True; verdict: FIXED; switch True, ready True, queued 5, folded 3, failed 1, last error queued rebuild did not run within 250 ms; rebuilt at once"
+        ],
+        "noMatch": [
+          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +1, failed 9285 +0, stale drop False; verdict: BROKEN",
+          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +0, failed 9285 +1, stale drop False; verdict: UNEXPECTED",
+          "buffgridtick stale result (switch off): queued 9283 +0, folded 9284 +0, failed 9285 +0, stale drop False; verdict: NOBUG"
+        ]
+      },
+      "matches True \\(grid \\d+, SimInfo \\d+, Sim \\d+ buffs, cells bad 0\\); switch True, ready True, ": {
+        "match": [
+          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0"
+        ],
+        "noMatch": [
+          "buffgridtick grid: matches False (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0",
+          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 2); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0",
+          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch False, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0"
+        ]
+      },
+      "\"buffgridtick\":true": {
+        "match": [
+          "{\"buffgridtick\":true}"
+        ],
+        "noMatch": [
+          "{\"buffgridtick\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,106 +273964,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "buffgridtick-stale-force",
-    "bug": "v0.3.5 buffgridtick folded every buff change onto a queued grid-rebuild task while that task was alive; a task that stayed alive without running kept the moodlet panel stale (removed moodlets with no name and '-' time left) until a Sim switch or reset (1218 player report)",
-    "fix": "ts3fixes BuffGridTick.cs ChangedHook: fold only onto a task queued under 250 ms ago (kBgtStaleUs), else drop it and rebuild at once (counted in failed 9285 with the stale reason); Run reads the model through IHudModel",
-    "save": "Baseline-BP-Spring",
-    "note": "On-arm-only guard check (2026-12-21): with buffgridtick off EA rebuilds inside each change and no task exists, so no off arm can show the case. Case: BuffGridTickCheck 'stale' adds Inspired on the selected Sim (ChangedHook queues the rebuild task), holds the simulator thread 300 ms real time inside the same call so the task cannot run, then removes Inspired: the second change finds the task alive and 300 ms old. No EA fallback is involved (the hook decides before EA's SimDisplay.OnBuffsChanged runs). The grid read a frame later must match the Sim's moodlets. failed 9285 counts the stale drop (no own slot), so the verdict also needs the stale reason text.",
-    "expect": "on: queued +1 or more, folded +0, failed +1 with stale drop True; verdict: FIXED; the grid then matches (cells bad 0).",
-    "switches": [
-      "buffgridtick"
-    ],
-    "steps": [
-      {
-        "cmd": "set_aging",
-        "args": {
-          "enabled": false
-        },
-        "note": "aging off before the clock moves",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "buffgridtick": true
-        },
-        "waitS": 1,
-        "note": "arm on",
-        "mustMatch": "\"buffgridtick\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffGridTickCheck",
-          "args": [
-            "stale"
-          ]
-        },
-        "waitS": 2,
-        "max": 1500,
-        "note": "on: add Inspired, hold 300 ms, remove Inspired (also written to ts3native.log)",
-        "mustMatch": "buffgridtick stale result \\(switch on\\): queued 9283 \\+[1-9]\\d*, folded 9284 \\+0, failed 9285 \\+1, stale drop True; verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffGridTickCheck",
-          "args": [
-            "grid"
-          ]
-        },
-        "waitS": 1,
-        "max": 1500,
-        "note": "on: grid read a frame later",
-        "mustMatch": "matches True \\(grid \\d+, SimInfo \\d+, Sim \\d+ buffs, cells bad 0\\); switch True, ready True, "
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "buffgridtick": false
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "buffgridtick": false
-        }
-      }
-    ],
-    "regexCases": {
-      "buffgridtick stale result \\(switch on\\): queued 9283 \\+[1-9]\\d*, folded 9284 \\+0, failed 9285 \\+1, stale drop True; verdict: FIXED": {
-        "match": [
-          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +0, failed 9285 +1, stale drop True; verdict: FIXED; switch True, ready True, queued 5, folded 3, failed 1, last error queued rebuild did not run within 250 ms; rebuilt at once"
-        ],
-        "noMatch": [
-          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +1, failed 9285 +0, stale drop False; verdict: BROKEN",
-          "buffgridtick stale result (switch on): queued 9283 +1, folded 9284 +0, failed 9285 +1, stale drop False; verdict: UNEXPECTED",
-          "buffgridtick stale result (switch off): queued 9283 +0, folded 9284 +0, failed 9285 +0, stale drop False; verdict: NOBUG"
-        ]
-      },
-      "matches True \\(grid \\d+, SimInfo \\d+, Sim \\d+ buffs, cells bad 0\\); switch True, ready True, ": {
-        "match": [
-          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0"
-        ],
-        "noMatch": [
-          "buffgridtick grid: matches False (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0",
-          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 2); switch True, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0",
-          "buffgridtick grid: matches True (grid 4, SimInfo 4, Sim 4 buffs, cells bad 0); switch False, ready True, queued 5, folded 3, failed 1; reuse False: rebuilds 0"
-        ]
-      },
-      "\"buffgridtick\":true": {
-        "match": [
-          "{\"buffgridtick\":true}"
-        ],
-        "noMatch": [
-          "{\"buffgridtick\":false}"
-        ]
-      }
-    }
   }
 ]
