@@ -45,7 +45,7 @@ namespace Ts3Agent
         static readonly List<KeyValuePair<FieldInfo, object>> sFhgmOld = new List<KeyValuePair<FieldInfo, object>>();
         static int sFhgmWatch;           // number of the running watch; another number ends it
         static float sFhgmMinutes = -1f;  // Sim minutes from the cancel to the end of the order
-        static bool sFhgmCancelled;
+        static bool sFhgmCancelled, sFhgmGoesOn;  // sFhgmGoesOn: the other one's game, seen in the moment the first one is gone
         delegate void FhgmPressFn(StateMachineClient smc, IEvent evt);
 
         // Idle adult human NPCs on a lot; their actions are cancelled.
@@ -80,9 +80,9 @@ namespace Ts3Agent
                 GameObject o = null;
                 try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
                 if (o == null) continue;
-                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
+                if (!t.IsInstanceOfType(o) || o is TVWall || o is TVHolographic) { o.Destroy(); continue; }  // an ordinary set that stands
                 sFhgmMade.Add(o);
-                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(near), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
+                FrspPlace(o, near, false);
                 return o;
             }
             throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
@@ -140,13 +140,19 @@ namespace Ts3Agent
                 case 0:
                 {
                     GameObject tv = FhgmReal(typeof(TV), "tv", one.Position);
-                    FhgmReal(typeof(VideoGameSystemBase), "videogamesystem", tv.Position);
-                    if (!one.InteractionQueue.Add(FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, one))) throw new McpException("setup: the order for the console was not taken");
+                    // EA wants the console in the TV's room and within 2 m: it is put down by hand, a metre beside it
+                    GameObject box = FhgmReal(typeof(VideoGameSystemBase), "videogamesystem", tv.Position);
+                    Vector3 f = tv.ForwardVector;
+                    box.SetPosition(tv.Position + new Vector3(f.z, 0f, -f.x));
+                    FrspStand(one, tv.Position + f * 2.5f);
+                    InteractionInstance play = FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, one);
+                    if (!one.InteractionQueue.Add(play)) throw new McpException("setup: the order for the console was not taken" + FrspWhy(play, one) + ", console " + (box.Position - tv.Position).Length().ToString("0.0") + " m off in room " + box.RoomId);
                     break;
                 }
                 case 1: FhgmAccuse(one, two, sFhgmSims[2]); break;
                 case 2:
                 {
+                    FrspStand(two, one.Position);  // the next thrower waits beside him, as in a real game
                     Dartboard d = FhgmBoard();
                     d.SetPosition(one.Position + one.ForwardVector * 8f);  // a wall object: put there by hand, some steps to walk
                     d.AddToWorld();
@@ -162,8 +168,10 @@ namespace Ts3Agent
                 case 4:
                 {
                     GameObject court = FhgmReal(typeof(HorseshoeCourt), "horseshoe", one.Position);
+                    FrspStand(one, court.Position + court.ForwardVector * 9f);  // some steps to walk
                     Type join = typeof(HorseshoeCourt).GetNestedType("Join", kFhgmAll);
-                    if (!one.InteractionQueue.Add(FhgmOrder((InteractionDefinition)join.GetField("Singleton", kFhgmAll).GetValue(null), court, one))) throw new McpException("setup: the order for the horseshoe court was not taken");
+                    InteractionInstance throws = FhgmOrder((InteractionDefinition)join.GetField("Singleton", kFhgmAll).GetValue(null), court, one);
+                    if (!one.InteractionQueue.Add(throws)) throw new McpException("setup: the order for the horseshoe court was not taken" + FrspWhy(throws, one));
                     FhgmCancelOnWalk(one, "TakeTurn", court);
                     break;
                 }
@@ -228,7 +236,7 @@ namespace Ts3Agent
         static void FhgmCancelOnWalk(Sim s, string turn, GameObject target)
         {
             int me = ++sFhgmWatch;
-            sFhgmMinutes = -1f; sFhgmCancelled = false;
+            sFhgmMinutes = -1f; sFhgmCancelled = sFhgmGoesOn = false;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 try
@@ -248,7 +256,15 @@ namespace Ts3Agent
                                 s.AddExitReason(ExitReason.UserCanceled);
                             }
                         }
-                        else if (now != walk) { sFhgmMinutes = SimClock.ElapsedTime(TimeUnit.Minutes, since); return; }
+                        else if (now != walk)
+                        {
+                            // read here and not in op read: 45 s later the other one may have thrown his turns or not found his way, and that ends the game too
+                            Dartboard d = target as Dartboard;
+                            Sim two = sFhgmSims[1];
+                            sFhgmGoesOn = d != null && two != null && d.GetTeam(two) != null && d.GetTeam(s) == null && d.CurrentPlayer == two;
+                            sFhgmMinutes = SimClock.ElapsedTime(TimeUnit.Minutes, since);
+                            return;
+                        }
                         Simulator.Sleep(0);
                     }
                 }
@@ -259,15 +275,14 @@ namespace Ts3Agent
 
         static void FhgmWalked(int part)
         {
-            Sim one = sFhgmSims[0], two = sFhgmSims[1];
+            Sim one = sFhgmSims[0];
             if (!sFhgmCancelled || sFhgmMinutes < 0f)
                 throw new McpException("setup: no result yet (no verdict): cancelled on the walk " + sFhgmCancelled + ", minutes " + sFhgmMinutes + ", he does " + (one.CurrentInteraction == null ? "nothing" : one.CurrentInteraction.GetType().Name));
             bool late = sFhgmMinutes >= 6f;  // EA waits three times three minutes
             sFhgmBad = late;
             sFhgmLine = "cancelled on the walk: gone after more than six minutes " + late + " (" + sFhgmMinutes.ToString("0.0") + ")";
             if (part != 2) return;
-            Dartboard d = (Dartboard)sFhgmMade[0];
-            bool on = d.Teams.Count > 0 && d.GetTeam(two) != null && d.GetTeam(one) == null;
+            bool on = sFhgmGoesOn;
             sFhgmBad = late && !on;
             if (late == on) sFhgmLine += ", only one of the two";
             sFhgmLine += ", the other one's game goes on " + on;
@@ -296,6 +311,7 @@ namespace Ts3Agent
                 sFhgmSims[k] = null;
             }
             foreach (GameObject o in sFhgmMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            FrspBack();
             sFhgmMade.Clear();
             sFhgmSet = false; sFhgmBase = null; sFhgmLine = null;
         }

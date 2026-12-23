@@ -93,3 +93,7 @@ Seen on the way, not built:
   taken. The line between the arms is six Sim minutes (a number of the test only; EA waits nine).
 - `dartstie-force`: a household Sim and an NPC end a game with equal points; the events are counted.
 - The blocked half of `dartswalk` has no forced repro.
+- Run of 2026-12-23: `dartsaccuse`, `dartstie` proven. `dartswalk` off BROKEN, on: the cancelled Sim was gone after 0.3 minutes, but the other one's game was read 45 s
+  later and had ended by then. It is now read in the moment the first one is gone, and the second Sim stands beside him. `horseshoewalk` had no room for the court,
+  `consoletogether` no order: the console now stands one metre beside the TV (EA wants it within 2 m, in the same room). Not run since.
+- Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.
