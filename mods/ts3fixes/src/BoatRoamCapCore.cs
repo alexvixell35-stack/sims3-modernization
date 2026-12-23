@@ -68,6 +68,10 @@ namespace Ts3Fixes
             }
         }
 
+        // v0.3.6 regression (docs/1024 §3): a run the player ordered (NpcStallEndCore.Ordered) is never cut; autonomous runs are, for every Sim
+        // mutant: ["ordered run cut","return !ordered;","return true;"]
+        public static bool Cuttable(bool ordered) { return !ordered; }
+
         // a BoatAround run of a non-exempt NPC driver (id) in boat at sim tick now; e = its entry after this run
         public int Check(ulong id, ulong boat, long now, int hour, float energy, float bladder, Tun t, out Entry e)
         {

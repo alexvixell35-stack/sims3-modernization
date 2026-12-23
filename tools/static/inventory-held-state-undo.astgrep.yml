@@ -1,0 +1,15 @@
+# inventorybuffsweep (docs/793 §2b) sibling rule, shape B: Sim state undone ONLY from an inventory-remove / put-down /
+# drop path. When that event is missed (Inventory.RemoveDeadItems drops dead entries straight from the stacks; travel;
+# a remove guarded by !bFromDispose) the state stays. Pair each hit with its add (inventory-held-state-add.astgrep.yml).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/inventory-held-state-undo.astgrep.yml game-copy/decompiled --json=stream
+id: held-state-undo-on-remove
+language: csharp
+severity: info
+message: Sim state undone from an inventory-remove / put-down path only (a missed remove event leaves it)
+rule:
+  kind: invocation_expression
+  regex: '\b(BuffManager\.(RemoveElement|UnpauseBuff|TogglePause)\w*|TraitManager\.RemoveElement|UnrequestWalkStyle|RemoveSoloInteraction|RemoveTopicFromSim|RemoveEventTopic|Clear\w*MapTags?|RemoveMapTag\w*|RemoveAlarm|Dispose|StopEffect|StopVfx|RemoveInteraction\w*|RemoveListener|Delegate\.Remove|UpdateMapTagsForSim)\s*\('
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '^[^{(]*\b(\w*(Remove|Removed)From\w*I(n)?ventory\w*|HauntedRemoveFromInventoryEvent|removeFromInventoryEvent|UpdateBuffCounters|\w*PutDown\w*|\w*Drop(ped)?\w*|\w*Unparent\w*|OnStopCarry\w*)\s*\('
