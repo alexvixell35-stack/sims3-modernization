@@ -270679,6 +270679,710 @@
     ]
   },
   {
+    "id": "gigcrowd-force",
+    "bug": "a player's concert calls clerks, baristas, service Sims and pets into the audience (docs/12392)",
+    "fix": "ts3fixes LotEvents2.cs: gigcrowd (default on, EA bug fix), docs/12392",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12392, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119351 up). on: 'verdict: FIXED' (fixed 119352 up). errors 119353 = 0.",
+    "switches": [
+      "gigcrowd"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigcrowdCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigcrowd": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"gigcrowd\":false"
+      },
+      {
+        "cmd": "gigcrowd_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigcrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigcrowd": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"gigcrowd\":true"
+      },
+      {
+        "cmd": "gigcrowd_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigcrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "gigcrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gigcrowd": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gigcrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gigcrowd force (switch off): called in: on duty True, free neighbour True, pet True; a draw of 8 called 8, on duty or pets 1, called twice 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigcrowd force (switch on): called in: on duty False, free neighbour True, pet False; a draw of 8 called 8, on duty or pets 0, called twice 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"gigcrowd force (switch off): called in: on duty False, free neighbour True, pet False; a draw of 8 called 8, on duty or pets 0, called twice 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gigcrowd force (switch on): called in: on duty False, free neighbour True, pet False; a draw of 8 called 8, on duty or pets 0, called twice 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigcrowd force (switch off): called in: on duty True, free neighbour True, pet True; a draw of 8 called 8, on duty or pets 1, called twice 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"gigcrowd force (switch off): called in: on duty False, free neighbour True, pet False; a draw of 8 called 8, on duty or pets 0, called twice 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gigcrowd result (switch off): would 119351=1, fixed 119352=0, errors 119353=0"
+        ],
+        "noMatch": [
+          "gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=0",
+          "gigcrowd result (switch off): would 119351=0, fixed 119352=0, errors 119353=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=0"
+        ],
+        "noMatch": [
+          "gigcrowd result (switch off): would 119351=1, fixed 119352=0, errors 119353=0",
+          "gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=2",
+          "gigcrowd result (switch on): would 119351=1, fixed 119352=0, errors 119353=0"
+        ]
+      },
+      "\"gigcrowd\":false": {
+        "match": [
+          "{\"gigcrowd\":false}"
+        ],
+        "noMatch": [
+          "{\"gigcrowd\":true}"
+        ]
+      },
+      "\"gigcrowd\":true": {
+        "match": [
+          "{\"gigcrowd\":true}"
+        ],
+        "noMatch": [
+          "{\"gigcrowd\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "gigcrowd check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "gigcrowd check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "contestloser-force",
+    "bug": "who still eats at the buzzer of an eating contest gets nothing (docs/12392)",
+    "fix": "ts3fixes LotEvents2.cs: contestloser (default on, EA bug fix), docs/12392",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12392, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119354 up). on: 'verdict: FIXED' (fixed 119355 up). errors 119356 = 0.",
+    "switches": [
+      "contestloser"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestloserCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestloser": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"contestloser\":false"
+      },
+      {
+        "cmd": "contestloser_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestloserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestloser": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"contestloser\":true"
+      },
+      {
+        "cmd": "contestloser_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestloserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "contestloser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "contestloser": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "contestloser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"contestloser force (switch off): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets False, took part +0; done before: tickets True, took part +0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestloser force (switch on): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets True, took part +1; done before: tickets True, took part +0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"contestloser force (switch off): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets True, took part +1; done before: tickets True, took part +0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"contestloser force (switch on): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets True, took part +1; done before: tickets True, took part +0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"contestloser force (switch off): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets False, took part +0; done before: tickets True, took part +0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"contestloser force (switch off): still eating at the buzzer after 58 of 60 minutes: gets the losers' tickets True, took part +1; done before: tickets True, took part +0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "contestloser result (switch off): would 119354=1, fixed 119355=0, errors 119356=0"
+        ],
+        "noMatch": [
+          "contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=0",
+          "contestloser result (switch off): would 119354=0, fixed 119355=0, errors 119356=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=0"
+        ],
+        "noMatch": [
+          "contestloser result (switch off): would 119354=1, fixed 119355=0, errors 119356=0",
+          "contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=2",
+          "contestloser result (switch on): would 119354=1, fixed 119355=0, errors 119356=0"
+        ]
+      },
+      "\"contestloser\":false": {
+        "match": [
+          "{\"contestloser\":false}"
+        ],
+        "noMatch": [
+          "{\"contestloser\":true}"
+        ]
+      },
+      "\"contestloser\":true": {
+        "match": [
+          "{\"contestloser\":true}"
+        ],
+        "noMatch": [
+          "{\"contestloser\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "contestloser check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "contestloser check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "applealone-force",
+    "bug": "the apple contest can start with one Sim and be won by him (docs/12392)",
+    "fix": "ts3fixes LotEvents2.cs: applealone (default on, EA bug fix), docs/12392",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12392, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119357 up). on: 'verdict: FIXED' (fixed 119358 up). errors 119359 = 0.",
+    "switches": [
+      "applealone"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ApplealoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "applealone": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"applealone\":false"
+      },
+      {
+        "cmd": "applealone_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ApplealoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "applealone": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"applealone\":true"
+      },
+      {
+        "cmd": "applealone_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ApplealoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "applealone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "applealone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "applealone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"applealone force (switch off): contest starts with one Sim True, with two True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"applealone force (switch on): contest starts with one Sim False, with two True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"applealone force (switch off): contest starts with one Sim False, with two True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"applealone force (switch on): contest starts with one Sim False, with two True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"applealone force (switch off): contest starts with one Sim True, with two True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"applealone force (switch off): contest starts with one Sim False, with two True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "applealone result (switch off): would 119357=1, fixed 119358=0, errors 119359=0"
+        ],
+        "noMatch": [
+          "applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=0",
+          "applealone result (switch off): would 119357=0, fixed 119358=0, errors 119359=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=0"
+        ],
+        "noMatch": [
+          "applealone result (switch off): would 119357=1, fixed 119358=0, errors 119359=0",
+          "applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=2",
+          "applealone result (switch on): would 119357=1, fixed 119358=0, errors 119359=0"
+        ]
+      },
+      "\"applealone\":false": {
+        "match": [
+          "{\"applealone\":false}"
+        ],
+        "noMatch": [
+          "{\"applealone\":true}"
+        ]
+      },
+      "\"applealone\":true": {
+        "match": [
+          "{\"applealone\":true}"
+        ],
+        "noMatch": [
+          "{\"applealone\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "applealone check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "applealone check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "promtownies-force",
+    "bug": "nothing ever happens to townie teens at the prom (docs/12392)",
+    "fix": "ts3fixes LotEvents2.cs: promtownies (default on, beyond an EA fault), docs/12392",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12392, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119360 up). on: 'verdict: FIXED' (fixed 119361 up). errors 119362 = 0.",
+    "switches": [
+      "promtownies"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromtowniesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promtownies": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"promtownies\":false"
+      },
+      {
+        "cmd": "promtownies_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromtowniesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promtownies": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"promtownies\":true"
+      },
+      {
+        "cmd": "promtownies_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PromtowniesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "promtownies_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promtownies": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promtownies_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"promtownies force (switch off): 120 proms at one moment: new couple False, first kiss False, fight False; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promtownies force (switch on): 120 proms at one moment: new couple True, first kiss True, fight True; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"promtownies force (switch off): 120 proms at one moment: new couple True, first kiss True, fight True; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"promtownies force (switch on): 120 proms at one moment: new couple True, first kiss True, fight True; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promtownies force (switch off): 120 proms at one moment: new couple False, first kiss False, fight False; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"promtownies force (switch off): 120 proms at one moment: new couple True, first kiss True, fight True; events 40, most in one prom 1; steady partner touched False, crown False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "promtownies result (switch off): would 119360=1, fixed 119361=0, errors 119362=0"
+        ],
+        "noMatch": [
+          "promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=0",
+          "promtownies result (switch off): would 119360=0, fixed 119361=0, errors 119362=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=0"
+        ],
+        "noMatch": [
+          "promtownies result (switch off): would 119360=1, fixed 119361=0, errors 119362=0",
+          "promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=2",
+          "promtownies result (switch on): would 119360=1, fixed 119361=0, errors 119362=0"
+        ]
+      },
+      "\"promtownies\":false": {
+        "match": [
+          "{\"promtownies\":false}"
+        ],
+        "noMatch": [
+          "{\"promtownies\":true}"
+        ]
+      },
+      "\"promtownies\":true": {
+        "match": [
+          "{\"promtownies\":true}"
+        ],
+        "noMatch": [
+          "{\"promtownies\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "promtownies check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "promtownies check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

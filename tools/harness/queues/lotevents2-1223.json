@@ -1,0 +1,167 @@
+{
+  "note": "docs/12392 gigcrowd, contestloser, applealone, promtownies, off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "gigcrowd",
+      "note": "[est 3 min] gigcrowd off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gigcrowd-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: gigcrowd result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gigcrowd result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: gigcrowd result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigcrowd result (switch off): would 119351=1, fixed 119352=0, errors 119353=0",
+            "ts3fixes: gigcrowd result (switch on): would 119351=1, fixed 119352=0, errors 119353=0"
+          ]
+        },
+        "^ts3fixes: gigcrowd result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gigcrowd result (switch on): would 119351=1, fixed 119352=1, errors 119353=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "contestloser",
+      "note": "[est 3 min] contestloser off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "contestloser-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: contestloser result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: contestloser result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: contestloser result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=0"
+          ],
+          "noMatch": [
+            "ts3fixes: contestloser result (switch off): would 119354=1, fixed 119355=0, errors 119356=0",
+            "ts3fixes: contestloser result (switch on): would 119354=1, fixed 119355=0, errors 119356=0"
+          ]
+        },
+        "^ts3fixes: contestloser result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=2"
+          ],
+          "noMatch": [
+            "ts3fixes: contestloser result (switch on): would 119354=1, fixed 119355=1, errors 119356=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "applealone",
+      "note": "[est 3 min] applealone off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "applealone-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: applealone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: applealone result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: applealone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=0"
+          ],
+          "noMatch": [
+            "ts3fixes: applealone result (switch off): would 119357=1, fixed 119358=0, errors 119359=0",
+            "ts3fixes: applealone result (switch on): would 119357=1, fixed 119358=0, errors 119359=0"
+          ]
+        },
+        "^ts3fixes: applealone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=2"
+          ],
+          "noMatch": [
+            "ts3fixes: applealone result (switch on): would 119357=1, fixed 119358=1, errors 119359=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "promtownies",
+      "note": "[est 3 min] promtownies off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "promtownies-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: promtownies result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: promtownies result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: promtownies result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promtownies result (switch off): would 119360=1, fixed 119361=0, errors 119362=0",
+            "ts3fixes: promtownies result (switch on): would 119360=1, fixed 119361=0, errors 119362=0"
+          ]
+        },
+        "^ts3fixes: promtownies result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=2"
+          ],
+          "noMatch": [
+            "ts3fixes: promtownies result (switch on): would 119360=1, fixed 119361=1, errors 119362=0"
+          ]
+        }
+      }
+    }
+  ]
+}

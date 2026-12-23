@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+gigcrowd_force,ForceLotEvents2Handlers,Live,"none (forced repro, test set-up): somebody on duty and a free neighbour out of sight, another community lot; the orders of the draw are taken back in the same call",stress,,handler,none
+contestloser_force,ForceLotEvents2Handlers,Live,"none (forced repro, test set-up): a played Sim; no contest is held",stress,,handler,none
+applealone_force,ForceLotEvents2Handlers,Live,"none (forced repro, test set-up): a played Sim and one more; no contest is held",stress,,handler,none
+promtownies_force,ForceLotEvents2Handlers,Live,"none (forced repro, test set-up): a school and a townie household with room, no planned prom; makes five teens and removes them",stress,,handler,none

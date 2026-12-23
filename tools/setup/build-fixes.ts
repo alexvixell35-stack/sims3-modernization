@@ -1529,6 +1529,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBoth value="True" />
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
+    <kGigCrowd value="True" />
+    <kContestLoser value="True" />
+    <kAppleAlone value="True" />
+    <kPromTownies value="True" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kBarCloseOrphan value="True" />

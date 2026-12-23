@@ -866,6 +866,10 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
+        [Tunable] public static bool kGigCrowd = true;  // gigcrowd (docs/12392): a played performer's gig calls in no Sim on duty, no service Sim and no pet, ON
+        [Tunable] public static bool kContestLoser = true;  // contestloser (docs/12392): who still eats at the buzzer of the eating contest gets what the other losers get, ON
+        [Tunable] public static bool kAppleAlone = true;  // applealone (docs/12392): the apple contest needs two Sims at its start, ON
+        [Tunable] public static bool kPromTownies = true;  // promtownies (docs/12392): now and then one of EA's prom events happens to two townie teens, ON
         [Tunable] public static bool kBunkMakeBed = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
         [Tunable] public static bool kBunkMakeBedHousehold = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)
         [Tunable] public static bool kClipWait = false;  // clipwait (docs/686 §9): a Sim that has stood kClipGraceMinutes in the game's obstacle or destination stand-and-wait with only Sims or pets in its way walks through them (the game's ignore-obstacles timer); never through objects, never into a Sim using the object it goes to, not for socials, not at the end of a player's Go Here
