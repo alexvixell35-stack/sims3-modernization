@@ -270679,6 +270679,259 @@
     ]
   },
   {
+    "id": "groupinvitedialog-force",
+    "bug": "A group Invite Over / Invite to Lot at a bad hour opens one modal availability dialog per invitee (DetermineOutcomeForMultipleSims passes showFailDialog true per Sim) before EA's summary (docs/3606)",
+    "fix": "ts3fixes GroupInviteDialog.cs: groupinvitedialog (default on, UX fix from EA's own sibling path), docs/3606",
+    "save": "Baseline-BP-Spring (an active Sim with a home lot and a phone, 3 adults outside the household)",
+    "note": "Case trace: CallInviteOver / CallInviteToLot -> DetermineOutcomeForMultipleSims (2+ Sims) -> per Sim DetermineCallOutcome(showFailDialog: true) -> DetermineSimAvailabilityAndShowFailDialogIfNecessary -> modal dialog per unavailable Sim; EA's DetermineOutcomeForInviteOver passes false. The force step runs EA's DetermineOutcomeForMultipleSims for 3 adults at 23:00 on its own task; auto_dialog steps close the dialogs. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35260 = 2 (dialogs 2 and 3 shown); on fixed 35261 = 2 (left out); errors 35262 = 0.",
+    "switches": [
+      "groupinvitedialog"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupinvitedialog": false
+        },
+        "mustMatch": "\"groupinvitedialog\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "waitS": 2,
+        "note": "off arm: 23:00, too late to call"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Invite Over call on the active Sim's phone, 3 adult invitees"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's group answer on its own task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: close dialog 1"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: close dialog 2 (off arm)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: close dialog 3 (off arm)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: close EA's summary dialog"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "off arm: spare"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupInviteDialogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupinvitedialog": true
+        },
+        "mustMatch": "\"groupinvitedialog\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "waitS": 2,
+        "note": "on arm: 23:00, too late to call"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Invite Over call on the active Sim's phone, 3 adult invitees"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's group answer on its own task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: close dialog 1"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: close dialog 2 (off arm)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: close dialog 3 (off arm)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: close EA's summary dialog"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "note": "on arm: spare"
+      },
+      {
+        "cmd": "groupinvitedialog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupInviteDialogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupinvitedialog": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupinvitedialog": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "note": "no dialog left open"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"groupinvitedialog\":false": {
+        "match": [
+          "{\"groupinvitedialog\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupinvitedialog\":true}"
+        ]
+      },
+      "\"groupinvitedialog\":true": {
+        "match": [
+          "{\"groupinvitedialog\":true}"
+        ],
+        "noMatch": [
+          "{\"groupinvitedialog\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupinvitedialog result (switch off): would 35260=1, fixed 35261=0, errors 35262=0"
+        ],
+        "noMatch": [
+          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=0",
+          "groupinvitedialog result (switch off): would 35260=0, fixed 35261=0, errors 35262=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=0"
+        ],
+        "noMatch": [
+          "groupinvitedialog result (switch off): would 35260=1, fixed 35261=0, errors 35262=0",
+          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=2",
+          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=0, errors 35262=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,258 +274116,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "groupinvitedialog-force",
-    "bug": "A group Invite Over / Invite to Lot at a bad hour opens one modal availability dialog per invitee (DetermineOutcomeForMultipleSims passes showFailDialog true per Sim) before EA's summary (docs/3606)",
-    "fix": "ts3fixes GroupInviteDialog.cs: groupinvitedialog (default on, UX fix from EA's own sibling path), docs/3606",
-    "save": "Baseline-BP-Spring (an active Sim with a home lot and a phone, 3 adults outside the household)",
-    "note": "Case trace: CallInviteOver / CallInviteToLot -> DetermineOutcomeForMultipleSims (2+ Sims) -> per Sim DetermineCallOutcome(showFailDialog: true) -> DetermineSimAvailabilityAndShowFailDialogIfNecessary -> modal dialog per unavailable Sim; EA's DetermineOutcomeForInviteOver passes false. The force step runs EA's DetermineOutcomeForMultipleSims for 3 adults at 23:00 on its own task; auto_dialog steps close the dialogs. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35260 = 2 (dialogs 2 and 3 shown); on fixed 35261 = 2 (left out); errors 35262 = 0.",
-    "switches": [
-      "groupinvitedialog"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupinvitedialog": false
-        },
-        "mustMatch": "\"groupinvitedialog\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 23
-        },
-        "waitS": 2,
-        "note": "off arm: 23:00, too late to call"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Invite Over call on the active Sim's phone, 3 adult invitees"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "off arm: EA's group answer on its own task"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "off arm: close dialog 1"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "off arm: close dialog 2 (off arm)"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "off arm: close dialog 3 (off arm)"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "off arm: close EA's summary dialog"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "off arm: spare"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupInviteDialogCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupinvitedialog": true
-        },
-        "mustMatch": "\"groupinvitedialog\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 23
-        },
-        "waitS": 2,
-        "note": "on arm: 23:00, too late to call"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Invite Over call on the active Sim's phone, 3 adult invitees"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "on arm: EA's group answer on its own task"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "on arm: close dialog 1"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "on arm: close dialog 2 (off arm)"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "on arm: close dialog 3 (off arm)"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "on arm: close EA's summary dialog"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "waitS": 2,
-        "note": "on arm: spare"
-      },
-      {
-        "cmd": "groupinvitedialog_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GroupInviteDialogCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "groupinvitedialog": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "groupinvitedialog": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "auto_dialog",
-        "args": {},
-        "note": "no dialog left open"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"groupinvitedialog force (switch off): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"groupinvitedialog force (switch on): 3 invitees at 23:00; repeat availability dialogs shown 0, left out 2, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"groupinvitedialog\":false": {
-        "match": [
-          "{\"groupinvitedialog\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"groupinvitedialog\":true}"
-        ]
-      },
-      "\"groupinvitedialog\":true": {
-        "match": [
-          "{\"groupinvitedialog\":true}"
-        ],
-        "noMatch": [
-          "{\"groupinvitedialog\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "groupinvitedialog result (switch off): would 35260=1, fixed 35261=0, errors 35262=0"
-        ],
-        "noMatch": [
-          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=0",
-          "groupinvitedialog result (switch off): would 35260=0, fixed 35261=0, errors 35262=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=0"
-        ],
-        "noMatch": [
-          "groupinvitedialog result (switch off): would 35260=1, fixed 35261=0, errors 35262=0",
-          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=1, errors 35262=2",
-          "groupinvitedialog result (switch on): would 35260=1, fixed 35261=0, errors 35262=0"
-        ]
-      }
-    }
   }
 ]
