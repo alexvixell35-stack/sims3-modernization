@@ -274,11 +274,14 @@ namespace Ts3Agent
             else if (part == 3)
             {
                 sFrmgThing = FrmgReal(typeof(Piano), "piano", one.Position);
-                Lot lot = FrspPlace(sFrmgThing, one.Position, false);
-                FrspStand(sFrmgTwo, sFrmgThing.Position);
-                FrspStand(one, sFrmgThing.Position);
+                // in the open: EA refuses every order in a fogged room
+                Lot lot = one.LotCurrent != null && !one.LotCurrent.IsWorldLot ? one.LotCurrent : one.LotHome;
+                TstgPlace(sFrmgThing, lot);
+                TstgHold(one, false); TstgHold(sFrmgTwo, false);
+                TstgBeside(sFrmgTwo, sFrmgThing, 6f);
+                TstgBeside(one, sFrmgThing, 6f);
                 // the second one far enough away to be caught on the walk
-                for (int n = 0; n < 40 && (one.Position - sFrmgThing.Position).Length() < 9f; n++) FrspTry(one, lot.GetRandomPosition(false, true), lot, false);
+                for (int n = 0; n < 40 && (one.Position - sFrmgThing.Position).Length() < 9f; n++) TstgTry(one, lot.GetRandomPosition(false, true), lot, float.MaxValue);
                 one.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 sFrmgTwo.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 FrmgAdd(sFrmgTwo, sFrmgWait = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgTwo));
