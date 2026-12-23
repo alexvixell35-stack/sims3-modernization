@@ -270679,6 +270679,273 @@
     ]
   },
   {
+    "id": "hbnpcportreturn-force",
+    "bug": "Houseboat.NpcMovePortCallback pushes the at-sea Return To Port only 'else if' its daily move roll lost: an NPC houseboat at sea whose roll wins while no other port is free gets no order and stays at sea another day (docs/2651)",
+    "fix": "ts3fixes HbNpcPortReturn.cs: hbnpcportreturn (default on), docs/2651",
+    "save": "Baseline-IP-Spring (Isla Paradiso: NPC households living on houseboats)",
+    "note": "Case trace: roll won -> Helm.GetRandomValidPortForHousehold (own port left out, occupied ports left out) -> null -> no push; the at-sea branch is the else. The force step sends an NPC boat out with EA's own autopilot if none is at sea, makes every other port's gangway name the boat (EA's SetHouseboat, undone by undo) so no port is free, then calls EA's callback until a call wins the roll (kNpcMovePortDailyChance 0.15; up to 60 calls, EA's alarm removed before each, EA's roll-lost Return To Port cancelled between calls). Off: nothing queued, would 28711. On: EA's PushSimToReturnHouseboatToPort queued, 28710.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28711 up; on pushed 28710 up; errors 28712 = 0.",
+    "switches": [
+      "hbnpcportreturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbnpcportreturn": false
+        },
+        "mustMatch": "\"hbnpcportreturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 45,
+        "note": "off arm: an NPC houseboat with crew aboard; sent out by EA's autopilot if docked"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "sea"
+        },
+        "waitS": 1,
+        "mustMatch": "\"at_sea\":true",
+        "note": "off arm: the boat is StationaryAtSea"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "mustMatch": "\"free_ports\":0\\b",
+        "note": "off arm: no free port for the household"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "mustMatch": "\"hit\":true",
+        "note": "off arm: EA's callback until the roll wins"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: claimed gangways released"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbNpcPortReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbnpcportreturn": true
+        },
+        "mustMatch": "\"hbnpcportreturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 45,
+        "note": "on arm: an NPC houseboat with crew aboard; sent out by EA's autopilot if docked"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "sea"
+        },
+        "waitS": 1,
+        "mustMatch": "\"at_sea\":true",
+        "note": "on arm: the boat is StationaryAtSea"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "claim"
+        },
+        "waitS": 1,
+        "mustMatch": "\"free_ports\":0\\b",
+        "note": "on arm: no free port for the household"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "mustMatch": "\"hit\":true",
+        "note": "on arm: EA's callback until the roll wins"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: claimed gangways released"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbNpcPortReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*pushed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbnpcportreturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hbnpcportreturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hbnpcportreturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "claimed gangways released"
+      }
+    ],
+    "regexCases": {
+      "\"hbnpcportreturn\":false": {
+        "match": [
+          "{\"hbnpcportreturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hbnpcportreturn\":true}"
+        ]
+      },
+      "\"hbnpcportreturn\":true": {
+        "match": [
+          "{\"hbnpcportreturn\":true}"
+        ],
+        "noMatch": [
+          "{\"hbnpcportreturn\":false}"
+        ]
+      },
+      "\"at_sea\":true": {
+        "match": [
+          "{\"at_sea\":true}"
+        ],
+        "noMatch": [
+          "{\"at_sea\":false}"
+        ]
+      },
+      "\"free_ports\":0\\b": {
+        "match": [
+          "{\"claimed\":3,\"free_ports\":0}"
+        ],
+        "noMatch": [
+          "{\"claimed\":3,\"free_ports\":1}",
+          "{\"claimed\":3,\"free_ports\":01}"
+        ]
+      },
+      "\"hit\":true": {
+        "match": [
+          "{\"calls\":7,\"hit\":true}"
+        ],
+        "noMatch": [
+          "{\"calls\":60,\"hit\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 7 callbacks, at sea True, port order queued False; would 1, pushed 0, refused 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued True; would 0, pushed 1, refused 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 60 callbacks, at sea True, port order queued False; would 0, pushed 0, refused 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued True; would 0, pushed 1, refused 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 7 callbacks, at sea True, port order queued False; would 1, pushed 0, refused 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued False; would 0, pushed 0, refused 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hbnpcportreturn result (switch off): would 28711=1, pushed 28710=0, refused 28713=0, errors 28712=0"
+        ],
+        "noMatch": [
+          "hbnpcportreturn result (switch off): would 28711=0, pushed 28710=0, refused 28713=0, errors 28712=0",
+          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+        ]
+      },
+      "\\(switch on\\): .*pushed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+        ],
+        "noMatch": [
+          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=0, refused 28713=1, errors 28712=0",
+          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=2",
+          "hbnpcportreturn result (switch off): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,272 +274130,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hbnpcportreturn-force",
-    "bug": "Houseboat.NpcMovePortCallback pushes the at-sea Return To Port only 'else if' its daily move roll lost: an NPC houseboat at sea whose roll wins while no other port is free gets no order and stays at sea another day (docs/2651)",
-    "fix": "ts3fixes HbNpcPortReturn.cs: hbnpcportreturn (default on), docs/2651",
-    "save": "Baseline-IP-Spring (Isla Paradiso: NPC households living on houseboats)",
-    "note": "Case trace: roll won -> Helm.GetRandomValidPortForHousehold (own port left out, occupied ports left out) -> null -> no push; the at-sea branch is the else. The force step sends an NPC boat out with EA's own autopilot if none is at sea, makes every other port's gangway name the boat (EA's SetHouseboat, undone by undo) so no port is free, then calls EA's callback until a call wins the roll (kNpcMovePortDailyChance 0.15; up to 60 calls, EA's alarm removed before each, EA's roll-lost Return To Port cancelled between calls). Off: nothing queued, would 28711. On: EA's PushSimToReturnHouseboatToPort queued, 28710.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28711 up; on pushed 28710 up; errors 28712 = 0.",
-    "switches": [
-      "hbnpcportreturn"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbnpcportreturn": false
-        },
-        "mustMatch": "\"hbnpcportreturn\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 45,
-        "note": "off arm: an NPC houseboat with crew aboard; sent out by EA's autopilot if docked"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "sea"
-        },
-        "waitS": 1,
-        "mustMatch": "\"at_sea\":true",
-        "note": "off arm: the boat is StationaryAtSea"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "mustMatch": "\"free_ports\":0\\b",
-        "note": "off arm: no free port for the household"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "mustMatch": "\"hit\":true",
-        "note": "off arm: EA's callback until the roll wins"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: verdict"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: claimed gangways released"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HbNpcPortReturnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbnpcportreturn": true
-        },
-        "mustMatch": "\"hbnpcportreturn\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 45,
-        "note": "on arm: an NPC houseboat with crew aboard; sent out by EA's autopilot if docked"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "sea"
-        },
-        "waitS": 1,
-        "mustMatch": "\"at_sea\":true",
-        "note": "on arm: the boat is StationaryAtSea"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "mustMatch": "\"free_ports\":0\\b",
-        "note": "on arm: no free port for the household"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "mustMatch": "\"hit\":true",
-        "note": "on arm: EA's callback until the roll wins"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: verdict"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: claimed gangways released"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HbNpcPortReturnCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*pushed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hbnpcportreturn": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hbnpcportreturn": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hbnpcportreturn_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "claimed gangways released"
-      }
-    ],
-    "regexCases": {
-      "\"hbnpcportreturn\":false": {
-        "match": [
-          "{\"hbnpcportreturn\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hbnpcportreturn\":true}"
-        ]
-      },
-      "\"hbnpcportreturn\":true": {
-        "match": [
-          "{\"hbnpcportreturn\":true}"
-        ],
-        "noMatch": [
-          "{\"hbnpcportreturn\":false}"
-        ]
-      },
-      "\"at_sea\":true": {
-        "match": [
-          "{\"at_sea\":true}"
-        ],
-        "noMatch": [
-          "{\"at_sea\":false}"
-        ]
-      },
-      "\"free_ports\":0\\b": {
-        "match": [
-          "{\"claimed\":3,\"free_ports\":0}"
-        ],
-        "noMatch": [
-          "{\"claimed\":3,\"free_ports\":1}",
-          "{\"claimed\":3,\"free_ports\":01}"
-        ]
-      },
-      "\"hit\":true": {
-        "match": [
-          "{\"calls\":7,\"hit\":true}"
-        ],
-        "noMatch": [
-          "{\"calls\":60,\"hit\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 7 callbacks, at sea True, port order queued False; would 1, pushed 0, refused 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued True; would 0, pushed 1, refused 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 60 callbacks, at sea True, port order queued False; would 0, pushed 0, refused 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued True; would 0, pushed 1, refused 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hbnpcportreturn force (switch off): Rivera, 7 callbacks, at sea True, port order queued False; would 1, pushed 0, refused 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"hbnpcportreturn force (switch on): Rivera, 7 callbacks, at sea True, port order queued False; would 0, pushed 0, refused 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hbnpcportreturn result (switch off): would 28711=1, pushed 28710=0, refused 28713=0, errors 28712=0"
-        ],
-        "noMatch": [
-          "hbnpcportreturn result (switch off): would 28711=0, pushed 28710=0, refused 28713=0, errors 28712=0",
-          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
-        ]
-      },
-      "\\(switch on\\): .*pushed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
-        ],
-        "noMatch": [
-          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=0, refused 28713=1, errors 28712=0",
-          "hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=2",
-          "hbnpcportreturn result (switch off): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
-        ]
-      }
-    }
   }
 ]
