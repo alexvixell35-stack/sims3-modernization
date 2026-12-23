@@ -116,6 +116,7 @@ tools/selftest/compatresolve/run.ts
 tools/selftest/convturn/run.ts
 tools/selftest/dancefloorlistdiag/run.ts
 tools/selftest/dishpilecap/run.ts
+tools/selftest/doorgenholdswap/run.ts PURE
 tools/selftest/doormirror/run.ts
 tools/selftest/doorseat/run.ts
 tools/selftest/doorshare/run.ts
