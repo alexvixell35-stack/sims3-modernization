@@ -226,6 +226,7 @@ namespace Ts3Fixes
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
+                case "djsilent": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbxCompleteHook), 0), EpLive(typeof(JbxDancersHook), 0)), EpLive(typeof(JbxDjHook), 0)), EpLive(typeof(JbxEndHook), 0)), EpLive(typeof(JbxPlayHook), 0)), EpLive(typeof(JbxResetHook), 0, "sJbxQueued", sJbxQueued, null)), EpLive(typeof(JbxShowHook), 0)), EpLive(typeof(JbxSongHook), 0)), EpLive(typeof(JbxUpgradeHook), 0));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);

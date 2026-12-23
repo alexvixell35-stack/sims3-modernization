@@ -14168,7 +14168,7 @@
       "from": 12264,
       "to": 12264,
       "by": "jukebox-1223",
-      "what": "jukestay, playlistcancel, playlistfirst, jukecouples, jukesilent",
+      "what": "jukestay, playlistcancel, playlistfirst, jukecouples, jukesilent, djsilent",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 115553,
       "to": 115582,
       "by": "jukebox-1223",
-      "what": "jukestay 115553-115555, playlistcancel 115556-115558, playlistfirst 115559-115561, jukecouples 115562-115564, jukesilent 115565-115567, the rest spare",
+      "what": "jukestay 115553-115555, playlistcancel 115556-115558, playlistfirst 115559-115561, jukecouples 115562-115564, jukesilent 115565-115567, djsilent 115568-115570, the rest spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
     }

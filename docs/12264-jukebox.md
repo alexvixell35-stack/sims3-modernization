@@ -1,4 +1,4 @@
-# 12264. Jukebox and stereo (2026-12-23)
+# 12264. Jukebox, stereo and DJ booth (2026-12-23)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/JukeboxFix.cs`, checks in `JukeboxFixChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
@@ -11,8 +11,9 @@ otherwise.
 | `playlistfirst` | on | 115559 / 115560 / 115561 | a playlist starts with its first song |
 | `jukecouples` | on | 115562 / 115563 / 115564 | couples stop dancing when the jukebox goes off |
 | `jukesilent` | on | 115565 / 115566 / 115567 | a jukebox or stereo that plays nothing does not count as music |
+| `djsilent` | on | 115568 / 115569 / 115570 | a DJ booth that was reset does not count as music |
 
-115568-115582 are spare.
+115571-115582 are spare.
 
 ## jukestay
 
@@ -48,15 +49,22 @@ otherwise.
 - What it does: Enjoying Music without music, "Dance Together" on offer, and sleepers in range who react to noise.
 - Fix: the jukebox goes off again after a cancelled or unpaid song when it plays nothing and nothing is to come; the broadcast of an object that is off is ended after the reset and after the upgrade; after the chosen song random songs follow, which is EA's state for a jukebox that is turned on.
 
+## djsilent
+
+- Cause: `DJTurntable.DoReset` turns the booth off, ends its two broadcasts (music, watching the DJ) and starts both again. When a DJ stops, `StopMusic` ends both and starts neither.
+- What it does: as at the jukebox, Sims in range get Enjoying Music, "Dance Together" is on offer, and sleepers are disturbed. Watching the DJ asks for music itself, so it does no harm.
+- Fix: after the reset both broadcasts of a booth that is off are ended with EA's own method. `StartMusic` starts them when a DJ plays.
+
 ## The stereo classes
 
 - `StereoCommunity`: no lot event, no playlist, its couples end, its reset ends the broadcast. Nothing to do.
-- `WallMountedSpeaker`: its test for couples names the right class, and couples are on its list. A speaker gets a broadcast only when it and the stereo are on. Nothing to do.
+- `WallMountedSpeaker`: its test for couples names the right class, and couples are on its list. No change here; two faults in how it gets its broadcast are under "Seen, not built".
 - `Stereo`: only the upgrade above.
 
 ## Seen, not built
 
-- `DJTurntable.DoReset` starts the music broadcast of a booth that is off, as the jukebox does.
+- Wall speakers: `Stereo.SetBroadcaster` leaves out a speaker that is off or broken, but `Stereo.AddPeripheralStereoSpeaker` (a speaker comes to a lot whose stereo plays) asks only about the stereo, so a speaker that was turned off gets a broadcast without sound.
+- Wall speakers: `WallMountedSpeaker.TurnOn` makes a new broadcast without ending one that runs. A move to another room calls it for a speaker that is already on. What the lost broadcast does was not followed.
 - Escape in "Set Playlist" does not stop a song preview; the Cancel button does.
 
 ## Overlap
@@ -68,4 +76,4 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `jukesilent-force` covers the reset and the stereo upgrade; the "Change Song" cancel and
-the missing next song have no repro. Lines that start with `setup:` are failures of the test, `control:` is a real one.
+the missing next song have no repro. Neither have the Enter key and going on from the kept place. Lines that start with `setup:` are failures of the test, `control:` is a real one.

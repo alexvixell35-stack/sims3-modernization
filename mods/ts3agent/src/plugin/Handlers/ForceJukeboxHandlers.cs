@@ -10,6 +10,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.PerformanceObjects;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
 using Sims3.UI.Hud;
@@ -18,7 +19,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12264 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The repro's buy_object step puts the jukebox (and the stereo) on the home lot; undo puts back what the step changed.
+    // The repro's buy_object step puts the jukebox (the stereo, the DJ booth) on the home lot; undo puts back what the step changed.
     public static partial class Handlers
     {
         static void RegisterForceJukebox()
@@ -28,9 +29,10 @@ namespace Ts3Agent
             Dispatcher.Register("playlistfirst_force", delegate (Args a) { return FjbRun(a, 2); });
             Dispatcher.Register("jukecouples_force", delegate (Args a) { return FjbRun(a, 3); });
             Dispatcher.Register("jukesilent_force", delegate (Args a) { return FjbRun(a, 4); });
+            Dispatcher.Register("djsilent_force", delegate (Args a) { return FjbRun(a, 5); });
         }
 
-        static readonly string[] kFjbSwitch = { "jukestay", "playlistcancel", "playlistfirst", "jukecouples", "jukesilent" };
+        static readonly string[] kFjbSwitch = { "jukestay", "playlistcancel", "playlistfirst", "jukecouples", "jukesilent", "djsilent" };
         const int kFjbFirstSlot = 115553;
         const BindingFlags kFjbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         delegate void FjbLotFn(Sim s, Lot from, Lot to);
@@ -40,6 +42,7 @@ namespace Ts3Agent
         static bool sFjbSet, sFjbShown;
         static Jukebox sFjbBox;
         static Stereo sFjbStereo;
+        static DJTurntable sFjbDj;
         static List<ISongData> sFjbOld;
         static readonly List<Sim> sFjbHeld = new List<Sim>();
         static Lot sFjbLot;
@@ -125,6 +128,13 @@ namespace Ts3Agent
 
         static void FjbSetup(int part)
         {
+            if (part == 5)
+            {
+                sFjbDj = FjbHome<DJTurntable>();
+                if (sFjbDj.TurnedOn) throw new McpException("setup: the DJ booth is on");
+                if (sFjbDj.SoundBroadcaster != null) FjbDjQuiet();
+                return;
+            }
             sFjbBox = FjbHome<Jukebox>();
             sFjbBox.TurnOff(false);
             switch (part)
@@ -208,11 +218,14 @@ namespace Ts3Agent
                     break;
                 case 4:
                 {
-                    // the reset, a song chosen first, and the wiring of a stereo that is off
+                    // the reset of the jukebox, and the wiring of a stereo that is off
                     j.SetObjectToReset();
                     ((FjbUpgradeFn)FjbFn(typeof(FjbUpgradeFn), sFjbStereo, typeof(Stereo), "UpgradeChangedCallback"))(Upgrade.None, Upgrade.WireHouseWithSpeakers);
                     break;
                 }
+                case 5:
+                    sFjbDj.SetObjectToReset();
+                    break;
             }
         }
 
@@ -242,11 +255,19 @@ namespace Ts3Agent
                     sFjbWhat = "a jukebox and a stereo that are off count as music " + sFjbBug;
                     break;
                 }
+                case 5:
+                    if (sFjbDj.TurnedOn) throw new McpException("setup: the DJ booth is on");
+                    sFjbBug = sFjbDj.SoundBroadcaster != null;
+                    sFjbWhat = "a DJ booth that was reset and is off counts as music " + sFjbBug;
+                    break;
             }
         }
 
+        static void FjbDjQuiet() { ((FjbVoidFn)FjbFn(typeof(FjbVoidFn), sFjbDj, typeof(DJTurntable), "ResetBroadcaster"))(); }
+
         static void FjbUndo()
         {
+            if (sFjbDj != null && !sFjbDj.HasBeenDestroyed && !sFjbDj.TurnedOn) FjbDjQuiet();
             if (sFjbBox != null && !sFjbBox.HasBeenDestroyed)
             {
                 sFjbBox.TurnOff(false);
@@ -263,7 +284,7 @@ namespace Ts3Agent
                 if (sFjbLot != null) FjbTo(s, sFjbBack);
             }
             sFjbHeld.Clear();
-            sFjbBox = null; sFjbStereo = null; sFjbOld = null; sFjbLot = null; sFjbWhat = null;
+            sFjbBox = null; sFjbStereo = null; sFjbDj = null; sFjbOld = null; sFjbLot = null; sFjbWhat = null;
             sFjbBug = sFjbSet = false; sFjbBase = null;
         }
     }

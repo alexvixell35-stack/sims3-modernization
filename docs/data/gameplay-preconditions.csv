@@ -348,3 +348,4 @@ playlistcancel_force,ForceJukeboxHandlers,Live,none (test setup: opens Set Playl
 playlistfirst_force,ForceJukeboxHandlers,Live,none (test setup: starts a playlist),harness,,handler,none
 jukecouples_force,ForceJukeboxHandlers,Live,none (test setup: two Sims dance together to a jukebox),harness,,handler,none
 jukesilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a jukebox and sends EA's upgrade event to a stereo),harness,,handler,none
+djsilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a DJ booth that is off),harness,,handler,none

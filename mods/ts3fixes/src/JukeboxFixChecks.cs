@@ -10,6 +10,7 @@ namespace Ts3Fixes
         public static object PlaylistfirstCheck(string what) { return JbxCheck("playlistfirst", what, kJbxFirst); }
         public static object JukecouplesCheck(string what) { return JbxCheck("jukecouples", what, kJbxCouple); }
         public static object JukesilentCheck(string what) { return JbxCheck("jukesilent", what, kJbxSilent); }
+        public static object DjsilentCheck(string what) { return JbxCheck("djsilent", what, kJbxDj); }
 
         static object JbxCheck(string sw, string what, int would)
         {

@@ -9,6 +9,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.PerformanceObjects;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI;
@@ -17,7 +18,7 @@ using Sims3.UI.View;
 
 namespace Ts3Fixes
 {
-    // Jukebox and stereo (docs/12264). Five switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // Jukebox, stereo and DJ booth (docs/12264). Six switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   jukestay        [115553-115555] on a community lot the jukebox plays on while a Sim of the player's household is still there
@@ -25,15 +26,17 @@ namespace Ts3Fixes
     //   playlistfirst   [115559-115561] a playlist starts with its first song
     //   jukecouples     [115562-115564] couples stop dancing when the jukebox goes off, as they do at a stereo
     //   jukesilent      [115565-115567] a jukebox or stereo that plays nothing does not count as music
+    //   djsilent        [115568-115570] a DJ booth that was reset does not count as music
     public static partial class Fixes
     {
-        const int kJbxStay = 115553, kJbxCancel = 115556, kJbxFirst = 115559, kJbxCouple = 115562, kJbxSilent = 115565;
+        const int kJbxStay = 115553, kJbxCancel = 115556, kJbxFirst = 115559, kJbxCouple = 115562, kJbxSilent = 115565, kJbxDj = 115568;
         const BindingFlags kJbxAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         delegate void JbxVoidFn();
 
         static readonly FieldInfo sJbxAlarm = typeof(Jukebox).GetField("mRepeatSongAlarm", kJbxAll);
         static readonly FieldInfo sJbxQueued = typeof(Jukebox).GetField("mSongQueued", kJbxAll);
         static readonly MethodInfo sJbxNoCaster = typeof(Jukebox).GetMethod("ResetBroadcaster", kJbxAll);
+        static readonly MethodInfo sJbxDjNoCaster = typeof(DJTurntable).GetMethod("ResetBroadcaster", kJbxAll);
 
         static bool JbxTry(string sw, int would)
         {
@@ -71,6 +74,8 @@ namespace Ts3Fixes
                 Patch(typeof(Jukebox), "JukeboxSongComplete", new Type[] { typeof(uint), typeof(ulong), typeof(uint) }, typeof(JbxCompleteHook), "CompleteHook", "CompleteOrig");
                 Patch(typeof(Stereo), "UpgradeChangedCallback", new Type[] { typeof(Upgrade), typeof(Upgrade) }, typeof(JbxUpgradeHook), "UpgradeHook", "UpgradeOrig");
             }
+            if (ShortcutOn("djsilent"))
+                Patch(typeof(DJTurntable), "DoReset", new Type[] { typeof(GameObject).GetNestedType("ResetInformation", nested) }, typeof(JbxDjHook), "DjResetHook", "DjResetOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -148,14 +153,15 @@ namespace Ts3Fixes
                     Jukebox j = GameObject.GetObject<Jukebox>(objGuid);
                     if (j == null) return r;
                     bool playing = j.JukeboxState == Jukebox.JukeBoxStates.SongsPlaylistRepeat || j.JukeboxState == Jukebox.JukeBoxStates.SongsPlaylistStart;
-                    sJbxNext.Remove(objGuid.Value);
                     if (sJbxEnd == 1)
                     {
+                        sJbxNext.Remove(objGuid.Value);
                         if (playing && r != null && r.Count > 1) sJbxNext[objGuid.Value] = -1;
                         return r;
                     }
                     if (currentPlayList == null || currentPlayList.Count == 0 || !JbxTry("playlistcancel", kJbxCancel)) return r;
-                    if (playing) sJbxNext[objGuid.Value] = j.PlayListPointer;
+                    // At 0 with a place already kept, the 0 comes from an earlier "Set Playlist" during the same song: that place still counts.
+                    if (playing && !(j.PlayListPointer == 0 && sJbxNext.ContainsKey(objGuid.Value))) sJbxNext[objGuid.Value] = j.PlayListPointer;
                     PatchCounters()[kJbxCancel + 1]++;
                     return currentPlayList;
                 }
@@ -304,6 +310,26 @@ namespace Ts3Fixes
                 catch (Exception e) { JbxError("jukesilent", kJbxSilent, e); }
             }
             public void UpgradeOrig(Upgrade oldUpgrade, Upgrade newUpgrade) { }
+        }
+
+        // ---- djsilent ----------------------------------------------------------------------------------------------------
+
+        public class JbxDjHook
+        {
+            // EA's reset turns the booth off, ends its two broadcasts (music, watching the DJ) and starts both again. StartMusic starts them anyway.
+            public void DjResetHook(object resetInformation)
+            {
+                DjResetOrig(resetInformation);
+                try
+                {
+                    DJTurntable t = (DJTurntable)(object)this;
+                    if (t.TurnedOn || t.SoundBroadcaster == null || !JbxTry("djsilent", kJbxDj)) return;
+                    ((JbxVoidFn)Bind(typeof(JbxVoidFn), t, sJbxDjNoCaster))();
+                    JbxDone(t.SoundBroadcaster == null, kJbxDj);
+                }
+                catch (Exception e) { JbxError("djsilent", kJbxDj, e); }
+            }
+            public void DjResetOrig(object resetInformation) { }  // EA's type is protected
         }
     }
 }
