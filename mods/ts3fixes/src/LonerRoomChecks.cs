@@ -26,7 +26,7 @@ namespace Ts3Fixes
             bool on = ShortcutOn("lonerroom");
             sLrCalls = 0;
             string sw = "(switch " + (on ? "on" : "off") + ")";
-            string counts = "corrected 32872=" + c[kLrFixed] + ", would 32873=" + c[kLrWould] + ", seen 32874=" + c[kLrSeen] + ", errors 32875=" + c[kLrErrors];
+            string counts = "corrected 32872=" + c[kLrFixed] + ", would 32873=" + c[kLrWould1520] + ", seen 32874=" + c[kLrSeen] + ", errors 32875=" + c[kLrErrors];
             string line;
             if (what == "result") { line = "lonerroom result " + sw + ": " + counts; DiagLine(line); return line; }
             if (what == "run")
@@ -61,14 +61,14 @@ namespace Ts3Fixes
                         if (!actor.TraitManager.HasElement(TraitNames.Loner)) { added = actor.TraitManager.AddElement(TraitNames.Loner); if (!added) break; }
                         try
                         {
-                            int f0 = c[kLrFixed], w0 = c[kLrWould], e0 = c[kLrErrors], n = 0;
+                            int f0 = c[kLrFixed], w0 = c[kLrWould1520], e0 = c[kLrErrors], n = 0;
                             foreach (InteractionObjectPair iop in o.Interactions)
                             {
                                 if (iop == null || iop.Tradeoff == null) continue;
                                 if (++n > 40) break;
                                 try { actor.Autonomy.CalculateScoreForObjectInteraction(iop); } catch (ResetException) { throw; } catch (Exception) { }
                             }
-                            int f = c[kLrFixed] - f0, w = c[kLrWould] - w0, e = c[kLrErrors] - e0;
+                            int f = c[kLrFixed] - f0, w = c[kLrWould1520] - w0, e = c[kLrErrors] - e0;
                             if (f == 0 && w == 0 && e == 0) continue; // every pair scored 0 here: try another object
                             string v = e > 0 ? "UNEXPECTED" : !on && w > 0 && f == 0 ? "BROKEN" : on && f > 0 && w == 0 ? "FIXED" : "UNEXPECTED";
                             line = "lonerroom check " + sw + ": actor " + actor.FullName + (added ? " (trait added)" : "") + ", object " + o.GetType().Name + ", Sims in actor room " + nA + ", in object room " + nB

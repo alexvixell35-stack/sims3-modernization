@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // Check: LonerRoomChecks.cs.
     public static partial class Fixes
     {
-        const int kLrFixed = 32872, kLrWould = 32873, kLrSeen = 32874, kLrErrors = 32875;
+        const int kLrFixed = 32872, kLrWould1520 = 32873, kLrSeen = 32874, kLrErrors = 32875;
         static int sLrCalls;
         static bool sLrOn;
 
@@ -80,7 +80,7 @@ namespace Ts3Fixes
                 if (bed != null && bed.LotCurrent == lot && bed.RoomId == tr) b += TraitTuning.LonerTraitAdvertisingMultiplier;
                 float f = LrFactor(b, nEa, nObj, TraitTuning.LonerTraitAdvertisingMultiplierForSims, TraitTuning.LonerTraitAdvertisingMultiplierForSimsMax);
                 if (f == 1f) return score;
-                if (!sLrOn) { c[kLrWould]++; return score; }
+                if (!sLrOn) { c[kLrWould1520]++; return score; }
                 c[kLrFixed]++;
                 return score * f;
             }
