@@ -11,7 +11,7 @@
   calls `EndService` (spare sent off) and hires the desired worker. A spare walks in for one pass only to walk out.
 
 ## Fix (`resortsparewait`, default ON)
-- Hook on `ResortWorker.FindAssignmentForObject` (`ResortSpareWait.cs`, `RswHook`), installed only when the switch is on at load.
+- Hook on `ResortWorker.FindAssignmentForObject` (`ResortSpareWait.cs`, `RswHook1438`), installed only when the switch is on at load.
 - The case: EA's gates hold (object in world, current shift, open resort, owned or visited lot, no moonlighting Sim), nobody works the
   object, the desired worker is in the pool and its `CreatedSim` is on this object's lot. Then the call returns false once (the object
   waits this pass). Counted per object: on the next pass EA's code runs as it is (spare hired if the desired worker is still there).

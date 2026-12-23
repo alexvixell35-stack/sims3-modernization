@@ -38,7 +38,7 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("resortsparewait")) return;
             if (sRswPool == null) { ShortcutLog("resortsparewait: Service.mPool not found, not patched"); return; }
-            Patch(typeof(ResortWorker), "FindAssignmentForObject", null, typeof(RswHook), "ObjHook", "ObjOrig");
+            Patch(typeof(ResortWorker), "FindAssignmentForObject", null, typeof(RswHook1438), "ObjHook", "ObjOrig");
         }
 
         // Pure (also used by the check): 0 = EA's code, 1 = wait this pass. Waits only in the case and only once per object.
@@ -86,7 +86,7 @@ namespace Ts3Fixes
             return false;
         }
 
-        public class RswHook
+        public class RswHook1438
         {
             public bool ObjHook(ObjectGuid objectGuid, ResortWorker.WorkerInfo info, SetHoursDialog.Shifts newShift, ref ServiceSituation situation, ref Lot assignedLot, ref Sim createdSim)
             {
