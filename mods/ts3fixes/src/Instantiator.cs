@@ -89,6 +89,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetadoptcaller = true;  // ON by default (EA bug fix); petadoptcaller (docs/12288): a pet ordered by phone or computer goes to the Sim who ordered it
         [Tunable] public static bool kRoommatemarkgone = true;  // ON by default (EA bug fix); roommatemarkgone (docs/12288): a roommate who left the list in any way loses the roommate mark; stuck marks heal at load
         [Tunable] public static bool kWoohooresetend = true;  // ON by default (EA bug fix); woohooresetend (docs/12288): WooHoo in a tent, igloo or trailer that a reset broke off stops making passers-by react
+        [Tunable] public static bool kSkipwishsplit = true;  // ON by default (EA bug fix); skipwishsplit (docs/12292): a skipped school day does not grant the wish Skip work, a skipped work day not Skip school
+        [Tunable] public static bool kRepairsmoke = true;  // ON by default (EA bug fix); repairsmoke (docs/12292): karaoke machine and dance sphere keep smoking after a repair that was broken off
+        [Tunable] public static bool kNectarshock = true;  // ON by default (EA bug fix); nectarshock (docs/12292): no electric shock is shown when a repair of the nectar maker is broken off
+        [Tunable] public static bool kChewcancel = true;  // ON by default (EA bug fix); chewcancel (docs/12292): a pet that stops chewing early does not swallow the toy
+        [Tunable] public static bool kDigsitelast = false;  // OFF by default (takes a small gain from the player, EA's intent is open); digsitelast (docs/12292): two Sims at one dig site do not both get the last find
+        [Tunable] public static bool kRaccoonwish = true;  // ON by default (EA bug fix); raccoonwish (docs/12292): Play with a Raccoon also counts when the raccoon began the chase
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

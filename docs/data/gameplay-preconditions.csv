@@ -793,3 +793,9 @@ selfregcancel_force,ForceGradBedsHandlers,Live,none: the active Sim reads a news
 petadoptcaller_force,ForceRoomiePetsHandlers,Live,none: EA's step that hands an adopted kitten over runs for a kitten made for the test (docs/12288 repro),stress,,handler,none
 roommatemarkgone_force,ForceRoomiePetsHandlers,Live,none: two NPCs become roommates in EA's list and one leaves the household (docs/12288 repro),stress,,handler,none
 woohooresetend_force,ForceRoomiePetsHandlers,Live,none: EA's clean-up of a WooHoo order in a tent and a trailer runs without the act (docs/12288 repro),stress,,handler,none
+skipwishsplit_force,ForceOldLeadsHandlers,Live,"none: moves the clock on hour by hour and runs EA's end-of-day handler of a school and a job as skipped days; wishes granted by it are taken out before they are paid (docs/12292 repro)",stress,,handler,none
+repairsmoke_force,ForceOldLeadsHandlers,Live,"none: a broken karaoke machine beside the active Sim, who starts to repair it and is stopped (docs/12292 repro)",stress,,handler,none
+nectarshock_force,ForceOldLeadsHandlers,Live,"none: a broken nectar maker beside the active Sim, who starts to repair it and is stopped (docs/12292 repro)",stress,,handler,none
+chewcancel_force,ForceOldLeadsHandlers,Live,"none: an NPC family gets a cat that chews a toy and is stopped, chance of swallowing 100 % until undo (docs/12292 repro)",stress,,handler,none
+digsitelast_force,ForceOldLeadsHandlers,Live,"none: makes a dig site and takes its finds for the active Sim, undo deletes them (docs/12292 repro)",stress,,handler,none
+raccoonwish_force,ForceOldLeadsHandlers,Live,"none: makes a raccoon that chases the active Sim (docs/12292 repro)",stress,,handler,none

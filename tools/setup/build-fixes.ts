@@ -458,6 +458,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetadoptcaller value="True" />
     <kRoommatemarkgone value="True" />
     <kWoohooresetend value="True" />
+    <kSkipwishsplit value="True" />
+    <kRepairsmoke value="True" />
+    <kNectarshock value="True" />
+    <kChewcancel value="True" />
+    <kDigsitelast value="False" />
+    <kRaccoonwish value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

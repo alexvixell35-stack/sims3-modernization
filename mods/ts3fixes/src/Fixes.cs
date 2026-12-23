@@ -842,6 +842,7 @@ namespace Ts3Fixes
             ApplyUniWeek();            // UniWeek.cs (docs/10601): firstclassnotice, groupstudyseats, studytonekeep, workouttonekeep, reportcardonce, traitkeepneeds, gradefreezekeep, bookgnome, gradestudy, pregclasskeep; hooks only when on at load
             ApplyGradBeds();         // GradBeds.cs (docs/12287): murphyhalffree, gradguestgone, gradsoundonce, movekeeproommates, harpcolouralarm, selfregcancel; hooks only when on at load
             ApplyRoomiePets();         // RoomiePets.cs (docs/12288): petadoptcaller, roommatemarkgone, woohooresetend; hooks only when on at load
+            ApplyOldLeads();         // OldLeads.cs (docs/12292): skipwishsplit, repairsmoke, nectarshock, chewcancel, digsitelast, raccoonwish; hooks only when on at load; after ApplyWishFeedbackKeep and ApplySeasonFix1214 (same methods)
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2258,7 +2259,8 @@ namespace Ts3Fixes
         // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
         // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
         // [116253-116261] petadoptcaller / roommatemarkgone / woohooresetend (RoomiePets.cs, docs/12288; block 116253-116282): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116293;
+        // [116293-116310] skipwishsplit / repairsmoke / nectarshock / chewcancel / digsitelast / raccoonwish (OldLeads.cs, docs/12292; block 116293-116322): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116323;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -4536,6 +4538,12 @@ namespace Ts3Fixes
                 case "traitlearnemptyhh": return Instantiator.kTraitLearnEmptyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "npcanimalbigpark": return Instantiator.kNpcAnimalBigPark;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
                 case "occultpopdenom": return Instantiator.kOccultPopDenom;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
+                case "skipwishsplit": return Instantiator.kSkipwishsplit;  // OldLeads.cs (docs/12292): a skipped school day does not grant the wish Skip work, a skipped work day not Skip school, ON (EA bug fix)
+                case "repairsmoke": return Instantiator.kRepairsmoke;  // OldLeads.cs (docs/12292): karaoke machine and dance sphere keep smoking after a repair that was broken off, ON (EA bug fix)
+                case "nectarshock": return Instantiator.kNectarshock;  // OldLeads.cs (docs/12292): no electric shock is shown when a repair of the nectar maker is broken off, ON (EA bug fix)
+                case "chewcancel": return Instantiator.kChewcancel;  // OldLeads.cs (docs/12292): a pet that stops chewing early does not swallow the toy, ON (EA bug fix)
+                case "digsitelast": return Instantiator.kDigsitelast;  // OldLeads.cs (docs/12292): two Sims at one dig site do not both get the last find, OFF (takes a small gain from the player, EA's intent is open)
+                case "raccoonwish": return Instantiator.kRaccoonwish;  // OldLeads.cs (docs/12292): Play with a Raccoon also counts when the raccoon began the chase, ON (EA bug fix)
                 case "mausoleumghostguard": return Instantiator.kMausoleumGhostGuard;  // EA bug fix, ON, no household gate: also keeps a playable ghost out of the NPC household (SpawnPop.cs, docs/2043 §3)
                 case "straycap": return Instantiator.kStrayCap;  // EA cap fix, ON; household and selected pets are never sent home (StrayCap.cs, docs/2051)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;

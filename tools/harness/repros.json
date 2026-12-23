@@ -385999,5 +385999,1903 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "skipwishsplit-force",
+    "bug": "School and Career both send kSkippedWork, and the wishes Skip school and Skip work ask nothing more than that (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: skipwishsplit (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: everyday, base game wishes. A teen who skips school gets the wish Skip work paid, and the other way round. EA's handlers are called for two Sims of the town; the clock goes on to an hour when both days are over; wishes that are granted are taken out again before they are paid. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116293 up). on: 'verdict: FIXED' (fixed 116294 up). errors 116295 = 0.",
+    "switches": [
+      "skipwishsplit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skipwishsplit": false
+        },
+        "mustMatch": "\"skipwishsplit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the clock goes on to an hour when a school day and a work day are over",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own end-of-day handlers run for a skipped school day and a skipped work day with both wishes listening",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkipwishsplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skipwishsplit": true
+        },
+        "mustMatch": "\"skipwishsplit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the clock goes on to an hour when a school day and a work day are over",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own end-of-day handlers run for a skipped school day and a skipped work day with both wishes listening",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkipwishsplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skipwishsplit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skipwishsplit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skipwishsplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skipwishsplit force (switch off): school skipped: Skip school granted True, Skip work granted True; work skipped: Skip work granted True, Skip school granted True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skipwishsplit force (switch on): school skipped: Skip school granted True, Skip work granted False; work skipped: Skip work granted True, Skip school granted False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skipwishsplit force (switch off): school skipped: Skip school granted True, Skip work granted True; work skipped: Skip work granted True, Skip school granted True; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skipwishsplit force (switch on): school skipped: Skip school granted True, Skip work granted False; work skipped: Skip work granted True, Skip school granted False; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skipwishsplit force (switch off): school skipped: Skip school granted True, Skip work granted True; work skipped: Skip work granted True, Skip school granted True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skipwishsplit force (switch on): school skipped: Skip school granted True, Skip work granted False; work skipped: Skip work granted True, Skip school granted False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skipwishsplit\":false": {
+        "match": [
+          "{\"skipwishsplit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skipwishsplit\":true}"
+        ]
+      },
+      "\"skipwishsplit\":true": {
+        "match": [
+          "{\"skipwishsplit\":true}"
+        ],
+        "noMatch": [
+          "{\"skipwishsplit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skipwishsplit result (switch off): would 116293=1, fixed 116294=0, errors 116295=0"
+        ],
+        "noMatch": [
+          "skipwishsplit result (switch on): would 116293=1, fixed 116294=1, errors 116295=0",
+          "skipwishsplit result (switch off): would 116293=0, fixed 116294=0, errors 116295=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skipwishsplit result (switch on): would 116293=1, fixed 116294=1, errors 116295=0"
+        ],
+        "noMatch": [
+          "skipwishsplit result (switch off): would 116293=1, fixed 116294=0, errors 116295=0",
+          "skipwishsplit result (switch on): would 116293=1, fixed 116294=1, errors 116295=2",
+          "skipwishsplit result (switch on): would 116293=1, fixed 116294=0, errors 116295=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "repairsmoke-force",
+    "bug": "the repair of the karaoke machine and of the dance sphere turns the smoke off without asking how the repair ended (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: repairsmoke (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Late Night karaoke machine, Into the Future dance sphere. The Sim is called away in the middle of the repair and the smoke stops, the object is still broken. The dance sphere is not really repaired: only the call its repair makes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116296 up). on: 'verdict: FIXED' (fixed 116297 up). errors 116298 = 0.",
+    "switches": [
+      "repairsmoke"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": false
+        },
+        "mustMatch": "\"repairsmoke\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broken, smoking karaoke machine beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim starts to repair a broken karaoke machine and is stopped; a broken dance sphere gets EA's own stop call",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "off arm: wait until the order is over"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepairsmokeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": true
+        },
+        "mustMatch": "\"repairsmoke\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broken, smoking karaoke machine beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim starts to repair a broken karaoke machine and is stopped; a broken dance sphere gets EA's own stop call",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "on arm: wait until the order is over"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepairsmokeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"repairsmoke force (switch on): repair stopped early, still broken: karaoke machine smokes True, dance sphere smokes True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"repairsmoke force (switch on): repair stopped early, still broken: karaoke machine smokes True, dance sphere smokes True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"repairsmoke force (switch on): repair stopped early, still broken: karaoke machine smokes True, dance sphere smokes True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"repairsmoke\":false": {
+        "match": [
+          "{\"repairsmoke\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"repairsmoke\":true}"
+        ]
+      },
+      "\"repairsmoke\":true": {
+        "match": [
+          "{\"repairsmoke\":true}"
+        ],
+        "noMatch": [
+          "{\"repairsmoke\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0"
+        ],
+        "noMatch": [
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0",
+          "repairsmoke result (switch off): would 116296=0, fixed 116297=0, errors 116298=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0"
+        ],
+        "noMatch": [
+          "repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0",
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=2",
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=0, errors 116298=0"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "repairsmoke_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectarshock-force",
+    "bug": "NectarMaker.Repair.Run shows the electric shock whenever the machine is still broken after the loop (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: nectarshock (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: World Adventures. The Sim is called away in the middle of the repair and is shown getting an electric shock that did not happen. The Sim gets the Handy trait for the test, so a real shock cannot come in between. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116299 up). on: 'verdict: FIXED' (fixed 116300 up). errors 116301 = 0.",
+    "switches": [
+      "nectarshock"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarshock": false
+        },
+        "mustMatch": "\"nectarshock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a broken nectar maker beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim starts to repair a broken nectar maker and is stopped",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "nectarshock_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "nectarshock_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "off arm: wait until the order is over"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarshockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarshock": true
+        },
+        "mustMatch": "\"nectarshock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broken nectar maker beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim starts to repair a broken nectar maker and is stopped",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "nectarshock_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "nectarshock_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "on arm: wait until the order is over"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarshockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarshock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarshock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarshock force (switch off): repair of the nectar maker stopped early: electric shock shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarshock force (switch on): repair of the nectar maker stopped early: electric shock shown False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nectarshock force (switch off): repair of the nectar maker stopped early: electric shock shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarshock force (switch on): repair of the nectar maker stopped early: electric shock shown False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarshock force (switch off): repair of the nectar maker stopped early: electric shock shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nectarshock force (switch on): repair of the nectar maker stopped early: electric shock shown False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nectarshock\":false": {
+        "match": [
+          "{\"nectarshock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarshock\":true}"
+        ]
+      },
+      "\"nectarshock\":true": {
+        "match": [
+          "{\"nectarshock\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarshock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarshock result (switch off): would 116299=1, fixed 116300=0, errors 116301=0"
+        ],
+        "noMatch": [
+          "nectarshock result (switch on): would 116299=1, fixed 116300=1, errors 116301=0",
+          "nectarshock result (switch off): would 116299=0, fixed 116300=0, errors 116301=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarshock result (switch on): would 116299=1, fixed 116300=1, errors 116301=0"
+        ],
+        "noMatch": [
+          "nectarshock result (switch off): would 116299=1, fixed 116300=0, errors 116301=0",
+          "nectarshock result (switch on): would 116299=1, fixed 116300=1, errors 116301=2",
+          "nectarshock result (switch on): would 116299=1, fixed 116300=0, errors 116301=0"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "nectarshock force (switch off): repair of the nectar maker stopped early: electric shock shown True; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "nectarshock_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chewcancel-force",
+    "bug": "CatToy.Chew.Run rolls for swallowing also when the chewing was broken off (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: chewcancel (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Pets. A cat is called away after a moment of chewing and the toy is gone, swallowed. The test sets EA's chance to 100 % and puts it back. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116302 up). on: 'verdict: FIXED' (fixed 116303 up). errors 116304 = 0.",
+    "switches": [
+      "chewcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chewcancel": false
+        },
+        "mustMatch": "\"chewcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat for an NPC family, a cat toy beside it",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a cat starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "chewcancel_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "chewcancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "off arm: wait until the order is over"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChewcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chewcancel": true
+        },
+        "mustMatch": "\"chewcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat for an NPC family, a cat toy beside it",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a cat starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "chewcancel_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "chewcancel_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "on arm: wait until the order is over"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChewcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chewcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chewcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chewcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chewcancel force (switch off): chewing stopped early, swallowing at 100 %: the toy is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chewcancel force (switch on): chewing stopped early, swallowing at 100 %: the toy is gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chewcancel force (switch off): chewing stopped early, swallowing at 100 %: the toy is gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chewcancel force (switch on): chewing stopped early, swallowing at 100 %: the toy is gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chewcancel force (switch off): chewing stopped early, swallowing at 100 %: the toy is gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chewcancel force (switch on): chewing stopped early, swallowing at 100 %: the toy is gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chewcancel\":false": {
+        "match": [
+          "{\"chewcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chewcancel\":true}"
+        ]
+      },
+      "\"chewcancel\":true": {
+        "match": [
+          "{\"chewcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"chewcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chewcancel result (switch off): would 116302=1, fixed 116303=0, errors 116304=0"
+        ],
+        "noMatch": [
+          "chewcancel result (switch on): would 116302=1, fixed 116303=1, errors 116304=0",
+          "chewcancel result (switch off): would 116302=0, fixed 116303=0, errors 116304=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chewcancel result (switch on): would 116302=1, fixed 116303=1, errors 116304=0"
+        ],
+        "noMatch": [
+          "chewcancel result (switch off): would 116302=1, fixed 116303=0, errors 116304=0",
+          "chewcancel result (switch on): would 116302=1, fixed 116303=1, errors 116304=2",
+          "chewcancel result (switch on): would 116302=1, fixed 116303=0, errors 116304=0"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "chewcancel force (switch off): chewing stopped early, swallowing at 100 %: the toy is gone True; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "chewcancel_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "digsitelast-force",
+    "bug": "DigSite.ExcavateSomething gives a find also when the count has reached 0 during the animation of a second Sim (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: digsitelast (default off: the build needs kDigsitelast on), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: World Adventures, two Sims at one dig site. Both end their animation after the last find was taken, and the second gets one more. The switch is OFF by default: the package has to be built with kDigsitelast on, because the hook goes in at load only then. One Sim stands for both diggers; nobody really digs. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116305 up). on: 'verdict: FIXED' (fixed 116306 up). errors 116307 = 0.",
+    "switches": [
+      "digsitelast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitelast": false
+        },
+        "mustMatch": "\"digsitelast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to place",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a dig site with two finds, EA's find call three times",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigsitelastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitelast": true
+        },
+        "mustMatch": "\"digsitelast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to place",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a dig site with two finds, EA's find call three times",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DigsitelastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitelast": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "digsitelast": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "digsitelast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"digsitelast\":false": {
+        "match": [
+          "{\"digsitelast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"digsitelast\":true}"
+        ]
+      },
+      "\"digsitelast\":true": {
+        "match": [
+          "{\"digsitelast\":true}"
+        ],
+        "noMatch": [
+          "{\"digsitelast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "digsitelast result (switch off): would 116305=1, fixed 116306=0, errors 116307=0"
+        ],
+        "noMatch": [
+          "digsitelast result (switch on): would 116305=1, fixed 116306=1, errors 116307=0",
+          "digsitelast result (switch off): would 116305=0, fixed 116306=0, errors 116307=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "digsitelast result (switch on): would 116305=1, fixed 116306=1, errors 116307=0"
+        ],
+        "noMatch": [
+          "digsitelast result (switch off): would 116305=1, fixed 116306=0, errors 116307=0",
+          "digsitelast result (switch on): would 116305=1, fixed 116306=1, errors 116307=2",
+          "digsitelast result (switch on): would 116305=1, fixed 116306=0, errors 116307=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "raccoonwish-force",
+    "bug": "Sim.ChasePlay.RunPostChaseBehavior names the chased Sim twice in the second event, so the wish never sees the raccoon that began the chase (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: raccoonwish (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Pets, wish Play with a Raccoon. Only the round in which the raccoon chases is read: in a later round the two can swap roles, and then EA grants the wish without the fix. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116308 up). on: 'verdict: FIXED' (fixed 116309 up). errors 116310 = 0.",
+    "switches": [
+      "raccoonwish"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raccoonwish": false
+        },
+        "mustMatch": "\"raccoonwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a raccoon beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a raccoon chases the active Sim in play",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "raccoonwish_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off arm: wait until the order is over"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaccoonwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raccoonwish": true
+        },
+        "mustMatch": "\"raccoonwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a raccoon beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a raccoon chases the active Sim in play",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "raccoonwish_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on arm: wait until the order is over"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaccoonwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raccoonwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raccoonwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "raccoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"raccoonwish force (switch off): a raccoon chased the active Sim in play: Play with a Raccoon granted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raccoonwish force (switch on): a raccoon chased the active Sim in play: Play with a Raccoon granted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"raccoonwish force (switch off): a raccoon chased the active Sim in play: Play with a Raccoon granted False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"raccoonwish force (switch on): a raccoon chased the active Sim in play: Play with a Raccoon granted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raccoonwish force (switch off): a raccoon chased the active Sim in play: Play with a Raccoon granted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"raccoonwish force (switch on): a raccoon chased the active Sim in play: Play with a Raccoon granted True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"raccoonwish\":false": {
+        "match": [
+          "{\"raccoonwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"raccoonwish\":true}"
+        ]
+      },
+      "\"raccoonwish\":true": {
+        "match": [
+          "{\"raccoonwish\":true}"
+        ],
+        "noMatch": [
+          "{\"raccoonwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raccoonwish result (switch off): would 116308=1, fixed 116309=0, errors 116310=0"
+        ],
+        "noMatch": [
+          "raccoonwish result (switch on): would 116308=1, fixed 116309=1, errors 116310=0",
+          "raccoonwish result (switch off): would 116308=0, fixed 116309=0, errors 116310=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "raccoonwish result (switch on): would 116308=1, fixed 116309=1, errors 116310=0"
+        ],
+        "noMatch": [
+          "raccoonwish result (switch off): would 116308=1, fixed 116309=0, errors 116310=0",
+          "raccoonwish result (switch on): would 116308=1, fixed 116309=1, errors 116310=2",
+          "raccoonwish result (switch on): would 116308=1, fixed 116309=0, errors 116310=0"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "raccoonwish force (switch off): a raccoon chased the active Sim in play: Play with a Raccoon granted False; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "raccoonwish_force: nothing to read yet"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oldleads-save",
+    "bug": "A repair that was broken off has to leave a normal broken object in the save (docs/12292)",
+    "fix": "ts3fixes OldLeads.cs: repairsmoke (default on, EA bug fix), docs/12292",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. A repair of the karaoke machine is stopped with the fix on, the world is saved and loaded. None of the six fixes saves anything of its own. Whether EA lets a broken machine smoke again after a load is not known: it is printed, not judged. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "After the load the karaoke machine is there, broken, and nobody holds it. No script error.",
+    "switches": [
+      "repairsmoke"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": true
+        },
+        "mustMatch": "\"repairsmoke\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a broken, smoking karaoke machine beside the active Sim",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim starts to repair a broken karaoke machine and is stopped; a broken dance sphere gets EA's own stop call",
+        "timeoutS": 90,
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "act"
+          },
+          "all": [
+            {
+              "path": "stopped",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "repairsmoke_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "on arm: wait until the order is over"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepairsmokeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-oldleads1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-oldleads1.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-oldleads1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-oldleads1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "mustMatch": "afterload \\(switch on\\): the karaoke machine is there True, broken True, in use False",
+        "note": "the machine in the loaded world"
+      },
+      {
+        "cmd": "repairsmoke_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-oldleads1"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch save"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "repairsmoke": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"repairsmoke force (switch on): repair stopped early, still broken: karaoke machine smokes True, dance sphere smokes True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"repairsmoke force (switch on): repair stopped early, still broken: karaoke machine smokes True, dance sphere smokes True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0"
+        ],
+        "noMatch": [
+          "repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0",
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=2",
+          "repairsmoke result (switch on): would 116296=1, fixed 116297=0, errors 116298=0"
+        ]
+      },
+      "\"repairsmoke\":true": {
+        "match": [
+          "{\"repairsmoke\":true}"
+        ],
+        "noMatch": [
+          "{\"repairsmoke\":false}"
+        ]
+      },
+      "verdict: ": {
+        "match": [
+          "repairsmoke force (switch off): repair stopped early, still broken: karaoke machine smokes False, dance sphere smokes False; would 2, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "repairsmoke_force: nothing to read yet"
+        ]
+      },
+      "afterload \\(switch on\\): the karaoke machine is there True, broken True, in use False": {
+        "match": [
+          "repairsmoke afterload (switch on): the karaoke machine is there True, broken True, in use False; smokes True"
+        ],
+        "noMatch": [
+          "repairsmoke afterload (switch on): the karaoke machine is there False",
+          "repairsmoke afterload (switch on): the karaoke machine is there True, broken True, in use True; smokes True"
+        ]
+      }
+    }
   }
 ]
