@@ -49,6 +49,7 @@ namespace Ts3Fixes
 
         static void ApplyDiverMermaid()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sDvmDown.Clear(); };  // dives of the game played before
             if (ShortcutOn("mermaidleaveboat"))
                 Patch(typeof(SimRoutingComponent), "SimShouldEnterWaterThroughLadder", new Type[] { typeof(Sim) }, typeof(DvmLadderHook), "LadderHook", "LadderOrig");
             if (ShortcutOn("mermaidleaveboat"))

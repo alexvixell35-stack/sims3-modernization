@@ -46,3 +46,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Another save in the same session
+
+What was noted about a running dive is forgotten when the world is left, so a save made under water no longer takes over the order of the game played before. Read in the code, not tried in the game.
