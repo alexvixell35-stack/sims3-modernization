@@ -339364,5 +339364,1034 @@
         ]
       }
     }
+  },
+  {
+    "id": "catchguests-force",
+    "bug": "PlayCatchPickUpBall.GetValidCatchCandidates asks for a partner who is NOT greeted on the lot, while the seesaw asks for a greeted one: an invited guest can never be asked to play catch (docs/12261)",
+    "fix": "ts3fixes YardPlay.cs: catchguests (default on, EA bug fix), docs/12261",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a friend is let in, a ball lies on the lawn, \"Play catch\" lists only the family. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115493 up). on: 'verdict: FIXED' (fixed 115494 up). errors 115495 = 0.",
+    "switches": [
+      "catchguests"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catchguests": false
+        },
+        "mustMatch": "\"catchguests\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a ball on the home lot and a townsperson beside it"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's list of partners is read before and after the visitor is greeted"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catchguests": true
+        },
+        "mustMatch": "\"catchguests\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a ball on the home lot and a townsperson beside it"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's list of partners is read before and after the visitor is greeted"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatchguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catchguests": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catchguests": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "catchguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"catchguests force (switch off): a visitor beside the ball: may be asked before he is let in True, after it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catchguests force (switch on): a visitor beside the ball: may be asked before he is let in False, after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"catchguests force (switch off): a visitor beside the ball: may be asked before he is let in True, after it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"catchguests force (switch on): a visitor beside the ball: may be asked before he is let in False, after it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catchguests force (switch off): a visitor beside the ball: may be asked before he is let in True, after it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"catchguests force (switch on): a visitor beside the ball: may be asked before he is let in False, after it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"catchguests\":false": {
+        "match": [
+          "{\"catchguests\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"catchguests\":true}"
+        ]
+      },
+      "\"catchguests\":true": {
+        "match": [
+          "{\"catchguests\":true}"
+        ],
+        "noMatch": [
+          "{\"catchguests\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "catchguests result (switch off): would 115493=1, fixed 115494=0, errors 115495=0"
+        ],
+        "noMatch": [
+          "catchguests result (switch on): would 115493=1, fixed 115494=1, errors 115495=0",
+          "catchguests result (switch off): would 115493=0, fixed 115494=0, errors 115495=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "catchguests result (switch on): would 115493=1, fixed 115494=1, errors 115495=0"
+        ],
+        "noMatch": [
+          "catchguests result (switch off): would 115493=1, fixed 115494=0, errors 115495=0",
+          "catchguests result (switch on): would 115493=1, fixed 115494=1, errors 115495=2",
+          "catchguests result (switch on): would 115493=1, fixed 115494=0, errors 115495=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "timeoutneeds-force",
+    "bug": "DoTimeOut ends itself for a starving child with HigherPriorityNext and then reads that as breaking the time-out: 10 more trouble points and a new scolding each time (docs/12261)",
+    "fix": "ts3fixes YardPlay.cs: timeoutneeds (default on, EA bug fix), docs/12261",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a starving child is put in time-out beside an adult; it is scolded again and again and gets harder punishments. Needs Generations. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115496 up). on: 'verdict: FIXED' (fixed 115497 up). errors 115498 = 0.",
+    "switches": [
+      "timeoutneeds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Child"
+        },
+        "setup": true,
+        "waitS": 15,
+        "note": "a child in the household of the player"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutneeds": false
+        },
+        "mustMatch": "\"timeoutneeds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a starving child of the household and an adult beside it"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: the child gets EA's time-out"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TimeoutneedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutneeds": true
+        },
+        "mustMatch": "\"timeoutneeds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a starving child of the household and an adult beside it"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: the child gets EA's time-out"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TimeoutneedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutneeds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutneeds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "timeoutneeds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"timeoutneeds force (switch off): a starving child left the time-out beside an adult: more trouble points True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timeoutneeds force (switch on): a starving child left the time-out beside an adult: more trouble points False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"timeoutneeds force (switch off): a starving child left the time-out beside an adult: more trouble points True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"timeoutneeds force (switch on): a starving child left the time-out beside an adult: more trouble points False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timeoutneeds force (switch off): a starving child left the time-out beside an adult: more trouble points True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"timeoutneeds force (switch on): a starving child left the time-out beside an adult: more trouble points False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"timeoutneeds\":false": {
+        "match": [
+          "{\"timeoutneeds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"timeoutneeds\":true}"
+        ]
+      },
+      "\"timeoutneeds\":true": {
+        "match": [
+          "{\"timeoutneeds\":true}"
+        ],
+        "noMatch": [
+          "{\"timeoutneeds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "timeoutneeds result (switch off): would 115496=1, fixed 115497=0, errors 115498=0"
+        ],
+        "noMatch": [
+          "timeoutneeds result (switch on): would 115496=1, fixed 115497=1, errors 115498=0",
+          "timeoutneeds result (switch off): would 115496=0, fixed 115497=0, errors 115498=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "timeoutneeds result (switch on): would 115496=1, fixed 115497=1, errors 115498=0"
+        ],
+        "noMatch": [
+          "timeoutneeds result (switch off): would 115496=1, fixed 115497=0, errors 115498=0",
+          "timeoutneeds result (switch on): would 115496=1, fixed 115497=1, errors 115498=2",
+          "timeoutneeds result (switch on): would 115496=1, fixed 115497=0, errors 115498=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bakesalestay-force",
+    "bug": "BrowseOrPurchaseFromSim.Run sends every buyer home who bought nothing, also a Sim of the player (docs/12261)",
+    "fix": "ts3fixes YardPlay.cs: bakesalestay (default on, EA bug fix), docs/12261",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim walks up to a bake sale by himself, finds it too dear and leaves the lot. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115499 up). on: 'verdict: FIXED' (fixed 115500 up). errors 115501 = 0.",
+    "switches": [
+      "bakesalestay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalestay": false
+        },
+        "mustMatch": "\"bakesalestay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bake sale of a townsperson with prices nobody pays"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "off arm: a Sim of the player gets EA's own-choice order to buy"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalestay": true
+        },
+        "mustMatch": "\"bakesalestay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bake sale of a townsperson with prices nobody pays"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "on arm: a Sim of the player gets EA's own-choice order to buy"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalestay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalestay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bakesalestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalestay force (switch off): a Sim of the player found the bake sale too dear: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalestay force (switch on): a Sim of the player found the bake sale too dear: sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bakesalestay force (switch off): a Sim of the player found the bake sale too dear: sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalestay force (switch on): a Sim of the player found the bake sale too dear: sent home False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalestay force (switch off): a Sim of the player found the bake sale too dear: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bakesalestay force (switch on): a Sim of the player found the bake sale too dear: sent home False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bakesalestay\":false": {
+        "match": [
+          "{\"bakesalestay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalestay\":true}"
+        ]
+      },
+      "\"bakesalestay\":true": {
+        "match": [
+          "{\"bakesalestay\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalestay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bakesalestay result (switch off): would 115499=1, fixed 115500=0, errors 115501=0"
+        ],
+        "noMatch": [
+          "bakesalestay result (switch on): would 115499=1, fixed 115500=1, errors 115501=0",
+          "bakesalestay result (switch off): would 115499=0, fixed 115500=0, errors 115501=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bakesalestay result (switch on): would 115499=1, fixed 115500=1, errors 115501=0"
+        ],
+        "noMatch": [
+          "bakesalestay result (switch off): would 115499=1, fixed 115500=0, errors 115501=0",
+          "bakesalestay result (switch on): would 115499=1, fixed 115500=1, errors 115501=2",
+          "bakesalestay result (switch on): would 115499=1, fixed 115500=0, errors 115501=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toyfootprint-force",
+    "bug": "EnableFootprintAndPushSims blocks the floor also when a Sim could not be pushed away; the four orders at peg box and xylophone then give up, and their Cleanup frees the floor only after a start that worked (docs/12261)",
+    "fix": "ts3fixes YardPlay.cs: toyfootprint (default on, EA bug fix), docs/12261",
+    "save": "Baseline-BP-Spring",
+    "note": "The state of the failed start is set by the test (floor blocked, pegs made, order never begun), then EA's own Cleanup runs. That a Sim cannot be pushed away is not played out. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115502 up). on: 'verdict: FIXED' (fixed 115503 up). errors 115504 = 0.",
+    "switches": [
+      "toyfootprint"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyfootprint": false
+        },
+        "mustMatch": "\"toyfootprint\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a peg box and a xylophone"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: four orders are cleaned up in the state in which EA's start gives up"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyfootprint": true
+        },
+        "mustMatch": "\"toyfootprint\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a peg box and a xylophone"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: four orders are cleaned up in the state in which EA's start gives up"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyfootprint": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toyfootprint": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toyfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toyfootprint force (switch off): four starts that failed: sides still blocked 4, pegs left over 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyfootprint force (switch on): four starts that failed: sides still blocked 0, pegs left over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toyfootprint force (switch off): four starts that failed: sides still blocked 4, pegs left over 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toyfootprint force (switch on): four starts that failed: sides still blocked 0, pegs left over 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyfootprint force (switch off): four starts that failed: sides still blocked 4, pegs left over 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toyfootprint force (switch on): four starts that failed: sides still blocked 0, pegs left over 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toyfootprint\":false": {
+        "match": [
+          "{\"toyfootprint\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toyfootprint\":true}"
+        ]
+      },
+      "\"toyfootprint\":true": {
+        "match": [
+          "{\"toyfootprint\":true}"
+        ],
+        "noMatch": [
+          "{\"toyfootprint\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toyfootprint result (switch off): would 115502=1, fixed 115503=0, errors 115504=0"
+        ],
+        "noMatch": [
+          "toyfootprint result (switch on): would 115502=1, fixed 115503=1, errors 115504=0",
+          "toyfootprint result (switch off): would 115502=0, fixed 115503=0, errors 115504=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toyfootprint result (switch on): would 115502=1, fixed 115503=1, errors 115504=0"
+        ],
+        "noMatch": [
+          "toyfootprint result (switch off): would 115502=1, fixed 115503=0, errors 115504=0",
+          "toyfootprint result (switch on): would 115502=1, fixed 115503=1, errors 115504=2",
+          "toyfootprint result (switch on): would 115502=1, fixed 115503=0, errors 115504=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bakesalereturn-force",
+    "bug": "ArgueWithBully.Run sends the seller back to the table when he gives in, and forgets him when he fights, also when he wins (docs/12261)",
+    "fix": "ts3fixes YardPlay.cs: bakesalereturn (default on, EA bug fix), docs/12261",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a child defends the cash box, wins, and stands around; the sale is over. The chances of fight and win are set to 1 for the test. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115505 up). on: 'verdict: FIXED' (fixed 115506 up). errors 115507 = 0.",
+    "switches": [
+      "bakesalereturn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalereturn": false
+        },
+        "mustMatch": "\"bakesalereturn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bake sale with a seller and somebody he dislikes"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 170,
+        "note": "off arm: the other gets EA's order to steal the money"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalereturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalereturn": true
+        },
+        "mustMatch": "\"bakesalereturn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bake sale with a seller and somebody he dislikes"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 170,
+        "note": "on arm: the other gets EA's order to steal the money"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BakesalereturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalereturn": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bakesalereturn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bakesalereturn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bakesalereturn force (switch off): a seller won the fight over the bake sale: back at the table False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalereturn force (switch on): a seller won the fight over the bake sale: back at the table True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bakesalereturn force (switch off): a seller won the fight over the bake sale: back at the table False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bakesalereturn force (switch on): a seller won the fight over the bake sale: back at the table True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bakesalereturn force (switch off): a seller won the fight over the bake sale: back at the table False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bakesalereturn force (switch on): a seller won the fight over the bake sale: back at the table True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bakesalereturn\":false": {
+        "match": [
+          "{\"bakesalereturn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalereturn\":true}"
+        ]
+      },
+      "\"bakesalereturn\":true": {
+        "match": [
+          "{\"bakesalereturn\":true}"
+        ],
+        "noMatch": [
+          "{\"bakesalereturn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bakesalereturn result (switch off): would 115505=1, fixed 115506=0, errors 115507=0"
+        ],
+        "noMatch": [
+          "bakesalereturn result (switch on): would 115505=1, fixed 115506=1, errors 115507=0",
+          "bakesalereturn result (switch off): would 115505=0, fixed 115506=0, errors 115507=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bakesalereturn result (switch on): would 115505=1, fixed 115506=1, errors 115507=0"
+        ],
+        "noMatch": [
+          "bakesalereturn result (switch off): would 115505=1, fixed 115506=0, errors 115507=0",
+          "bakesalereturn result (switch on): would 115505=1, fixed 115506=1, errors 115507=2",
+          "bakesalereturn result (switch on): would 115505=1, fixed 115506=0, errors 115507=0"
+        ]
+      }
+    }
   }
 ]

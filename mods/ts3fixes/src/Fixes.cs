@@ -796,6 +796,7 @@ namespace Ts3Fixes
             ApplyEatoutMeals();        // EatoutMeals.cs (docs/12259): bistrochefloop, eatoutsidenotable, reviewgroupmeal, dinerfreefunds, bistrolastorder; hooks only when on at load
             ApplySchoolDays();         // SchoolDays.cs (docs/9702): schoolmovekeep, homeworkbed, homeworkwithcount, schoolstaylate, schoolclubdone, schoolresetday, detentionhome; hooks only when on at load
             ApplyMagicHomework();      // MagicHomework.cs (docs/10402): magichomework, magichomeworkreset; hooks only when on at load
+            ApplyYardPlay();           // YardPlay.cs (docs/12261): catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn; each hook only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2157,7 +2158,8 @@ namespace Ts3Fixes
         // [84040-84060] schoolmovekeep / homeworkbed / homeworkwithcount / schoolstaylate / schoolclubdone / schoolresetday / detentionhome (SchoolDays.cs, docs/9702; block 84040-84079): would / fixed / errors each, in that order.
         // [91120-91122] magichomework (MagicHomework.cs, docs/10402; block 91120-91179): would / fixed / errors each, in that order.
         // [115490-115492] magichomeworkreset (MagicHomework.cs, docs/10402): would / fixed / errors, in that order.
-        const int kCounterSlots = 115493;
+        // [115493-115507] catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn (YardPlay.cs, docs/12261; block 115493-115522): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115523;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3133,6 +3135,11 @@ namespace Ts3Fixes
                 case "detentionhome": return Instantiator.kDetentionhome;  // SchoolDays.cs (docs/9702): a pupil goes home after detention, ON (EA bug fix)
                 case "magichomework": return Instantiator.kMagichomework;  // MagicHomework.cs (docs/10402): homework that a witch teen finishes by magic counts as finished, ON (EA bug fix)
                 case "magichomeworkreset": return Instantiator.kMagichomeworkreset;  // MagicHomework.cs (docs/10402): what a homework finished by magic leaves behind no longer finishes the next one at once, ON (EA bug fix)
+                case "catchguests": return Instantiator.kCatchguests;  // YardPlay.cs (docs/12261): a greeted guest can be asked to play catch, as at the seesaw, ON (EA bug fix)
+                case "timeoutneeds": return Instantiator.kTimeoutneeds;  // YardPlay.cs (docs/12261): a child who leaves a time-out for an extreme need or a fire is not punished for it, ON (EA bug fix)
+                case "bakesalestay": return Instantiator.kBakesalestay;  // YardPlay.cs (docs/12261): a Sim of the player is not sent home after buying nothing at a bake sale, ON (EA bug fix)
+                case "toyfootprint": return Instantiator.kToyfootprint;  // YardPlay.cs (docs/12261): the peg box and the xylophone free their floor again after a failed start, ON (EA bug fix)
+                case "bakesalereturn": return Instantiator.kBakesalereturn;  // YardPlay.cs (docs/12261): a seller who won the fight over the bake sale goes back to the table, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

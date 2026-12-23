@@ -596,3 +596,8 @@ doorlinecancel_force,ForceJobBitsHandlers,Live,none (no forced repro: the step o
 drugstextsim_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC doctor and a patient; gives the patient the trial drug that knocks out",stress,,handler,none
 donatetext_force,ForceJobBitsHandlers,Live,none (no forced repro: the step only says so),stress,,handler,none
 careeruiskip_force,ForceJobBitsHandlers,Live,"none (forced repro, test set-up): an NPC with a job; asks for the panel numbers of the NPC",stress,,handler,none
+catchguests_force,ForceYardPlayHandlers,Live,"none: a ball and a townsperson are placed and EA's list of partners is read (docs/12261 repro)",stress,"an adult of the player on a residential lot; an idle adult townsperson",handler,none
+timeoutneeds_force,ForceYardPlayHandlers,Live,"none: a child is made starving and gets EA's time-out (docs/12261 repro)",stress,"a child or teen and an adult of the player on one lot (Generations)",handler,none
+bakesalestay_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to buy is given (docs/12261 repro)",stress,"an adult of the player on a residential lot; an idle adult townsperson (World Adventures)",handler,none
+toyfootprint_force,ForceYardPlayHandlers,Live,"none: a peg box and a xylophone are placed and EA's orders are cleaned up (docs/12261 repro)",stress,"an idle adult townsperson",handler,none
+bakesalereturn_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to steal the money is given (docs/12261 repro)",stress,"two idle adult townspeople of different households (World Adventures)",handler,none

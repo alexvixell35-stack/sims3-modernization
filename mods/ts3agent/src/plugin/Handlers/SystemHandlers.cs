@@ -104,6 +104,7 @@ namespace Ts3Agent
             RegisterForceEatoutMeals(); // ForceEatoutMealsHandlers.cs, repros bistrochefloop-force, eatoutsidenotable-force, reviewgroupmeal-force, dinerfreefunds-force (docs/12259)
             RegisterForceSchoolDays(); // ForceSchoolDaysHandlers.cs, repros schoolmovekeep-force, homeworkbed-force, homeworkwithcount-force, schoolstaylate-force, schoolclubdone-force, schoolresetday-force (docs/9702)
             RegisterForceMagicHomework(); // ForceMagicHomeworkHandlers.cs, repros magichomework-force, magichomeworkreset-force (docs/10402)
+            RegisterForceYardPlay();     // ForceYardPlayHandlers.cs, repros <switch>-force (docs/12261)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

@@ -32,6 +32,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kReviewgroupmeal = true;  // ON by default (EA bug fix); reviewgroupmeal (docs/12259): only an ordered review of a journalist counts as one
         [Tunable] public static bool kDinerfreefunds = true;  // ON by default (EA bug fix); dinerfreefunds (docs/12259): the price really asked decides whether a Sim can afford a restaurant
         [Tunable] public static bool kBistrolastorder = false;  // OFF by default (unclear whether EA wants it); bistrolastorder (docs/12259): the chef serves the orders he has taken before he goes home
+        [Tunable] public static bool kCatchguests = true;  // ON by default (EA bug fix); catchguests (docs/12261): a greeted guest can be asked to play catch, as at the seesaw
+        [Tunable] public static bool kTimeoutneeds = true;  // ON by default (EA bug fix); timeoutneeds (docs/12261): a child who leaves a time-out for an extreme need or a fire is not punished for it
+        [Tunable] public static bool kBakesalestay = true;  // ON by default (EA bug fix); bakesalestay (docs/12261): a Sim of the player is not sent home after buying nothing at a bake sale
+        [Tunable] public static bool kToyfootprint = true;  // ON by default (EA bug fix); toyfootprint (docs/12261): the peg box and the xylophone free their floor again after a failed start
+        [Tunable] public static bool kBakesalereturn = true;  // ON by default (EA bug fix); bakesalereturn (docs/12261): a seller who won the fight over the bake sale goes back to the table
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
