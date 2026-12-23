@@ -89,13 +89,18 @@ namespace Ts3Fixes
 
         // ---- labcoatkeep -------------------------------------------------------------------------------------------------
 
-        static int LbsCoats(SimDescription d, ResourceKey key, out int last)
+        // How many career outfits look like this costume; own: the place of the very entry this use added, or -1. Another entry with the same
+        // look can be one the player has kept as work clothes.
+        static int LbsCoats(SimDescription d, SimOutfit costume, out int own)
         {
             int n = 0;
-            last = -1;
+            own = -1;
             ArrayList all = d.GetOutfits(OutfitCategories.Career);
             for (int i = 0; i < all.Count; i++)
-                if (((SimOutfit)all[i]).Key == key) { n++; last = i; }
+            {
+                if (((SimOutfit)all[i]).Key == costume.Key) n++;
+                if (ReferenceEquals(all[i], costume)) own = i;
+            }
             return n;
         }
 
@@ -106,31 +111,31 @@ namespace Ts3Fixes
         {
             try
             {
-                int last;
+                int own;
                 SimOutfit o = LbsCostume(order, t);
                 Sim s = ((InteractionInstance)order).InstanceActor as Sim;
-                return o == null || s == null || s.SimDescription == null ? 0 : LbsCoats(s.SimDescription, o.Key, out last);
+                return o == null || s == null || s.SimDescription == null ? 0 : LbsCoats(s.SimDescription, o, out own);
             }
             catch (Exception e) { LbsError("labcoatkeep", kLbsCoat, e); return 0; }
         }
 
-        // EA asks Outfits.Remove(key of the costume), but that table is keyed by outfit category, so nothing leaves it. The entry that is
-        // taken out is the last one with the key of this costume; outfits with another key are never touched.
+        // EA asks Outfits.Remove(key of the costume), but that table is keyed by outfit category, so nothing leaves it. Only the very
+        // entry this use added is taken out. When it has gone already (a new job clears the career outfits), nothing is.
         static void LbsAfter(object order, Type t, int before)
         {
             if (before <= 0) return;
             try
             {
-                int last;
+                int own;
                 SimOutfit o = LbsCostume(order, t);
                 Sim s = ((InteractionInstance)order).InstanceActor as Sim;
                 if (o == null || s == null || s.HasBeenDestroyed || s.SimDescription == null) return;
                 SimDescription d = s.SimDescription;
-                int after = LbsCoats(d, o.Key, out last);
-                if (!LbsTakesCoat(before, after, after == 1 && s.CurrentOutfit != null && s.CurrentOutfit.Key == o.Key) || !LbsTry("labcoatkeep", kLbsCoat)) return;
-                d.RemoveOutfit(OutfitCategories.Career, last, true);
-                if (d.CareerOutfitIndex > last) d.CareerOutfitIndex--;
-                else if (d.CareerOutfitIndex == last) d.CareerOutfitIndex = 0;
+                int after = LbsCoats(d, o, out own);
+                if (own < 0 || !LbsTakesCoat(before, after, after == 1 && s.CurrentOutfit != null && s.CurrentOutfit.Key == o.Key) || !LbsTry("labcoatkeep", kLbsCoat)) return;
+                d.RemoveOutfit(OutfitCategories.Career, own, true);
+                if (d.CareerOutfitIndex > own) d.CareerOutfitIndex--;
+                else if (d.CareerOutfitIndex == own) d.CareerOutfitIndex = 0;
                 t.GetField("mNeedToSwitchOutfitOnFinish", kLbsAll).SetValue(order, false);
                 t.GetField("mOutfit", kLbsAll).SetValue(order, null);  // a second Cleanup takes nothing more
                 PatchCounters()[kLbsCoat + 1]++;
