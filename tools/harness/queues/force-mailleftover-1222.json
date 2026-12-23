@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mailleftover-force (2026-12-22): mailleftover off then on (runtime switch, default on): the pass that follows a load is run; off = BROKEN (would 109033), on = FIXED (fixed 109034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mailleftover",
+      "note": "[est 8 min] mailleftover off then on (runtime switch, default on): the pass that follows a load is run; off = BROKEN (would 109033), on = FIXED (fixed 109034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mailleftover-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMailleftover(, |$)": 1,
+        "^ts3fixes: mailleftover result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mailleftover result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mailleftover result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMailleftover(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMailleftover, kZzz",
+            "ts3fixes: settings on: kMailleftover"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMailleftoverX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mailleftover result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailleftover result (switch off): would 109033=0, fixed 109034=0, errors 109035=0",
+            "ts3fixes: mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0",
+            "mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0"
+          ]
+        },
+        "^ts3fixes: mailleftover result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailleftover result (switch on): would 109033=1, fixed 109034=0, errors 109035=0",
+            "ts3fixes: mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0",
+            "mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0"
+          ]
+        },
+        "^ts3fixes: mailleftover result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mailleftover result (switch on): would 109033=1, fixed 109034=1, errors 109035=0",
+            "ts3fixes: mailleftover result (switch off): would 109033=1, fixed 109034=0, errors 109035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
