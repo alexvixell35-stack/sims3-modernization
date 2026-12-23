@@ -677,6 +677,7 @@ namespace Ts3Fixes
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyWorkPushRetry();      // WorkPushRetry.cs (docs/2816): workpushretry, ON; swaps Occupation.CreateGoToWorkHandle only when on at load
             ApplyWorkTripMeasure();    // WorkTripMeasure.cs (docs/2817): worktripmeasure, ON; swaps Career.get_AverageTimeToReachWork, Occupation.CreateGoToWorkHandle, Career.UpdateHistoryOfTimeTakeToReachWork only when on at load
+            ApplyRoleCut();            // docs/12130 (RoleCut.cs): rolecutarrive / rolecutagain, ON; no hook of their own (UnseenFallback's), world-load reset only
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
@@ -2109,6 +2110,7 @@ namespace Ts3Fixes
         // [109800-109814] fireinsurecar / fireownedlot / firebravepanic / firesafe / orphanroommate (FamilyFire.cs, docs/12150; block 109800-109829): would / fixed / errors each, in that order.
         // [112400-112405] mournghosthome / ghosthomeback (MournGhost.cs, docs/12220; block 112400-112405): would / fixed / errors each, in that order.
         // [112406-112408] petsaveorphan (PetSaveOrphan.cs, docs/12220; block 112406-112408): would / fixed / errors each, in that order.
+        // [109600-109612] rolecutarrive / rolecutagain (RoleCut.cs, docs/12130): arrival places asked / would / outdoor spot / workplace room / hand-off without ghost line / nothing found / placed; cuts remembered / would / longer limit given / ok / failed; errors.
         const int kCounterSlots = 112530;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2993,6 +2995,8 @@ namespace Ts3Fixes
                 case "optionsnoopapply": return Instantiator.kOptionsNoopApply;  // ON (OptionsNoopApply.cs, docs/658 §7.3)
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
+                case "rolecutarrive": return Instantiator.kRoleCutArrive;  // RoleCut.cs (docs/12130): a cut plan of an unseen role Sim is recovered at the workplace lot's arrival places, ON
+                case "rolecutagain": return Instantiator.kRoleCutAgain;  // RoleCut.cs: when that found nothing, the next plan there gets the seen-NPC limit once per 6 sim-hours, ON
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC

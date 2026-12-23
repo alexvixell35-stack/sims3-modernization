@@ -1235,6 +1235,9 @@ namespace Ts3Fixes
                     if (cutWhy == 0 && g == UnseenFallbackCore.kBirth) cutWhy = g;
                 }
                 if (sim != null && !ownCheck && sim.SimDescription != null && !sim.SimDescription.IsPet) last.ViewerOnly = sUfWhyViewerOnly;  // scope-gap counters: viewer-only 80 m
+                // rolecutagain (RoleCut.cs, docs/12130): a role Sim's next try after an unrecovered cut, once per 6 sim-hours
+                bool roleAgain = kind == 0 && why == 0 && cutWhy == 0 && sim != null && !ownCheck && sRlcMemo.Count > 0 && ShortcutOn("rolecutagain") && Simulator.CurrentTask == sim.ObjectId && RlcAgain(sim, GetApproximateOriginalDestination());
+                if (roleAgain) why = cutWhy = UnseenFallbackCore.kRoleAgain;
                 int kdWhy = cutWhy;  // native's scope only: why itself stays kHeld, so no unseen feature moves or fakes a rider
                 if (cutWhy == UnseenFallbackCore.kHeld && who != null && !ownCheck && UfVehicleNpcOnly(who))
                     kdWhy = 0;  // docs/1024 §4: no goalhhexempt on deadlines
@@ -1252,10 +1255,18 @@ namespace Ts3Fixes
                 }
                 int[] c = PatchCounters();
                 last.Why = why; last.Sim = sim;
-                if (why != 0 && why != UnseenFallbackCore.kGoalHousehold && why != UnseenFallbackCore.kBirth && sUrPlaced.Count > 0 && sUrPlaced.ContainsKey(sim.ObjectId.Value) && UrRepairSim(sim)) sUrPlaced.Remove(sim.ObjectId.Value);  // §3.9.7 (D)
+                if (why != 0 && why != UnseenFallbackCore.kGoalHousehold && why != UnseenFallbackCore.kBirth && why != UnseenFallbackCore.kRoleAgain && sUrPlaced.Count > 0 && sUrPlaced.ContainsKey(sim.ObjectId.Value) && UrRepairSim(sim)) sUrPlaced.Remove(sim.ObjectId.Value);  // §3.9.7 (D)
                 if (why != 0)
                 {
                     if (leave && UnseenFallbackCore.SeenButMovable(why) && UfLeave(sim, GetApproximateOriginalDestination(), out r)) return true;
+                    if (roleAgain)
+                    {
+                        c[310]++;
+                        int ra = System.Environment.TickCount;
+                        r = PlanBackoff();  // kind 0, not marked
+                        RlcAgainDone(sim, r, unchecked(System.Environment.TickCount - ra));
+                        return true;
+                    }
                     if (cutWhy != 0) { c[310]++; return false; }
                 }
                 if (!(pre && why == 0) && !ShortcutOn("unseenfbplan")) return false;
@@ -1266,7 +1277,8 @@ namespace Ts3Fixes
                 object prev;
                 if (sUf.NoRetry(id, x, y, z, t0, out prev)) { c[309]++; sUfNotFail = kind == 0; r = FailFast((RoutePlanResult)prev); return true; }
                 if (!sUf.MayMark(id, t0)) return false;
-                if (pre && why == 0)  // teleport: household kept
+                bool rlcForced = sRlcForce == id && kind == 0 && RlcWork(sim, dest) != null;  // forced repro (RoleCutCheck): the plan must get as far as its cut
+                if (pre && why == 0 && !rlcForced)  // teleport: household kept
                 {
                     int v = UfPre(sim, dest, out r);
                     if (v == 2) { sUf.Cut(id, x, y, z, System.Environment.TickCount, r); return true; }  // proven unreachable: no-retry window
@@ -1287,6 +1299,7 @@ namespace Ts3Fixes
                 finally { sGvuRoute = null; if (ReferenceEquals(sUfMarked, this)) sUfMarked = null; cut = UfSend(2); sOwProbe.Exit(id, task); }
                 int ms = unchecked(System.Environment.TickCount - t0);
                 if (ms > c[312]) c[312] = ms;
+                if (rlcForced) { cut = true; r = FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination); }
                 if (!cut || r.mType == RoutePlanResultType.Succeeded) return true;
                 c[306]++;
                 // ts3native KdCutCamRecheck=2 (plandeadline.cpp): the Sim was in view (or no fresh camera / no points) at the first cut,
@@ -1306,6 +1319,7 @@ namespace Ts3Fixes
                     bool placed = UfCutRecover(sim, dest, out tr);
                     sUfNotFail = true;
                     if (placed) { r = tr; return true; }
+                    RlcCut(sim, dest);
                 }
                 sUf.Cut(id, x, y, z, System.Environment.TickCount, r);
                 return true;
@@ -1841,7 +1855,8 @@ namespace Ts3Fixes
                 Vector3 start = sim.Position, h;
                 if (dest == Vector3.Origin || dest == Vector3.Invalid || (start - dest).Length() < kBackoffMinDistance) { c[308]++; return false; }
                 long gl = 0;  // SaveHold token of the ghost line; far tier: none, D's stand-still hold to H
-                if (!UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineHold(start, h)) == 0)) return false;
+                bool arrive = !UfGhostHandOff(start, dest, out h) || (ghost && (gl = UfGhostLineHold(start, h)) == 0);
+                if (arrive && !RlcArrive(sim, dest, h, out h)) return false;  // rolecutarrive (RoleCut.cs): a role Sim's workplace, stand-still hold
                 float minutes = UfPreCore.HoldMinutes((h - start).Length());
                 bool heldB;
                 try { heldB = UfHold(sim, h, minutes, gl); } finally { SaveHold.Drop(gl); }
@@ -1856,6 +1871,7 @@ namespace Ts3Fixes
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
                 PlaceSim(sim, h, fwd, "unseenfbghost hand-off");
+                if (arrive) c[kRlc + 6]++;
                 ShortcutLog(sim.FullName + " => hand-off (unseenfbghost, cut plan, " + (int)(h - start).Length() + " m, held " + (int)minutes + " sim-min)");
                 bool marked = UfSend(1), cut = false;
                 try { r = PlanBackoff(marked); }

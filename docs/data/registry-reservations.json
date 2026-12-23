@@ -14657,6 +14657,26 @@
       "what": "petsaveorphan 112406-112408, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12130",
+      "kind": "doc",
+      "from": 12130,
+      "to": 12130,
+      "by": "bartenderstuck1222",
+      "what": "rolecutarrive, rolecutagain: Sims on duty after a cut plan",
+      "at": "2026-12-23T00:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-109600",
+      "kind": "fixes",
+      "from": 109600,
+      "to": 109612,
+      "by": "bartenderstuck1222",
+      "what": "rolecutarrive 109600-109606, rolecutagain 109607-109611, errors 109612",
+      "at": "2026-12-23T00:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

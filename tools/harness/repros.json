@@ -288391,5 +288391,723 @@
         ]
       }
     }
+  },
+  {
+    "id": "rolecutarrive-force",
+    "bug": "UnseenFallback (v0.3.6, ours) cuts the route plan of an unseen Sim after 150 ms; its recovery ends without a word when the straight line to the goal has no hand-off point, so a Sim on duty who stands upstairs in another building never reaches his workplace (docs/12130)",
+    "fix": "ts3fixes RoleCut.cs: rolecutarrive (default on), docs/12130",
+    "save": "Baseline-BP-Spring (an evening in a town with bars and apartment buildings; Late Night loaded)",
+    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home.",
+    "expect": "off: 'verdict: BROKEN' (cut, still upstairs). on: 'verdict: FIXED' (placed at the workplace's lot after the walk time). Counters: off 109601 up; on 109606 up; errors 109612 = 0.",
+    "switches": [
+      "rolecutarrive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "evening, the bars are open"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "roles go on duty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": false,
+          "rolecutagain": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "setup"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "ready: "
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
+        },
+        "note": "off arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push arrive"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "off arm: EA's PushRoleStartingInteraction; his plan to the workplace counts as cut"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "arrive"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: BROKEN"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90
+        },
+        "note": "off arm: wait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "arrive off,.*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: end of the forcing"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": false
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "setup"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "ready: "
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
+        },
+        "note": "on arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push arrive"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "on arm: EA's PushRoleStartingInteraction; his plan to the workplace counts as cut"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "arrive"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: FIXED"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on arm: wait for the walk time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "arrive on,.*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: end of the forcing"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "note": "end of the forcing"
+      }
+    ],
+    "regexCases": {
+      "unseen True, queue [1-9]": {
+        "match": [
+          "rolecut push arrive: Ann Lee, unseen True, queue 1"
+        ],
+        "noMatch": [
+          "rolecut push arrive: N/A (the role is gone)",
+          "rolecut push none: Ann Lee, unseen False, queue 1"
+        ]
+      },
+      "ready: ": {
+        "match": [
+          "rolecut setup: ready: Ann Lee (Bartender) upstairs, apartment building, workplace 400 m away"
+        ],
+        "noMatch": [
+          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)"
+        ]
+      },
+      "arrive off,.*verdict: BROKEN": {
+        "match": [
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 1 would 1 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 0 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut arrive: arrive on, again off; Ann Lee on the workplace's lot; asked 1 would 0 outdoors 1 room 0 hand-off 0 none 0 placed 1, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ]
+      },
+      "arrive on,.*verdict: FIXED": {
+        "match": [
+          "rolecut arrive: arrive on, again off; Ann Lee on the workplace's lot; asked 1 would 0 outdoors 1 room 0 hand-off 0 none 0 placed 1, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rolecut arrive: arrive on, again off; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 1, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 1 would 1 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 1 would 1 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 0 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut arrive: arrive on, again off; Ann Lee on the workplace's lot; asked 1 would 0 outdoors 1 room 0 hand-off 0 none 0 placed 1, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "rolecut arrive: arrive on, again off; Ann Lee on the workplace's lot; asked 1 would 0 outdoors 1 room 0 hand-off 0 none 0 placed 1, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rolecut arrive: arrive on, again off; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 1, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut arrive: arrive off, again off; Ann Lee on the lot he started on; asked 1 would 1 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rolecutagain-force",
+    "bug": "UnseenFallback (v0.3.6, ours): when a cut plan of a Sim on duty cannot be recovered, his next plan gets the same 150 ms and is cut again, all evening (docs/12130)",
+    "fix": "ts3fixes RoleCut.cs: rolecutagain (default on), docs/12130",
+    "save": "Baseline-BP-Spring (an evening in a town with bars and apartment buildings; Late Night loaded)",
+    "note": "The step picks an unseen Sim on duty (a bartender first) with an unseen workplace, puts him into an upstairs bedroom with a way out, and starts EA's own role interaction. The real search runs; its result is replaced by a cut, because whether a real search needs more than 150 ms depends on the machine. In this repro no arrival place is found (push none), which is the case rolecutagain is for. N/A in setup = no such Sim or room in this save, not a verdict. The camera must stay at the active household's home.",
+    "expect": "off: 'verdict: BROKEN' (the second plan is cut too). on: 'verdict: FIXED' (the second plan has the seen-NPC limit). Counters: off 109608 up by 2; on 109607 and 109609 up; errors 109612 = 0.",
+    "switches": [
+      "rolecutagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "evening, the bars are open"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "roles go on duty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "setup"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "ready: "
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
+        },
+        "note": "off arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push none"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "off arm: EA's PushRoleStartingInteraction; his plan to the workplace counts as cut"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "remembered 0 would [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "waitS": 3,
+        "note": "off arm: the first plan was cut and nothing recovered it; then 1.5 s or more until the role's next try"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push none"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "off arm: the role's next try"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "again"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: BROKEN"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90
+        },
+        "note": "off arm: wait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "again off;.*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: end of the forcing"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "setup"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "ready: "
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
+        },
+        "note": "on arm: an unseen Sim on duty is put upstairs in another, unseen building; asked again until a role is on duty"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push none"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "on arm: EA's PushRoleStartingInteraction; his plan to the workplace counts as cut"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "remembered [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "waitS": 3,
+        "note": "on arm: the first plan was cut and nothing recovered it; then 1.5 s or more until the role's next try"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "push none"
+          ]
+        },
+        "mustMatch": "unseen True, queue [1-9]",
+        "waitS": 3,
+        "note": "on arm: the role's next try"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RoleCutCheck",
+            "args": [
+              "again"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: FIXED"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90
+        },
+        "note": "on arm: wait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "again on;.*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: end of the forcing"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rolecutarrive": true,
+          "rolecutagain": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoleCutCheck",
+          "args": [
+            "undo"
+          ]
+        },
+        "note": "end of the forcing"
+      }
+    ],
+    "regexCases": {
+      "unseen True, queue [1-9]": {
+        "match": [
+          "rolecut push none: Ann Lee, unseen True, queue 1"
+        ],
+        "noMatch": [
+          "rolecut push none: N/A (the role is gone)",
+          "rolecut push none: Ann Lee, unseen False, queue 1"
+        ]
+      },
+      "ready: ": {
+        "match": [
+          "rolecut setup: ready: Ann Lee (Bartender) upstairs, apartment building, workplace 400 m away"
+        ],
+        "noMatch": [
+          "rolecut setup: N/A (no unseen Sim on duty with an unseen workplace)"
+        ]
+      },
+      "again off;.*verdict: BROKEN": {
+        "match": [
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 2 would 0 outdoors 0 room 0 hand-off 0 none 2 placed 0, remembered 0 would 2 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 1 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ]
+      },
+      "again on;.*verdict: FIXED": {
+        "match": [
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 1 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 0 failed 0, errors 1, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 2 would 0 outdoors 0 room 0 hand-off 0 none 2 placed 0, remembered 0 would 2 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 2 would 0 outdoors 0 room 0 hand-off 0 none 2 placed 0, remembered 0 would 2 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 1 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 1 failed 0, errors 0, cuts of all Sims 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rolecut again: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 1 ok 0 failed 0, errors 1, cuts of all Sims 3; verdict: NOBUG",
+          "rolecut again: arrive on, again off; Ann Lee on the lot he started on; asked 2 would 0 outdoors 0 room 0 hand-off 0 none 2 placed 0, remembered 0 would 2 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3; verdict: BROKEN"
+        ]
+      },
+      "remembered 0 would [1-9]": {
+        "match": [
+          "rolecut result: arrive on, again off; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 0 would 1 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3"
+        ],
+        "noMatch": [
+          "rolecut result: arrive on, again off; Ann Lee on the lot he started on; asked 0 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3"
+        ]
+      },
+      "remembered [1-9]": {
+        "match": [
+          "rolecut result: arrive on, again on; Ann Lee on the lot he started on; asked 1 would 0 outdoors 0 room 0 hand-off 0 none 1 placed 0, remembered 1 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3"
+        ],
+        "noMatch": [
+          "rolecut result: arrive on, again on; Ann Lee on the lot he started on; asked 0 would 0 outdoors 0 room 0 hand-off 0 none 0 placed 0, remembered 0 would 0 longer 0 ok 0 failed 0, errors 0, cuts of all Sims 3"
+        ]
+      }
+    }
   }
 ]
