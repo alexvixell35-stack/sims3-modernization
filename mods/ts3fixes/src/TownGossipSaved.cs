@@ -65,6 +65,12 @@ namespace Ts3Fixes
             return days >= 0f && days < 3f;
         }
 
+        static SimDescription.NameProxy TgsName(News.Article a, string field)
+        {
+            FieldInfo f = a.GetType().GetField(field, kTgoAll);
+            return f == null ? null : f.GetValue(a) as SimDescription.NameProxy;
+        }
+
         static void TgsFill()
         {
             object news = sTgsNews.GetValue(null), tuning = sTgsTuning.GetValue(null);
@@ -85,10 +91,10 @@ namespace Ts3Fixes
             {
                 GossipType k;
                 if (a == null || !kinds.TryGetValue(sTgsHeadKey.GetValue(a) + "|" + sTgsBodyKey.GetValue(a), out k)) continue;
-                FieldInfo f = a.GetType().GetField("mSimDescription", kTgoAll);
-                SimDescription.NameProxy n = f == null ? null : f.GetValue(a) as SimDescription.NameProxy;
+                // a wedding names two Sims in fields of their own, every other report one
+                SimDescription.NameProxy n = TgsName(a, "mSimDescription") ?? TgsName(a, "mSimDescriptionA"), n2 = TgsName(a, "mSimDescriptionB");
                 SimDescription who = n == null ? null : TgsWho(n, k), other = who != null && k == GossipType.Marriage ? who.Partner : null;
-                if (who == null || !TgoTrue(new GossipElement(k, who, other))) continue;
+                if (who == null || (other != null && n2 != null && (other.FirstName != n2.FirstName || other.IsFemale != n2.IsFemale)) || !TgoTrue(new GossipElement(k, who, other))) continue;
                 PatchCounters()[on ? kTgs + 1 : kTgs]++;
                 if (!on) continue;
                 if (other != null) Gossip.AddGossip(k, who, other); else Gossip.AddGossip(k, who);
