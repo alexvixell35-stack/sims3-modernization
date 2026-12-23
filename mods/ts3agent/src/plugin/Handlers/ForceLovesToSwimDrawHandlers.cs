@@ -21,19 +21,19 @@ namespace Ts3Agent
     {
         static void RegisterForceLovesToSwimDraw() { Dispatcher.Register("lovestoswimdraw_force", ForceLovesToSwimDraw); }
 
-        static Sim sLsfSim;
-        static bool sLsfAdded, sLsfTriggered;
-        static int[] sLsfBase;
-        const int kLsfFixed = 30630, kLsfWould = 30632, kLsfErr = 30633;
+        static Sim sLsfqSim;
+        static bool sLsfqAdded, sLsfqTriggered;
+        static int[] sLsfqBase;
+        const int kLsfqFixed = 30630, kLsfqWould = 30632, kLsfqErr = 30633;
 
-        static int[] LsfCounters()
+        static int[] LsfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kLsfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kLsfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static void LsfSync()
+        static void LsfqSync()
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -50,16 +50,16 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                LsfUndo();
-                sLsfBase = (int[])LsfCounters().Clone();
-                LsfSync();
-                sLsfSim = null; sLsfTriggered = false;
+                LsfqUndo();
+                sLsfqBase = (int[])LsfqCounters().Clone();
+                LsfqSync();
+                sLsfqSim = null; sLsfqTriggered = false;
                 Dictionary<string, object> r = Util.Obj();
                 r["synced"] = true;
                 return r;
             }
-            if (op == "undo") { bool had = sLsfAdded; LsfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sLsfBase == null) throw new McpException("lovestoswimdraw_force: run op setup first");
+            if (op == "undo") { bool had = sLsfqAdded; LsfqUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sLsfqBase == null) throw new McpException("lovestoswimdraw_force: run op setup first");
             if (op == "trigger")
             {
                 int tried = 0;
@@ -70,33 +70,33 @@ namespace Ts3Agent
                         || s.Motives.HasMotive(CommodityKind.TraitLovesToSwim)) continue;
                     if (s.Household != null && s.Household == Household.ActiveHousehold) continue;
                     if (++tried > 60) break;
-                    if (s.TraitManager.AddElement(TraitNames.LovesToSwim)) { sLsfSim = s; sLsfAdded = true; break; } // EA's AddElement
+                    if (s.TraitManager.AddElement(TraitNames.LovesToSwim)) { sLsfqSim = s; sLsfqAdded = true; break; } // EA's AddElement
                 }
-                if (sLsfSim == null) throw new McpException("lovestoswimdraw_force: EA's AddElement refused LovesToSwim for every NPC tried (" + tried + ")");
-                sLsfTriggered = true;
+                if (sLsfqSim == null) throw new McpException("lovestoswimdraw_force: EA's AddElement refused LovesToSwim for every NPC tried (" + tried + ")");
+                sLsfqTriggered = true;
                 Dictionary<string, object> t = Util.Obj();
-                t["sim"] = sLsfSim.FullName;
+                t["sim"] = sLsfqSim.FullName;
                 return t;
             }
             if (op != "read") throw new McpException("lovestoswimdraw_force: op setup|trigger|read|undo");
-            if (!sLsfTriggered) throw new McpException("lovestoswimdraw_force: run op trigger before read");
-            int[] c = LsfCounters();
-            int fx2 = c[kLsfFixed] - sLsfBase[kLsfFixed], would = c[kLsfWould] - sLsfBase[kLsfWould], err = c[kLsfErr] - sLsfBase[kLsfErr];
-            bool motive = sLsfSim.Motives != null && sLsfSim.Motives.HasMotive(CommodityKind.TraitLovesToSwim);
+            if (!sLsfqTriggered) throw new McpException("lovestoswimdraw_force: run op trigger before read");
+            int[] c = LsfqCounters();
+            int fx2 = c[kLsfqFixed] - sLsfqBase[kLsfqFixed], would = c[kLsfqWould] - sLsfqBase[kLsfqWould], err = c[kLsfqErr] - sLsfqBase[kLsfqErr];
+            bool motive = sLsfqSim.Motives != null && sLsfqSim.Motives.HasMotive(CommodityKind.TraitLovesToSwim);
             bool? on = ModOn("lovestoswimdraw");
             string verdict = err > 0 ? "NOBUG" : !motive && would > 0 && fx2 == 0 ? "BROKEN" : motive && fx2 > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "lovestoswimdraw force (switch " + (on == true ? "on" : "off") + "): " + sLsfSim.FullName + " got LovesToSwim from EA's AddElement; motive TraitLovesToSwim "
+            res["line"] = "lovestoswimdraw force (switch " + (on == true ? "on" : "off") + "): " + sLsfqSim.FullName + " got LovesToSwim from EA's AddElement; motive TraitLovesToSwim "
                 + (motive ? "created" : "absent") + "; tunings registered " + fx2 + ", would " + would + ", errors " + err + "; verdict: " + verdict;
             res["would_30632"] = would; res["fixed_30630"] = fx2; res["errors_30633"] = err;
             return res;
         }
 
-        static void LsfUndo()
+        static void LsfqUndo()
         {
-            if (sLsfAdded && sLsfSim != null && !sLsfSim.HasBeenDestroyed && sLsfSim.TraitManager != null && sLsfSim.TraitManager.HasElement(TraitNames.LovesToSwim))
-                sLsfSim.TraitManager.RemoveElement(TraitNames.LovesToSwim);
-            sLsfAdded = false;
+            if (sLsfqAdded && sLsfqSim != null && !sLsfqSim.HasBeenDestroyed && sLsfqSim.TraitManager != null && sLsfqSim.TraitManager.HasElement(TraitNames.LovesToSwim))
+                sLsfqSim.TraitManager.RemoveElement(TraitNames.LovesToSwim);
+            sLsfqAdded = false;
         }
     }
 }
