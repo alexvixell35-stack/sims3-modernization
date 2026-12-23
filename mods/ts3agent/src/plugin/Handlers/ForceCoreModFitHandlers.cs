@@ -104,7 +104,7 @@ namespace Ts3Agent
         }
 
         static readonly OutfitCategories[] kFceCats = { OutfitCategories.MartialArts, OutfitCategories.AuxCareer };
-        static SimDescription sFceSim;
+        static SimDescription sFceSim1872;
         static readonly ResourceKey[] sFceKey = new ResourceKey[2];
         static readonly List<ResourceKey>[] sFceParts = new List<ResourceKey>[2];
         static int sFceBuilt, sFceErr;
@@ -125,15 +125,15 @@ namespace Ts3Agent
                 if (every == null || formal == null) throw new McpException("casextra_force setup: no everyday or formal outfit");
                 foreach (OutfitCategories cat in kFceCats)
                     d.AddOutfit(new SimOutfit(OutfitUtils.ApplyUniformToOutfit(every, formal, d, "casextra_force_" + cat)), cat, true);
-                sFceSim = d;
+                sFceSim1872 = d;
                 r["sim"] = d.FullName; r["martial"] = d.GetOutfitCount(OutfitCategories.MartialArts); r["aux"] = d.GetOutfitCount(OutfitCategories.AuxCareer);
                 return r;
             }
             if (op == "undo")
             {
                 RequireLive();
-                if (sFceSim != null) foreach (OutfitCategories cat in kFceCats) sFceSim.RemoveOutfits(cat, true);
-                sFceSim = null;
+                if (sFceSim1872 != null) foreach (OutfitCategories cat in kFceCats) sFceSim1872.RemoveOutfits(cat, true);
+                sFceSim1872 = null;
                 r["undone"] = true;
                 return r;
             }
