@@ -326,6 +326,7 @@ namespace Ts3Fixes
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "decaymemoverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "degreeage": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrmAgeHook), 0), EpLive(typeof(TrmCleanHook), 0)), EpLive(typeof(TrmExamHook), 0, "sTrmTimed", sTrmTimed, null)), EpLive(typeof(TrmGradeHook), 0)), EpLive(typeof(TrmTermsHook), 0));
+                case "departguard": return EpJoin(EpJoin(EpLive(typeof(DpgBinHook), 1), EpLive(typeof(DpgMiniHook), 2)), EpLive(typeof(DpgTreeHook), 2));
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);

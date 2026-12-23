@@ -1,0 +1,77 @@
+{
+  "note": "Forced repro departguard-force: EA's loop over the town before a departure, with an empty and with a null parent entry (docs/12309), off then on; off = BROKEN, on = FIXED. No departure, nothing saved. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-departguard",
+      "note": "[est 8 min] Forced repro departguard-force: EA's loop over the town before a departure, with an empty and with a null parent entry (docs/12309), off then on; off = BROKEN, on = FIXED. No departure, nothing saved.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "repro": "departguard-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDepartGuard(, |$)": 1,
+        "^ts3fixes: departguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: departguard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: departguard result .*errors 116645=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDepartGuard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDepartGuard, kZzz",
+            "ts3fixes: settings on: kDepartGuard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDepartGuardX",
+            "ts3fixes: settings on: kAaa"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        },
+        "^ts3fixes: departguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: departguard result (switch off): would 116643=2, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500"
+          ],
+          "noMatch": [
+            "ts3fixes: departguard result (switch off): would 116643=0, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500",
+            "ts3fixes: departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+          ]
+        },
+        "^ts3fixes: departguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+          ],
+          "noMatch": [
+            "ts3fixes: departguard result (switch on): would 116643=2, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500",
+            "ts3fixes: departguard result (switch off): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+          ]
+        },
+        "^ts3fixes: departguard result .*errors 116645=[1-9]": {
+          "match": [
+            "ts3fixes: departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=2, skipped 1, export errors 0, seen 500"
+          ],
+          "noMatch": [
+            "ts3fixes: departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+          ]
+        }
+      },
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ]
+    }
+  ]
+}

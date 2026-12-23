@@ -1649,6 +1649,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFridgeShareLog = false;  // fridgesharelog: one ts3native.log line per share, give-way and release
         [Tunable] public static bool kFridgeFfUnseen = false;  // fridgeffunseen: the same for household Sims other than the selected Sim, off screen and away from viewers (the player's opt-in)
         [Tunable] public static bool kFridgeFfLog = false;  // fridgefflog: one ts3native.log line per fast grab
+        [Tunable] public static bool kDepartGuard = true;  // ON by default (crash guard); departguard (docs/12309): one bad Sim no longer keeps the family from being exported at a departure
         [Tunable] public static bool kReadWalk = true;  // readwalk (docs/686 §22, ON since the 2026-11-28 import): the parent of a bedtime story walks straight to the sit slot of the child's bed part once it is known, not 3-5 m away first and then again once the child is in bed; every Sim
         [Tunable] public static bool kReadWalkLog = false;  // readwalklog: one ts3native.log line per act
         [Tunable] public static bool kSocialReachHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); socialreachhh: socialreach for pairs with a household or selected Sim (stands alone)

@@ -2803,3 +2803,8 @@ MtzSurgeryHook.SurgeryHook,Hospital+PlasticSurgery,ApplySurgery,MeteorZap.cs,Sur
 MtzCorrectHook.ShowHook,Hospital+PlasticSurgery,OnDisplayCAS,MeteorZap.cs,ShowOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
 SnksSoloHook.SoloHook,KaraokeMachine,StartSingingSolo,SingingSkill.cs,SoloOrig,no,,karaokeskill: a Sim who sings alone gets the singing skill first (docs/12325)
 SnksDuetHook.DuetHook,KaraokeMachine,StartDuetBroadcaster,SingingSkill.cs,DuetOrig,no,,duetskill: the duet gives both singers the singing skill (docs/12325)
+DpgMiniHook.MiniHook,MiniSimDescription,UpdateMiniSim,DepartGuard.cs,MiniOrig,?,not recomputed (no call graph here),departguard (docs/12309): the mini record of one Sim is made under its own catch,keep
+DpgMiniHook.BabyHook,MiniSimDescription,FixUpForeignPregnantSims,DepartGuard.cs,BabyOrig,?,not recomputed (no call graph here),departguard (docs/12309): the baby of a pregnant foreign Sim is made under its own catch,"keep, stub remap (SavedStacks.cs)"
+DpgTreeHook.FatherHook,Genealogy,IsFatherSideUncle,DepartGuard.cs,FatherOrig,?,not recomputed (no call graph here),departguard (docs/12309): a parent entry with no Sim is passed over,keep
+DpgTreeHook.MotherHook,Genealogy,IsMotherSideUncle,DepartGuard.cs,MotherOrig,?,not recomputed (no call graph here),departguard (docs/12309): a parent entry with no Sim is passed over,keep
+DpgBinHook.ExportHook,Bin,ExportHouseholdForTravel,DepartGuard.cs,ExportOrig,?,not recomputed (no call graph here),departguard (docs/12309): an error in the export of the family is logged and passed on,"keep, stub remap (SavedStacks.cs)"

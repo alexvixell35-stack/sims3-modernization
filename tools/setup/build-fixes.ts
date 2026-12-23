@@ -881,6 +881,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFridgeShareLog value="False" />
     <kFridgeFfUnseen value="False" />
     <kFridgeFfLog value="False" />
+    <kDepartGuard value="True" />
     <kReadWalk value="True" />
     <kReadWalkLog value="False" />
     <kSafeSpotYield value="False" />

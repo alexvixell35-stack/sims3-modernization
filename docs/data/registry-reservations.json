@@ -17765,6 +17765,26 @@
       "what": "occultbabypool 114350-114352, 114353-114355 unused, prefbikegroup 114356-114358, swimwearplaces 114359-114361, the rest spare",
       "at": "2026-12-23T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12309",
+      "kind": "doc",
+      "from": 12309,
+      "to": 12309,
+      "by": "departguard-build-1223",
+      "what": "departguard",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116643",
+      "kind": "fixes",
+      "from": 116643,
+      "to": 116652,
+      "by": "departguard-build-1223",
+      "what": "departguard 116643-116651 (would, fixed, errors, mini record, baby, mother without Sim, empty parent entries, export of the family, Sims seen), 116652 spare",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

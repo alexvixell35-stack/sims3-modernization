@@ -444973,5 +444973,521 @@
         ]
       }
     }
+  },
+  {
+    "id": "departguard-force",
+    "bug": "One Sim whose family tree has a parent entry that is nobody stops EA's loop over the town at a departure; the travelling family is then never exported (docs/12309)",
+    "fix": "ts3fixes DepartGuard.cs: departguard (default on, crash guard), docs/12309",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's own loop, run without a departure on a mini Sim list of its own; list, family trees and speed are put back after each pass. EA writes the outfits for travel into the travel cache, as in every departure. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (both bad entries stop the loop, would 116643 up). on: 'verdict: FIXED' (every Sim seen, 116644 up). errors 116645 = 0.",
+    "switches": [
+      "departguard"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "departguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put back what a broken run left"
+      }
+    ],
+    "regexCases": {
+      "departguard force \\(switch off\\): town as it is.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"departguard force (switch off): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 1, errors 0; null parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"departguard force (switch on): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 2, errors 0; null parent: threw nothing, Sims 200, seen 200, without record 1, skipped 1, would 0, fixed 1, empty parents met 0, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch off): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 1, errors 0; null parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch off): not reached: setup: a trip is planned or under way; so far\", \"x\": 1}"
+        ]
+      },
+      "departguard force \\(switch on\\): town as it is.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"departguard force (switch on): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 2, errors 0; null parent: threw nothing, Sims 200, seen 200, without record 1, skipped 1, would 0, fixed 1, empty parents met 0, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"departguard force (switch off): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 1, errors 0; null parent: threw NullReferenceException, Sims 200, seen 41, without record 160, skipped 1, would 1, fixed 0, empty parents met 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch on): town as it is, empty parent, null parent; as it is: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 0, errors 0; empty parent: threw nothing, Sims 200, seen 200, without record 0, skipped 0, would 0, fixed 0, empty parents met 2, errors 0; null parent: threw nothing, Sims 200, seen 200, without record 1, skipped 1, would 0, fixed 1, empty parents met 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"departguard force (switch on): not reached: setup: a trip is planned or under way; so far\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "departguard result (switch off): would 116643=2, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500"
+        ],
+        "noMatch": [
+          "departguard result (switch off): would 116643=0, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500",
+          "departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+        ],
+        "noMatch": [
+          "departguard result (switch on): would 116643=2, fixed 116644=0, errors 116645=0, skipped 1, export errors 0, seen 500",
+          "departguard result (switch on): would 116643=2, fixed 116644=1, errors 116645=1, skipped 1, export errors 0, seen 500",
+          "departguard result (switch off): would 116643=2, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500"
+        ]
+      },
+      "\"left_over\":false": {
+        "match": [
+          "{\"left_over\":false}"
+        ],
+        "noMatch": [
+          "{\"left_over\":true}"
+        ]
+      },
+      "\"departguard\":false": {
+        "match": [
+          "{\"departguard\":false}"
+        ],
+        "noMatch": [
+          "{\"departguard\":true}"
+        ]
+      },
+      "\"departguard\":true": {
+        "match": [
+          "{\"departguard\":true}"
+        ],
+        "noMatch": [
+          "{\"departguard\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "departguard": false
+        },
+        "mustMatch": "\"departguard\":false",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's loop three times, each put back"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "departguard_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the three passes were not over in 300 s"
+        },
+        "mustMatch": "departguard force \\(switch off\\): town as it is.*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DepartGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "mustMatch": "\"left_over\":false",
+        "note": "off arm: nothing left to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "departguard": true
+        },
+        "mustMatch": "\"departguard\":true",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's loop three times, each put back"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "departguard_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the three passes were not over in 300 s"
+        },
+        "mustMatch": "departguard force \\(switch on\\): town as it is.*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DepartGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "mustMatch": "\"left_over\":false",
+        "note": "on arm: nothing left to put back"
+      }
+    ]
+  },
+  {
+    "id": "departguard-trip",
+    "bug": "A departure exports the family only when EA's loop over the town ends (docs/12309)",
+    "fix": "ts3fixes DepartGuard.cs: departguard (default on), docs/12309",
+    "save": "Baseline-BP-Spring",
+    "note": "Real trip Bridgeport - France - Bridgeport with the switch on. The game is saved as Repro-DepartTrip-1223 first; the trip starts only when that file is the current one, because a trip writes into the current file. The scratch save is deleted at the end and after a failure. Residents = Sims with a home; service Sims and visitors come and go and are not counted. Pets stay home, as in EA's planner. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "away: every human of the family there. home: family and pets complete, the same residents as before (lost 0, new 0), skipped 0, export errors 0, errors 0.",
+    "switches": [
+      "departguard"
+    ],
+    "cleanup": [
+      {
+        "cmd": "travel_state",
+        "max": 900
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "departguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-DepartTrip-1223"
+          ]
+        },
+        "note": "the scratch save goes after a failure too"
+      }
+    ],
+    "regexCases": {
+      "departguard trip away \\(switch on\\).*missing 0.*skipped 0, export errors 0, errors 0; verdict: PASSED": {
+        "match": [
+          "{\"line\": \"departguard trip away (switch on): family 3, missing 0, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: PASSED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"departguard trip away (switch on): family 3, missing 1, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: FAILED\", \"x\": 1}",
+          "{\"line\": \"departguard trip away (switch on): family 3, missing 0, Sims seen by the loop 200, skipped 1, export errors 0, errors 0; verdict: FAILED\", \"x\": 1}",
+          "{\"line\": \"departguard trip home (switch on): family 3, missing 0, residents before 90, after 90, lost 0, new 0, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: PASSED\", \"x\": 1}"
+        ]
+      },
+      "departguard trip home \\(switch on\\).*missing 0.*lost 0, new 0.*skipped 0, export errors 0, errors 0; verdict: PASSED": {
+        "match": [
+          "{\"line\": \"departguard trip home (switch on): family 3, missing 0, residents before 90, after 90, lost 0, new 0, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: PASSED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"departguard trip home (switch on): family 3, missing 0, residents before 90, after 90, lost 1, new 0, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: FAILED\", \"x\": 1}",
+          "{\"line\": \"departguard trip away (switch on): family 3, missing 0, Sims seen by the loop 200, skipped 0, export errors 0, errors 0; verdict: PASSED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): would \\d+=0, fixed \\d+=0, errors \\d+=0, skipped 0, export errors 0, seen [1-9]": {
+        "match": [
+          "departguard result (switch on): would 116643=0, fixed 116644=0, errors 116645=0, skipped 0, export errors 0, seen 400"
+        ],
+        "noMatch": [
+          "departguard result (switch on): would 116643=0, fixed 116644=1, errors 116645=0, skipped 1, export errors 0, seen 500",
+          "departguard result (switch on): would 116643=0, fixed 116644=0, errors 116645=0, skipped 0, export errors 0, seen 0",
+          "departguard result (switch off): would 116643=0, fixed 116644=0, errors 116645=0, skipped 0, export errors 0, seen 500"
+        ]
+      },
+      "\"ready\":true": {
+        "match": [
+          "{\"ready\":true}"
+        ],
+        "noMatch": [
+          "{\"ready\":false}"
+        ]
+      },
+      "^Repro-DepartTrip-1223": {
+        "match": [
+          "Repro-DepartTrip-1223.sims3",
+          "Repro-DepartTrip-1223"
+        ],
+        "noMatch": [
+          "Baseline-BP-Spring.sims3"
+        ]
+      },
+      "\"departguard\":true": {
+        "match": [
+          "{\"departguard\":true}"
+        ],
+        "noMatch": [
+          "{\"departguard\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-DepartTrip-1223"
+          ]
+        },
+        "note": "a scratch save an earlier run left"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "departguard": true
+        },
+        "mustMatch": "\"departguard\":true",
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups answered, the clock is never touched"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-DepartTrip-1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "load_file",
+              "matches": "^Repro-DepartTrip-1223"
+            },
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "the scratch save becomes the current file; else the job ends here, before the trip"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "game time runs"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 2,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "trip_note"
+        },
+        "mustMatch": "\"ready\":true",
+        "note": "who is in town and in the family; everybody in the world"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "out: queued car on the world lot"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "live mode abroad"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "trip_away"
+        },
+        "mustMatch": "departguard trip away \\(switch on\\).*missing 0.*skipped 0, export errors 0, errors 0; verdict: PASSED",
+        "note": "the whole family arrived"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the clock runs abroad"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the way back"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "live mode at home"
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "trip_home"
+        },
+        "mustMatch": "departguard trip home \\(switch on\\).*missing 0.*lost 0, new 0.*skipped 0, export errors 0, errors 0; verdict: PASSED",
+        "note": "family and town complete"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DepartGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=0, fixed \\d+=0, errors \\d+=0, skipped 0, export errors 0, seen [1-9]",
+        "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-DepartTrip-1223"
+          ]
+        },
+        "note": "the scratch save goes"
+      }
+    ]
   }
 ]

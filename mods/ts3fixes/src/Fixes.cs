@@ -895,6 +895,7 @@ namespace Ts3Fixes
             ApplyArcadeEffects();      // ArcadeEffectsFix.cs (docs/12321): arcadefx, gumballexact, mummybearname, nanitescreen, arcadeseat; the hooks always go in, switches read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
+            ApplyDepartGuard();        // DepartGuard.cs (docs/12309): departguard, ON; always patched, switch read per call
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
             ApplyCrowdPort();          // docs/686 §19 (CrowdPort.cs): crowdport / crowdporthh, off by default; its line and enter-slot steps are in ApplyShareLanes's and ApplyObjShare's hooks
@@ -2249,6 +2250,7 @@ namespace Ts3Fixes
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [114350-114361] occultbabypool 114350 / prefbikegroup 114356 / swimwearplaces 114359 (CrossPack.cs, docs/12227; block 114350-114399): would / fixed / errors each; 114353-114355 unused.
+        // [116643-116652] departguard (DepartGuard.cs, docs/12309): 116643 would (switch off: a step of the loop over all Sims threw), 116644 fixed (that Sim skipped), 116645 errors, 116646 mini record threw, 116647 baby step threw, 116648 mother without a Sim object, 116649 empty parent entries met, 116650 export of the family threw, 116651 Sims seen by the loop; 116652 spare
         const int kCounterSlots = 117056;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -4320,6 +4322,7 @@ namespace Ts3Fixes
                 case "partnerpull": return Instantiator.kPartnerPull;  // PartnerPull.cs (docs/686 §21): a Sim waiting on a partner whose linked half is queued behind an autonomous action gets the half moved up and the action ended (EA's prioritize), NPC partners, ON (2026-11-29 decision; household and selected partners kept since #785)
                 case "partnerpullhh": return Instantiator.kPartnerPullHh;  // PartnerPull.cs (docs/686 §21): household and selected Sims too, off
                 case "partnerpulllog": return Instantiator.kPartnerPullLog;  // PartnerPull.cs (docs/686 §21): one line per pull or kept case, off
+                case "departguard": return Instantiator.kDepartGuard;  // DepartGuard.cs (docs/12309): one Sim that throws in the departure loop is skipped instead of ending it before the family is exported
                 case "readwalk": return Instantiator.kReadWalk;  // ReadWalk.cs (docs/686 §22): a bedtime story's parent walks straight to the sit slot of the child's bed part, every Sim, ON
                 case "readwalklog": return Instantiator.kReadWalkLog;  // ReadWalk.cs (docs/686 §22): one line per act, off
                 case "birthroute": return Instantiator.kBirthRoute;

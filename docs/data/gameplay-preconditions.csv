@@ -1005,3 +1005,4 @@ karaokeskill_force,ForceSingingSkillHandlers,Live,none: two NPCs sing alone at k
 duetskill_force,ForceSingingSkillHandlers,Live,none: two NPCs sing a duet at a karaoke machine placed for the test (docs/12325 repro),stress,,handler,none
 singcheat_force,ForceSingingSkillHandlers,Live,none: an NPC gets the singing skill by the steps of EA's cheat order and the singer career (docs/12325 repro),stress,,handler,none
 emptypickadopt_force,ForceEmptyPickAdoptHandlers,Live,"none: an adoption visit of EA's service for a family made for the test, nobody at home (docs/929 repro)",stress,,handler,live
+departguard_force,ForceDepartGuardHandlers,Live,none: EA's loop over the town before a departure on a list of its own; reads of a real trip (docs/12309 repro),stress,,handler,live
