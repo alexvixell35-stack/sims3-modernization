@@ -270679,6 +270679,213 @@
     ]
   },
   {
+    "id": "overtimetone-force",
+    "bug": "Career.RegularWorkDayEndAlarmHandler sets PerformanceBonusPerHour (the running sum of the work tones and the Ambitious bonus) to 0 even when the Sim is still at work in overtime, so Work Hard adds nothing and a later tone end drives the sum negative (docs/2814)",
+    "fix": "ts3fixes OvertimeTone.cs: overtimetone (default on, restores EA intent), docs/2814",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: tones add their modifier on begin and subtract it on end; the end alarm (FinishTime + 0.016 h) zeroes the sum with no IsAtWork test; UpdatePerformance adds the sum while the Sim is at work up to FinishTime + OvertimeHours. The force step makes sure an NPC is at work in WorkInRabbitHole (EA's own work interaction queued at 10:00 if nobody is, the Sim routes there itself; until poll at_work), adds 5 to the sum as a starting Work Hard tone does, calls EA's RegularWorkDayEndAlarmHandler (virtual, the career's override runs and calls Career's), reads the sum and puts it back. Off: 0 after the alarm (would 30240); on: 5 kept (fixed 30241).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30240 up; on fixed 30241 up; errors 30242 = 0.",
+    "switches": [
+      "overtimetone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "push"
+        },
+        "waitS": 1,
+        "note": "nobody at work: EA's work interaction queued for an NPC whose shift allows work",
+        "setup": true,
+        "until": {
+          "cmd": "overtimetone_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "at_work",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "no NPC reached work"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overtimetone": false
+        },
+        "mustMatch": "\"overtimetone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at work in WorkInRabbitHole"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "trigger",
+          "bonus": 5
+        },
+        "waitS": 1,
+        "note": "off arm: tone sum +5, EA's end-of-shift alarm handler called, sum read and put back"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvertimeToneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overtimetone": true
+        },
+        "mustMatch": "\"overtimetone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at work in WorkInRabbitHole"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "trigger",
+          "bonus": 5
+        },
+        "waitS": 1,
+        "note": "on arm: tone sum +5, EA's end-of-shift alarm handler called, sum read and put back"
+      },
+      {
+        "cmd": "overtimetone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvertimeToneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overtimetone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "overtimetone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"overtimetone\":false": {
+        "match": [
+          "{\"overtimetone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"overtimetone\":true}"
+        ]
+      },
+      "\"overtimetone\":true": {
+        "match": [
+          "{\"overtimetone\":true}"
+        ],
+        "noMatch": [
+          "{\"overtimetone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0"
+        ],
+        "noMatch": [
+          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0",
+          "overtimetone result (switch off): would 30240=0, fixed 30241=0, errors 30242=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0"
+        ],
+        "noMatch": [
+          "overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0",
+          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=3",
+          "overtimetone result (switch on): would 30240=2, fixed 30241=0, errors 30242=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,212 +274070,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "overtimetone-force",
-    "bug": "Career.RegularWorkDayEndAlarmHandler sets PerformanceBonusPerHour (the running sum of the work tones and the Ambitious bonus) to 0 even when the Sim is still at work in overtime, so Work Hard adds nothing and a later tone end drives the sum negative (docs/2814)",
-    "fix": "ts3fixes OvertimeTone.cs: overtimetone (default on, restores EA intent), docs/2814",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: tones add their modifier on begin and subtract it on end; the end alarm (FinishTime + 0.016 h) zeroes the sum with no IsAtWork test; UpdatePerformance adds the sum while the Sim is at work up to FinishTime + OvertimeHours. The force step makes sure an NPC is at work in WorkInRabbitHole (EA's own work interaction queued at 10:00 if nobody is, the Sim routes there itself; until poll at_work), adds 5 to the sum as a starting Work Hard tone does, calls EA's RegularWorkDayEndAlarmHandler (virtual, the career's override runs and calls Career's), reads the sum and puts it back. Off: 0 after the alarm (would 30240); on: 5 kept (fixed 30241).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30240 up; on fixed 30241 up; errors 30242 = 0.",
-    "switches": [
-      "overtimetone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "push"
-        },
-        "waitS": 1,
-        "note": "nobody at work: EA's work interaction queued for an NPC whose shift allows work",
-        "setup": true,
-        "until": {
-          "cmd": "overtimetone_force",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "at_work",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "no NPC reached work"
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "overtimetone": false
-        },
-        "mustMatch": "\"overtimetone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at work in WorkInRabbitHole"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "trigger",
-          "bonus": 5
-        },
-        "waitS": 1,
-        "note": "off arm: tone sum +5, EA's end-of-shift alarm handler called, sum read and put back"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OvertimeToneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "overtimetone": true
-        },
-        "mustMatch": "\"overtimetone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at work in WorkInRabbitHole"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "trigger",
-          "bonus": 5
-        },
-        "waitS": 1,
-        "note": "on arm: tone sum +5, EA's end-of-shift alarm handler called, sum read and put back"
-      },
-      {
-        "cmd": "overtimetone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OvertimeToneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "overtimetone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "overtimetone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"overtimetone force (switch off): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 0 after; zeroed 1, kept 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"overtimetone force (switch on): Ann Lee (Business) at work: tone sum 5 before the end-of-shift alarm, 5 after; zeroed 0, kept 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"overtimetone\":false": {
-        "match": [
-          "{\"overtimetone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"overtimetone\":true}"
-        ]
-      },
-      "\"overtimetone\":true": {
-        "match": [
-          "{\"overtimetone\":true}"
-        ],
-        "noMatch": [
-          "{\"overtimetone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0"
-        ],
-        "noMatch": [
-          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0",
-          "overtimetone result (switch off): would 30240=0, fixed 30241=0, errors 30242=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0"
-        ],
-        "noMatch": [
-          "overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0",
-          "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=3",
-          "overtimetone result (switch on): would 30240=2, fixed 30241=0, errors 30242=0"
-        ]
-      }
-    }
   }
 ]
