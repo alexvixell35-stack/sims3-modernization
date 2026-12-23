@@ -760,6 +760,9 @@ namespace Ts3Fixes
                 case "sandscoins": return EpLive(typeof(SandsCoinsHook), 0, "sScFlag", sScFlag, typeof(bool), "sScWeights", sScWeights, null, "sScWeights", sScWeights, "static", "sScLocalize", sScLocalize, 3, "sScFlag", sScFlag, null);
                 case "sandwichalarm": return EpLive(typeof(SaHook), 1, "sSaShow", sSaShow, null, "sSaHandle", sSaHandle, null);
                 case "sarcmummynpc": return EpLive(typeof(SmHook), 1, "sSmMummy", sSmMummy, null);
+                case "saunaasker": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SntActHook), 0), EpLive(typeof(SntEffectHook), 0)), EpLive(typeof(SntSelectHook), 0)), EpLive(typeof(SntTalkHook), 0)), EpLive(typeof(SntWooHooHook), 0));
+                case "saunasteamcancel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SntActHook), 0), EpLive(typeof(SntEffectHook), 0)), EpLive(typeof(SntSelectHook), 0)), EpLive(typeof(SntTalkHook), 0)), EpLive(typeof(SntTalkInHook), 0)), EpLive(typeof(SntWooHooHook), 0));
+                case "saunawoohoofail": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SntActHook), 0), EpLive(typeof(SntEffectHook), 0)), EpLive(typeof(SntSelectHook), 0)), EpLive(typeof(SntTalkHook), 0)), EpLive(typeof(SntWooHooHook), 0));
                 case "saunawoohoopreg": return EpLive(typeof(E500SaunaHook), 1);
                 case "savedstacks": return EpLive(typeof(SavedStackHook), 1);
                 case "savestackdump": return EpLive(typeof(SmReadHook), 3);
@@ -941,6 +944,7 @@ namespace Ts3Fixes
                 case "tripregnancymerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripregnancymergehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
+                case "tubboombox": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SntActHook), 0), EpLive(typeof(SntEffectHook), 0)), EpLive(typeof(SntOutHook), 0)), EpLive(typeof(SntSelectHook), 0)), EpLive(typeof(SntTalkHook), 0)), EpLive(typeof(SntWooHooHook), 0));
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
                 case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
                 case "tvdisclisten": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);

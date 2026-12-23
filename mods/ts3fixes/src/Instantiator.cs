@@ -531,6 +531,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoveReachGuardHh = true;   // movereachguardhh, default ON: movereachguard for the player's moves
         [Tunable] public static bool kMoveFlagKeep = false;  // moveflagkeep (docs/2048): the move-in-progress flag stays set while another move still walks (the marriage move's second group)
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
+        [Tunable] public static bool kSaunaAsker = true;  // ON by default; saunaasker (docs/12306): in the sauna's WooHoo the Sim who asks counts as the one asking, whichever seat
+        [Tunable] public static bool kSaunaWoohooFail = true;  // ON by default; saunawoohoofail (docs/12306): a sauna WooHoo that never came to the act has no social effect and is no first WooHoo
+        [Tunable] public static bool kTubBoomBox = true;  // ON by default; tubboombox (docs/12306): the last Sim out of a hot tub only takes a boom box of his own household
+        [Tunable] public static bool kSaunaSteamCancel = true;  // ON by default; saunasteamcancel (docs/12306): a cancel given while the Sim sits down ends Make Steam at once
         [Tunable] public static bool kVampCureTrait = false;  // vampcuretrait (docs/2036): a Sim cured of vampirism loses VampireHiddenTrait (EA keeps it for a Sim not instantiated and for a child or teen, and the trait makes the Sim a vampire again); never household, selected or unknown-scope Sims
         [Tunable] public static bool kVampCureTraitHh = false;   // vampcuretraithh: vampcuretrait for household and selected Sims too (with vampcuretrait)
         [Tunable] public static bool kCureBite = false;  // curebite (docs/2036, default OFF: design call): The Cure also takes a vampire or werewolf bite, which would turn the Sim when it ends; never household, selected or unknown-scope Sims
