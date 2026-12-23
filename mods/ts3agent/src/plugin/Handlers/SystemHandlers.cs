@@ -108,6 +108,7 @@ namespace Ts3Agent
             RegisterForceYardPlay();     // ForceYardPlayHandlers.cs, repros <switch>-force (docs/12261)
             RegisterForceFirePitFish(); // ForceFirePitFishHandlers.cs, repros firepitfish-force, petbathhere-force (docs/12262)
             RegisterForceTubSplash(); // ForceTubSplashHandlers.cs, repros splashreact-force, splashreactauto-force, tubteenlot-force, tubaskfull-force (docs/12263)
+            RegisterForceUpgradeCancel(); // ForceUpgradeCancelHandlers.cs, repros upgradecancel-force, rilecrowd-force, urinalprefer-force (docs/12265)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

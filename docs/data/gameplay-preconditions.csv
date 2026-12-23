@@ -609,3 +609,6 @@ tubteenlot_force,ForceTubSplashHandlers,Live,none: an NPC in a hot tub placed fo
 tubaskfull_force,ForceTubSplashHandlers,Live,none: the seats of a hot tub placed for the test are booked and EA's test is asked (docs/12263 repro),stress,,handler,none
 mindcontrolfx_force,ForceLostSocialsHandlers,Live,none: an NPC is made an alien and mind controls a second NPC at home (docs/12266 repro),stress,,handler,none
 theoryballoon_force,ForceLostSocialsHandlers,Live,none: an NPC tells a second NPC a theory at home (docs/12266 repro),stress,,handler,none
+upgradecancel_force,ForceUpgradeCancelHandlers,Live,none: an NPC is given EA's upgrade order at a stereo placed for the test and it is cancelled (docs/12265 repro),stress,,handler,none
+rilecrowd_force,ForceUpgradeCancelHandlers,Live,none: a podium is placed and its callback called for two NPCs (docs/12265 repro),stress,,handler,none
+urinalprefer_force,ForceUpgradeCancelHandlers,Live,none: reads the urinal's tuning for a male NPC (docs/12265 repro),stress,,handler,none

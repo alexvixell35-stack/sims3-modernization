@@ -914,6 +914,7 @@ namespace Ts3Fixes
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
+                case "rilecrowd": return EpLive(typeof(UpcnRileHook), 1);
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
                 case "roachunreachable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "rockwithone": return EpJoin(EpLive(typeof(FgrRockHook), 0), EpLive(typeof(FgrRowsHook), 0));

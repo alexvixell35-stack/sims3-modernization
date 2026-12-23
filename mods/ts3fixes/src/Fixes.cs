@@ -196,6 +196,7 @@ namespace Ts3Fixes
             ApplyPortraitPose();    // docs/566 §4 (PortraitPose.cs)
             ApplyPicnicCamera();    // docs/566 §5 (PicnicCamera.cs)
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
+            ApplyUpgradeCancel();       // UpgradeCancel.cs (docs/12265): rilecrowd's hook; upgradecancel works in UfaHook, urinalprefer in UpcnUrinalSync
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
             ApplyBurglarIdle();    // docs/568 §1 (BurglarIdle.cs)
             ApplySituWatch();      // docs/964 (SituWatch.cs): wwagonexit, burglarreact, copbreakleave, off by default
@@ -2166,6 +2167,7 @@ namespace Ts3Fixes
         // [115523-115529] firepitfish / petbathhere (FirePitFish.cs, docs/12262; block 115523-115537): would / fixed / errors each, in that order; 115529 fish left alone by firepitfish.
         // [115538-115549] splashreact / splashreactauto / tubteenlot / tubaskfull (TubSplash.cs, docs/12263; block 115538-115552): would / fixed / errors each, in that order.
         // [115613-115618] mindcontrolfx / theoryballoon (LostSocials.cs, docs/12266; block 115613-115642): would / fixed / errors each, in that order.
+        // [115583-115591] upgradecancel / rilecrowd / urinalprefer (UpgradeCancel.cs, docs/12265; block 115583-115612): would / fixed / errors each, in that order.
         const int kCounterSlots = 115643;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2334,6 +2336,7 @@ namespace Ts3Fixes
             SwTable();
             unchecked { sSwGen[0]++; }
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: the comparer swaps follow their switches
+            try { UpcnUrinalSync(); } catch (Exception) { }  // docs/12265: the urinal's tuning follows its switch
         }
 
         // SwitchCacheCheck: every name asked so far plus the table's keys, cached answer vs slow answer (twice: fill, hits),
@@ -2834,6 +2837,9 @@ namespace Ts3Fixes
                 case "portraitpose": return Instantiator.kPortraitPose;
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
+                case "upgradecancel": return Instantiator.kUpgradecancel;  // UpgradeCancel.cs (docs/12265): an upgrade that is cancelled never shocks the Sim, ON (EA bug fix)
+                case "rilecrowd": return Instantiator.kRilecrowd;  // UpgradeCancel.cs (docs/12265): the crowd reacts to "Rile the Crowd", ON (EA bug fix)
+                case "urinalprefer": return Instantiator.kUrinalprefer;  // UpgradeCancel.cs (docs/12265): men prefer urinals by EA's own scoring function, OFF (intent unclear)
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
                 case "burglaridle": return Instantiator.kBurglarIdle;
                 case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)

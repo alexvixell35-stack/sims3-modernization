@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro upgradecancel-force (2026-12-23): upgradecancel off then on (runtime switch, default on): an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early; off = BROKEN (would 115583), on = FIXED (fixed 115584). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-upgradecancel",
+      "note": "[est 8 min] upgradecancel off then on (runtime switch, default on): an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early; off = BROKEN (would 115583), on = FIXED (fixed 115584).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "upgradecancel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUpgradecancel(, |$)": 1,
+        "^ts3fixes: upgradecancel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: upgradecancel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: upgradecancel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUpgradecancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUpgradecancel, kZzz",
+            "ts3fixes: settings on: kUpgradecancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUpgradecancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: upgradecancel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradecancel result (switch off): would 115583=0, fixed 115584=0, errors 115585=0",
+            "ts3fixes: upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0",
+            "upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0"
+          ]
+        },
+        "^ts3fixes: upgradecancel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradecancel result (switch on): would 115583=1, fixed 115584=0, errors 115585=0",
+            "ts3fixes: upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0",
+            "upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0"
+          ]
+        },
+        "^ts3fixes: upgradecancel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=2"
+          ],
+          "noMatch": [
+            "ts3fixes: upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0",
+            "ts3fixes: upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
