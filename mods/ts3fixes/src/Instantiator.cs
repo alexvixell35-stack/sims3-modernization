@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMosquitocount = true;  // ON by default (EA bug fix); mosquitocount (docs/12247): mosquito bites are counted for each Sim, not for the whole town
+        [Tunable] public static bool kKelpplague = true;  // ON by default (EA bug fix); kelpplague (docs/12247): Good Mermadic Kelp cures Sick and Tired in place of turning it into the Pestilence Plague
+        [Tunable] public static bool kPlaguehoneychili = true;  // ON by default (EA bug fix); plaguehoneychili (docs/12247): honey and spice cure the plague in either order
+        [Tunable] public static bool kPlagueonecure = false;  // off by default; plagueonecure (docs/12247): honey or spice alone cures the plague, as the text of the moodlet says
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

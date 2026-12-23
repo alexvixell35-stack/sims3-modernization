@@ -448,6 +448,7 @@ namespace Ts3Fixes
                 case "juicedromance": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "juicedromancehh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
+                case "kelpplague": return EpJoin(EpJoin(EpLive(typeof(Ml3NegativeHook), 0), EpLive(typeof(Ml3SpicyHook), 0)), EpLive(typeof(Ml3TooSpicyHook), 0));
                 case "kickoutofflot": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kickoutofflothh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kissboothpay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BPhHook), 2), EpLive(typeof(SfxBallHook), 1)), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
@@ -542,6 +543,7 @@ namespace Ts3Fixes
                 case "mopclaimhh": return EpJoin(EpLive(typeof(McPickHook), 1), EpLive(typeof(McRunHook), 1));
                 case "mopclaimlog": return EpLive(typeof(McRunHook), 1);
                 case "mopunreachable": return EpJoin(EpLive(typeof(MopFloorHook), 1), EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null));
+                case "mosquitocount": return EpJoin(EpLive(typeof(Ml3SpicyHook), 0), EpLive(typeof(Ml3TooSpicyHook), 0));
                 case "motivebar": return EpLive(typeof(MotiveBarHook), 0);
                 case "motivebuf": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
                 case "motivebufcheck": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
@@ -650,6 +652,8 @@ namespace Ts3Fixes
                 case "picniccamera": return EpLive(typeof(PcHook), 1);
                 case "picnicexit": return EpLive(typeof(PicnicExitHook), 1);
                 case "placeholderunseen": return EpLive(typeof(PhCheckHook), 1);
+                case "plaguehoneychili": return EpJoin(EpLive(typeof(Ml3SpicyHook), 0), EpLive(typeof(Ml3TooSpicyHook), 0));
+                case "plagueonecure": return EpJoin(EpJoin(EpLive(typeof(Ml3HoneyHook), 0), EpLive(typeof(Ml3SpicyHook), 0)), EpLive(typeof(Ml3TooSpicyHook), 0));
                 case "plantdormantflip": return EpLive(typeof(B13PfHook), 1, "sPfLeafless", sPfLeafless, 0, "sPfFrost", sPfFrost, typeof(float), "sPfFrost", sPfFrost, "static", "sPfLeaves", sPfLeaves, typeof(float), "sPfLeaves", sPfLeaves, "static", "sPfDormant", sPfDormant, typeof(bool), "sPfDormant", sPfDormant, null, "sPfFrosted", sPfFrosted, 0, "sPfDelete", sPfDelete, 0);
                 case "plantdormanttime": return EpLive(typeof(B13PtHook), 1, "sPfDormant", sPfDormant, typeof(bool), "sPtLast", sPtLast, null);
                 case "playpenflags": return EpJoin(EpJoin(EpLive(typeof(E500OutsideHook), 0), EpLive(typeof(E500SocialHook), 0)), EpLive(typeof(E500TakeOutHook), 0, "sE5Pick1", sE5Pick1, typeof(ulong)));
