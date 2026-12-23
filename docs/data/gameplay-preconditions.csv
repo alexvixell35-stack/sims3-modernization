@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+binsplitpockets_force,ForceEditTownMovesHandlers,Live,none: a made family is stored in the clipboard and split with EA's window model (docs/11600 repro),stress,,handler,none
+mergeproperties_force,ForceEditTownMovesHandlers,Live,none: a made family with properties is merged into a household with EA's window model (docs/11600 repro),stress,,handler,none
+mergeguard_force,ForceEditTownMovesHandlers,Live,none: an Edit Town move is made to fail in the middle (docs/11600 repro),stress,,handler,none

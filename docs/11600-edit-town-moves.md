@@ -1,6 +1,6 @@
 # 11600. Households split and merged in Edit Town (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
+Status: `mergeproperties` off BROKEN, on FIXED in game (r22-rerun1a, 2026-12-23). `mergeguard` only its off arm (BROKEN), `binsplitpockets` without a verdict (see Repros). Source `mods/ts3fixes/src/EditTownMoves.cs`, checks in `EditTownMovesChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -65,4 +65,17 @@ zeros: `Bin.UpdateOutOfWorldHousehold` destroys the Sims of the side that stays 
 `Destroy`; for a Sim [inferred] from the same path), and there is no wait between the two calls. So this is no second fault, and no hook is needed. The zeros of
 the two Sims with apples are therefore not explained by EA's split: either the clipboard held nothing before it (the step stored the family in the same tick it was
 made), or the count of the step reads nothing. The new count before the split tells which: "empty" = not stored, "stored" with 0 = the count is wrong. `mergeproperties` in the
-same run: off BROKEN, on FIXED. The corrected steps have not run yet.
+same run: off BROKEN, on FIXED.
+
+r22-rerun1a (2026-12-23), `binsplitpockets` off: stopped in the setup, "0/0/0 of 0/2/3 (empty/stored/stored/stored/stored)", before EA's split ran. So this run says nothing about the
+split or the fix. What it shows: EA did store an inventory for both Sims with apples, for the fridge and for the family inventory, and the count read no apple in the pockets. Whether the
+stored inventories were empty or the count could not read them is NOT known. From the code: `Bin.StoreHousehold` stores the pockets (`HouseholdContents.CreateInventories`) before it
+destroys the Sims, and storing and reading back give each item a new id, so an item that still exists is no obstacle [verified, decompiled and native `0x93A350`]. No line was found
+that loses an apple on the way in; that is no proof that none does. The non-zero key alone proves nothing: EA stores an inventory also when an item in it could not be written.
+The step now decides it: it counts the apples right before the family goes into the clipboard, reads the stored pockets into the pocket of a Sim (as EA does; before, into the family
+inventory of a household just made), and stores and reads back two apples without any clipboard. "setup: the count of stored apples does not work" = the step is wrong. "setup: lost on
+the way into the clipboard" = EA loses them earlier and this fix has to begin there. Not run since.
+
+`mergeguard` in the same run: off BROKEN (nobody selected any more, would 1). The undo of the step looked for a household on the active lot and found none, so nobody was played, and the on arm
+and every later repro failed. The undo now selects the Sim that was played before, removes the empty household the broken move leaves behind, and the step fails if nobody is played after it.
+It still runs last or alone. Not run since. `mergeproperties`: off 15033 of 60110 BROKEN, on 60110 of 60110 FIXED, errors 0.

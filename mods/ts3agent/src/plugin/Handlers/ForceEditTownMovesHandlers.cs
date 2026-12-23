@@ -36,6 +36,10 @@ namespace Ts3Agent
         static readonly int[] kFetApples = { 0, 2, 3 };
         static int sFetWorth, sFetFunds, sFetShared;
         static ulong sFetHostId;
+        static ulong sFetReader;     // the Sim whose pocket reads the stored ones
+        static ulong sFetPlayed;     // who was played before a move that breaks off
+        static string sFetBefore;    // what the family carried just before it went into the clipboard
+        static List<Household> sFetTowns;  // the households before that move: it leaves a new, empty one behind
 
         static Sim FetMe()
         {
@@ -128,7 +132,11 @@ namespace Ts3Agent
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 for (int i = 0; i < 20; i++) Simulator.Sleep(0);
-                if (h == sFetFamily && FetBox(h) == null) Bin.Singleton.StoreHousehold(h);
+                if (h != sFetFamily || FetBox(h) != null) return;
+                try { bool wrong; sFetBefore = FetPockets(out wrong); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFetBefore = "not counted: " + e.Message; }
+                Bin.Singleton.StoreHousehold(h);
             }));
         }
 
@@ -140,8 +148,11 @@ namespace Ts3Agent
             bool wrong;
             string p = FetPockets(out wrong), keys = "";
             foreach (ulong k in c.Inventories) keys += (keys.Length > 0 ? "/" : "") + (k == 0 ? "empty" : "stored");
-            DiagLine("binsplitpockets_force: before the split the pockets hold " + p + " of 0/2/3 (" + keys + ")");
-            if (wrong) throw new McpException("setup: the clipboard holds " + p + " of 0/2/3 before the split (" + keys + ")");
+            int control = FetControl();
+            string line = "before the clipboard the Sims carried " + sFetBefore + ", in it they have " + p + " of 0/2/3 (" + keys + "); two apples stored and read back without it: " + control;
+            DiagLine("binsplitpockets_force: " + line);
+            if (control != 2) throw new McpException("setup: the count of stored apples does not work; " + line);
+            if (wrong) throw new McpException("setup: " + (sFetBefore == "0/2/3" ? "lost on the way into the clipboard; " : "the family was not made right; ") + line);
         }
 
         static void FetSplit(Sim me)  // the one with the empty pocket moves out, inside the clipboard
@@ -177,13 +188,48 @@ namespace Ts3Agent
             return null;
         }
 
-        // What lies in one stored inventory: read into a household made for it, the stored one stays as it is.
+        // What lies in one stored inventory: read into the pocket of a Sim made for it, as EA reads a pocket; the stored one stays as it is.
         static int FetStored(ulong key)
         {
             if (key == 0) return 0;
-            Household t = Household.Create();
-            try { DownloadContent.ImportInventory(key, t.SharedFamilyInventory.Inventory); int n = FetCount(t.SharedFamilyInventory.Inventory); t.SharedFamilyInventory.Inventory.DestroyItems(); return n; }
-            finally { t.Destroy(); }
+            Inventory pocket = FetReader().Inventory;
+            bool read = DownloadContent.ImportInventory(key, pocket);
+            int n = FetCount(pocket), all = pocket.NumItemsStored;
+            pocket.DestroyItems();
+            if (!read || n != all) DiagLine("edit town force: a stored inventory read back: " + read + ", items " + all + ", apples " + n);
+            return n;
+        }
+
+        // The Sim that reads: in a household of his own, out of the world. Made when needed (after a load he may be gone), removed by undo.
+        static Sim FetReader()
+        {
+            SimDescription d = sFetReader != 0 ? SimDescription.Find(sFetReader) : null;
+            if (d == null)
+            {
+                Household h = Household.Create();
+                h.SetName("Fetreader");
+                d = Genetics.MakeSim(Sims3.SimIFace.CAS.CASAgeGenderFlags.YoungAdult);
+                d.FirstName = "Reader"; d.LastName = "Fetreader";
+                h.Add(d);
+                sFetReader = d.SimDescriptionId;
+            }
+            if (d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed) return d.CreatedSim;
+            return d.Instantiate(Vector3.OutOfWorld, d.GetOutfit(Sims3.SimIFace.CAS.OutfitCategories.Everyday, 0).Key, false);
+        }
+
+        // Does the count itself work? Two apples in a pocket are stored with EA's call and read back, without any clipboard.
+        static int FetControl()
+        {
+            Inventory pocket = FetReader().Inventory;
+            pocket.DestroyItems();
+            FetApples(pocket, 2);
+            ObjectIdTable ids = new ObjectIdTable();
+            pocket.AddToObjectIdTable(ids);
+            ulong key = DownloadContent.StoreInventory(pocket, ids);
+            pocket.DestroyItems();
+            int n = FetStored(key);
+            if (key != 0) DownloadContent.DeleteInventory(key);
+            return n;
         }
 
         static int FetPocket(int i)
@@ -228,13 +274,15 @@ namespace Ts3Agent
             return r;
         }
 
+        static bool FetPlayed() { Sim s = Sim.ActiveActor; return s != null && s.LotHome != null; }  // the next arm and every later repro need it
+
         static object FetRun(Args a, int part)
         {
             RequireLive();
             string sw = kFetSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FetUndo(); sFetSet = true; FetSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFetSet; FetUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFetSet; FetUndo(); r["played"] = FetPlayed(); return r; }
             string what = a.Str("what", null);
             if (!sFetSet && !(op == "do" && what == "make")) throw new McpException(sw + "_force: run op " + (op == "do" ? "do, what make," : "setup") + " first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -276,6 +324,8 @@ namespace Ts3Agent
                 case "mergeguard":
                 {
                     sFetHost = FetHost(2, false);
+                    sFetPlayed = me.SimDescription.SimDescriptionId;
+                    sFetTowns = new List<Household>(Household.sHouseholdList);
                     break;
                 }
             }
@@ -336,8 +386,19 @@ namespace Ts3Agent
         static void FetUndo()
         {
             GameEntryMovingModel.SplitMergeHouseholds -= FetBreak;
-            if (PlumbBob.SelectedActor == null && Household.sHouseholdList != null)
-                foreach (Household h in Household.sHouseholdList) if (h.LotHome != null && h.LotHome == LotManager.ActiveLot && h.AllActors.Count > 0) { PlumbBob.ForceSelectActor(h.AllActors[0]); break; }
+            SimDescription played = PlumbBob.SelectedActor == null && sFetPlayed != 0 ? SimDescription.Find(sFetPlayed) : null;
+            if (played != null && played.CreatedSim != null) PlumbBob.ForceSelectActor(played.CreatedSim);  // the off arm leaves nobody selected
+            if (sFetTowns != null) foreach (Household h in new List<Household>(Household.sHouseholdList)) if (h != null && !sFetTowns.Contains(h) && !h.IsSpecialHousehold && h.LotHome == null && h.AllSimDescriptions.Count == 0) h.Destroy();
+            sFetTowns = null;
+            SimDescription reader = sFetReader != 0 ? SimDescription.Find(sFetReader) : null;
+            if (reader != null)
+            {
+                Household own = reader.Household;
+                if (reader.CreatedSim != null) reader.CreatedSim.Inventory.DestroyItems();
+                reader.Dispose();
+                if (own != null && !own.HasBeenDestroyed && own.AllSimDescriptions.Count == 0) own.Destroy();
+            }
+            sFetReader = 0; sFetBefore = null;
             foreach (ulong id in sFetIds)
             {
                 SimDescription d = SimDescription.Find(id);
