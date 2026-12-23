@@ -343,3 +343,9 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+skillsport_force,ForceSkillStartHandlers,Live,none: two NPCs get the order BreakDownDoor for the skill Athletic; one lacks the skill (docs/12328 repro),stress,,handler,none
+skillcontest_force,ForceSkillStartHandlers,Live,none: two NPCs get the order EnterGardeningCompetition for the skill Gardening; one lacks the skill (docs/12328 repro),stress,,handler,none
+skillcampus_force,ForceSkillStartHandlers,Live,none: two NPCs get the order SolveEquation for the skill Logic; one lacks the skill (docs/12328 repro),stress,,handler,none
+skillfood_force,ForceSkillStartHandlers,Live,none: two NPCs get the order OrderDrinks for the skill Future; one lacks the skill (docs/12328 repro),stress,,handler,none
+skillopen_force,ForceSkillStartHandlers,Live,none: two NPCs get the order Meditate for the skill MartialArts; one lacks the skill (docs/12328 repro),stress,,handler,none
+skillrepair_force,ForceSkillStartHandlers,Live,none: two NPCs get the order Repair for the skill Handiness; one lacks the skill (docs/12328 repro),stress,,handler,none

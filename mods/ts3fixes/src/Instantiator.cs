@@ -1697,6 +1697,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSkillcampus = true;  // ON by default (EA bug fix); skillcampus (docs/12328): radio station, presentation, whiteboard and group science lever give a Sim without their skill that skill first
         [Tunable] public static bool kSkillfood = true;  // ON by default (EA bug fix); skillfood (docs/12328): futuristic bar and ice cream maker give a Sim without their skill that skill first
         [Tunable] public static bool kSkillopen = false;  // OFF by default (intent open); skillopen (docs/12328): meditating at the aroma machine and watching a show give a Sim without the skill that skill first
+        [Tunable] public static bool kSkillrepair = true;  // skillrepair (docs/12328): repairing the futuristic sleep pod starts the Handiness skill before the gain begins, so the first repair counts
 
         public const string Version = "0.1.1";
 

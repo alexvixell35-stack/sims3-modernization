@@ -99,6 +99,7 @@ namespace Ts3Fixes
             ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
             ApplyFglInBound();    // FglInBound.cs (docs/682 §9): FindGoodLocationNearby swap, the indoors stage announced to ts3native [FglInside] (switch fglinbound, off)
             ApplyRouteRelax();    // RouteRelax.cs (docs/675): fglnonescan, fglnnearspot (inside FglInBound.cs's FindGoodLocationNearby swap), followerlasttry (all off)
+            ApplySkillStart();         // SkillStart.cs (docs/12328): skillsport, skillcontest, skillcampus, skillfood, skillrepair ON, skillopen OFF; here and not in ApplyTuned, so no order can have compiled the method first; switches read per update
             ApplyOverwatchStuck(false);
             ApplyOverwatchSpread(false);
             ApplyOverwatchNotice(false);
@@ -744,7 +745,6 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplySkillStart();         // SkillStart.cs (docs/12328): skillsport, skillcontest, skillcampus, skillfood ON, skillopen OFF; always patched, switches read per update
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -2053,7 +2053,7 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        // [117131-117145] skillsport / skillcontest / skillcampus / skillfood / skillopen (SkillStart.cs, docs/12328; block 117131-117180): would / fixed / errors each, in that order.
+        // [117131-117148] skillsport / skillcontest / skillcampus / skillfood / skillopen / skillrepair (SkillStart.cs, docs/12328; block 117131-117180): would / fixed / errors each, in that order.
         const int kCounterSlots = 117181;  // 117131-117180 SkillStart.cs (fixes-117131); 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3870,6 +3870,7 @@ namespace Ts3Fixes
                 case "skillcampus": return Instantiator.kSkillcampus;  // SkillStart.cs (docs/12328): radio station, presentation, whiteboard and group science lever give a Sim without their skill that skill first, ON (EA bug fix)
                 case "skillfood": return Instantiator.kSkillfood;  // SkillStart.cs (docs/12328): futuristic bar and ice cream maker give a Sim without their skill that skill first, ON (EA bug fix)
                 case "skillopen": return Instantiator.kSkillopen;  // SkillStart.cs (docs/12328): meditating at the aroma machine and watching a show give a Sim without the skill that skill first, OFF (intent open)
+                case "skillrepair": return Instantiator.kSkillrepair;  // skillrepair (docs/12328): repairing the futuristic sleep pod starts the Handiness skill before the gain begins, so the first repair counts
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases

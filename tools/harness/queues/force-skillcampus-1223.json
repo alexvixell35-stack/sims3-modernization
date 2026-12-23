@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillcampus-force (2026-12-23): skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard placed for the test (the order is played); off = BROKEN (would 117137), on = FIXED (fixed 117138). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillcampus",
+      "note": "[est 16 min] skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard placed for the test (the order is played); off = BROKEN (would 117137), on = FIXED (fixed 117138).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillcampus-force"
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillcampus(, |$)": 1,
+        "^ts3fixes: skillcampus result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skillcampus result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillcampus result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillcampus(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillcampus, kZzz",
+            "ts3fixes: settings on: kSkillcampus"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillcampusX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillcampus result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcampus result (switch off): would 117137=0, fixed 117138=0, errors 117139=0",
+            "ts3fixes: skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0",
+            "skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0"
+          ]
+        },
+        "^ts3fixes: skillcampus result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcampus result (switch on): would 117137=1, fixed 117138=0, errors 117139=0",
+            "ts3fixes: skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0",
+            "skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0"
+          ]
+        },
+        "^ts3fixes: skillcampus result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0",
+            "ts3fixes: skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

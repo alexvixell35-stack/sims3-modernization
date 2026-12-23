@@ -270679,6 +270679,1326 @@
     ]
   },
   {
+    "id": "skillsport-force",
+    "bug": "The shipped tuning of the order gives Athletic points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillsport (default on, EA bug fix), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117131 up). on: 'verdict: FIXED' (fixed 117132 up). errors 117133 = 0.",
+    "switches": [
+      "skillsport"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillsport": false
+        },
+        "mustMatch": "\"skillsport\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "off arm: the updates end"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillsportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillsport": true
+        },
+        "mustMatch": "\"skillsport\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "on arm: the updates end"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillsportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillsport": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillsport": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillsport_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillsport force (switch off): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillsport force (switch on): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillsport force (switch off): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillsport force (switch on): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillsport force (switch off): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillsport force (switch on): BreakDownDoor updates only, points in Athletic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillsport\":false": {
+        "match": [
+          "{\"skillsport\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillsport\":true}"
+        ]
+      },
+      "\"skillsport\":true": {
+        "match": [
+          "{\"skillsport\":true}"
+        ],
+        "noMatch": [
+          "{\"skillsport\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0"
+        ],
+        "noMatch": [
+          "skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0",
+          "skillsport result (switch off): would 117131=0, fixed 117132=0, errors 117133=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0"
+        ],
+        "noMatch": [
+          "skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0",
+          "skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=2",
+          "skillsport result (switch on): would 117131=1, fixed 117132=0, errors 117133=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillcontest-force",
+    "bug": "The shipped tuning of the order gives Gardening points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillcontest (default on, EA bug fix), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117134 up). on: 'verdict: FIXED' (fixed 117135 up). errors 117136 = 0.",
+    "switches": [
+      "skillcontest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcontest": false
+        },
+        "mustMatch": "\"skillcontest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "off arm: the updates end"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillcontestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcontest": true
+        },
+        "mustMatch": "\"skillcontest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "on arm: the updates end"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillcontestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcontest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcontest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillcontest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillcontest force (switch off): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillcontest force (switch on): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillcontest force (switch off): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillcontest force (switch on): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillcontest force (switch off): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillcontest force (switch on): EnterGardeningCompetition updates only, points in Gardening: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillcontest\":false": {
+        "match": [
+          "{\"skillcontest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcontest\":true}"
+        ]
+      },
+      "\"skillcontest\":true": {
+        "match": [
+          "{\"skillcontest\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcontest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0"
+        ],
+        "noMatch": [
+          "skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0",
+          "skillcontest result (switch off): would 117134=0, fixed 117135=0, errors 117136=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0"
+        ],
+        "noMatch": [
+          "skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0",
+          "skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=2",
+          "skillcontest result (switch on): would 117134=1, fixed 117135=0, errors 117136=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillcampus-force",
+    "bug": "The shipped tuning of the order gives Logic points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillcampus (default on, EA bug fix), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do solving an equation at a whiteboard placed for the test (the order is played); the second one has the skill (control, gains in both arms). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117137 up). on: 'verdict: FIXED' (fixed 117138 up). errors 117139 = 0.",
+    "switches": [
+      "skillcampus"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcampus": false
+        },
+        "mustMatch": "\"skillcampus\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "off arm: solving an equation at a whiteboard placed for the test (the order is played)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 30,
+        "note": "off arm: the order is cancelled if it still runs"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillcampusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcampus": true
+        },
+        "mustMatch": "\"skillcampus\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: solving an equation at a whiteboard placed for the test (the order is played)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 30,
+        "note": "on arm: the order is cancelled if it still runs"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillcampusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcampus": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillcampus": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillcampus_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillcampus force (switch off): SolveEquation played, points in Logic: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillcampus force (switch on): SolveEquation played, points in Logic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillcampus force (switch off): SolveEquation played, points in Logic: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillcampus force (switch on): SolveEquation played, points in Logic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillcampus force (switch off): SolveEquation played, points in Logic: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillcampus force (switch on): SolveEquation played, points in Logic: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillcampus\":false": {
+        "match": [
+          "{\"skillcampus\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcampus\":true}"
+        ]
+      },
+      "\"skillcampus\":true": {
+        "match": [
+          "{\"skillcampus\":true}"
+        ],
+        "noMatch": [
+          "{\"skillcampus\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0"
+        ],
+        "noMatch": [
+          "skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0",
+          "skillcampus result (switch off): would 117137=0, fixed 117138=0, errors 117139=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=0"
+        ],
+        "noMatch": [
+          "skillcampus result (switch off): would 117137=1, fixed 117138=0, errors 117139=0",
+          "skillcampus result (switch on): would 117137=1, fixed 117138=1, errors 117139=2",
+          "skillcampus result (switch on): would 117137=1, fixed 117138=0, errors 117139=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillfood-force",
+    "bug": "The shipped tuning of the order gives Future points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillfood (default on, EA bug fix), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117140 up). on: 'verdict: FIXED' (fixed 117141 up). errors 117142 = 0.",
+    "switches": [
+      "skillfood"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillfood": false
+        },
+        "mustMatch": "\"skillfood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "off arm: the updates end"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillfood": true
+        },
+        "mustMatch": "\"skillfood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "on arm: the updates end"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillfood": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillfood": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillfood force (switch off): OrderDrinks updates only, points in Future: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillfood force (switch on): OrderDrinks updates only, points in Future: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillfood force (switch off): OrderDrinks updates only, points in Future: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillfood force (switch on): OrderDrinks updates only, points in Future: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillfood force (switch off): OrderDrinks updates only, points in Future: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillfood force (switch on): OrderDrinks updates only, points in Future: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillfood\":false": {
+        "match": [
+          "{\"skillfood\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillfood\":true}"
+        ]
+      },
+      "\"skillfood\":true": {
+        "match": [
+          "{\"skillfood\":true}"
+        ],
+        "noMatch": [
+          "{\"skillfood\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillfood result (switch off): would 117140=1, fixed 117141=0, errors 117142=0"
+        ],
+        "noMatch": [
+          "skillfood result (switch on): would 117140=1, fixed 117141=1, errors 117142=0",
+          "skillfood result (switch off): would 117140=0, fixed 117141=0, errors 117142=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillfood result (switch on): would 117140=1, fixed 117141=1, errors 117142=0"
+        ],
+        "noMatch": [
+          "skillfood result (switch off): would 117140=1, fixed 117141=0, errors 117142=0",
+          "skillfood result (switch on): would 117140=1, fixed 117141=1, errors 117142=2",
+          "skillfood result (switch on): would 117140=1, fixed 117141=0, errors 117142=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillopen-force",
+    "bug": "The shipped tuning of the order gives MartialArts points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillopen (default off, EA's intent is open), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do meditating at an aroma machine placed for the test (the order is played); the second one has the skill (control, gains in both arms). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117143 up). on: 'verdict: FIXED' (fixed 117144 up). errors 117145 = 0.",
+    "switches": [
+      "skillopen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillopen": false
+        },
+        "mustMatch": "\"skillopen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "off arm: meditating at an aroma machine placed for the test (the order is played)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 30,
+        "note": "off arm: the order is cancelled if it still runs"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillopen": true
+        },
+        "mustMatch": "\"skillopen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 180,
+        "note": "on arm: meditating at an aroma machine placed for the test (the order is played)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 30,
+        "note": "on arm: the order is cancelled if it still runs"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillopen": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillopen": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillopen force (switch off): Meditate played, points in MartialArts: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillopen force (switch on): Meditate played, points in MartialArts: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillopen force (switch off): Meditate played, points in MartialArts: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillopen force (switch on): Meditate played, points in MartialArts: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillopen force (switch off): Meditate played, points in MartialArts: Sim without the skill no skill > no skill, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillopen force (switch on): Meditate played, points in MartialArts: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillopen\":false": {
+        "match": [
+          "{\"skillopen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillopen\":true}"
+        ]
+      },
+      "\"skillopen\":true": {
+        "match": [
+          "{\"skillopen\":true}"
+        ],
+        "noMatch": [
+          "{\"skillopen\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillopen result (switch off): would 117143=1, fixed 117144=0, errors 117145=0"
+        ],
+        "noMatch": [
+          "skillopen result (switch on): would 117143=1, fixed 117144=1, errors 117145=0",
+          "skillopen result (switch off): would 117143=0, fixed 117144=0, errors 117145=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillopen result (switch on): would 117143=1, fixed 117144=1, errors 117145=0"
+        ],
+        "noMatch": [
+          "skillopen result (switch off): would 117143=1, fixed 117144=0, errors 117145=0",
+          "skillopen result (switch on): would 117143=1, fixed 117144=1, errors 117145=2",
+          "skillopen result (switch on): would 117143=1, fixed 117144=0, errors 117145=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skillrepair-force",
+    "bug": "The shipped tuning of the order gives Handiness points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
+    "fix": "ts3fixes SkillStart.cs: skillrepair (default on, EA bug fix), docs/12328",
+    "save": "Baseline-BP-Spring",
+    "note": "Two NPCs do repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117146 up). on: 'verdict: FIXED' (fixed 117147 up). errors 117148 = 0.",
+    "switches": [
+      "skillrepair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillrepair": false
+        },
+        "mustMatch": "\"skillrepair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "off arm: the updates end"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillrepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillrepair": true
+        },
+        "mustMatch": "\"skillrepair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs without the skill; the second one gets it (control)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 3,
+        "note": "on arm: the updates end"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillrepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillrepair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillrepair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillrepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skillrepair force (switch off): Repair updates only, points in Handiness: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillrepair force (switch on): Repair updates only, points in Handiness: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skillrepair force (switch off): Repair updates only, points in Handiness: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skillrepair force (switch on): Repair updates only, points in Handiness: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skillrepair force (switch off): Repair updates only, points in Handiness: Sim without the skill no skill > 0.00, Sim with the skill 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skillrepair force (switch on): Repair updates only, points in Handiness: Sim without the skill no skill > 9.50, Sim with the skill 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skillrepair\":false": {
+        "match": [
+          "{\"skillrepair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillrepair\":true}"
+        ]
+      },
+      "\"skillrepair\":true": {
+        "match": [
+          "{\"skillrepair\":true}"
+        ],
+        "noMatch": [
+          "{\"skillrepair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillrepair result (switch off): would 117146=1, fixed 117147=0, errors 117148=0"
+        ],
+        "noMatch": [
+          "skillrepair result (switch on): would 117146=1, fixed 117147=1, errors 117148=0",
+          "skillrepair result (switch off): would 117146=0, fixed 117147=0, errors 117148=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillrepair result (switch on): would 117146=1, fixed 117147=1, errors 117148=0"
+        ],
+        "noMatch": [
+          "skillrepair result (switch off): would 117146=1, fixed 117147=0, errors 117148=0",
+          "skillrepair result (switch on): would 117146=1, fixed 117147=1, errors 117148=2",
+          "skillrepair result (switch on): would 117146=1, fixed 117147=0, errors 117148=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

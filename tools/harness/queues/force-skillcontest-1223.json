@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillcontest-force (2026-12-23): skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); off = BROKEN (would 117134), on = FIXED (fixed 117135). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillcontest",
+      "note": "[est 8 min] skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); off = BROKEN (would 117134), on = FIXED (fixed 117135).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillcontest-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillcontest(, |$)": 1,
+        "^ts3fixes: skillcontest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skillcontest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillcontest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillcontest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillcontest, kZzz",
+            "ts3fixes: settings on: kSkillcontest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillcontestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillcontest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcontest result (switch off): would 117134=0, fixed 117135=0, errors 117136=0",
+            "ts3fixes: skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0",
+            "skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0"
+          ]
+        },
+        "^ts3fixes: skillcontest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcontest result (switch on): would 117134=1, fixed 117135=0, errors 117136=0",
+            "ts3fixes: skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0",
+            "skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0"
+          ]
+        },
+        "^ts3fixes: skillcontest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skillcontest result (switch on): would 117134=1, fixed 117135=1, errors 117136=0",
+            "ts3fixes: skillcontest result (switch off): would 117134=1, fixed 117135=0, errors 117136=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

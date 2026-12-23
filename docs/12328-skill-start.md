@@ -1,8 +1,8 @@
 # 12328 Orders that promise skill points but never start the skill (2026-12-23, decompiled, built, NOT RUN)
 
-**Fault.** An order's shipped tuning can list skill points. EA's update (`InteractionInstance.BeginSkillUpdate`) does nothing for a skill the Sim does not have, except the influence skills. Most orders add the skill first; those below do not, or (whiteboard) add it after the updates began. The Sim gains nothing and nothing says so.
+**Fault.** An order's shipped tuning can list skill points. EA's update (`InteractionInstance.BeginSkillUpdate`) does nothing for a skill the Sim does not have, except the influence skills. Most orders add the skill first; those below do not, or (whiteboard, sleep pod) add it after the updates began. The Sim gains nothing from the list and nothing says so.
 
-**Fix** (`mods/ts3fixes/src/SkillStart.cs`): one hook on `BeginSkillUpdate`, acting only on the pairs of order and skill in its table. It adds the skill with `AddElement` right before EA starts the gain, if `SkillManager.SimCanLearnSkill` allows it. EA's rates; no number of our own.
+**Fix** (`mods/ts3fixes/src/SkillStart.cs`): one hook on `BeginSkillUpdate`, acting only on the pairs of order and skill in its table (the order's class or its nearest base class in the table). It adds the skill with `AddElement` right before EA starts the gain, if `SkillManager.SimCanLearnSkill` allows it for the Sim's age and species. EA's rates; no number of our own.
 
 | Switch | Counters (would / fixed / errors) | Orders | Default |
 |---|---|---|---|
@@ -10,10 +10,36 @@
 | `skillcontest` | 117134-117136 | gardening competition: Gardening; trivia: Charisma, Logic, Writing | ON |
 | `skillcampus` | 117137-117139 | radio station, presentation: Charisma; whiteboard: its main skill; group science lever: Science | ON |
 | `skillfood` | 117140-117142 | futuristic bar: Future; ice cream maker: Cooking | ON |
-| `skillopen` | 117143-117145 | aroma machine: Martial Arts; watching a show: Future | OFF, EA's intent is open |
+| `skillopen` | 117143-117145 | aroma machine: Martial Arts; watching a show, also in a group or on a date: Future | OFF, EA's intent is open |
+| `skillrepair` | 117146-117148 | repairing the futuristic sleep pod: Handiness | ON |
 
 **Visible change.** After one such action a new skill stands in the panel; after a trivia competition up to three.
 
-**Who.** Every Sim, not only the played family: EA's comparable orders (hacky sack, food synthesizer, podium) add the skill for all. Cost: one skill object per Sim and skill, saved with the Sim. Plumbots need the learning chip, EA's own rule. Children get nothing where the skill is not open to their age.
+**Who.** Every Sim, not only the played family. Evidence: EA's own orders call `Actor.SkillManager.AddElement` with no test for the played family (read: podium, vanity table, chess, golf tee, sonic shower, College of Arts). Cost: one skill object per Sim and skill, saved with the Sim. Robots need the learning chip, EA's own rule in the same method. Children and dogs (a dog can be the second player of the flying disc) get nothing where the skill is not open to them.
 
-**Open.** No forced repro yet, not run in game. The first repair of some store objects has the same order fault and is not touched.
+**Cost per call.** One dictionary lookup by the order's type; no allocation and no reflection after the first order of a class. The hook goes in at `Fixes.Apply()`, before any order can run.
+
+## Repair and upgrade orders (script over all classes, then the shipped tuning)
+
+- Real: only the sleep pod's Repair (200 an hour). It begins its updates, then `StartRepair` adds Handiness. The first repair still gives the small share `StopRepair` pays, but not the hourly gain.
+- The other Repair orders have the same order of steps, but their tuning lists Handiness with 0: EA pays through `StopRepair`. Nothing is lost.
+- Not real: ElectroDanceSphere (repair and upgrades ask for Handiness first), all Tinker orders (Handiness 1), RoutineMachine and gas leak (skill first), servo bot repair (adds with the chip).
+
+## Not touched
+
+- The two deep-fried ice cream orders list Cooking 500 but only push another order and never begin updates of their own.
+- The side skills of the whiteboard (`GrantSkill` names one skill per board).
+
+## Repros
+
+`<switch>-force`, queues `force-<switch>-1223`, agent command `<switch>_force` (ops setup, trigger, stop, read, undo). One order per switch, two NPCs, the second one has the skill (control).
+
+| Switch | Order in the repro | How |
+|---|---|---|
+| `skillcampus`, `skillopen` | whiteboard Solve Equation; aroma machine Meditate | played from the queue |
+| `skillsport` | kick in a door | updates only |
+| `skillcontest` | gardening competition, else trivia | updates only |
+| `skillfood` | futuristic bar, else ice cream maker | updates only |
+| `skillrepair` | sleep pod (store object; without it the repro says "setup:") | updates only, then the skill is added as EA does |
+
+"Updates only": EA's `CreateInstance` makes the order and its own `BeginCommodityUpdates` / `EndCommodityUpdates` are called; the way there and the animation are not proven. The other orders of the table have no repro.

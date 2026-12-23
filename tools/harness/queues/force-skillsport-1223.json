@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillsport-force (2026-12-23): skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillsport",
+      "note": "[est 8 min] skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillsport-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillsport(, |$)": 1,
+        "^ts3fixes: skillsport result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skillsport result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillsport result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillsport(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillsport, kZzz",
+            "ts3fixes: settings on: kSkillsport"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillsportX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillsport result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillsport result (switch off): would 117131=0, fixed 117132=0, errors 117133=0",
+            "ts3fixes: skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0",
+            "skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0"
+          ]
+        },
+        "^ts3fixes: skillsport result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillsport result (switch on): would 117131=1, fixed 117132=0, errors 117133=0",
+            "ts3fixes: skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0",
+            "skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0"
+          ]
+        },
+        "^ts3fixes: skillsport result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skillsport result (switch on): would 117131=1, fixed 117132=1, errors 117133=0",
+            "ts3fixes: skillsport result (switch off): would 117131=1, fixed 117132=0, errors 117133=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
