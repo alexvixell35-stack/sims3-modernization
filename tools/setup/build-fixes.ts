@@ -471,6 +471,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBonehildaDismiss value="True" />
     <kBonehildaOrphan value="True" />
     <kBonehildaSituationEnd value="True" />
+    <kLunacyWitness value="True" />
+    <kMoonDialLight value="True" />
+    <kHarvestMoonWish value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

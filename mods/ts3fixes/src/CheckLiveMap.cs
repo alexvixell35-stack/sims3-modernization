@@ -535,6 +535,7 @@ namespace Ts3Fixes
                 case "harplasers": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SmlAskHook), 0, "sSmlSocialSim", sSmlSocialSim, null), EpLive(typeof(SmlCouponHook), 0)), EpLive(typeof(SmlHarpHook), 0, "sSmlInstrument", sSmlInstrument, null, "sSmlJig", sSmlJig, null)), EpLive(typeof(SmlLargeDogHook), 0)), EpLive(typeof(SmlSmallPetHook), 0)), EpLive(typeof(SmlTubHook), 0));
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3);
                 case "harvestquality": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
+                case "harvestmoonwish": return EpJoin(EpJoin(EpLive(typeof(SmDialResetHook), 0), EpLive(typeof(SmDialStartHook), 0)), EpLive(typeof(SmLunacyHook), 0, "sSmParams", sSmParams, null, "sSmParams", sSmParams, "static"));
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
                 case "hauntedbothsides": return EpLive(typeof(LtuHook), 0);
                 case "hauntedumbrella": return EpLive(typeof(HauntedUmbrellaHook), 0, "sHuFlag", sHuFlag, typeof(bool));
@@ -705,6 +706,7 @@ namespace Ts3Fixes
                 case "magichomework": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
                 case "magichomeworkreset": return EpLive(typeof(MgwHook), 0, "sMgwMagic", sMgwMagic, typeof(bool), "sMgwHalf", sMgwHalf, typeof(float), "sMgwHalf", sMgwHalf, "static");
                 case "magnetroof": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dBoltHook), 0), EpLive(typeof(M4dFightHook), 0)), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));
+                case "lunacywitness": return EpJoin(EpJoin(EpLive(typeof(SmDialResetHook), 0), EpLive(typeof(SmDialStartHook), 0)), EpLive(typeof(SmLunacyHook), 0, "sSmParams", sSmParams, null, "sSmParams", sSmParams, "static"));
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
@@ -759,6 +761,7 @@ namespace Ts3Fixes
                 case "moodidleflavor": return EpLive(typeof(BMiHook), 1);
                 case "moodpending": return EpLive(typeof(MpHook), 1);
                 case "moodtankreset": return EpLive(typeof(BMtHook), 1, "sMtPrev", sMtPrev, null);
+                case "moondiallight": return EpJoin(EpJoin(EpLive(typeof(SmDialResetHook), 0), EpLive(typeof(SmDialStartHook), 0)), EpLive(typeof(SmLunacyHook), 0, "sSmParams", sSmParams, null, "sSmParams", sSmParams, "static"));
                 case "moondiallistener": return EpLive(typeof(BMdlHook), 1, "sMdlListener", sMdlListener, null);
                 case "moonriselistener": return EpJoin(EpLive(typeof(BMrFairyHook), 1), EpLive(typeof(BMrWolfHook), 1));
                 case "mopclaim": return EpJoin(EpLive(typeof(McPickHook), 1), EpLive(typeof(McRunHook), 1));

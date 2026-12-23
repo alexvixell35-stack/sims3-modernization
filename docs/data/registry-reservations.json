@@ -16975,6 +16975,26 @@
       "what": "bonehildastayin 57020-57022, bonehildadismiss 57023-57025, bonehildaorphan 57026-57028, bonehildasituation 57029-57031, the rest spare",
       "at": "2026-12-22T11:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-6705",
+      "kind": "doc",
+      "from": 6705,
+      "to": 6705,
+      "by": "zombiemoon-build-1222",
+      "what": "lunacywitness, moondiallight, harvestmoonwish",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-56100",
+      "kind": "fixes",
+      "from": 56100,
+      "to": 56119,
+      "by": "zombiemoon-build-1222",
+      "what": "lunacywitness 56100-56102, moondiallight 56103-56105, harvestmoonwish 56106-56108, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

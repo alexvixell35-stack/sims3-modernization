@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lunacywitness-force (2026-12-22): lunacywitness off then on (runtime switch, default on): queues EA's lunacy freak-out on one of them; off = BROKEN (would 56100), on = FIXED (fixed 56101). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lunacywitness",
+      "note": "[est 8 min] lunacywitness off then on (runtime switch, default on): queues EA's lunacy freak-out on one of them; off = BROKEN (would 56100), on = FIXED (fixed 56101).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lunacywitness-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLunacyWitness(, |$)": 1,
+        "^ts3fixes: lunacywitness result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lunacywitness result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lunacywitness result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLunacyWitness(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLunacyWitness, kZzz",
+            "ts3fixes: settings on: kLunacyWitness"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLunacyWitnessX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lunacywitness result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacywitness result (switch off): would 56100=0, fixed 56101=0, errors 56102=0",
+            "ts3fixes: lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0",
+            "lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0"
+          ]
+        },
+        "^ts3fixes: lunacywitness result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacywitness result (switch on): would 56100=1, fixed 56101=0, errors 56102=0",
+            "ts3fixes: lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0",
+            "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0"
+          ]
+        },
+        "^ts3fixes: lunacywitness result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0",
+            "ts3fixes: lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

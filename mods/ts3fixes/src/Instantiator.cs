@@ -465,6 +465,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kBonehildaDismiss = true;  // ON by default (EA bug fix); bonehildadismiss (docs/6801): Dismiss sends Bonehilda back whenever she is out, also when the coffin is already inactive (her walk back was lost)
         [Tunable] public static bool kBonehildaOrphan = true;  // ON by default (EA bug fix); bonehildaorphan (docs/6801): a Bonehilda whose coffin was sold, packed or left behind walks to it wherever it is, or leaves when there is none; a leftover one in a save is removed; a reset no longer ends her check for work
         [Tunable] public static bool kBonehildaSituationEnd = true;  // ON by default (EA bug fix); bonehildasituation (docs/6801): each outing's BonehildaSituation ends when she is back in the coffin (EA keeps a dead one per outing in the save); dead ones in a save are ended at load
+        [Tunable] public static bool kLunacyWitness = true;  // ON by default (EA bug fix); lunacywitness (docs/6705): Sims nearby react to a lunacy freak-out
+        [Tunable] public static bool kMoonDialLight = true;  // ON by default (EA bug fix); moondiallight (docs/6705): a placed or reset moon dial has tonight's brightness at once
+        [Tunable] public static bool kHarvestMoonWish = true;  // ON by default (EA bug fix); harvestmoonwish (docs/6705): the wish Harvest a Plant During a Full Moon is fulfilled by harvesting
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
