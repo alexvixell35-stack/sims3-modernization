@@ -61,7 +61,7 @@ namespace Ts3Agent
         {
             foreach (string n in names)
             {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, ProductVersion.EP2) as GameObject;  // without the pack the name is not found
                 T t = g as T;
                 if (t != null) { sFabMade.Add(t); return t; }
                 if (g != null) g.Destroy();
@@ -167,7 +167,7 @@ namespace Ts3Agent
                 }
                 case "benchmodel":
                 {
-                    sFabBench = FabObj<InventionWorkbench>("workbenchInvention", "inventionWorkbench", "workbenchInventing");
+                    sFabBench = FabObj<InventionWorkbench>("workbenchInvention");
                     break;
                 }
                 case "widgetwish":
