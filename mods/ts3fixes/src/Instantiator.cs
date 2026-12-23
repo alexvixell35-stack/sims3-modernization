@@ -197,6 +197,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kElderservice = false;  // off by default; elderservice (docs/12302): retired service Sims die of old age
         [Tunable] public static bool kNomausoleumdead = false;  // off by default; nomausoleumdead (docs/12302): dead Sims without a grave that nobody of the family is tied to leave the save
         [Tunable] public static bool kMinisimhome = false;  // off by default; minisimhome (docs/12302): records of gone Sims of the home world that nobody is tied to leave the save
+        [Tunable] public static bool kSnowtogether = true;  // ON by default (EA bug fix); snowtogether (docs/12237): an invited Sim who reaches the snowman first waits for the one who asked
+        [Tunable] public static bool kSnowhelper = true;  // ON by default (EA bug fix); snowhelper (docs/12237): both builders of a snowman are recorded and know its kind
+        [Tunable] public static bool kPartychairs = true;  // ON by default (EA bug fix); partychairs (docs/12237): chairs on the lot give the bonus at a tailgate, victory party or masquerade ball
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
