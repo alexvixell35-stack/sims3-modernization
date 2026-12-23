@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+oppturninown_force,ForceOppOwnHandlers,Live,"none: the active Sim accepts one opportunity at a building and refuses a second one there; undo cancels it (docs/12294 repro)",stress,,handler,none
+oppworkmoved_force,ForceOppOwnHandlers,Live,"none: moves the clock on hour by hour to a shift, sets a Sim down at his workplace and sends him to work with an opportunity that waits for another building; undo cancels both (docs/12294 repro)",stress,,handler,none
+oppgiverback_force,ForceOppOwnHandlers,Live,"none: an NPC family gets a Sim who is destroyed and made anew as target and giver of an opportunity; undo removes him (docs/12294 repro)",stress,,handler,none
