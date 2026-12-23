@@ -22,7 +22,7 @@ import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { answerFail, mustMatchFail, mustMatchRetry, polledRead, verdictFail } from './fixes-require.ts';
 import { ownFails, reproSwitches, stepFails } from './step-fails.ts';
-import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { armWait, condMet, dialogGuard, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { appliedLog } from './applied-log.ts';
 import { homedir } from 'node:os';
@@ -184,6 +184,7 @@ const fail = async (msg: string) => {
   if (softFails.length) console.log(`${stamp()} soft failures before this stop (${softFails.length}): ${softFails.join(' | ').slice(0, 1500)}`);
   console.log(msg);
   for (const c of r.cleanup ?? []) { const res = c.cmd === 'delete_scratch' ? scratchGone(c.args) : await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); if (c.waitS && res.ok) await sleep(c.waitS * 1000); }
+  await dialogGuard(ag, sleep, l => console.log(`${stamp()} ${l}`));
   process.exit(1);
 };
 const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // true = soft: recorded, the caller goes on
@@ -372,5 +373,7 @@ if (softFails.length) { // docs/370 §37: the run went on past soft steps; it en
   console.log(`${stamp()} soft failures (${softFails.length}): ${softFails.join(' | ').slice(0, 3000)}`);
   verdict = softVerdict(verdict, softFails);
 }
+const leftOpen = await dialogGuard(ag, sleep, l => console.log(`${stamp()} ${l}`));
+if (leftOpen.length) verdict = `FAIL: window left open: ${leftOpen.join(', ')}; ${verdict}`;
 console.log(`${stamp()} ${r.id}: ${verdict} (expected: ${r.expect})`);
 process.exit(verdict.startsWith('PASS') ? 0 : 1);

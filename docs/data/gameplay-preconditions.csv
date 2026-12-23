@@ -85,6 +85,7 @@ go_here,ControlHandlers,Live,Go Here on terrain / lot,natural,active household S
 cheat,ControlHandlers,Live,cheat console (Ctrl+Shift+C),cheat,,handler,none
 save_game,ControlHandlers,Live;Build;Buy,Save / Save As (Options menu; also open in Build / Buy),natural,not while traveling to or from another world,handler,none
 pending_dialogs,ControlHandlers,Any,none (read),harness,,handler,none
+dialog_guard,DialogGuardHandlers,Any,none (cancels a window a repro left open),harness,,handler,none
 respond_dialog,ControlHandlers,Any,clicking a dialog button,natural,,handler,none
 catalog_search,ControlHandlers,Any,none (read),harness,,handler,none
 buy_object,ControlHandlers,Live;Buy,buying one object in Buy mode (agent places it without opening Buy mode),natural,home lot of the active household; enough funds (free = cheat),handler + R-MODE-3,live-or-buy
@@ -1012,3 +1013,10 @@ examcheatfreeze_force,ForceUniEndHandlers,Live,none: EA's end of a course for a 
 termdonefee_force,ForceUniEndHandlers,Live,none: EA's leaving of the university for a test Sim (docs/12307 repro),stress,,handler,none
 dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's van order for a test Sim who dropped out; its meeting point cannot be reached (docs/12307 repro; scratch save only),stress,University Life; ops setup to undo in the university town,handler,live
 groupexit_check,ForceGroupExitHandlers,Live,none: NPCs are brought to a park and begin a group activity which is then broken off (a measurement; groupexit-*-check repros),stress,,handler,live
+||||||| e0de8efc79
+antitvorder_force,ForceAntiTvOrderHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+ltrupdates_force,ForceLtrUpdatesHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+overtimetone_force,ForceOvertimeToneHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+ptopayevent_force,ForcePtoPayEventHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+repro_svcleavealarm,ReproSvcLeaveAlarmHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+workleadclamp_force,ForceWorkLeadClampHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none

@@ -116,6 +116,7 @@ namespace Ts3Agent
             RegisterForceGroupExit(); // ForceGroupExitHandlers.cs, repros groupexit-*-check: a measurement without a fix
             RegisterForceTubSplash(); // ForceTubSplashHandlers.cs, repros splashreact-force, splashreactauto-force, tubteenlot-force, tubaskfull-force (docs/12263)
             RegisterForceUpgradeCancel(); // ForceUpgradeCancelHandlers.cs, repros upgradecancel-force, rilecrowd-force, urinalprefer-force (docs/12265)
+            RegisterDialogGuard(); // DialogGuardHandlers.cs, repro.ts after every repro
             RegisterForceJukebox(); // ForceJukeboxHandlers.cs, repros jukestay-force, playlistcancel-force, playlistfirst-force, jukecouples-force, jukesilent-force, djsilent-force (docs/12264)
             RegisterForceMealLine(); // ForceMealLineHandlers.cs, repros mealeighth-force, buyorder-force (docs/12268)
             RegisterForcePromRecital();  // ForcePromRecitalHandlers.cs, repros <switch>-force, promlimoaddress-save (docs/12269)
