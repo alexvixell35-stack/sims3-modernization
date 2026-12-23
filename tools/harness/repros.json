@@ -270679,6 +270679,236 @@
     ]
   },
   {
+    "id": "helmportkeep-force",
+    "bug": "Helm.AbandonPort / Helm.MoveToPort change the houseboat's port even when Houseboat.LeavePort failed and the boat is still Docked: the old dock reads as unoccupied, the boat has no (or a far) port, the pushed ReturnToPort is refused (docs/2650)",
+    "fix": "ts3fixes HelmPortKeep.cs: helmportkeep (default on), docs/2650",
+    "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
+    "note": "Case trace: AbandonPort.Run calls LeavePort(Actor), ignores the result, then UnsetPortGangway. The force step freezes the boat with EA's FreezeHouseboatMovement (what any gangway crossing does), pushes EA's Helm.AbandonPort on a household Sim of a Docked houseboat, then gives the Sim ExitReason.CanceledByScript while LeavePort waits in WaitForSafeToRoute: LeavePort returns false with the boat Docked. Off: the port is gone (would 108014). On: the old port is put back and the interaction fails (kept 108012). undo restores the port after the off arm.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 108014 up; on kept 108012 up; errors 108015 = 0.",
+    "switches": [
+      "helmportkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helmportkeep": false
+        },
+        "mustMatch": "\"helmportkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Docked houseboat with a port and a Sim of its household"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "mustMatch": "\"pushed\":true",
+        "note": "off arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 4,
+        "note": "off arm: exit reason on the Sim: LeavePort returns false, boat Docked"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: port put back if the arm lost it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HelmPortKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helmportkeep": true
+        },
+        "mustMatch": "\"helmportkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Docked houseboat with a port and a Sim of its household"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "mustMatch": "\"pushed\":true",
+        "note": "on arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 4,
+        "note": "on arm: exit reason on the Sim: LeavePort returns false, boat Docked"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: port put back if the arm lost it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HelmPortKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*kept abandon \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helmportkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "helmportkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "helmportkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "port put back if a run lost it"
+      }
+    ],
+    "regexCases": {
+      "\"helmportkeep\":false": {
+        "match": [
+          "{\"helmportkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"helmportkeep\":true}"
+        ]
+      },
+      "\"helmportkeep\":true": {
+        "match": [
+          "{\"helmportkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"helmportkeep\":false}"
+        ]
+      },
+      "\"pushed\":true": {
+        "match": [
+          "{\"pushed\":true}"
+        ],
+        "noMatch": [
+          "{\"pushed\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port none; would 1, kept 0, taken 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat Docked, port kept; would 0, kept 1, taken 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port kept; would 0, kept 0, taken 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat Docked, port kept; would 0, kept 1, taken 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port none; would 1, kept 0, taken 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat StationaryAtSea, port kept; would 0, kept 0, taken 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0"
+        ],
+        "noMatch": [
+          "helmportkeep result (switch off): would 108014=0, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
+        ]
+      },
+      "\\(switch on\\): .*kept abandon \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
+        ],
+        "noMatch": [
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
+          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=3",
+          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,235 +274093,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "helmportkeep-force",
-    "bug": "Helm.AbandonPort / Helm.MoveToPort change the houseboat's port even when Houseboat.LeavePort failed and the boat is still Docked: the old dock reads as unoccupied, the boat has no (or a far) port, the pushed ReturnToPort is refused (docs/2650)",
-    "fix": "ts3fixes HelmPortKeep.cs: helmportkeep (default on), docs/2650",
-    "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
-    "note": "Case trace: AbandonPort.Run calls LeavePort(Actor), ignores the result, then UnsetPortGangway. The force step freezes the boat with EA's FreezeHouseboatMovement (what any gangway crossing does), pushes EA's Helm.AbandonPort on a household Sim of a Docked houseboat, then gives the Sim ExitReason.CanceledByScript while LeavePort waits in WaitForSafeToRoute: LeavePort returns false with the boat Docked. Off: the port is gone (would 108014). On: the old port is put back and the interaction fails (kept 108012). undo restores the port after the off arm.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 108014 up; on kept 108012 up; errors 108015 = 0.",
-    "switches": [
-      "helmportkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helmportkeep": false
-        },
-        "mustMatch": "\"helmportkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Docked houseboat with a port and a Sim of its household"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "mustMatch": "\"pushed\":true",
-        "note": "off arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 4,
-        "note": "off arm: exit reason on the Sim: LeavePort returns false, boat Docked"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: verdict"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: port put back if the arm lost it"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HelmPortKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helmportkeep": true
-        },
-        "mustMatch": "\"helmportkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Docked houseboat with a port and a Sim of its household"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "mustMatch": "\"pushed\":true",
-        "note": "on arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 4,
-        "note": "on arm: exit reason on the Sim: LeavePort returns false, boat Docked"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: verdict"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: port put back if the arm lost it"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HelmPortKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*kept abandon \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helmportkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "helmportkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "port put back if a run lost it"
-      }
-    ],
-    "regexCases": {
-      "\"helmportkeep\":false": {
-        "match": [
-          "{\"helmportkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"helmportkeep\":true}"
-        ]
-      },
-      "\"helmportkeep\":true": {
-        "match": [
-          "{\"helmportkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"helmportkeep\":false}"
-        ]
-      },
-      "\"pushed\":true": {
-        "match": [
-          "{\"pushed\":true}"
-        ],
-        "noMatch": [
-          "{\"pushed\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port none; would 1, kept 0, taken 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat Docked, port kept; would 0, kept 1, taken 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port kept; would 0, kept 0, taken 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat Docked, port kept; would 0, kept 1, taken 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"helmportkeep force (switch off): Ann Lee, boat Docked, port none; would 1, kept 0, taken 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"helmportkeep force (switch on): Ann Lee, boat StationaryAtSea, port kept; would 0, kept 0, taken 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0"
-        ],
-        "noMatch": [
-          "helmportkeep result (switch off): would 108014=0, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
-          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
-        ]
-      },
-      "\\(switch on\\): .*kept abandon \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
-        ],
-        "noMatch": [
-          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=0, kept move 108013=0, taken 108016=0, errors 108015=0",
-          "helmportkeep result (switch on): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=3",
-          "helmportkeep result (switch off): would 108014=1, kept abandon 108012=1, kept move 108013=0, taken 108016=0, errors 108015=0"
-        ]
-      }
-    }
   }
 ]
