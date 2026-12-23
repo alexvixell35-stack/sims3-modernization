@@ -222,6 +222,8 @@ namespace Ts3Fixes
 
         // ---- graffitiqueue ---------------------------------------------------------------------------------------------
 
+        delegate void SfuVoidFn();
+
         public class SfuPaintHook
         {
             // Null: EA's Cleanup may do as it likes. Else the Sim who paints, whose jar is hidden from EA's Cleanup until SfuGiveBack.
@@ -260,8 +262,26 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kSfuPaint + 2]++; }
             }
 
+            // The painter's own second order, cancelled before it began while his first one goes on: nothing of the surface is its own.
+            // EA's Cleanup would also take the painting Sim's "Watch" and "Tip" away, so only the part all orders share runs.
+            static bool SfuOwnSecond(InteractionInstance i, Type order)
+            {
+                try
+                {
+                    Sim a = i.InstanceActor;
+                    InteractionInstance c = a != null && !a.HasBeenDestroyed ? a.CurrentInteraction : null;
+                    if (c == null || c == i || i.InteractionStartedAt.Ticks != 0 || c.InteractionStartedAt.Ticks == 0 || c.StandardExitCalled || c.Target == null || c.Target != i.Target) return false;
+                    if (!(c is GraffitiSurface.Start) && c.GetType() != sSfuGoOn || !SfuOn("graffitiqueue", kSfuPaint)) return false;
+                    ((SfuVoidFn)Bind(typeof(SfuVoidFn), i, order.BaseType.GetMethod("Cleanup", kSfuAll, null, Type.EmptyTypes, null)))();
+                    return true;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSfuPaint + 2]++; return false; }
+            }
+
             public void StartHook()
             {
+                if (SfuOwnSecond((InteractionInstance)(object)this, typeof(GraffitiSurface.Start))) return;
                 object jar;
                 InteractionInstance i = (InteractionInstance)(object)this;
                 Sim artist = SfuHide(i, out jar);
@@ -271,6 +291,7 @@ namespace Ts3Fixes
             public void StartOrig() { }
             public void GoOnHook()
             {
+                if (SfuOwnSecond((InteractionInstance)(object)this, sSfuGoOn)) return;
                 object jar;
                 InteractionInstance i = (InteractionInstance)(object)this;
                 Sim artist = SfuHide(i, out jar);

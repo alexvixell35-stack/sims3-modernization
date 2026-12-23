@@ -35,7 +35,7 @@ the opportunity that hands out a broken object.
 
 `GraffitiSurface.Start.Cleanup` and `Continue.Cleanup` clear the painter and destroy the tip jar, whoever is painting. Two Sims can be sent to
 the same wall before the first one starts. When the second is turned away or cancelled, the first one's mural counts for nobody, the tip jar
-is gone, and a tip that is on its way fails on an empty painter. Fix: while another Sim paints, that Sim, its skill level and its jar stay.
+is gone, and a tip that is on its way fails on an empty painter. Fix: while another Sim paints, that Sim, its skill level and its jar stay. The same for the painter's own second order that is cancelled while it waits: the first one goes on.
 
 Not covered: queueing also rolls the picture for the Sim that was sent last, so the first one can paint the second one's motif.
 

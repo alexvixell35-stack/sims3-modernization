@@ -197,10 +197,12 @@ namespace Ts3Agent
                 Simulator.Sleep(0u);
                 if (sFsfxA == null || sFsfxA.HasBeenDestroyed || sFsfxB == null || sFsfxWall == null) return;
                 if (!sFsfxWall.IsActorUsingMe(sFsfxA) || !(sFsfxA.CurrentInteraction is GraffitiSurface.Start)) continue;
+                GraffitiSurface.Start.Singleton.CreateInstance(sFsfxWall, sFsfxA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Cleanup();  // his own second order, cancelled while it waits
+                bool own = FsfxField("mPainter").GetValue(sFsfxWall) == sFsfxA;
                 InteractionInstance second = GraffitiSurface.Start.Singleton.CreateInstance(sFsfxWall, sFsfxB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 second.ConfigureInteraction();
                 second.Cleanup();
-                sFsfxKept = FsfxField("mPainter").GetValue(sFsfxWall) == sFsfxA;
+                sFsfxKept = own && FsfxField("mPainter").GetValue(sFsfxWall) == sFsfxA;
                 sFsfxDone = true;
                 return;
             }
