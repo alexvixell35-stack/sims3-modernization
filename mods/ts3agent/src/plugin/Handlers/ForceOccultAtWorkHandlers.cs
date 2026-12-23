@@ -81,17 +81,35 @@ namespace Ts3Agent
         static readonly FieldInfo sFoaField = typeof(Sim).GetField("mPosture", kFoaAll);
         delegate bool FoaPickFn(SimDescription d);
 
-        // An idle NPC without an occult, a pregnancy or a role.
-        static Sim FoaNpc()
+        // Why EA would not queue this order of the Sim with himself; null: it would.
+        static string FoaWhy(Sim s, InteractionDefinition d)
+        {
+            InteractionInstanceParameters p = d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false).GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = d.Test(ref p, ref tip);
+            return InteractionDefinitionUtilities.IsPass(why) ? null : why.ToString();
+        }
+
+        // An idle NPC without an occult, a pregnancy or a role, whom EA allows this order: it refuses all orders of a Sim in a room
+        // the household has not explored (a neighbour's flat).
+        static Sim FoaNpc(InteractionDefinition order)
         {
             List<Sim> not = new List<Sim>();
+            string no = "";
             for (int i = 0; i < 40; i++)
             {
-                Sim s = FoaPick(not.ToArray());
-                if (!s.OccultManager.HasAnyOccultType() && !s.SimDescription.IsAlien && !s.SimDescription.HasActiveRole && !s.BuffManager.HasTransformBuff() && !s.BuffManager.HasAnyElement(BuffNames.Lunacy, BuffNames.VampireBite, BuffNames.BotinitusMinorous)) return s;
+                Sim s = null;
+                try { s = FoaPick(not.ToArray()); }
+                catch (McpException) { break; }
+                if (!s.OccultManager.HasAnyOccultType() && !s.SimDescription.IsAlien && !s.SimDescription.HasActiveRole && !s.BuffManager.HasTransformBuff() && !s.BuffManager.HasAnyElement(BuffNames.Lunacy, BuffNames.VampireBite, BuffNames.BotinitusMinorous))
+                {
+                    string why = order != null ? FoaWhy(s, order) : null;
+                    if (why == null) return s;
+                    if (no.Length < 300) no += "; " + s.FullName + ": " + why;
+                }
                 not.Add(s);
             }
-            throw new McpException("no idle NPC without an occult");
+            throw new McpException("no idle NPC without an occult who may do it (" + not.Count + " NPCs asked" + no + ")");
         }
 
         // Only what EA asks: his posture says "in this rabbit hole". He stays where he is, and it is taken back in the same step.
@@ -138,29 +156,29 @@ namespace Ts3Agent
             {
                 case "moonatwork":
                 {
-                    sFoaSim = FoaNpc();
+                    sFoaSim = FoaNpc(null);
                     sFoaSim.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false);
                     if (!sFoaSim.SimDescription.IsWerewolf) throw new McpException("moonatwork_force: the NPC did not become a werewolf");
                     break;
                 }
                 case "lunacyatwork":
                 {
-                    sFoaSim = FoaNpc();
+                    sFoaSim = FoaNpc((InteractionDefinition)Sim.LunacyFreakOut.Singleton);
                     break;
                 }
                 case "biteatwork":
                 {
-                    sFoaSim = FoaNpc();
+                    sFoaSim = FoaNpc(null);
                     break;
                 }
                 case "botinitusatwork":
                 {
-                    sFoaSim = FoaNpc();
+                    sFoaSim = FoaNpc(null);
                     break;
                 }
                 case "zombiepickbusy":
                 {
-                    sFoaSim = FoaNpc();
+                    sFoaSim = FoaNpc(null);
                     break;
                 }
             }
@@ -193,7 +211,8 @@ namespace Ts3Agent
                         s.BuffManager.AddElement(BuffNames.Lunacy, Origin.FromFullMoon);
                         if (!s.BuffManager.HasElement(BuffNames.Lunacy)) throw new McpException("lunacyatwork_force: no moodlet");
                         sFoaBug = s.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.LunacyFreakOut.Singleton);
-                        sFoaWhat = "the freak-out is in his queue and ends the shift " + sFoaBug;
+                        string why = sFoaBug ? null : FoaWhy(s, (InteractionDefinition)Sim.LunacyFreakOut.Singleton);
+                        sFoaWhat = "the freak-out is in his queue and ends the shift " + sFoaBug + (why != null ? " (EA's own test refuses it: " + why + ")" : "");
                     }
                     finally { s.InteractionQueue.CancelAllInteractions(); FoaOutside(s); }
                     break;
