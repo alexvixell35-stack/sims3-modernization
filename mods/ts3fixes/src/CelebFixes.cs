@@ -271,7 +271,7 @@ namespace Ts3Fixes
                 object table = sLncData.GetValue(null);
                 if (table == null || ((LncBoolFn)Bind(typeof(LncBoolFn), me, sLncManager.GetMethod("CantBeDisgraced", kLncAll)))()) return;
                 object[] a = { what.DisgracefulActionType, null };
-                if (!(bool)table.GetType().GetMethod("TryGetValue").Invoke(table, a)) return;
+                if (!(bool)table.GetType().GetMethod("TryGetValue").Invoke(table, a)) return;   // swapinvoke-ok: a Dictionary's own TryGetValue
                 Origin origin = (Origin)a[1].GetType().GetField("DisgracedOrigin", kLncAll).GetValue(a[1]);
                 star.BuffManager.RemoveElement(BuffNames.PubliclyDisgraced);
                 SimDescription partner = SimDescription.Find(what.TargetId);
