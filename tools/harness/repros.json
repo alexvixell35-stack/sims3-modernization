@@ -270679,6 +270679,958 @@
     ]
   },
   {
+    "id": "huntedsource-force",
+    "bug": "when a vampire comes near, the game notes him as a source of the moodlet before it asks whether the Sim can have the moodlet. When he goes away, it takes the source back only if the Sim has the moodlet at that moment. A source that stays behind is never taken back later, and the moodlet has no end of its own (docs/12210)",
+    "fix": "ts3fixes Reported.cs: huntedsource (default on, EA bug fix), docs/12210",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child, or a Sim protected by \"Someone to watch over me\", is near a vampire and has no moodlet. The source stays. From the next vampire on the moodlet comes and does not go when that one leaves, because the old source still counts. A vampire who dies, moves away or is cured while he is near leaves a source in the same way. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109200 up). on: 'verdict: FIXED' (fixed 109201 up). errors 109202 = 0.",
+    "switches": [
+      "huntedsource"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": false
+        },
+        "mustMatch": "\"huntedsource\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC is made a vampire and a child on another lot is picked"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the vampire's own callbacks run for the child: he comes near, then he goes away"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "mustMatch": "\"huntedsource\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC is made a vampire and a child on another lot is picked"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the vampire's own callbacks run for the child: he comes near, then he goes away"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "huntedsource_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"huntedsource\":false": {
+        "match": [
+          "{\"huntedsource\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"huntedsource\":true}"
+        ]
+      },
+      "\"huntedsource\":true": {
+        "match": [
+          "{\"huntedsource\":true}"
+        ],
+        "noMatch": [
+          "{\"huntedsource\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0"
+        ],
+        "noMatch": [
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0",
+          "huntedsource result (switch off): would 109200=0, fixed 109201=0, errors 109202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0"
+        ],
+        "noMatch": [
+          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0",
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=2",
+          "huntedsource result (switch on): would 109200=1, fixed 109201=0, errors 109202=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gemcutempty-force",
+    "bug": "an uncut gem has no cut name. The export writes that as an empty text, and the import gives the empty text back. The test for \"is it cut\" asks only whether there is a name at all, so the gem counts as cut there; other places treat the empty name as uncut (docs/12210)",
+    "fix": "ts3fixes Reported.cs: gemcutempty (default on, EA bug fix), docs/12210",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An uncut gem goes through a trip, a move or the library. The gem cutting machine then does not offer it, an alien cannot transmute it, it does not stack with other uncut gems, and it has the surface of a cut gem. A click on the gem itself still offers the cut. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109203 up). on: 'verdict: FIXED' (fixed 109204 up). errors 109205 = 0.",
+    "switches": [
+      "gemcutempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutempty": false
+        },
+        "mustMatch": "\"gemcutempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an uncut gem lies on the home lot with the empty cut that the import gives it"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that a load runs is started"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportedPass",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 1,
+        "note": "the pass that a load runs"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GemcutemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutempty": true
+        },
+        "mustMatch": "\"gemcutempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an uncut gem lies on the home lot with the empty cut that the import gives it"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that a load runs is started"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportedPass",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 1,
+        "note": "the pass that a load runs"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GemcutemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutempty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gemcutempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gemcutempty\":false": {
+        "match": [
+          "{\"gemcutempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gemcutempty\":true}"
+        ]
+      },
+      "\"gemcutempty\":true": {
+        "match": [
+          "{\"gemcutempty\":true}"
+        ],
+        "noMatch": [
+          "{\"gemcutempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gemcutempty result (switch off): would 109203=1, fixed 109204=0, errors 109205=0"
+        ],
+        "noMatch": [
+          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=0",
+          "gemcutempty result (switch off): would 109203=0, fixed 109204=0, errors 109205=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=0"
+        ],
+        "noMatch": [
+          "gemcutempty result (switch off): would 109203=1, fixed 109204=0, errors 109205=0",
+          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=2",
+          "gemcutempty result (switch on): would 109203=1, fixed 109204=0, errors 109205=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "consoleonline-force",
+    "bug": "the console sets its TV to online play and then queues the plain order, which is for offline play. The TV refuses offline play while it is set to online, so the order is dropped without a word. The TV stays set to online, and offline play on it is refused from then on (docs/12210)",
+    "fix": "ts3fixes Reported.cs: consoleonline (default on, EA bug fix), docs/12210",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every \"Play online\" that is chosen on the console and not on the TV (University Life, Social Networking skill as a nerd). The TV's own \"Play online\" is right. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109206 up). on: 'verdict: FIXED' (fixed 109207 up). errors 109208 = 0.",
+    "switches": [
+      "consoleonline"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoleonline": false
+        },
+        "mustMatch": "\"consoleonline\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a TV and a console stand next to each other on the home lot"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsoleonlineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoleonline": true
+        },
+        "mustMatch": "\"consoleonline\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a TV and a console stand next to each other on the home lot"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsoleonlineCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consoleonline": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consoleonline": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "consoleonline_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"consoleonline\":false": {
+        "match": [
+          "{\"consoleonline\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consoleonline\":true}"
+        ]
+      },
+      "\"consoleonline\":true": {
+        "match": [
+          "{\"consoleonline\":true}"
+        ],
+        "noMatch": [
+          "{\"consoleonline\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consoleonline result (switch off): would 109206=1, fixed 109207=0, errors 109208=0"
+        ],
+        "noMatch": [
+          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=0",
+          "consoleonline result (switch off): would 109206=0, fixed 109207=0, errors 109208=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=0"
+        ],
+        "noMatch": [
+          "consoleonline result (switch off): would 109206=1, fixed 109207=0, errors 109208=0",
+          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=2",
+          "consoleonline result (switch on): would 109206=1, fixed 109207=0, errors 109208=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hunted-saveload",
+    "bug": "a Sim whose \"Hunted\" moodlet comes from a vampire that is gone keeps it in the save and after every load (docs/12210)",
+    "fix": "ts3fixes Reported.cs: huntedsource (default on, EA bug fix), docs/12210",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and two loads of it. A Sim of the household is hunted by a vampire that does not exist any more; the save is loaded with huntedsource off, then the same save with it on. The moodlet is given with EA's own call, the vampire is a number that no Sim has. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN, would 109200 up. on load: verdict FIXED, fixed 109201 up, errors 0.",
+    "switches": [
+      "huntedsource"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": false
+        },
+        "mustMatch": "\"huntedsource\":false",
+        "waitS": 1,
+        "note": "huntedsource off"
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "cansave"
+        },
+        "note": "nothing in the household that makes EA ask before the save",
+        "until": {
+          "cmd": "hunted_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "seed"
+        },
+        "waitS": 1,
+        "note": "one of the household is hunted by a vampire that does not exist any more"
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-hunted"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-hunted.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-hunted.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-hunted.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: the moodlet is still there after the load",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "mustMatch": "\"huntedsource\":true",
+        "waitS": 1,
+        "note": "huntedsource on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-hunted.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-hunted.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: after the load nobody is hunted by a vampire that is gone",
+        "mustMatch": "census \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-hunted"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "huntedsource": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hunted_saveload",
+        "args": {
+          "op": "clean"
+        },
+        "note": "the moodlet goes"
+      }
+    ],
+    "regexCases": {
+      "\"huntedsource\":true": {
+        "match": [
+          "{\"huntedsource\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"huntedsource\":false}"
+        ]
+      },
+      "\"huntedsource\":false": {
+        "match": [
+          "{\"huntedsource\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"huntedsource\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0"
+        ],
+        "noMatch": [
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0",
+          "huntedsource result (switch off): would 109200=0, fixed 109201=0, errors 109202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0"
+        ],
+        "noMatch": [
+          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0",
+          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=1",
+          "huntedsource result (switch on): would 109200=1, fixed 109201=0, errors 109202=0"
+        ]
+      },
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN",
+          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED"
+        ]
+      },
+      "census \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED",
+          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN",
+          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 0, moodlets for good 1; verdict: NOBUG"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,957 +274815,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "huntedsource-force",
-    "bug": "when a vampire comes near, the game notes him as a source of the moodlet before it asks whether the Sim can have the moodlet. When he goes away, it takes the source back only if the Sim has the moodlet at that moment. A source that stays behind is never taken back later, and the moodlet has no end of its own (docs/12210)",
-    "fix": "ts3fixes Reported.cs: huntedsource (default on, EA bug fix), docs/12210",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child, or a Sim protected by \"Someone to watch over me\", is near a vampire and has no moodlet. The source stays. From the next vampire on the moodlet comes and does not go when that one leaves, because the old source still counts. A vampire who dies, moves away or is cured while he is near leaves a source in the same way. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109200 up). on: 'verdict: FIXED' (fixed 109201 up). errors 109202 = 0.",
-    "switches": [
-      "huntedsource"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": false
-        },
-        "mustMatch": "\"huntedsource\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC is made a vampire and a child on another lot is picked"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the vampire's own callbacks run for the child: he comes near, then he goes away"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "mustMatch": "\"huntedsource\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC is made a vampire and a child on another lot is picked"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the vampire's own callbacks run for the child: he comes near, then he goes away"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "huntedsource_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"huntedsource force (switch off): the vampire came near a child and went away; still counted as hunted by him: yes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"huntedsource force (switch on): the vampire came near a child and went away; still counted as hunted by him: yes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"huntedsource\":false": {
-        "match": [
-          "{\"huntedsource\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"huntedsource\":true}"
-        ]
-      },
-      "\"huntedsource\":true": {
-        "match": [
-          "{\"huntedsource\":true}"
-        ],
-        "noMatch": [
-          "{\"huntedsource\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0"
-        ],
-        "noMatch": [
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0",
-          "huntedsource result (switch off): would 109200=0, fixed 109201=0, errors 109202=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0"
-        ],
-        "noMatch": [
-          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0",
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=2",
-          "huntedsource result (switch on): would 109200=1, fixed 109201=0, errors 109202=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "gemcutempty-force",
-    "bug": "an uncut gem has no cut name. The export writes that as an empty text, and the import gives the empty text back. The test for \"is it cut\" asks only whether there is a name at all, so the gem counts as cut there; other places treat the empty name as uncut (docs/12210)",
-    "fix": "ts3fixes Reported.cs: gemcutempty (default on, EA bug fix), docs/12210",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: An uncut gem goes through a trip, a move or the library. The gem cutting machine then does not offer it, an alien cannot transmute it, it does not stack with other uncut gems, and it has the surface of a cut gem. A click on the gem itself still offers the cut. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109203 up). on: 'verdict: FIXED' (fixed 109204 up). errors 109205 = 0.",
-    "switches": [
-      "gemcutempty"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutempty": false
-        },
-        "mustMatch": "\"gemcutempty\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an uncut gem lies on the home lot with the empty cut that the import gives it"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pass that a load runs is started"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReportedPass",
-          "args": [
-            ""
-          ]
-        },
-        "waitS": 1,
-        "note": "the pass that a load runs"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GemcutemptyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutempty": true
-        },
-        "mustMatch": "\"gemcutempty\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an uncut gem lies on the home lot with the empty cut that the import gives it"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pass that a load runs is started"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReportedPass",
-          "args": [
-            ""
-          ]
-        },
-        "waitS": 1,
-        "note": "the pass that a load runs"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GemcutemptyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutempty": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutempty": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gemcutempty_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gemcutempty force (switch off): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gemcutempty force (switch on): an uncut gem as the import leaves it; after the pass the game takes it for cut; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gemcutempty\":false": {
-        "match": [
-          "{\"gemcutempty\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gemcutempty\":true}"
-        ]
-      },
-      "\"gemcutempty\":true": {
-        "match": [
-          "{\"gemcutempty\":true}"
-        ],
-        "noMatch": [
-          "{\"gemcutempty\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gemcutempty result (switch off): would 109203=1, fixed 109204=0, errors 109205=0"
-        ],
-        "noMatch": [
-          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=0",
-          "gemcutempty result (switch off): would 109203=0, fixed 109204=0, errors 109205=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=0"
-        ],
-        "noMatch": [
-          "gemcutempty result (switch off): would 109203=1, fixed 109204=0, errors 109205=0",
-          "gemcutempty result (switch on): would 109203=1, fixed 109204=1, errors 109205=2",
-          "gemcutempty result (switch on): would 109203=1, fixed 109204=0, errors 109205=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "consoleonline-force",
-    "bug": "the console sets its TV to online play and then queues the plain order, which is for offline play. The TV refuses offline play while it is set to online, so the order is dropped without a word. The TV stays set to online, and offline play on it is refused from then on (docs/12210)",
-    "fix": "ts3fixes Reported.cs: consoleonline (default on, EA bug fix), docs/12210",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every \"Play online\" that is chosen on the console and not on the TV (University Life, Social Networking skill as a nerd). The TV's own \"Play online\" is right. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 109206 up). on: 'verdict: FIXED' (fixed 109207 up). errors 109208 = 0.",
-    "switches": [
-      "consoleonline"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consoleonline": false
-        },
-        "mustMatch": "\"consoleonline\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a TV and a console stand next to each other on the home lot"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConsoleonlineCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consoleonline": true
-        },
-        "mustMatch": "\"consoleonline\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a TV and a console stand next to each other on the home lot"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConsoleonlineCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "consoleonline": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "consoleonline": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "consoleonline_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"consoleonline\":false": {
-        "match": [
-          "{\"consoleonline\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"consoleonline\":true}"
-        ]
-      },
-      "\"consoleonline\":true": {
-        "match": [
-          "{\"consoleonline\":true}"
-        ],
-        "noMatch": [
-          "{\"consoleonline\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "consoleonline result (switch off): would 109206=1, fixed 109207=0, errors 109208=0"
-        ],
-        "noMatch": [
-          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=0",
-          "consoleonline result (switch off): would 109206=0, fixed 109207=0, errors 109208=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=0"
-        ],
-        "noMatch": [
-          "consoleonline result (switch off): would 109206=1, fixed 109207=0, errors 109208=0",
-          "consoleonline result (switch on): would 109206=1, fixed 109207=1, errors 109208=2",
-          "consoleonline result (switch on): would 109206=1, fixed 109207=0, errors 109208=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hunted-saveload",
-    "bug": "a Sim whose \"Hunted\" moodlet comes from a vampire that is gone keeps it in the save and after every load (docs/12210)",
-    "fix": "ts3fixes Reported.cs: huntedsource (default on, EA bug fix), docs/12210",
-    "save": "Baseline-BP-Spring",
-    "note": "A real save and two loads of it. A Sim of the household is hunted by a vampire that does not exist any more; the save is loaded with huntedsource off, then the same save with it on. The moodlet is given with EA's own call, the vampire is a number that no Sim has. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off load: verdict BROKEN, would 109200 up. on load: verdict FIXED, fixed 109201 up, errors 0.",
-    "switches": [
-      "huntedsource"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": false
-        },
-        "mustMatch": "\"huntedsource\":false",
-        "waitS": 1,
-        "note": "huntedsource off"
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "cansave"
-        },
-        "note": "nothing in the household that makes EA ask before the save",
-        "until": {
-          "cmd": "hunted_saveload",
-          "args": {
-            "op": "cansave"
-          },
-          "all": [
-            {
-              "path": "cansave",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "seed"
-        },
-        "waitS": 1,
-        "note": "one of the household is hunted by a vampire that does not exist any more"
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "census"
-        },
-        "waitS": 1,
-        "note": "before the save",
-        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-h1222-hunted"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1222-hunted.sims3"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1222-hunted.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1222-hunted.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "off: load the save in the same session"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "off: switch state after the load"
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "census"
-        },
-        "waitS": 1,
-        "note": "off: the moodlet is still there after the load",
-        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "mustMatch": "\"huntedsource\":true",
-        "waitS": 1,
-        "note": "huntedsource on"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1222-hunted.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1222-hunted.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "on: load the save in the same session"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "on: switch state after the load"
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "census"
-        },
-        "waitS": 1,
-        "note": "on: after the load nobody is hunted by a vampire that is gone",
-        "mustMatch": "census \\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HuntedsourceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "note": "default"
-      },
-      {
-        "cmd": "delete_scratch",
-        "args": {
-          "saves": [
-            "Repro-h1222-hunted"
-          ]
-        },
-        "note": "the scratch save goes",
-        "optional": true
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "huntedsource": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hunted_saveload",
-        "args": {
-          "op": "clean"
-        },
-        "note": "the moodlet goes"
-      }
-    ],
-    "regexCases": {
-      "\"huntedsource\":true": {
-        "match": [
-          "{\"huntedsource\":true,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"huntedsource\":false}"
-        ]
-      },
-      "\"huntedsource\":false": {
-        "match": [
-          "{\"huntedsource\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"huntedsource\":true}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0"
-        ],
-        "noMatch": [
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0",
-          "huntedsource result (switch off): would 109200=0, fixed 109201=0, errors 109202=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=0"
-        ],
-        "noMatch": [
-          "huntedsource result (switch off): would 109200=1, fixed 109201=0, errors 109202=0",
-          "huntedsource result (switch on): would 109200=1, fixed 109201=1, errors 109202=1",
-          "huntedsource result (switch on): would 109200=1, fixed 109201=0, errors 109202=0"
-        ]
-      },
-      "census \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN",
-          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED"
-        ]
-      },
-      "census \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "hunted_saveload census (switch off): Sims 90, hunted by a vampire that is gone 0, moodlets for good 0; verdict: FIXED",
-          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 1, moodlets for good 1; verdict: BROKEN",
-          "hunted_saveload census (switch on): Sims 90, hunted by a vampire that is gone 0, moodlets for good 1; verdict: NOBUG"
-        ]
-      }
-    }
   }
 ]
