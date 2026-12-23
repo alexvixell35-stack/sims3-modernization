@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "traitlearned-force",
+    "bug": "after a social that gives away a trait of the actor (80 of 105 such results are insults), the other Sim should learn it about him. EA fetches the right page, throws it away and writes on the page about the other Sim (`Relationship.ConsiderLearningAboutTargetSim`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: traitlearned (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The active Sim is Mean-Spirited and insults a friend. From then on the relationship panel lists the friend as Mean-Spirited, and wishes that count known traits count it, too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87120 up). on: 'verdict: FIXED' (fixed 87121 up). errors 87122 = 0.",
+    "switches": [
+      "traitlearned"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearned": false
+        },
+        "mustMatch": "\"traitlearned\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Mean-Spirited Sim and one who is not, both NPCs"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the insulted Sim learn the trait, with the call EA makes after an insult"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitlearnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearned": true
+        },
+        "mustMatch": "\"traitlearned\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Mean-Spirited Sim and one who is not, both NPCs"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the insulted Sim learn the trait, with the call EA makes after an insult"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitlearnedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearned": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearned": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traitlearned_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traitlearned\":false": {
+        "match": [
+          "{\"traitlearned\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traitlearned\":true}"
+        ]
+      },
+      "\"traitlearned\":true": {
+        "match": [
+          "{\"traitlearned\":true}"
+        ],
+        "noMatch": [
+          "{\"traitlearned\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0"
+        ],
+        "noMatch": [
+          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0",
+          "traitlearned result (switch off): would 87120=0, fixed 87121=0, errors 87122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0"
+        ],
+        "noMatch": [
+          "traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0",
+          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=2",
+          "traitlearned result (switch on): would 87120=1, fixed 87121=0, errors 87122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "orderedmoodends-force",
+    "bug": "an order in a talk also sets the mood for the rest of it. EA clears that for the Sim who leaves; the one who stays keeps it, and it is saved (`Conversation.RemoveSim`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: orderedmoodends (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders one insult or one flirt, and the visitor walks off. Days later the two meet, and the Sim insults or flirts with him out of the blue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87123 up). on: 'verdict: FIXED' (fixed 87124 up). errors 87125 = 0.",
+    "switches": [
+      "orderedmoodends"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orderedmoodends": false
+        },
+        "mustMatch": "\"orderedmoodends\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs side by side"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: orders an insult in a talk and lets the other Sim leave"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OrderedmoodendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orderedmoodends": true
+        },
+        "mustMatch": "\"orderedmoodends\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs side by side"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: orders an insult in a talk and lets the other Sim leave"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OrderedmoodendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "orderedmoodends": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "orderedmoodends": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "orderedmoodends_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"orderedmoodends\":false": {
+        "match": [
+          "{\"orderedmoodends\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"orderedmoodends\":true}"
+        ]
+      },
+      "\"orderedmoodends\":true": {
+        "match": [
+          "{\"orderedmoodends\":true}"
+        ],
+        "noMatch": [
+          "{\"orderedmoodends\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "orderedmoodends result (switch off): would 87123=1, fixed 87124=0, errors 87125=0"
+        ],
+        "noMatch": [
+          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=0",
+          "orderedmoodends result (switch off): would 87123=0, fixed 87124=0, errors 87125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=0"
+        ],
+        "noMatch": [
+          "orderedmoodends result (switch off): would 87123=1, fixed 87124=0, errors 87125=0",
+          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=2",
+          "orderedmoodends result (switch on): would 87123=1, fixed 87124=0, errors 87125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wornjokes-force",
+    "bug": "after two times in a talk a social turns boring or creepy, but the choice of the next social gives it the score of a new one (`SocialComponent.SocialScore`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: wornjokes (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims talk by themselves, one tells the same joke again and again, and a good talk turns boring. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87126 up). on: 'verdict: FIXED' (fixed 87127 up). errors 87128 = 0.",
+    "switches": [
+      "wornjokes"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wornjokes": false
+        },
+        "mustMatch": "\"wornjokes\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two friends, both NPCs"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the score of a joke when it is new and when it has been told too often"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WornjokesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wornjokes": true
+        },
+        "mustMatch": "\"wornjokes\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two friends, both NPCs"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the score of a joke when it is new and when it has been told too often"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WornjokesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wornjokes": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wornjokes": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wornjokes_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wornjokes\":false": {
+        "match": [
+          "{\"wornjokes\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wornjokes\":true}"
+        ]
+      },
+      "\"wornjokes\":true": {
+        "match": [
+          "{\"wornjokes\":true}"
+        ],
+        "noMatch": [
+          "{\"wornjokes\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wornjokes result (switch off): would 87126=1, fixed 87127=0, errors 87128=0"
+        ],
+        "noMatch": [
+          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=0",
+          "wornjokes result (switch off): would 87126=0, fixed 87127=0, errors 87128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=0"
+        ],
+        "noMatch": [
+          "wornjokes result (switch off): would 87126=1, fixed 87127=0, errors 87128=0",
+          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=2",
+          "wornjokes result (switch on): would 87126=1, fixed 87127=0, errors 87128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "friendicon-force",
+    "bug": "EA compares the relationship before and after the social to show a smiley, a heart or an enemy sign, but reads \"after\" before the social has had its effect (`SocialInteractionA.Run`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: friendicon (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims become friends, a couple or enemies through a talk, and only the usual plus or minus shows. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87129 up). on: 'verdict: FIXED' (fixed 87130 up). errors 87131 = 0.",
+    "switches": [
+      "friendicon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendicon": false
+        },
+        "mustMatch": "\"friendicon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs just short of being friends"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: lets them chat once"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendiconCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendicon": true
+        },
+        "mustMatch": "\"friendicon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs just short of being friends"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: lets them chat once"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendiconCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendicon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendicon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "friendicon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"friendicon\":false": {
+        "match": [
+          "{\"friendicon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"friendicon\":true}"
+        ]
+      },
+      "\"friendicon\":true": {
+        "match": [
+          "{\"friendicon\":true}"
+        ],
+        "noMatch": [
+          "{\"friendicon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "friendicon result (switch off): would 87129=1, fixed 87130=0, errors 87131=0"
+        ],
+        "noMatch": [
+          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=0",
+          "friendicon result (switch off): would 87129=0, fixed 87130=0, errors 87131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=0"
+        ],
+        "noMatch": [
+          "friendicon result (switch off): would 87129=1, fixed 87130=0, errors 87131=0",
+          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=2",
+          "friendicon result (switch on): would 87129=1, fixed 87130=0, errors 87131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "daylecture-force",
+    "bug": "the moodlet is given when it is NOT curfew time (`SocialCallback.OnTeenLectured`); at night the police gives it already, and by day the police leaves it out on purpose for pranks (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: daylecture (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The police brings a teen home at noon for a prank and lectures him, or he is lectured for a stink bomb: he feels bad for three hours for breaking a curfew that he did not break. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87132 up). on: 'verdict: FIXED' (fixed 87133 up). errors 87134 = 0.",
+    "switches": [
+      "daylecture"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daylecture": false
+        },
+        "mustMatch": "\"daylecture\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home, at 10 in the morning"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs what follows a lecture"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaylectureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daylecture": true
+        },
+        "mustMatch": "\"daylecture\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home, at 10 in the morning"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs what follows a lecture"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DaylectureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "daylecture": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "daylecture": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "daylecture_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"daylecture\":false": {
+        "match": [
+          "{\"daylecture\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"daylecture\":true}"
+        ]
+      },
+      "\"daylecture\":true": {
+        "match": [
+          "{\"daylecture\":true}"
+        ],
+        "noMatch": [
+          "{\"daylecture\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0"
+        ],
+        "noMatch": [
+          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0",
+          "daylecture result (switch off): would 87132=0, fixed 87133=0, errors 87134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0"
+        ],
+        "noMatch": [
+          "daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0",
+          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=2",
+          "daylecture result (switch on): would 87132=1, fixed 87133=0, errors 87134=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "badtalkreact-force",
+    "bug": "EA asks for a reaction at the end of a bad talk and after an insult to a Loser, but every reaction is refused while a Sim is in a talk or still stands as in one, and at both moments he does (`Sim.PlayReaction`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: badtalkreact (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Hot-headed Sims never fume, Losers never cry, Neurotic Sims never panic and Divas never huff when a standing talk goes wrong. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87135 up). on: 'verdict: FIXED' (fixed 87136 up). errors 87137 = 0.",
+    "switches": [
+      "badtalkreact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "badtalkreact": false
+        },
+        "mustMatch": "\"badtalkreact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hot-headed Sim and another NPC"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets them quarrel and the first one leave"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadtalkreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "badtalkreact": true
+        },
+        "mustMatch": "\"badtalkreact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hot-headed Sim and another NPC"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets them quarrel and the first one leave"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadtalkreactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "badtalkreact": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "badtalkreact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "badtalkreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"badtalkreact\":false": {
+        "match": [
+          "{\"badtalkreact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"badtalkreact\":true}"
+        ]
+      },
+      "\"badtalkreact\":true": {
+        "match": [
+          "{\"badtalkreact\":true}"
+        ],
+        "noMatch": [
+          "{\"badtalkreact\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "badtalkreact result (switch off): would 87135=1, fixed 87136=0, errors 87137=0"
+        ],
+        "noMatch": [
+          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=0",
+          "badtalkreact result (switch off): would 87135=0, fixed 87136=0, errors 87137=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=0"
+        ],
+        "noMatch": [
+          "badtalkreact result (switch off): would 87135=1, fixed 87136=0, errors 87137=0",
+          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=2",
+          "badtalkreact result (switch on): would 87135=1, fixed 87136=0, errors 87137=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "childleavestalk-force",
+    "bug": "the need is filled for the one who leaves when a child stays behind, but not the other way round (`Conversation.RemoveSim`) (docs/10002)",
+    "fix": "ts3fixes TalkMemory.cs: childleavestalk (default on, EA bug fix), docs/10002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child leaves for bed, school or homework: the parent has talked to it for nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87138 up). on: 'verdict: FIXED' (fixed 87139 up). errors 87140 = 0.",
+    "switches": [
+      "childleavestalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childleavestalk": false
+        },
+        "mustMatch": "\"childleavestalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Family-Oriented NPC and a child made for the test"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the two talk and the child leave"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildleavestalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childleavestalk": true
+        },
+        "mustMatch": "\"childleavestalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Family-Oriented NPC and a child made for the test"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the two talk and the child leave"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildleavestalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childleavestalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "childleavestalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "childleavestalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"childleavestalk\":false": {
+        "match": [
+          "{\"childleavestalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"childleavestalk\":true}"
+        ]
+      },
+      "\"childleavestalk\":true": {
+        "match": [
+          "{\"childleavestalk\":true}"
+        ],
+        "noMatch": [
+          "{\"childleavestalk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "childleavestalk result (switch off): would 87138=1, fixed 87139=0, errors 87140=0"
+        ],
+        "noMatch": [
+          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=0",
+          "childleavestalk result (switch off): would 87138=0, fixed 87139=0, errors 87140=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=0"
+        ],
+        "noMatch": [
+          "childleavestalk result (switch off): would 87138=1, fixed 87139=0, errors 87140=0",
+          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=2",
+          "childleavestalk result (switch on): would 87138=1, fixed 87139=0, errors 87140=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "traitlearned-force",
-    "bug": "after a social that gives away a trait of the actor (80 of 105 such results are insults), the other Sim should learn it about him. EA fetches the right page, throws it away and writes on the page about the other Sim (`Relationship.ConsiderLearningAboutTargetSim`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: traitlearned (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The active Sim is Mean-Spirited and insults a friend. From then on the relationship panel lists the friend as Mean-Spirited, and wishes that count known traits count it, too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87120 up). on: 'verdict: FIXED' (fixed 87121 up). errors 87122 = 0.",
-    "switches": [
-      "traitlearned"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitlearned": false
-        },
-        "mustMatch": "\"traitlearned\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Mean-Spirited Sim and one who is not, both NPCs"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the insulted Sim learn the trait, with the call EA makes after an insult"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitlearnedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitlearned": true
-        },
-        "mustMatch": "\"traitlearned\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Mean-Spirited Sim and one who is not, both NPCs"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the insulted Sim learn the trait, with the call EA makes after an insult"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraitlearnedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traitlearned": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "traitlearned": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traitlearned_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traitlearned force (switch off): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"traitlearned force (switch on): the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"traitlearned\":false": {
-        "match": [
-          "{\"traitlearned\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"traitlearned\":true}"
-        ]
-      },
-      "\"traitlearned\":true": {
-        "match": [
-          "{\"traitlearned\":true}"
-        ],
-        "noMatch": [
-          "{\"traitlearned\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0"
-        ],
-        "noMatch": [
-          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0",
-          "traitlearned result (switch off): would 87120=0, fixed 87121=0, errors 87122=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=0"
-        ],
-        "noMatch": [
-          "traitlearned result (switch off): would 87120=1, fixed 87121=0, errors 87122=0",
-          "traitlearned result (switch on): would 87120=1, fixed 87121=1, errors 87122=2",
-          "traitlearned result (switch on): would 87120=1, fixed 87121=0, errors 87122=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "orderedmoodends-force",
-    "bug": "an order in a talk also sets the mood for the rest of it. EA clears that for the Sim who leaves; the one who stays keeps it, and it is saved (`Conversation.RemoveSim`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: orderedmoodends (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders one insult or one flirt, and the visitor walks off. Days later the two meet, and the Sim insults or flirts with him out of the blue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87123 up). on: 'verdict: FIXED' (fixed 87124 up). errors 87125 = 0.",
-    "switches": [
-      "orderedmoodends"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orderedmoodends": false
-        },
-        "mustMatch": "\"orderedmoodends\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs side by side"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: orders an insult in a talk and lets the other Sim leave"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OrderedmoodendsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orderedmoodends": true
-        },
-        "mustMatch": "\"orderedmoodends\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs side by side"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: orders an insult in a talk and lets the other Sim leave"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OrderedmoodendsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "orderedmoodends": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "orderedmoodends": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "orderedmoodends_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"orderedmoodends force (switch off): the talk is over and he still wants to insult the other one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"orderedmoodends force (switch on): the talk is over and he still wants to insult the other one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"orderedmoodends\":false": {
-        "match": [
-          "{\"orderedmoodends\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"orderedmoodends\":true}"
-        ]
-      },
-      "\"orderedmoodends\":true": {
-        "match": [
-          "{\"orderedmoodends\":true}"
-        ],
-        "noMatch": [
-          "{\"orderedmoodends\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "orderedmoodends result (switch off): would 87123=1, fixed 87124=0, errors 87125=0"
-        ],
-        "noMatch": [
-          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=0",
-          "orderedmoodends result (switch off): would 87123=0, fixed 87124=0, errors 87125=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=0"
-        ],
-        "noMatch": [
-          "orderedmoodends result (switch off): would 87123=1, fixed 87124=0, errors 87125=0",
-          "orderedmoodends result (switch on): would 87123=1, fixed 87124=1, errors 87125=2",
-          "orderedmoodends result (switch on): would 87123=1, fixed 87124=0, errors 87125=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "wornjokes-force",
-    "bug": "after two times in a talk a social turns boring or creepy, but the choice of the next social gives it the score of a new one (`SocialComponent.SocialScore`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: wornjokes (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two Sims talk by themselves, one tells the same joke again and again, and a good talk turns boring. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87126 up). on: 'verdict: FIXED' (fixed 87127 up). errors 87128 = 0.",
-    "switches": [
-      "wornjokes"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wornjokes": false
-        },
-        "mustMatch": "\"wornjokes\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two friends, both NPCs"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the score of a joke when it is new and when it has been told too often"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WornjokesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wornjokes": true
-        },
-        "mustMatch": "\"wornjokes\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two friends, both NPCs"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the score of a joke when it is new and when it has been told too often"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WornjokesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wornjokes": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wornjokes": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "wornjokes_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wornjokes force (switch off): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"wornjokes force (switch on): a joke that has worn out is as good as a new one True (0.60 and 0.60); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"wornjokes\":false": {
-        "match": [
-          "{\"wornjokes\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wornjokes\":true}"
-        ]
-      },
-      "\"wornjokes\":true": {
-        "match": [
-          "{\"wornjokes\":true}"
-        ],
-        "noMatch": [
-          "{\"wornjokes\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "wornjokes result (switch off): would 87126=1, fixed 87127=0, errors 87128=0"
-        ],
-        "noMatch": [
-          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=0",
-          "wornjokes result (switch off): would 87126=0, fixed 87127=0, errors 87128=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=0"
-        ],
-        "noMatch": [
-          "wornjokes result (switch off): would 87126=1, fixed 87127=0, errors 87128=0",
-          "wornjokes result (switch on): would 87126=1, fixed 87127=1, errors 87128=2",
-          "wornjokes result (switch on): would 87126=1, fixed 87127=0, errors 87128=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "friendicon-force",
-    "bug": "EA compares the relationship before and after the social to show a smiley, a heart or an enemy sign, but reads \"after\" before the social has had its effect (`SocialInteractionA.Run`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: friendicon (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two Sims become friends, a couple or enemies through a talk, and only the usual plus or minus shows. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87129 up). on: 'verdict: FIXED' (fixed 87130 up). errors 87131 = 0.",
-    "switches": [
-      "friendicon"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "friendicon": false
-        },
-        "mustMatch": "\"friendicon\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs just short of being friends"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "off arm: lets them chat once"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FriendiconCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "friendicon": true
-        },
-        "mustMatch": "\"friendicon\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs just short of being friends"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "on arm: lets them chat once"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FriendiconCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "friendicon": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "friendicon": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "friendicon_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"friendicon force (switch off): two Sims became friends and nothing was shown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"friendicon force (switch on): two Sims became friends and nothing was shown True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"friendicon\":false": {
-        "match": [
-          "{\"friendicon\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"friendicon\":true}"
-        ]
-      },
-      "\"friendicon\":true": {
-        "match": [
-          "{\"friendicon\":true}"
-        ],
-        "noMatch": [
-          "{\"friendicon\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "friendicon result (switch off): would 87129=1, fixed 87130=0, errors 87131=0"
-        ],
-        "noMatch": [
-          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=0",
-          "friendicon result (switch off): would 87129=0, fixed 87130=0, errors 87131=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=0"
-        ],
-        "noMatch": [
-          "friendicon result (switch off): would 87129=1, fixed 87130=0, errors 87131=0",
-          "friendicon result (switch on): would 87129=1, fixed 87130=1, errors 87131=2",
-          "friendicon result (switch on): would 87129=1, fixed 87130=0, errors 87131=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "daylecture-force",
-    "bug": "the moodlet is given when it is NOT curfew time (`SocialCallback.OnTeenLectured`); at night the police gives it already, and by day the police leaves it out on purpose for pranks (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: daylecture (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The police brings a teen home at noon for a prank and lectures him, or he is lectured for a stink bomb: he feels bad for three hours for breaking a curfew that he did not break. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87132 up). on: 'verdict: FIXED' (fixed 87133 up). errors 87134 = 0.",
-    "switches": [
-      "daylecture"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "daylecture": false
-        },
-        "mustMatch": "\"daylecture\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a home, at 10 in the morning"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs what follows a lecture"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaylectureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "daylecture": true
-        },
-        "mustMatch": "\"daylecture\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a home, at 10 in the morning"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs what follows a lecture"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DaylectureCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "daylecture": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "daylecture": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "daylecture_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"daylecture force (switch off): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"daylecture force (switch on): a lecture at 10 in the morning gives the curfew moodlet True, he is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"daylecture\":false": {
-        "match": [
-          "{\"daylecture\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"daylecture\":true}"
-        ]
-      },
-      "\"daylecture\":true": {
-        "match": [
-          "{\"daylecture\":true}"
-        ],
-        "noMatch": [
-          "{\"daylecture\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0"
-        ],
-        "noMatch": [
-          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0",
-          "daylecture result (switch off): would 87132=0, fixed 87133=0, errors 87134=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=0"
-        ],
-        "noMatch": [
-          "daylecture result (switch off): would 87132=1, fixed 87133=0, errors 87134=0",
-          "daylecture result (switch on): would 87132=1, fixed 87133=1, errors 87134=2",
-          "daylecture result (switch on): would 87132=1, fixed 87133=0, errors 87134=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "badtalkreact-force",
-    "bug": "EA asks for a reaction at the end of a bad talk and after an insult to a Loser, but every reaction is refused while a Sim is in a talk or still stands as in one, and at both moments he does (`Sim.PlayReaction`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: badtalkreact (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Hot-headed Sims never fume, Losers never cry, Neurotic Sims never panic and Divas never huff when a standing talk goes wrong. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87135 up). on: 'verdict: FIXED' (fixed 87136 up). errors 87137 = 0.",
-    "switches": [
-      "badtalkreact"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "badtalkreact": false
-        },
-        "mustMatch": "\"badtalkreact\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a hot-headed Sim and another NPC"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets them quarrel and the first one leave"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BadtalkreactCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "badtalkreact": true
-        },
-        "mustMatch": "\"badtalkreact\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a hot-headed Sim and another NPC"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets them quarrel and the first one leave"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BadtalkreactCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "badtalkreact": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "badtalkreact": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "badtalkreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"badtalkreact force (switch off): a hot-headed Sim walks away from a quarrel without a word True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"badtalkreact force (switch on): a hot-headed Sim walks away from a quarrel without a word True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"badtalkreact\":false": {
-        "match": [
-          "{\"badtalkreact\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"badtalkreact\":true}"
-        ]
-      },
-      "\"badtalkreact\":true": {
-        "match": [
-          "{\"badtalkreact\":true}"
-        ],
-        "noMatch": [
-          "{\"badtalkreact\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "badtalkreact result (switch off): would 87135=1, fixed 87136=0, errors 87137=0"
-        ],
-        "noMatch": [
-          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=0",
-          "badtalkreact result (switch off): would 87135=0, fixed 87136=0, errors 87137=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=0"
-        ],
-        "noMatch": [
-          "badtalkreact result (switch off): would 87135=1, fixed 87136=0, errors 87137=0",
-          "badtalkreact result (switch on): would 87135=1, fixed 87136=1, errors 87137=2",
-          "badtalkreact result (switch on): would 87135=1, fixed 87136=0, errors 87137=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "childleavestalk-force",
-    "bug": "the need is filled for the one who leaves when a child stays behind, but not the other way round (`Conversation.RemoveSim`) (docs/10002)",
-    "fix": "ts3fixes TalkMemory.cs: childleavestalk (default on, EA bug fix), docs/10002",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child leaves for bed, school or homework: the parent has talked to it for nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 87138 up). on: 'verdict: FIXED' (fixed 87139 up). errors 87140 = 0.",
-    "switches": [
-      "childleavestalk"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childleavestalk": false
-        },
-        "mustMatch": "\"childleavestalk\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Family-Oriented NPC and a child made for the test"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the two talk and the child leave"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChildleavestalkCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childleavestalk": true
-        },
-        "mustMatch": "\"childleavestalk\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Family-Oriented NPC and a child made for the test"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the two talk and the child leave"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChildleavestalkCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "childleavestalk": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "childleavestalk": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "childleavestalk_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"childleavestalk force (switch off): the talk with the child did the parent no good True (need at -50); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"childleavestalk force (switch on): the talk with the child did the parent no good True (need at -50); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"childleavestalk\":false": {
-        "match": [
-          "{\"childleavestalk\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"childleavestalk\":true}"
-        ]
-      },
-      "\"childleavestalk\":true": {
-        "match": [
-          "{\"childleavestalk\":true}"
-        ],
-        "noMatch": [
-          "{\"childleavestalk\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "childleavestalk result (switch off): would 87138=1, fixed 87139=0, errors 87140=0"
-        ],
-        "noMatch": [
-          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=0",
-          "childleavestalk result (switch off): would 87138=0, fixed 87139=0, errors 87140=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=0"
-        ],
-        "noMatch": [
-          "childleavestalk result (switch off): would 87138=1, fixed 87139=0, errors 87140=0",
-          "childleavestalk result (switch on): would 87138=1, fixed 87139=1, errors 87140=2",
-          "childleavestalk result (switch on): would 87138=1, fixed 87139=0, errors 87140=0"
-        ]
-      }
-    }
   }
 ]
