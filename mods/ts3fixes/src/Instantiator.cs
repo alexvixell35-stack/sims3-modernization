@@ -589,6 +589,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kProclaimwait = true;  // ON by default (EA bug fix); proclaimwait (docs/12315): Proclaim Love reads the answer once the listener has given it, at most kMaxSyncTime longer
         [Tunable] public static bool kProclaimaway = true;  // ON by default (EA bug fix); proclaimaway (docs/12315): Proclaim Love offers only Sims on the lot of the megaphone
         [Tunable] public static bool kLecturelisten = true;  // ON by default (EA bug fix); lecturelisten (docs/12315): only Sims who are watching now stay on the watcher list of a podium or of training posts
+        [Tunable] public static bool kArcadefx = true;  // ON by default (EA bug fix); arcadefx (docs/12321): the arcade tables show the win effect on a win and the lose effect on a loss
+        [Tunable] public static bool kGumballexact = true;  // ON by default (EA bug fix); gumballexact (docs/12321): refilling the gumball machine works with exactly the price in the funds
+        [Tunable] public static bool kMummybearname = true;  // ON by default (EA bug fix); mummybearname (docs/12321): the mummy teddy bear from the display case gets its name
+        [Tunable] public static bool kNanitescreen = true;  // ON by default (EA bug fix); nanitescreen (docs/12321): the bot station's screen goes off when an order there ends early
+        [Tunable] public static bool kArcadeseat = true;  // ON by default (EA bug fix); arcadeseat (docs/12321): at an arcade table the second seat's result shows on the second seat's side
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

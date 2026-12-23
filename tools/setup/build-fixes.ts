@@ -593,6 +593,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kProclaimwait value="True" />
     <kProclaimaway value="True" />
     <kLecturelisten value="True" />
+    <kArcadefx value="True" />
+    <kGumballexact value="True" />
+    <kMummybearname value="True" />
+    <kNanitescreen value="True" />
+    <kArcadeseat value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

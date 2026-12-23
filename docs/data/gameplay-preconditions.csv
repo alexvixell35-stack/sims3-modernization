@@ -979,3 +979,8 @@ lecturelisten_force,ForceProclaimHandlers,Live,"none: test Sims give and watch E
 proclaimwait_force,ForceProclaimHandlers,Live,"none: two test Sims on an empty lot, EA's Proclaim Love order runs to its end; case cancel clicks it away in the queue (docs/12315 repro)",stress,,handler,live
 plumbobkeep_force,ForceHideoutsHandlers,Live,"none: another Sim explores a rift or gets the wormhole's two steps, the plumbob is watched (docs/12319 repro)",stress,,handler,live
 gemcutown_force,ForceHideoutsHandlers,Live,"none: Sims made for the test choose a cut in EA's picker and cut an emerald at a gem cutter (docs/12319 repro)",stress,,handler,live
+arcadefx_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim plays a game to its end at an arcade table made for the test (docs/12321 repro)",stress,,handler,live
+arcadeseat_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim plays from the second seat of an arcade table made for the test (docs/12321 repro)",stress,,handler,live
+gumballexact_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim refills a gumball machine made for the test (docs/12321 repro)",stress,,handler,live
+mummybearname_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim has a display case made for the test turn metals into something else (docs/12321 repro)",stress,,handler,live
+nanitescreen_force,ForceArcadeEffectsHandlers,Live,"none: a test Sim makes nanites at a bot station made for the test and is stopped (docs/12321 repro)",stress,,handler,live

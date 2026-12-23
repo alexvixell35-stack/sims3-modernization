@@ -178,6 +178,7 @@ namespace Ts3Agent
             RegisterForceFestLines(); // ForceFestLinesHandlers.cs, forced repros of docs/12312
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
+            RegisterForceArcadeEffects(); // ForceArcadeEffectsHandlers.cs, docs/12321 forced repros
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterForceWorkLeadClamp(); // ForceWorkLeadClampHandlers.cs, repro workleadclamp-force (docs/2815)

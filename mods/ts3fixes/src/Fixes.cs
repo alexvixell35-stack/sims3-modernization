@@ -890,6 +890,7 @@ namespace Ts3Fixes
             ApplyGenieLampFix();       // GenieLampFix.cs (docs/7200): lampkeep, itemstatekeep, showlampgift, lampquestagain, raisedeadlist, ltrorder, geniefreehome; hooks only when on at load
             ApplyTermFixes();          // TermFixes.cs (docs/8500): gradestuck, techgown, latestgown, gradfinale, gradcleanup, degreeage, examskipped, classtoolate; hooks only when on at load, the last two always
             ApplyProclaim();           // ProclaimFix.cs (docs/12315): proclaimwait, proclaimaway, lecturelisten; hooks always go in, the switches are read per call
+            ApplyArcadeEffects();      // ArcadeEffectsFix.cs (docs/12321): arcadefx, gumballexact, mummybearname, nanitescreen, arcadeseat; the hooks always go in, switches read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2355,7 +2356,8 @@ namespace Ts3Fixes
         // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
         // [116756-116765] proclaimwait / proclaimaway / lecturelisten (ProclaimFix.cs, docs/12315; block 116753-116782): would / fixed / errors each, in that order; 116765 proclaimwait: no answer came
         // [116846-116851] plumbobkeep / gemcutown (Hideouts1223.cs, docs/12319; block 116846-116875): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116876;
+        // [116906-116920] arcadefx / gumballexact / mummybearname / nanitescreen / arcadeseat (ArcadeEffectsFix.cs, docs/12321; block 116906-116935): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116936;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3683,6 +3685,11 @@ namespace Ts3Fixes
                 case "proclaimwait": return Instantiator.kProclaimwait;  // ProclaimFix.cs (docs/12315): Proclaim Love reads the answer once the listener has given it, at most kMaxSyncTime longer, ON (EA bug fix)
                 case "proclaimaway": return Instantiator.kProclaimaway;  // ProclaimFix.cs (docs/12315): Proclaim Love offers only Sims on the lot of the megaphone, ON (EA bug fix)
                 case "lecturelisten": return Instantiator.kLecturelisten;  // ProclaimFix.cs (docs/12315): only Sims who are watching now stay on the watcher list of a podium or of training posts, ON (EA bug fix)
+                case "arcadefx": return Instantiator.kArcadefx;  // ArcadeEffectsFix.cs (docs/12321): the arcade tables show the win effect on a win and the lose effect on a loss, ON (EA bug fix)
+                case "gumballexact": return Instantiator.kGumballexact;  // ArcadeEffectsFix.cs (docs/12321): refilling the gumball machine works with exactly the price in the funds, ON (EA bug fix)
+                case "mummybearname": return Instantiator.kMummybearname;  // ArcadeEffectsFix.cs (docs/12321): the mummy teddy bear from the display case gets its name, ON (EA bug fix)
+                case "nanitescreen": return Instantiator.kNanitescreen;  // ArcadeEffectsFix.cs (docs/12321): the bot station's screen goes off when an order there ends early, ON (EA bug fix)
+                case "arcadeseat": return Instantiator.kArcadeseat;  // ArcadeEffectsFix.cs (docs/12321): at an arcade table the second seat's result shows on the second seat's side, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -38,6 +38,8 @@ namespace Ts3Fixes
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
                 case "arkbuilder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PsfBedHook), 0), EpLive(typeof(PsfBefriendHook), 0)), EpLive(typeof(PsfBirthHook), 0)), EpLive(typeof(PsfBuyHook), 0)), EpLive(typeof(PsfCaptureHook), 0)), EpLive(typeof(PsfInsectHook), 0)), EpLive(typeof(PsfOpenHook), 0)), EpLive(typeof(PsfOutHook), 0));
+                case "arcadefx": return EpLive(typeof(ArxTableHook), 0, "sArxState", sArxState, null);
+                case "arcadeseat": return EpLive(typeof(ArxSeatHook), 0);
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
@@ -572,6 +574,7 @@ namespace Ts3Fixes
                 case "grouptickets": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfsNameHook), 0), EpLive(typeof(SfsPayHook), 0)), EpLive(typeof(SfsPriceHook), 0)), EpLive(typeof(SfsStageHook), 0)), EpLive(typeof(SfsTestHook), 0)), EpLive(typeof(SfsTownHook), 0));
                 case "guestfoodleak": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
+                case "gumballexact": return EpLive(typeof(ArxRefillHook), 0, "sArxPrice", sArxPrice, typeof(int), "sArxPrice", sArxPrice, "static");
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
                 case "hackcancel": return EpLive(typeof(HlfHackHook), 0);
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
@@ -858,8 +861,10 @@ namespace Ts3Fixes
                 case "muralmaster": return EpJoin(EpJoin(EpLive(typeof(ChrMuralHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static"), EpLive(typeof(ChrSprayerHook), 0, "sChrSprayNeed", sChrSprayNeed, typeof(int), "sChrSprayNeed", sChrSprayNeed, "static")), EpLive(typeof(ChrWaitHook), 0));
                 case "murphyhalffree": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrbComputerHook), 0), EpLive(typeof(GrbKickHook), 0)), EpLive(typeof(GrbModelHook), 0)), EpLive(typeof(GrbPaperHook), 0)), EpLive(typeof(GrbPhoneHook), 0)), EpLive(typeof(GrbRelaxHook), 0)), EpLive(typeof(GrbShowHook), 0)), EpLive(typeof(GrbSleepHook), 0));
                 case "mushroomrevive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PbiAliveHook), 0), EpLive(typeof(PbiAllHook), 0)), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
+                case "mummybearname": return EpLive(typeof(ArxBearHook), 0, "sArxMade", sArxMade, typeof(int), "sArxMade", sArxMade, "static");
                 case "namecache": return EpLive(typeof(NameCacheHook), 0);
                 case "nanitejarleak": return EpLive(typeof(RmgJarHook), 0);
+                case "nanitescreen": return EpJoin(EpJoin(EpLive(typeof(ArxChipHook), 1), EpLive(typeof(ArxCustomizeHook), 1)), EpLive(typeof(ArxNaniteHook), 1));
                 case "napseat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "napseathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "naturalcooklearn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));

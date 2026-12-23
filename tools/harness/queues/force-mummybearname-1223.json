@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro mummybearname-force (2026-12-23): a Sim turns one mummitomium and seven iron bars into something else; the name of the bear is read. Runtime switch, default on; off = BROKEN (would 116912), on = FIXED (fixed 116913). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mummybearname",
+      "note": "[est 15 min] mummybearname off then on (runtime switch, default on): a Sim turns one mummitomium and seven iron bars into something else; the name of the bear is read. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mummybearname-force"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMummybearname(, |$)": 1,
+        "^ts3fixes: mummybearname result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": 1,
+        "^ts3fixes: mummybearname result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mummybearname result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMummybearname(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMummybearname, kZzz",
+            "ts3fixes: settings on: kMummybearname"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMummybearnameX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mummybearname result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: mummybearname result (switch off): would 116912=1, fixed 116913=0, errors 116914=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mummybearname result (switch off): would 116912=0, fixed 116913=0, errors 116914=0",
+            "ts3fixes: mummybearname result (switch off): would 116912=1, fixed 116913=0, errors 116914=1",
+            "ts3fixes: mummybearname result (switch on): would 116912=2, fixed 116913=1, errors 116914=0",
+            "mummybearname result (switch off): would 116912=1, fixed 116913=0, errors 116914=0"
+          ]
+        },
+        "^ts3fixes: mummybearname result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: mummybearname result (switch on): would 116912=2, fixed 116913=1, errors 116914=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mummybearname result (switch on): would 116912=0, fixed 116913=0, errors 116914=0",
+            "ts3fixes: mummybearname result (switch on): would 116912=1, fixed 116913=1, errors 116914=1",
+            "ts3fixes: mummybearname result (switch off): would 116912=2, fixed 116913=0, errors 116914=0",
+            "mummybearname result (switch on): would 116912=2, fixed 116913=1, errors 116914=0"
+          ]
+        },
+        "^ts3fixes: mummybearname result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mummybearname result (switch on): would 116912=1, fixed 116913=0, errors 116914=1"
+          ],
+          "noMatch": [
+            "ts3fixes: mummybearname result (switch on): would 116912=1, fixed 116913=1, errors 116914=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -433509,5 +433509,2061 @@
         ]
       }
     }
+  },
+  {
+    "id": "arcadefx-force",
+    "bug": "at the arcade tables a win shows the lose picture and a loss the win picture (docs/12321)",
+    "fix": "ts3fixes ArcadeEffectsFix.cs: arcadefx (default on, EA bug fix), docs/12321",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim plays to the end at a table made for the test, the result is forced to a win, then to a loss; the picture the table starts is read. Our own numbers: win chance forced, EA's shortest game (20 min) for every skill. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116906 up, fixed 116907 = 0). on: 'verdict: FIXED' (fixed 116907 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116908 = 0.",
+    "switches": [
+      "arcadefx"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice): the Sims are awake"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefx": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"arcadefx\":false"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "win"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, win: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, win: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force win \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, win: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, win: undo the setup"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "lose"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, lose: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, lose: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force lose \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, lose: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, lose: undo the setup"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, control: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off arm, control: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadefxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "arcadefx result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefx": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"arcadefx\":true"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "win"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, win: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, win: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force win \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, win: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, win: undo the setup"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "lose"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, lose: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, lose: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force lose \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, lose: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, lose: undo the setup"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, control: the order runs to its end",
+        "until": {
+          "cmd": "arcadefx_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadefx force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on arm, control: verdict"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadefxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "arcadefx result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefx": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadefx": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arcadefx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"arcadefx\":false": {
+        "match": [
+          "{\"arcadefx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadefx\":true}"
+        ]
+      },
+      "\"arcadefx\":true": {
+        "match": [
+          "{\"arcadefx\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadefx\":false}"
+        ]
+      },
+      "arcadefx force win \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadefx force win (switch off): the game is won in the first seat: the table shows the lose picture on the first side; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force win (switch off): the game is won in the first seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force win (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx force lose \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadefx force lose (switch off): the game is lost in the first seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force lose (switch off): the game is lost in the first seat: the table shows the lose picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force lose (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"arcadefx force control (switch off): the game runs: the table shows the game picture on the first side; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force control (switch off): the game runs: the table shows the game picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force control (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "arcadefx result (switch off): would 116906=2, fixed 116907=0, errors 116908=0"
+        ],
+        "noMatch": [
+          "arcadefx result (switch off): would 116906=0, fixed 116907=0, errors 116908=0",
+          "arcadefx result (switch off): would 116906=1, fixed 116907=0, errors 116908=1",
+          "arcadefx result (switch on): would 116906=2, fixed 116907=1, errors 116908=0"
+        ]
+      },
+      "arcadefx force win \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadefx force win (switch on): the game is won in the first seat: the table shows the win picture on the first side; would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force win (switch on): the game is won in the first seat: the table shows the lose picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force win (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx force lose \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadefx force lose (switch on): the game is lost in the first seat: the table shows the lose picture on the first side; would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force lose (switch on): the game is lost in the first seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force lose (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"arcadefx force control (switch on): the game runs: the table shows the game picture on the first side; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadefx force control (switch on): the game runs: the table shows the game picture on the first side; would 1, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadefx force control (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadefx result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "arcadefx result (switch on): would 116906=4, fixed 116907=2, errors 116908=0"
+        ],
+        "noMatch": [
+          "arcadefx result (switch on): would 116906=0, fixed 116907=0, errors 116908=0",
+          "arcadefx result (switch on): would 116906=1, fixed 116907=1, errors 116908=1",
+          "arcadefx result (switch off): would 116906=2, fixed 116907=0, errors 116908=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arcadeseat-force",
+    "bug": "at the arcade tables the result of the Sim in the second seat shows on the first seat's side (docs/12321)",
+    "fix": "ts3fixes ArcadeEffectsFix.cs: arcadeseat (default on, EA bug fix), docs/12321",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim plays to the end from the second seat of a table made for the test (the only chair is there); the side of the picture is read. Our own numbers: win chance forced, EA's shortest game (20 min) for every skill. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116918 up, fixed 116919 = 0). on: 'verdict: FIXED' (fixed 116919 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116920 = 0.",
+    "switches": [
+      "arcadeseat"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice): the Sims are awake"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadeseat": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"arcadeseat\":false"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "setup",
+          "case": "second"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, second: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, second: the order runs to its end",
+        "until": {
+          "cmd": "arcadeseat_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadeseat force second \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, second: verdict"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, second: undo the setup"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, control: the order runs to its end",
+        "until": {
+          "cmd": "arcadeseat_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadeseat force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off arm, control: verdict"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "arcadeseat result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadeseat": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"arcadeseat\":true"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "setup",
+          "case": "second"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, second: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, second: the order runs to its end",
+        "until": {
+          "cmd": "arcadeseat_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadeseat force second \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, second: verdict"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, second: undo the setup"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, control: the order runs to its end",
+        "until": {
+          "cmd": "arcadeseat_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "arcadeseat force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on arm, control: verdict"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "arcadeseat result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadeseat": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadeseat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "arcadeseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"arcadeseat\":false": {
+        "match": [
+          "{\"arcadeseat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadeseat\":true}"
+        ]
+      },
+      "\"arcadeseat\":true": {
+        "match": [
+          "{\"arcadeseat\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"arcadeseat\":false}"
+        ]
+      },
+      "arcadeseat force second \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"arcadeseat force second (switch off): the game is won in the second seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadeseat force second (switch off): the game is won in the second seat: the table shows the win picture on the second side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadeseat force second (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadeseat force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"arcadeseat force control (switch off): the game is won in the first seat: the table shows the win picture on the first side; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadeseat force control (switch off): the game is won in the first seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadeseat force control (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadeseat result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "arcadeseat result (switch off): would 116918=1, fixed 116919=0, errors 116920=0"
+        ],
+        "noMatch": [
+          "arcadeseat result (switch off): would 116918=0, fixed 116919=0, errors 116920=0",
+          "arcadeseat result (switch off): would 116918=1, fixed 116919=0, errors 116920=1",
+          "arcadeseat result (switch on): would 116918=2, fixed 116919=1, errors 116920=0"
+        ]
+      },
+      "arcadeseat force second \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"arcadeseat force second (switch on): the game is won in the second seat: the table shows the win picture on the second side; would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadeseat force second (switch on): the game is won in the second seat: the table shows the win picture on the first side; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadeseat force second (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadeseat force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"arcadeseat force control (switch on): the game is won in the first seat: the table shows the win picture on the first side; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"arcadeseat force control (switch on): the game is won in the first seat: the table shows the win picture on the first side; would 1, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"arcadeseat force control (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "arcadeseat result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "arcadeseat result (switch on): would 116918=2, fixed 116919=1, errors 116920=0"
+        ],
+        "noMatch": [
+          "arcadeseat result (switch on): would 116918=0, fixed 116919=0, errors 116920=0",
+          "arcadeseat result (switch on): would 116918=1, fixed 116919=1, errors 116920=1",
+          "arcadeseat result (switch off): would 116918=2, fixed 116919=0, errors 116920=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gumballexact-force",
+    "bug": "with exactly the price in the household funds the refill of the gumball machine is offered, but the Sim walks there and nothing happens (docs/12321)",
+    "fix": "ts3fixes ArcadeEffectsFix.cs: gumballexact (default on, EA bug fix), docs/12321",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim refills an empty gumball machine with exactly the price in the funds; funds and gumballs are read. The machine is a Store object that is not installed on the test machine: EA's class runs on the body of an arcade machine, with another order's tuning if its own is missing. Needs Late Night. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116909 up, fixed 116910 = 0). on: 'verdict: FIXED' (fixed 116910 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116911 = 0.",
+    "switches": [
+      "gumballexact"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice): the Sims are awake"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballexact": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"gumballexact\":false"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "setup",
+          "case": "exact"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, exact: a Sim at home and the object"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, exact: the order runs to its end",
+        "until": {
+          "cmd": "gumballexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gumballexact force exact \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, exact: verdict"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, exact: undo the setup"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, control: the order runs to its end",
+        "until": {
+          "cmd": "gumballexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gumballexact force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off arm, control: verdict"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GumballexactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gumballexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballexact": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"gumballexact\":true"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "setup",
+          "case": "exact"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, exact: a Sim at home and the object"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, exact: the order runs to its end",
+        "until": {
+          "cmd": "gumballexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gumballexact force exact \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, exact: verdict"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, exact: undo the setup"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, control: the order runs to its end",
+        "until": {
+          "cmd": "gumballexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gumballexact force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on arm, control: verdict"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GumballexactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "gumballexact result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballexact": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballexact": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gumballexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"gumballexact\":false": {
+        "match": [
+          "{\"gumballexact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gumballexact\":true}"
+        ]
+      },
+      "\"gumballexact\":true": {
+        "match": [
+          "{\"gumballexact\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gumballexact\":false}"
+        ]
+      },
+      "gumballexact force exact \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gumballexact force exact (switch off): refill at 100 with 100 in the funds: paid 0, gumballs 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gumballexact force exact (switch off): refill at 100 with 100 in the funds: paid 100, gumballs 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"gumballexact force exact (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "gumballexact force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"gumballexact force control (switch off): refill at 100 with 101 in the funds: paid 100, gumballs 30; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gumballexact force control (switch off): refill at 100 with 101 in the funds: paid 100, gumballs 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"gumballexact force control (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "gumballexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "gumballexact result (switch off): would 116909=1, fixed 116910=0, errors 116911=0"
+        ],
+        "noMatch": [
+          "gumballexact result (switch off): would 116909=0, fixed 116910=0, errors 116911=0",
+          "gumballexact result (switch off): would 116909=1, fixed 116910=0, errors 116911=1",
+          "gumballexact result (switch on): would 116909=2, fixed 116910=1, errors 116911=0"
+        ]
+      },
+      "gumballexact force exact \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gumballexact force exact (switch on): refill at 100 with 100 in the funds: paid 100, gumballs 30; would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gumballexact force exact (switch on): refill at 100 with 100 in the funds: paid 0, gumballs 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"gumballexact force exact (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "gumballexact force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"gumballexact force control (switch on): refill at 100 with 101 in the funds: paid 100, gumballs 30; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gumballexact force control (switch on): refill at 100 with 101 in the funds: paid 100, gumballs 30; would 1, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"gumballexact force control (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "gumballexact result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gumballexact result (switch on): would 116909=2, fixed 116910=1, errors 116911=0"
+        ],
+        "noMatch": [
+          "gumballexact result (switch on): would 116909=0, fixed 116910=0, errors 116911=0",
+          "gumballexact result (switch on): would 116909=1, fixed 116910=1, errors 116911=1",
+          "gumballexact result (switch off): would 116909=2, fixed 116910=0, errors 116911=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mummybearname-force",
+    "bug": "the mummy teddy bear from the display case never gets the name EA made for it (docs/12321)",
+    "fix": "ts3fixes ArcadeEffectsFix.cs: mummybearname (default on, EA bug fix), docs/12321",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim turns one mummitomium and seven iron bars into something else; the name of the bear is read. Our own numbers for the test: the hours in which EA makes bears lie around the present hour, no waiting time, the count of bears starts at 0. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116912 up, fixed 116913 = 0). on: 'verdict: FIXED' (fixed 116913 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116914 = 0.",
+    "switches": [
+      "mummybearname"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice): the Sims are awake"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummybearname": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"mummybearname\":false"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "setup",
+          "case": "bear"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, bear: a Sim at home and the object"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, bear: the order runs to its end",
+        "until": {
+          "cmd": "mummybearname_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mummybearname force bear \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, bear: verdict"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, bear: undo the setup"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, control: the order runs to its end",
+        "until": {
+          "cmd": "mummybearname_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mummybearname force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off arm, control: verdict"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MummybearnameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mummybearname result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummybearname": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"mummybearname\":true"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "setup",
+          "case": "bear"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, bear: a Sim at home and the object"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, bear: the order runs to its end",
+        "until": {
+          "cmd": "mummybearname_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mummybearname force bear \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, bear: verdict"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, bear: undo the setup"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, control: the order runs to its end",
+        "until": {
+          "cmd": "mummybearname_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "mummybearname force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on arm, control: verdict"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MummybearnameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mummybearname result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummybearname": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mummybearname": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mummybearname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"mummybearname\":false": {
+        "match": [
+          "{\"mummybearname\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mummybearname\":true}"
+        ]
+      },
+      "\"mummybearname\":true": {
+        "match": [
+          "{\"mummybearname\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mummybearname\":false}"
+        ]
+      },
+      "mummybearname force bear \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mummybearname force bear (switch off): out of the display case: StuffedAnimal, has the first mummy name False, has no name True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummybearname force bear (switch off): out of the display case: StuffedAnimal, has the first mummy name True, has no name False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"mummybearname force bear (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "mummybearname force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"mummybearname force control (switch off): out of the display case: Metal, has the first mummy name False, has no name True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummybearname force control (switch off): out of the display case: Metal, has the first mummy name False, has no name True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"mummybearname force control (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "mummybearname result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "mummybearname result (switch off): would 116912=1, fixed 116913=0, errors 116914=0"
+        ],
+        "noMatch": [
+          "mummybearname result (switch off): would 116912=0, fixed 116913=0, errors 116914=0",
+          "mummybearname result (switch off): would 116912=1, fixed 116913=0, errors 116914=1",
+          "mummybearname result (switch on): would 116912=2, fixed 116913=1, errors 116914=0"
+        ]
+      },
+      "mummybearname force bear \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mummybearname force bear (switch on): out of the display case: StuffedAnimal, has the first mummy name True, has no name False; would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummybearname force bear (switch on): out of the display case: StuffedAnimal, has the first mummy name False, has no name True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"mummybearname force bear (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "mummybearname force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"mummybearname force control (switch on): out of the display case: Metal, has the first mummy name False, has no name True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mummybearname force control (switch on): out of the display case: Metal, has the first mummy name False, has no name True; would 1, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"mummybearname force control (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "mummybearname result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "mummybearname result (switch on): would 116912=2, fixed 116913=1, errors 116914=0"
+        ],
+        "noMatch": [
+          "mummybearname result (switch on): would 116912=0, fixed 116913=0, errors 116914=0",
+          "mummybearname result (switch on): would 116912=1, fixed 116913=1, errors 116914=1",
+          "mummybearname result (switch off): would 116912=2, fixed 116913=0, errors 116914=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nanitescreen-force",
+    "bug": "when making nanites is ended from outside, the screen of the bot station stays on (docs/12321)",
+    "fix": "ts3fixes ArcadeEffectsFix.cs: nanitescreen (default on, EA bug fix), docs/12321",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: a Sim makes nanites at a station made for the test and gets the exit reason of an outside cancel; the counters are read (the game has no way to read the screen). Not covered: making a trait chip and changing a bot (same cause, same step). Needs Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116915 up, fixed 116916 = 0). on: 'verdict: FIXED' (fixed 116916 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116917 = 0.",
+    "switches": [
+      "nanitescreen"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs (EA steps sleep)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday (our choice): the Sims are awake"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitescreen": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off",
+        "mustMatch": "\"nanitescreen\":false"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, cancel: a Sim at home and the object"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, cancel: the order runs to its end",
+        "until": {
+          "cmd": "nanitescreen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nanitescreen force cancel \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, cancel: verdict"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, cancel: undo the setup"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "off arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm, control: the order runs to its end",
+        "until": {
+          "cmd": "nanitescreen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nanitescreen force control \\(switch off\\).*verdict: CONTROL",
+        "note": "off arm, control: verdict"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitescreenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nanitescreen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitescreen": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on",
+        "mustMatch": "\"nanitescreen\":true"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, cancel: a Sim at home and the object"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, cancel: the order runs to its end",
+        "until": {
+          "cmd": "nanitescreen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nanitescreen force cancel \\(switch on\\).*verdict: FIXED",
+        "note": "on arm, cancel: verdict"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, cancel: undo the setup"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "setup",
+          "case": "control"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "on arm, control: a Sim at home and the object"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "on arm, control: the order runs to its end",
+        "until": {
+          "cmd": "nanitescreen_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nanitescreen force control \\(switch on\\).*verdict: CONTROL",
+        "note": "on arm, control: verdict"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, control: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitescreenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nanitescreen result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitescreen": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitescreen": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nanitescreen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"nanitescreen\":false": {
+        "match": [
+          "{\"nanitescreen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitescreen\":true}"
+        ]
+      },
+      "\"nanitescreen\":true": {
+        "match": [
+          "{\"nanitescreen\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitescreen\":false}"
+        ]
+      },
+      "nanitescreen force cancel \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nanitescreen force cancel (switch off): making nanites is ended from outside: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitescreen force cancel (switch off): making nanites is ended from outside: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"nanitescreen force cancel (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "nanitescreen force control \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"nanitescreen force control (switch off): making nanites goes on to its end: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitescreen force control (switch off): making nanites goes on to its end: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"nanitescreen force control (switch off): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "nanitescreen result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "nanitescreen result (switch off): would 116915=1, fixed 116916=0, errors 116917=0"
+        ],
+        "noMatch": [
+          "nanitescreen result (switch off): would 116915=0, fixed 116916=0, errors 116917=0",
+          "nanitescreen result (switch off): would 116915=1, fixed 116916=0, errors 116917=1",
+          "nanitescreen result (switch on): would 116915=2, fixed 116916=1, errors 116917=0"
+        ]
+      },
+      "nanitescreen force cancel \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nanitescreen force cancel (switch on): making nanites is ended from outside: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitescreen force cancel (switch on): making nanites is ended from outside: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"nanitescreen force cancel (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "nanitescreen force control \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"line\": \"nanitescreen force control (switch on): making nanites goes on to its end: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitescreen force control (switch on): making nanites goes on to its end: the station is free again True (the screen itself can't be read; the counters say who sent \\\"off\\\"); would 1, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
+          "{\"line\": \"nanitescreen force control (switch on): did not come: the end of the order; would 0, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
+        ]
+      },
+      "nanitescreen result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "nanitescreen result (switch on): would 116915=2, fixed 116916=1, errors 116917=0"
+        ],
+        "noMatch": [
+          "nanitescreen result (switch on): would 116915=0, fixed 116916=0, errors 116917=0",
+          "nanitescreen result (switch on): would 116915=1, fixed 116916=1, errors 116917=1",
+          "nanitescreen result (switch off): would 116915=2, fixed 116916=0, errors 116917=0"
+        ]
+      }
+    }
   }
 ]
