@@ -66,3 +66,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+First run in game (2026-12-23): `stuffback-force` stopped with the switch on, because the moodlet went although one thing was missing. That was the test: it destroyed the thing in the same call, and `Destroy` drops the object only after the call, so the thing still counted as there and went into the family inventory. It is now destroyed in the setup. `stuffback` has no result with the switch on yet. `puddlestep-force`: the 23 fixed leaks shown with the switch off are from before it was switched off; the counters run from the load. The verdict counts from the trigger (fixed 0 off, 40 on).
