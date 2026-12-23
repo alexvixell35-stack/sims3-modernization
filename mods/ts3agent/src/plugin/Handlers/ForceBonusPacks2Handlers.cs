@@ -304,10 +304,20 @@ namespace Ts3Agent
 
         static IEnumerable<string> BpkfNeatRun()
         {
-            BpkfWant want = delegate (Sim x) { return BpkfKitchen(x) && !x.HasTrait(TraitNames.Neat) && !x.HasTrait(TraitNames.Slob) && !x.HasTrait(TraitNames.AbsentMinded); };
+            BpkfWant want = delegate (Sim x) { return BpkfKitchen(x) && !x.HasTrait(TraitNames.Neat) && !x.HasTrait(TraitNames.Slob) && !x.HasTrait(TraitNames.AbsentMinded) && !x.SimDescription.HasConflictingTrait((ulong)TraitNames.Neat); };
             Sim plain = BpkfPick(want), neat = BpkfPick(want);
-            neat.TraitManager.AddHiddenElement(TraitNames.Neat);
-            sBpkfBack.Add(delegate { if (!neat.HasBeenDestroyed) neat.TraitManager.RemoveElement(TraitNames.Neat); });
+            // EA takes Neat only as an open trait (AddHiddenElement refuses it), and only when a place is free: one trait steps aside until undo
+            TraitNames aside = TraitNames.Unknown;
+            if (neat.TraitManager.TraitsMaxed())
+                foreach (Trait x in neat.TraitManager.List) if (x.IsVisible && !x.IsReward) { aside = x.Guid; break; }
+            sBpkfBack.Add(delegate
+            {
+                if (neat.HasBeenDestroyed) return;
+                neat.TraitManager.RemoveElement(TraitNames.Neat);
+                if (aside != TraitNames.Unknown) neat.TraitManager.AddElement(aside);
+            });
+            if (aside != TraitNames.Unknown) neat.TraitManager.RemoveElement(aside);
+            neat.TraitManager.AddElement(TraitNames.Neat);
             if (!neat.HasTrait(TraitNames.Neat)) throw new McpException("setup: the trait was refused");
             Lot lot = neat.LotHome;
             GameObject grill = BpkfBody(typeof(TeppanyakiGrill), lot);
