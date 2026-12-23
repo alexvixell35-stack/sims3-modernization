@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "tombfogcache-force",
+    "bug": "Tomb/hidden-room fog (docs/4601): the cached fog test reads the selected Sim's own autonomy cache, stale after a household switch (tombfogactor); IsRoomFogged and every autonomy pass allocate a new household id list (tombfogalloc, autcachehh); every route plan rescans every door and stair of the lot (tombportalcache); every room change scans every door even when nothing is fogged (tombadjskip)",
+    "fix": "ts3fixes TombFogCache.cs: tombfogactor, tombfogalloc, autcachehh, tombportalcache, tombadjskip (all default on), docs/4601",
+    "save": "Baseline-BP-Spring (Bridgeport: apartment buildings with hidden rooms)",
+    "note": "Case trace: IsRoomFogged(room, true) reads PlumbBob.SelectedActor.Autonomy.CachedSimHouseholdMembers whenever it is non-null, with no fallback; the force step sets that field to ids that never visited the room (what a household switch leaves) and asks from the agent's task (no autonomy pass), after marking every room of the lot visited for the active household. The other four cases call EA's own methods (AddForbiddenPortalsToRouteForLot x3, IsRoomFogged uncached x20, CacheValuesToOptimizeTestFunctions x2 on an NPC, UnfogAdjacentRooms once) and read the counters; the portal count is compared with EA's own per-door test. Undo unmarks exactly the rooms it marked.",
+    "expect": "off: 'verdict: BROKEN' (every would counter up, stale-cache answer fogged). on: 'verdict: FIXED' (every fixed counter up, answer not fogged, portals equal EA's). errors 0.",
+    "switches": [
+      "tombfogactor",
+      "tombfogalloc",
+      "autcachehh",
+      "tombportalcache",
+      "tombadjskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombfogactor": false,
+          "tombfogalloc": false,
+          "autcachehh": false,
+          "tombportalcache": false,
+          "tombadjskip": false
+        },
+        "mustMatch": "\"tombfogactor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lot with a fog-enabled tomb or hidden room, one of its rooms, an NPC"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: portals x3, uncached fog x20, autonomy cache x2, explore, stale-cache fog test, adjacent rooms"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFogCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombfogactor": true,
+          "tombfogalloc": true,
+          "autcachehh": true,
+          "tombportalcache": true,
+          "tombadjskip": true
+        },
+        "mustMatch": "\"tombfogactor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lot with a fog-enabled tomb or hidden room, one of its rooms, an NPC"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: portals x3, uncached fog x20, autonomy cache x2, explore, stale-cache fog test, adjacent rooms"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombFogCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombfogactor": true,
+          "tombfogalloc": true,
+          "autcachehh": true,
+          "tombportalcache": true,
+          "tombadjskip": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tombfogactor": true,
+          "tombfogalloc": true,
+          "autcachehh": true,
+          "tombportalcache": true,
+          "tombadjskip": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "tombfogcache_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the world back"
+      }
+    ],
+    "regexCases": {
+      "\\(switches off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switches on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"tombfogactor\":false": {
+        "match": [
+          "{\"tombfogactor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tombfogactor\":true}"
+        ]
+      },
+      "\"tombfogactor\":true": {
+        "match": [
+          "{\"tombfogactor\":true}"
+        ],
+        "noMatch": [
+          "{\"tombfogactor\":false}"
+        ]
+      },
+      "tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]": {
+        "match": [
+          "tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0"
+        ],
+        "noMatch": [
+          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0",
+          "tombfogcache result (switches off): tombfogactor would 41221=0, fixed 41220=0; tombfogalloc would 41224=0, fixed 41223=0; autcachehh would 41227=0, fixed 41226=0; tombportalcache would 41231=0, fixed 41230=0, rebuilds 41232=0; tombadjskip would 41236=0, fixed 41235=0; errors 0"
+        ]
+      },
+      "tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$": {
+        "match": [
+          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0"
+        ],
+        "noMatch": [
+          "tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0",
+          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,228 +274086,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "tombfogcache-force",
-    "bug": "Tomb/hidden-room fog (docs/4601): the cached fog test reads the selected Sim's own autonomy cache, stale after a household switch (tombfogactor); IsRoomFogged and every autonomy pass allocate a new household id list (tombfogalloc, autcachehh); every route plan rescans every door and stair of the lot (tombportalcache); every room change scans every door even when nothing is fogged (tombadjskip)",
-    "fix": "ts3fixes TombFogCache.cs: tombfogactor, tombfogalloc, autcachehh, tombportalcache, tombadjskip (all default on), docs/4601",
-    "save": "Baseline-BP-Spring (Bridgeport: apartment buildings with hidden rooms)",
-    "note": "Case trace: IsRoomFogged(room, true) reads PlumbBob.SelectedActor.Autonomy.CachedSimHouseholdMembers whenever it is non-null, with no fallback; the force step sets that field to ids that never visited the room (what a household switch leaves) and asks from the agent's task (no autonomy pass), after marking every room of the lot visited for the active household. The other four cases call EA's own methods (AddForbiddenPortalsToRouteForLot x3, IsRoomFogged uncached x20, CacheValuesToOptimizeTestFunctions x2 on an NPC, UnfogAdjacentRooms once) and read the counters; the portal count is compared with EA's own per-door test. Undo unmarks exactly the rooms it marked.",
-    "expect": "off: 'verdict: BROKEN' (every would counter up, stale-cache answer fogged). on: 'verdict: FIXED' (every fixed counter up, answer not fogged, portals equal EA's). errors 0.",
-    "switches": [
-      "tombfogactor",
-      "tombfogalloc",
-      "autcachehh",
-      "tombportalcache",
-      "tombadjskip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tombfogactor": false,
-          "tombfogalloc": false,
-          "autcachehh": false,
-          "tombportalcache": false,
-          "tombadjskip": false
-        },
-        "mustMatch": "\"tombfogactor\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a lot with a fog-enabled tomb or hidden room, one of its rooms, an NPC"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: portals x3, uncached fog x20, autonomy cache x2, explore, stale-cache fog test, adjacent rooms"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switches off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: put the world back"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFogCacheCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tombfogactor": true,
-          "tombfogalloc": true,
-          "autcachehh": true,
-          "tombportalcache": true,
-          "tombadjskip": true
-        },
-        "mustMatch": "\"tombfogactor\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a lot with a fog-enabled tomb or hidden room, one of its rooms, an NPC"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: portals x3, uncached fog x20, autonomy cache x2, explore, stale-cache fog test, adjacent rooms"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switches on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: put the world back"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TombFogCacheCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tombfogactor": true,
-          "tombfogalloc": true,
-          "autcachehh": true,
-          "tombportalcache": true,
-          "tombadjskip": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tombfogactor": true,
-          "tombfogalloc": true,
-          "autcachehh": true,
-          "tombportalcache": true,
-          "tombadjskip": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "tombfogcache_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "put the world back"
-      }
-    ],
-    "regexCases": {
-      "\\(switches off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: FIXED\"}",
-          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switches on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tombfogcache force (switches off): lot 123 room 4; tombfogactor would 1 fixed 0 (stale-cache answer fogged); tombfogalloc would 20 fixed 0; autcachehh would 2 fixed 0; tombportalcache would 3 fixed 0 (portals 0 of EA's 3x2); tombadjskip would 1 fixed 0; errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"tombfogcache force (switches on): lot 123 room 4; tombfogactor would 0 fixed 1 (stale-cache answer not fogged); tombfogalloc would 0 fixed 20; autcachehh would 0 fixed 2; tombportalcache would 0 fixed 3 (portals 6 of EA's 3x2); tombadjskip would 0 fixed 1; errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"tombfogactor\":false": {
-        "match": [
-          "{\"tombfogactor\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tombfogactor\":true}"
-        ]
-      },
-      "\"tombfogactor\":true": {
-        "match": [
-          "{\"tombfogactor\":true}"
-        ],
-        "noMatch": [
-          "{\"tombfogactor\":false}"
-        ]
-      },
-      "tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]": {
-        "match": [
-          "tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0"
-        ],
-        "noMatch": [
-          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0",
-          "tombfogcache result (switches off): tombfogactor would 41221=0, fixed 41220=0; tombfogalloc would 41224=0, fixed 41223=0; autcachehh would 41227=0, fixed 41226=0; tombportalcache would 41231=0, fixed 41230=0, rebuilds 41232=0; tombadjskip would 41236=0, fixed 41235=0; errors 0"
-        ]
-      },
-      "tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$": {
-        "match": [
-          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0"
-        ],
-        "noMatch": [
-          "tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0",
-          "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 2"
-        ]
-      }
-    }
   }
 ]
