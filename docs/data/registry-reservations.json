@@ -16955,6 +16955,26 @@
       "what": "bedtakenover 116493-116496 (116496 = of the fixed, at world load), woohoosleepowner 116497-116499, partnerbed 116500-116502, the rest spare",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-6801",
+      "kind": "doc",
+      "from": 6801,
+      "to": 6801,
+      "by": "snresta-build-1222",
+      "what": "bonehildastayin, bonehildadismiss, bonehildaorphan, bonehildasituation",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-57020",
+      "kind": "fixes",
+      "from": 57020,
+      "to": 57039,
+      "by": "snresta-build-1222",
+      "what": "bonehildastayin 57020-57022, bonehildadismiss 57023-57025, bonehildaorphan 57026-57028, bonehildasituation 57029-57031, the rest spare",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

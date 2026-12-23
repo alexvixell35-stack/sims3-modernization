@@ -849,6 +849,7 @@ namespace Ts3Fixes
             ApplyOppItems();           // OppItems.cs (docs/12297): oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest; hooks only when on at load
             ApplyWaitClean();          // WaitClean.cs (docs/12295): skeletonkeep, samplekept; hooks only when on at load
             ApplyWoohooEnd();          // WoohooEnd.cs (docs/12299): caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset; always patched, switches read per call
+            ApplyBonehilda();          // Bonehilda.cs (docs/6801): bonehildastayin, bonehildadismiss, bonehildaorphan, bonehildasituation; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2274,6 +2275,7 @@ namespace Ts3Fixes
         // [116463-116477] caravancancel / cavecancel / cavebusy / trailersting / caravanfxreset (WoohooEnd.cs, docs/12299; block 116463-116492): would / fixed / errors each, in that order.
         // [116553-116558] autospeedswitch / alarmpartner (NightSpeed.cs, docs/12305; block 116553-116572): would / fixed / errors each, in that order.
         // [116493-116502] bedtakenover / woohoosleepowner / partnerbed (BedTakeover.cs, docs/12303; block 116493-116522): would / fixed / errors each; 116496 = of the fixed, at world load
+        // [57020-57031] bonehildastayin / bonehildadismiss / bonehildaorphan / bonehildasituation (Bonehilda.cs, docs/6801; block 57020-57039): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3463,6 +3465,10 @@ namespace Ts3Fixes
                 case "cavebusy": return Instantiator.kCavebusy;  // WoohooEnd.cs (docs/12299): underwater cave: the first Sim's own use of the cave doesn't throw out his partner's order, ON (EA bug fix)
                 case "trailersting": return Instantiator.kTrailersting;  // WoohooEnd.cs (docs/12299): the sound of a conception in the seven WooHoo places without it, ON (EA bug fix)
                 case "caravanfxreset": return Instantiator.kCaravanfxreset;  // WoohooEnd.cs (docs/12299): gypsy caravan: the WooHoo effect ends with a reset, ON (EA bug fix)
+                case "bonehildastayin": return Instantiator.kBonehildaStayIn;  // Bonehilda.cs (docs/6801): a Bonehilda who is dismissed while she rests stays in her coffin (her look-for-work alarm ends, and an inactive coffin sends nobody out), ON (EA bug fix)
+                case "bonehildadismiss": return Instantiator.kBonehildaDismiss;  // Bonehilda.cs (docs/6801): Dismiss sends Bonehilda back whenever she is out, also when the coffin is already inactive (her walk back was lost), ON (EA bug fix)
+                case "bonehildaorphan": return Instantiator.kBonehildaOrphan;  // Bonehilda.cs (docs/6801): a Bonehilda whose coffin was sold, packed or left behind walks to it wherever it is, or leaves when there is none; a leftover one in a save is removed; a reset no longer ends her check for work, ON (EA bug fix)
+                case "bonehildasituation": return Instantiator.kBonehildaSituationEnd;  // Bonehilda.cs (docs/6801): each outing's BonehildaSituation ends when she is back in the coffin (EA keeps a dead one per outing in the save); dead ones in a save are ended at load, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

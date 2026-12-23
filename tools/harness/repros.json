@@ -394268,5 +394268,1006 @@
         ]
       }
     }
+  },
+  {
+    "id": "bonehildastayin-force",
+    "bug": "SetCoffinActive(false) and DoReset leave mSleepingAlarm running, and CheckForSpawn never tests mBonehildaActive, so a dismissed Bonehilda comes out at the next mess (docs/6801)",
+    "fix": "ts3fixes Bonehilda.cs: bonehildastayin (default on, EA bug fix), docs/6801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ReturnBonehildaToCoffin returns at once when no Sim is out; nothing else on EA's dismissal path removes the alarm; SpawnBonehilda does not test the flag either. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57020 up). on: 'verdict: FIXED' (fixed 57021 up). errors 57022 = 0.",
+    "switches": [
+      "bonehildastayin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BonehildaCoffin",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a BonehildaCoffin on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildastayin": false
+        },
+        "mustMatch": "\"bonehildastayin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the coffin active with nobody out and starts its look-for-work alarm (EA's StartLooking)"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the coffin inactive, as EA's Dismiss does first"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaStayInCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildastayin": true
+        },
+        "mustMatch": "\"bonehildastayin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the coffin active with nobody out and starts its look-for-work alarm (EA's StartLooking)"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the coffin inactive, as EA's Dismiss does first"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaStayInCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildastayin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildastayin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonehildastayin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonehildastayin force (switch off): dismissed while she rests, coffin still looks for work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildastayin force (switch on): dismissed while she rests, coffin still looks for work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonehildastayin force (switch off): dismissed while she rests, coffin still looks for work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonehildastayin force (switch on): dismissed while she rests, coffin still looks for work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildastayin force (switch off): dismissed while she rests, coffin still looks for work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonehildastayin force (switch on): dismissed while she rests, coffin still looks for work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonehildastayin\":false": {
+        "match": [
+          "{\"bonehildastayin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildastayin\":true}"
+        ]
+      },
+      "\"bonehildastayin\":true": {
+        "match": [
+          "{\"bonehildastayin\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildastayin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0"
+        ],
+        "noMatch": [
+          "bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0",
+          "bonehildastayin result (switch off): would 57020=0, fixed 57021=0, errors 57022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=0"
+        ],
+        "noMatch": [
+          "bonehildastayin result (switch off): would 57020=1, fixed 57021=0, errors 57022=0",
+          "bonehildastayin result (switch on): would 57020=1, fixed 57021=1, errors 57022=2",
+          "bonehildastayin result (switch on): would 57020=1, fixed 57021=0, errors 57022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonehildadismiss-force",
+    "bug": "DismissBonehilda.Test offers Dismiss when the coffin is inactive and she is out, but Run starts with SetCoffinActive(false), which returns false for an inactive coffin (docs/6801)",
+    "fix": "ts3fixes Bonehilda.cs: bonehildadismiss (default on, EA bug fix), docs/6801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Awaken is hidden in the same state, so no menu entry gets her back; only her own four-hour roam alarm does. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57023 up). on: 'verdict: FIXED' (fixed 57024 up). errors 57025 = 0.",
+    "switches": [
+      "bonehildadismiss"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BonehildaCoffin",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a BonehildaCoffin on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildadismiss": false
+        },
+        "mustMatch": "\"bonehildadismiss\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaDismissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildadismiss": true
+        },
+        "mustMatch": "\"bonehildadismiss\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on arm: makes the coffin inactive while she is out and queues EA's Dismiss for the active Sim",
+        "until": {
+          "cmd": "bonehildadismiss_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaDismissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildadismiss": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildadismiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonehildadismiss_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonehildadismiss force (switch off): dismissed with an inactive coffin, she goes back False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildadismiss force (switch on): dismissed with an inactive coffin, she goes back False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonehildadismiss force (switch off): dismissed with an inactive coffin, she goes back False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonehildadismiss force (switch on): dismissed with an inactive coffin, she goes back False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildadismiss force (switch off): dismissed with an inactive coffin, she goes back False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonehildadismiss force (switch on): dismissed with an inactive coffin, she goes back False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonehildadismiss\":false": {
+        "match": [
+          "{\"bonehildadismiss\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildadismiss\":true}"
+        ]
+      },
+      "\"bonehildadismiss\":true": {
+        "match": [
+          "{\"bonehildadismiss\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildadismiss\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonehildadismiss result (switch off): would 57023=1, fixed 57024=0, errors 57025=0"
+        ],
+        "noMatch": [
+          "bonehildadismiss result (switch on): would 57023=1, fixed 57024=1, errors 57025=0",
+          "bonehildadismiss result (switch off): would 57023=0, fixed 57024=0, errors 57025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonehildadismiss result (switch on): would 57023=1, fixed 57024=1, errors 57025=0"
+        ],
+        "noMatch": [
+          "bonehildadismiss result (switch off): would 57023=1, fixed 57024=0, errors 57025=0",
+          "bonehildadismiss result (switch on): would 57023=1, fixed 57024=1, errors 57025=2",
+          "bonehildadismiss result (switch on): would 57023=1, fixed 57024=0, errors 57025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonehildaorphan-force",
+    "bug": "BonehildaSituation.ReturnToBox and FindBonehildaCoffin look for her coffin on the lot she stands on; without one she never leaves, and mRoamAlarm keeps its spent handle, so the alarm is not armed again (docs/6801)",
+    "fix": "ts3fixes Bonehilda.cs: bonehildaorphan (default on, EA bug fix), docs/6801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BonehildaCoffin has no Dispose; ReturnToBox is what her four-hour roam alarm calls and is EA's only way home for her; it finds no coffin and does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57026 up). on: 'verdict: FIXED' (fixed 57027 up). errors 57028 = 0.",
+    "switches": [
+      "bonehildaorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BonehildaCoffin",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a BonehildaCoffin on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BonehildaCoffin",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a second one: each arm destroys its coffin"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaorphan": false
+        },
+        "mustMatch": "\"bonehildaorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildaorphan_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: destroys her coffin and runs EA's ReturnToBox, the callback of her roam alarm"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaorphan": true
+        },
+        "mustMatch": "\"bonehildaorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildaorphan_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: destroys her coffin and runs EA's ReturnToBox, the callback of her roam alarm"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaOrphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonehildaorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonehildaorphan force (switch off): coffin gone, Bonehilda still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildaorphan force (switch on): coffin gone, Bonehilda still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonehildaorphan force (switch off): coffin gone, Bonehilda still there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonehildaorphan force (switch on): coffin gone, Bonehilda still there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildaorphan force (switch off): coffin gone, Bonehilda still there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonehildaorphan force (switch on): coffin gone, Bonehilda still there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonehildaorphan\":false": {
+        "match": [
+          "{\"bonehildaorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildaorphan\":true}"
+        ]
+      },
+      "\"bonehildaorphan\":true": {
+        "match": [
+          "{\"bonehildaorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildaorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonehildaorphan result (switch off): would 57026=1, fixed 57027=0, errors 57028=0"
+        ],
+        "noMatch": [
+          "bonehildaorphan result (switch on): would 57026=1, fixed 57027=1, errors 57028=0",
+          "bonehildaorphan result (switch off): would 57026=0, fixed 57027=0, errors 57028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonehildaorphan result (switch on): would 57026=1, fixed 57027=1, errors 57028=0"
+        ],
+        "noMatch": [
+          "bonehildaorphan result (switch off): would 57026=1, fixed 57027=0, errors 57028=0",
+          "bonehildaorphan result (switch on): would 57026=1, fixed 57027=1, errors 57028=2",
+          "bonehildaorphan result (switch on): would 57026=1, fixed 57027=0, errors 57028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonehildasituation-force",
+    "bug": "SpawnBonehilda makes a root situation for every outing, BonehildaSituation.OnParticipantDeleted is empty and nothing calls Exit, so Situation.sAllSituations grows by one per outing (docs/6801)",
+    "fix": "ts3fixes Bonehilda.cs: bonehildasituation (default on, EA bug fix), docs/6801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sim's dispose calls NotifyParticipantDeleted on every situation; the situation is only in the list and in the destroyed Sim's component. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57029 up). on: 'verdict: FIXED' (fixed 57030 up). errors 57031 = 0.",
+    "switches": [
+      "bonehildasituation"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BonehildaCoffin",
+          "free": true,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a BonehildaCoffin on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildasituation": false
+        },
+        "mustMatch": "\"bonehildasituation\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSituationEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildasituation": true
+        },
+        "mustMatch": "\"bonehildasituation\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on arm: the active Sim wakes Bonehilda with EA's Awaken",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on arm: takes her out of the world and destroys her, as the end of EA's BonehildaReturnToCoffin does",
+        "until": {
+          "cmd": "bonehildasituation_force",
+          "args": {
+            "op": "gone"
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSituationEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildasituation": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildasituation": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonehildasituation_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonehildasituation force (switch off): she is gone, situations left 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildasituation force (switch on): she is gone, situations left 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonehildasituation force (switch off): she is gone, situations left 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonehildasituation force (switch on): she is gone, situations left 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonehildasituation force (switch off): she is gone, situations left 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonehildasituation force (switch on): she is gone, situations left 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonehildasituation\":false": {
+        "match": [
+          "{\"bonehildasituation\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildasituation\":true}"
+        ]
+      },
+      "\"bonehildasituation\":true": {
+        "match": [
+          "{\"bonehildasituation\":true}"
+        ],
+        "noMatch": [
+          "{\"bonehildasituation\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonehildasituation result (switch off): would 57029=1, fixed 57030=0, errors 57031=0"
+        ],
+        "noMatch": [
+          "bonehildasituation result (switch on): would 57029=1, fixed 57030=1, errors 57031=0",
+          "bonehildasituation result (switch off): would 57029=0, fixed 57030=0, errors 57031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonehildasituation result (switch on): would 57029=1, fixed 57030=1, errors 57031=0"
+        ],
+        "noMatch": [
+          "bonehildasituation result (switch off): would 57029=1, fixed 57030=0, errors 57031=0",
+          "bonehildasituation result (switch on): would 57029=1, fixed 57030=1, errors 57031=2",
+          "bonehildasituation result (switch on): would 57029=1, fixed 57030=0, errors 57031=0"
+        ]
+      }
+    }
   }
 ]
