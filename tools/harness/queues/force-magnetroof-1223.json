@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro magnetroof-force (2026-12-23): magnetroof off then on (runtime switch, default on): EA's queue test for the bolt is asked for a Sim in a room, one in a rabbit hole and one outside; off = BROKEN (would 115226), on = FIXED (fixed 115227). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-magnetroof",
+      "note": "[est 8 min] magnetroof off then on (runtime switch, default on): EA's queue test for the bolt is asked for a Sim in a room, one in a rabbit hole and one outside; off = BROKEN (would 115226), on = FIXED (fixed 115227).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "magnetroof-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMagnetroof(, |$)": 1,
+        "^ts3fixes: magnetroof result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: magnetroof result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: magnetroof result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMagnetroof(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMagnetroof, kZzz",
+            "ts3fixes: settings on: kMagnetroof"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMagnetroofX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: magnetroof result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: magnetroof result (switch off): would 115226=0, fixed 115227=0, errors 115228=0",
+            "ts3fixes: magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0",
+            "magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0"
+          ]
+        },
+        "^ts3fixes: magnetroof result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: magnetroof result (switch on): would 115226=1, fixed 115227=0, errors 115228=0",
+            "ts3fixes: magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0",
+            "magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0"
+          ]
+        },
+        "^ts3fixes: magnetroof result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=2"
+          ],
+          "noMatch": [
+            "ts3fixes: magnetroof result (switch on): would 115226=1, fixed 115227=1, errors 115228=0",
+            "ts3fixes: magnetroof result (switch off): would 115226=1, fixed 115227=0, errors 115228=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

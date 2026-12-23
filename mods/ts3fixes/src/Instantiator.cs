@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFleawash = true;  // ON by default (EA bug fix, as in all other showers); fleawash (docs/12251): the sonic shower and the Routine Machine also wash fleas off a Sim
+        [Tunable] public static bool kSingedtwin = true;  // ON by default (EA bug fix, as in EA's showers and pools); singedtwin (docs/12251): a makeover and the change to a werewolf also end the Singed that comes from electricity
+        [Tunable] public static bool kMagnetroof = true;  // ON by default (EA bug fix); magnetroof (docs/12251): the bolt of Lightning Magnet does not strike while the Sim is indoors or in a rabbit hole
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
