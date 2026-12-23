@@ -9,11 +9,13 @@ namespace Ts3Fixes
         // FoodStoreCheck run: every hook is in, and the pure rule.
         //   result  one line per switch "<switch> result (switch on|off): would N=, fixed N=, errors N=" (also to ts3native.log)
         //   count   platters out of the world that nobody holds, by recipe of the grill (TGCook...) and the oven (WOBake...); old saves have them too
+        //   heal    the look at the dryers after a load
         public static object FoodStoreCheck(string what)
         {
             if (what == "result") return FskqLine("plasmadishtrip", kFskqDish) + "\n" + FskqLine("storegrillinuse", kFskqUse) + "\n" + FskqLine("storeplatterleak", kFskqPlate) + "\n" + FskqLine("dryerreset", kFskqDryer);
             if (what == "count") return FskqCount();
-            if (what != "run") return "foodstore <run|result|count>";
+            if (what == "heal") { FskqDryersAfterLoad(); return "foodstore heal: done"; }
+            if (what != "run") return "foodstore <run|result|count|heal>";
             string gone = "";
             foreach (System.Type t in new System.Type[] { typeof(FskqImportHook), typeof(FskqGrillUseHook), typeof(FskqOvenUseHook), typeof(FskqGrillTestHook), typeof(FskqOvenTestHook), typeof(FskqGrillCleanHook), typeof(FskqGrillEndHook), typeof(FskqOvenEndHook), typeof(FskqDryerHook) })
                 if (EpSwapCount(t) <= 0) gone += " " + t.Name;

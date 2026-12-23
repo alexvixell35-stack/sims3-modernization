@@ -270679,6 +270679,970 @@
     ]
   },
   {
+    "id": "plasmadishtrip-force",
+    "bug": "a plasma fruit chowder no longer feeds a vampire after a trip or a move (docs/12342)",
+    "fix": "ts3fixes FoodStore.cs: plasmadishtrip (default on, EA bug fix), docs/12342",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a family moves or travels with a plasma fruit chowder. Needs Late Night. The test writes and reads the dish with the streams of EA's household export. Control: another dish gets no mark. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117711 up). on: 'verdict: FIXED' (117712 up).",
+    "switches": [
+      "plasmadishtrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmadishtrip": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"plasmadishtrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "plasmadishtrip_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a dish written and read as in a household export"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plasmadishtrip force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "plasmadishtrip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmadishtrip": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"plasmadishtrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "plasmadishtrip_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a dish written and read as in a household export"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "plasmadishtrip force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "plasmadishtrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmadishtrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plasmadishtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "foodstore check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "foodstore check: hooks missing: FskqDryerHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"plasmadishtrip\":false": {
+        "match": [
+          "{\"plasmadishtrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plasmadishtrip\":true}"
+        ]
+      },
+      "\"plasmadishtrip\":true": {
+        "match": [
+          "{\"plasmadishtrip\":true}"
+        ],
+        "noMatch": [
+          "{\"plasmadishtrip\":false}"
+        ]
+      },
+      "plasmadishtrip force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plasmadishtrip force (switch off): the chowder feeds vampires: before True, after the way out and in False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plasmadishtrip force (switch off): the chowder feeds vampires: before True, after the way out and in False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"plasmadishtrip force (switch on): the chowder feeds vampires: before True, after the way out and in True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "plasmadishtrip force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plasmadishtrip force (switch on): the chowder feeds vampires: before True, after the way out and in True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plasmadishtrip force (switch on): the chowder feeds vampires: before True, after the way out and in False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"plasmadishtrip force (switch off): the chowder feeds vampires: before True, after the way out and in False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "plasmadishtrip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"plasmadishtrip result (switch off): would 117711=1, fixed 117712=0, errors 117713=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"plasmadishtrip result (switch off): would 117711=0, fixed 117712=0, errors 117713=0\"}",
+          "{\"result\": \"plasmadishtrip result (switch on): would 117711=1, fixed 117712=0, errors 117713=0\"}"
+        ]
+      },
+      "plasmadishtrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"plasmadishtrip result (switch on): would 117711=0, fixed 117712=1, errors 117713=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"plasmadishtrip result (switch on): would 117711=0, fixed 117712=0, errors 117713=0\"}",
+          "{\"result\": \"plasmadishtrip result (switch off): would 117711=0, fixed 117712=1, errors 117713=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "storegrillinuse-force",
+    "bug": "somebody cleans, or starts to cook at, a Store grill or oven while another Sim cooks there (docs/12342)",
+    "fix": "ts3fixes FoodStore.cs: storegrillinuse (default on, EA bug fix), docs/12342",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: one Sim cooks at the Store grill or wood fire oven, another is asked to clean it or to cook there. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone. Controls: nobody cooks; the cook himself; after the cook's end and after his reset everything is allowed again. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117714 up). on: 'verdict: FIXED' (117715 up).",
+    "switches": [
+      "storegrillinuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storegrillinuse": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storegrillinuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storegrillinuse_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: another Sim is asked at the oven and the grill while one cooks"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storegrillinuse force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storegrillinuse result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storegrillinuse": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storegrillinuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storegrillinuse_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: another Sim is asked at the oven and the grill while one cooks"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storegrillinuse force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storegrillinuse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storegrillinuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storegrillinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "foodstore check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "foodstore check: hooks missing: FskqDryerHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"storegrillinuse\":false": {
+        "match": [
+          "{\"storegrillinuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storegrillinuse\":true}"
+        ]
+      },
+      "\"storegrillinuse\":true": {
+        "match": [
+          "{\"storegrillinuse\":true}"
+        ],
+        "noMatch": [
+          "{\"storegrillinuse\":false}"
+        ]
+      },
+      "storegrillinuse force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "storegrillinuse force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "storegrillinuse result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"storegrillinuse result (switch off): would 117714=1, fixed 117715=0, errors 117716=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storegrillinuse result (switch off): would 117714=0, fixed 117715=0, errors 117716=0\"}",
+          "{\"result\": \"storegrillinuse result (switch on): would 117714=1, fixed 117715=0, errors 117716=0\"}"
+        ]
+      },
+      "storegrillinuse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"storegrillinuse result (switch on): would 117714=0, fixed 117715=1, errors 117716=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storegrillinuse result (switch on): would 117714=0, fixed 117715=0, errors 117716=0\"}",
+          "{\"result\": \"storegrillinuse result (switch off): would 117714=0, fixed 117715=1, errors 117716=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "storeplatterleak-force",
+    "bug": "every meal at the Store grill or wood fire oven leaves an unseen platter behind (docs/12342)",
+    "fix": "ts3fixes FoodStore.cs: storeplatterleak (default on, EA bug fix), docs/12342",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a meal at the Store grill or oven. The two lines of EA that keep the platters stand behind the Store's animation and are done by hand. Controls: a platter that stands in the world and the served one stay. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117717 up). on: 'verdict: FIXED' (117718 up).",
+    "switches": [
+      "storeplatterleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeplatterleak": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeplatterleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeplatterleak_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a meal at the oven, then the clean-up of one at the grill"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeplatterleak force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeplatterleak result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storeplatterleak": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"storeplatterleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "storeplatterleak_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a meal at the oven, then the clean-up of one at the grill"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "storeplatterleak force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "storeplatterleak result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storeplatterleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storeplatterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "foodstore check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "foodstore check: hooks missing: FskqDryerHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"storeplatterleak\":false": {
+        "match": [
+          "{\"storeplatterleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storeplatterleak\":true}"
+        ]
+      },
+      "\"storeplatterleak\":true": {
+        "match": [
+          "{\"storeplatterleak\":true}"
+        ],
+        "noMatch": [
+          "{\"storeplatterleak\":false}"
+        ]
+      },
+      "storeplatterleak force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storeplatterleak force (switch off): the unseen platter is left: oven True, grill True; the served one is still there; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeplatterleak force (switch off): the unseen platter is left: oven True, grill True; the served one is still there; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeplatterleak force (switch on): the unseen platter is left: oven False, grill False; the served one is still there; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "storeplatterleak force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storeplatterleak force (switch on): the unseen platter is left: oven False, grill False; the served one is still there; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storeplatterleak force (switch on): the unseen platter is left: oven True, grill True; the served one is still there; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storeplatterleak force (switch off): the unseen platter is left: oven True, grill True; the served one is still there; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "storeplatterleak result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"storeplatterleak result (switch off): would 117717=1, fixed 117718=0, errors 117719=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeplatterleak result (switch off): would 117717=0, fixed 117718=0, errors 117719=0\"}",
+          "{\"result\": \"storeplatterleak result (switch on): would 117717=1, fixed 117718=0, errors 117719=0\"}"
+        ]
+      },
+      "storeplatterleak result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"storeplatterleak result (switch on): would 117717=0, fixed 117718=1, errors 117719=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"storeplatterleak result (switch on): would 117717=0, fixed 117718=0, errors 117719=0\"}",
+          "{\"result\": \"storeplatterleak result (switch off): would 117717=0, fixed 117718=1, errors 117719=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dryerreset-force",
+    "bug": "a dryer that is reset at the end of its drying runs for good (docs/12342)",
+    "fix": "ts3fixes FoodStore.cs: dryerreset (default on, EA bug fix), docs/12342",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the dryer is reset (an error, a mod) while its end is played, or is stuck in an old save. Needs Ambitions. Controls: an empty dryer that is reset, a drying without a reset. A reset in the middle is reported for information only. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117720 up). on: 'verdict: FIXED' (117721 up).",
+    "switches": [
+      "dryerreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dryerreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dryerreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dryerreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a reset while the end is played, then a stuck dryer after a load"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dryerreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dryerreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dryerreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dryerreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "dryerreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a reset while the end is played, then a stuck dryer after a load"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "dryerreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodStoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "dryerreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dryerreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dryerreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "foodstore check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "foodstore check: hooks missing: FskqDryerHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"dryerreset\":false": {
+        "match": [
+          "{\"dryerreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dryerreset\":true}"
+        ]
+      },
+      "\"dryerreset\":true": {
+        "match": [
+          "{\"dryerreset\":true}"
+        ],
+        "noMatch": [
+          "{\"dryerreset\":false}"
+        ]
+      },
+      "dryerreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dryerreset force (switch off): the dryer: reset at its end Running, stuck in an old save Running (for information: reset in the middle Done); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dryerreset force (switch off): the dryer: reset at its end Running, stuck in an old save Running (for information: reset in the middle Done); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"dryerreset force (switch on): the dryer: reset at its end Done, stuck in an old save Done (for information: reset in the middle Done); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "dryerreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dryerreset force (switch on): the dryer: reset at its end Done, stuck in an old save Done (for information: reset in the middle Done); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dryerreset force (switch on): the dryer: reset at its end Running, stuck in an old save Running (for information: reset in the middle Done); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"dryerreset force (switch off): the dryer: reset at its end Running, stuck in an old save Running (for information: reset in the middle Done); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "dryerreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"dryerreset result (switch off): would 117720=1, fixed 117721=0, errors 117722=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"dryerreset result (switch off): would 117720=0, fixed 117721=0, errors 117722=0\"}",
+          "{\"result\": \"dryerreset result (switch on): would 117720=1, fixed 117721=0, errors 117722=0\"}"
+        ]
+      },
+      "dryerreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"dryerreset result (switch on): would 117720=0, fixed 117721=1, errors 117722=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"dryerreset result (switch on): would 117720=0, fixed 117721=0, errors 117722=0\"}",
+          "{\"result\": \"dryerreset result (switch off): would 117720=0, fixed 117721=1, errors 117722=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

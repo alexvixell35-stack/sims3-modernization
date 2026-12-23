@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+plasmadishtrip_force,ForceFoodStoreHandlers,Live,"none (forced repro, test set-up): two dishes are made, written and read as in a household export",stress,,handler,live
+storegrillinuse_force,ForceFoodStoreHandlers,Live,"none (forced repro, test set-up): two residents are put at a grill and an oven and one starts EA's cook order; their money is set",stress,,handler,live
+storeplatterleak_force,ForceFoodStoreHandlers,Live,"none (forced repro, test set-up): a resident starts EA's cook order; three platters are made",stress,,handler,live
+dryerreset_force,ForceFoodStoreHandlers,Live,"none (forced repro, test set-up): a new dryer runs without a Sim and is reset",stress,,handler,live

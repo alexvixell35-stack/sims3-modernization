@@ -1,0 +1,279 @@
+{
+ "note": "The four forced repros of docs/12342 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "force-plasmadishtrip",
+   "note": "[est 10 min] plasmadishtrip off then on (runtime switch, default on): a dish written and read as in a household export; off = BROKEN (would 117711), on = FIXED (117712).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "plasmadishtrip-force"
+   },
+   "timeoutMin": 45,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kPlasmaDishTrip(, |$)": 1,
+    "^ts3fixes: plasmadishtrip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: plasmadishtrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kPlasmaDishTrip(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kPlasmaDishTrip, kZzz",
+      "ts3fixes: settings on: kPlasmaDishTrip"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kPlasmaDishTripX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: plasmadishtrip result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: plasmadishtrip result (switch off): would 117711=1, fixed 117712=0"
+     ],
+     "noMatch": [
+      "ts3fixes: plasmadishtrip result (switch off): would 117711=0, fixed 117712=0",
+      "ts3fixes: plasmadishtrip result (switch on): would 117711=1, fixed 117712=1",
+      "plasmadishtrip result (switch off): would 117711=1, fixed 117712=0"
+     ]
+    },
+    "^ts3fixes: plasmadishtrip result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: plasmadishtrip result (switch on): would 117711=1, fixed 117712=1"
+     ],
+     "noMatch": [
+      "ts3fixes: plasmadishtrip result (switch on): would 117711=1, fixed 117712=0",
+      "ts3fixes: plasmadishtrip result (switch off): would 117711=1, fixed 117712=1",
+      "plasmadishtrip result (switch on): would 117711=1, fixed 117712=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 4,
+    "onFail": "restart"
+   }
+  },
+  {
+   "id": "force-storegrillinuse",
+   "note": "[est 20 min] storegrillinuse off then on (runtime switch, default on): another Sim is asked at the oven and the grill while one cooks; off = BROKEN (would 117714), on = FIXED (117715).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "storegrillinuse-force"
+   },
+   "timeoutMin": 45,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kStoreGrillInUse(, |$)": 1,
+    "^ts3fixes: storegrillinuse result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: storegrillinuse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kStoreGrillInUse(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kStoreGrillInUse, kZzz",
+      "ts3fixes: settings on: kStoreGrillInUse"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kStoreGrillInUseX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: storegrillinuse result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: storegrillinuse result (switch off): would 117714=1, fixed 117715=0"
+     ],
+     "noMatch": [
+      "ts3fixes: storegrillinuse result (switch off): would 117714=0, fixed 117715=0",
+      "ts3fixes: storegrillinuse result (switch on): would 117714=1, fixed 117715=1",
+      "storegrillinuse result (switch off): would 117714=1, fixed 117715=0"
+     ]
+    },
+    "^ts3fixes: storegrillinuse result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: storegrillinuse result (switch on): would 117714=1, fixed 117715=1"
+     ],
+     "noMatch": [
+      "ts3fixes: storegrillinuse result (switch on): would 117714=1, fixed 117715=0",
+      "ts3fixes: storegrillinuse result (switch off): would 117714=1, fixed 117715=1",
+      "storegrillinuse result (switch on): would 117714=1, fixed 117715=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 4,
+    "onFail": "restart"
+   }
+  },
+  {
+   "id": "force-storeplatterleak",
+   "note": "[est 15 min] storeplatterleak off then on (runtime switch, default on): a meal at the oven, then the clean-up of one at the grill; off = BROKEN (would 117717), on = FIXED (117718).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "storeplatterleak-force"
+   },
+   "timeoutMin": 45,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kStorePlatterLeak(, |$)": 1,
+    "^ts3fixes: storeplatterleak result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: storeplatterleak result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kStorePlatterLeak(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kStorePlatterLeak, kZzz",
+      "ts3fixes: settings on: kStorePlatterLeak"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kStorePlatterLeakX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: storeplatterleak result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: storeplatterleak result (switch off): would 117717=1, fixed 117718=0"
+     ],
+     "noMatch": [
+      "ts3fixes: storeplatterleak result (switch off): would 117717=0, fixed 117718=0",
+      "ts3fixes: storeplatterleak result (switch on): would 117717=1, fixed 117718=1",
+      "storeplatterleak result (switch off): would 117717=1, fixed 117718=0"
+     ]
+    },
+    "^ts3fixes: storeplatterleak result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: storeplatterleak result (switch on): would 117717=1, fixed 117718=1"
+     ],
+     "noMatch": [
+      "ts3fixes: storeplatterleak result (switch on): would 117717=1, fixed 117718=0",
+      "ts3fixes: storeplatterleak result (switch off): would 117717=1, fixed 117718=1",
+      "storeplatterleak result (switch on): would 117717=1, fixed 117718=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 4,
+    "onFail": "restart"
+   }
+  },
+  {
+   "id": "force-dryerreset",
+   "note": "[est 20 min] dryerreset off then on (runtime switch, default on): a reset while the end is played, then a stuck dryer after a load; off = BROKEN (would 117720), on = FIXED (117721).",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "dryerreset-force"
+   },
+   "timeoutMin": 45,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kDryerReset(, |$)": 1,
+    "^ts3fixes: dryerreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+    "^ts3fixes: dryerreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kDryerReset(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kDryerReset, kZzz",
+      "ts3fixes: settings on: kDryerReset"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kDryerResetX, kZzz",
+      "ts3fixes: settings on: kAaa, kZzz"
+     ]
+    },
+    "^ts3fixes: dryerreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+     "match": [
+      "ts3fixes: dryerreset result (switch off): would 117720=1, fixed 117721=0"
+     ],
+     "noMatch": [
+      "ts3fixes: dryerreset result (switch off): would 117720=0, fixed 117721=0",
+      "ts3fixes: dryerreset result (switch on): would 117720=1, fixed 117721=1",
+      "dryerreset result (switch off): would 117720=1, fixed 117721=0"
+     ]
+    },
+    "^ts3fixes: dryerreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+     "match": [
+      "ts3fixes: dryerreset result (switch on): would 117720=1, fixed 117721=1"
+     ],
+     "noMatch": [
+      "ts3fixes: dryerreset result (switch on): would 117720=1, fixed 117721=0",
+      "ts3fixes: dryerreset result (switch off): would 117720=1, fixed 117721=1",
+      "dryerreset result (switch on): would 117720=1, fixed 117721=1"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    }
+   },
+   "reuseSession": {
+    "maxJobs": 4,
+    "onFail": "restart"
+   }
+  }
+ ]
+}
