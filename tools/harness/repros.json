@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "woohoobathboth-force",
+    "bug": "WoohooInAllInOneBathroom sends its event for the one who started; the partner's own order sends none (docs/12250)",
+    "fix": "ts3fixes SharedCredit.cs: woohoobathboth (default on, EA bug fix), docs/12250",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims WooHoo in the all-in-one bathroom, the partner has the wish for it: it stays open. EA's own order runs at a real bathroom placed near an NPC. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115190 up). on: 'verdict: FIXED' (fixed 115191 up). errors 115192 = 0.",
+    "switches": [
+      "woohoobathboth"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoobathboth": false
+        },
+        "mustMatch": "\"woohoobathboth\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: one of them has WooHoo with the other in an all-in-one bathroom placed for the test"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoobathboth": true
+        },
+        "mustMatch": "\"woohoobathboth\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: one of them has WooHoo with the other in an all-in-one bathroom placed for the test"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoobathboth": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "woohoobathboth": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "woohoobathboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"woohoobathboth force (switch off): events for asker and partner: WooHoo 1 and 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoobathboth force (switch on): events for asker and partner: WooHoo 1 and 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"woohoobathboth force (switch off): events for asker and partner: WooHoo 1 and 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"woohoobathboth force (switch on): events for asker and partner: WooHoo 1 and 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"woohoobathboth force (switch off): events for asker and partner: WooHoo 1 and 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"woohoobathboth force (switch on): events for asker and partner: WooHoo 1 and 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"woohoobathboth\":false": {
+        "match": [
+          "{\"woohoobathboth\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoobathboth\":true}"
+        ]
+      },
+      "\"woohoobathboth\":true": {
+        "match": [
+          "{\"woohoobathboth\":true}"
+        ],
+        "noMatch": [
+          "{\"woohoobathboth\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0"
+        ],
+        "noMatch": [
+          "woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0",
+          "woohoobathboth result (switch off): would 115190=0, fixed 115191=0, errors 115192=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=0"
+        ],
+        "noMatch": [
+          "woohoobathboth result (switch off): would 115190=1, fixed 115191=0, errors 115192=0",
+          "woohoobathboth result (switch on): would 115190=1, fixed 115191=1, errors 115192=2",
+          "woohoobathboth result (switch on): would 115190=1, fixed 115191=0, errors 115192=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoboothboth-force",
+    "bug": "TakePhotoWith sends its event for the one who asked, and the Try for Baby branch of WooHoo too, while the WooHoo branch beside it sends it for both (docs/12250)",
+    "fix": "ts3fixes SharedCredit.cs: photoboothboth (default on, EA bug fix), docs/12250",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is asked into the photo booth and has the wish for such a photo: it stays open. EA's own orders run at a real booth placed near an NPC, the chance of a child is 0 for the test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115193 up). on: 'verdict: FIXED' (fixed 115194 up). errors 115195 = 0.",
+    "switches": [
+      "photoboothboth"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothboth": false
+        },
+        "mustMatch": "\"photoboothboth\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "off arm: one of them takes a photo with the other and then tries for a baby, in a booth placed for the test"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothboth": true
+        },
+        "mustMatch": "\"photoboothboth\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "on arm: one of them takes a photo with the other and then tries for a baby, in a booth placed for the test"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothboth": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothboth": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoboothboth_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoboothboth force (switch off): events for asker and partner: photo 1 and 0, Try for Baby 1 and 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothboth force (switch on): events for asker and partner: photo 1 and 1, Try for Baby 1 and 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoboothboth force (switch off): events for asker and partner: photo 1 and 0, Try for Baby 1 and 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoboothboth force (switch on): events for asker and partner: photo 1 and 1, Try for Baby 1 and 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothboth force (switch off): events for asker and partner: photo 1 and 0, Try for Baby 1 and 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoboothboth force (switch on): events for asker and partner: photo 1 and 1, Try for Baby 1 and 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoboothboth\":false": {
+        "match": [
+          "{\"photoboothboth\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothboth\":true}"
+        ]
+      },
+      "\"photoboothboth\":true": {
+        "match": [
+          "{\"photoboothboth\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothboth\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoboothboth result (switch off): would 115193=1, fixed 115194=0, errors 115195=0"
+        ],
+        "noMatch": [
+          "photoboothboth result (switch on): would 115193=1, fixed 115194=1, errors 115195=0",
+          "photoboothboth result (switch off): would 115193=0, fixed 115194=0, errors 115195=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoboothboth result (switch on): would 115193=1, fixed 115194=1, errors 115195=0"
+        ],
+        "noMatch": [
+          "photoboothboth result (switch off): would 115193=1, fixed 115194=0, errors 115195=0",
+          "photoboothboth result (switch on): would 115193=1, fixed 115194=1, errors 115195=2",
+          "photoboothboth result (switch on): would 115193=1, fixed 115194=0, errors 115195=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireworkcancel-force",
+    "bug": "ScheduleFireworkShow.InRabbitHole books and pays the show without asking whether its wait was cancelled (docs/12250)",
+    "fix": "ts3fixes SharedCredit.cs: fireworkcancel (default on, EA bug fix), docs/12250",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim goes to the city hall for a firework show and is called off inside: the money is gone and the show is held. EA's own method runs at the town's city hall for an NPC with a cancelled order; the booking and the money are taken back. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115196 up). on: 'verdict: FIXED' (fixed 115197 up). errors 115198 = 0.",
+    "switches": [
+      "fireworkcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworkcancel": false
+        },
+        "mustMatch": "\"fireworkcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: an order for a firework show is cancelled in the city hall"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworkcancel": true
+        },
+        "mustMatch": "\"fireworkcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: an order for a firework show is cancelled in the city hall"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworkcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworkcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireworkcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireworkcancel force (switch off): order for a firework show cancelled: show booked True, paid 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireworkcancel force (switch on): order for a firework show cancelled: show booked False, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireworkcancel force (switch off): order for a firework show cancelled: show booked True, paid 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireworkcancel force (switch on): order for a firework show cancelled: show booked False, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireworkcancel force (switch off): order for a firework show cancelled: show booked True, paid 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireworkcancel force (switch on): order for a firework show cancelled: show booked False, paid 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireworkcancel\":false": {
+        "match": [
+          "{\"fireworkcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireworkcancel\":true}"
+        ]
+      },
+      "\"fireworkcancel\":true": {
+        "match": [
+          "{\"fireworkcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"fireworkcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireworkcancel result (switch off): would 115196=1, fixed 115197=0, errors 115198=0"
+        ],
+        "noMatch": [
+          "fireworkcancel result (switch on): would 115196=1, fixed 115197=1, errors 115198=0",
+          "fireworkcancel result (switch off): would 115196=0, fixed 115197=0, errors 115198=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireworkcancel result (switch on): would 115196=1, fixed 115197=1, errors 115198=0"
+        ],
+        "noMatch": [
+          "fireworkcancel result (switch off): would 115196=1, fixed 115197=0, errors 115198=0",
+          "fireworkcancel result (switch on): would 115196=1, fixed 115197=1, errors 115198=2",
+          "fireworkcancel result (switch on): would 115196=1, fixed 115197=0, errors 115198=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "routinegnome-force",
+    "bug": "the gnome list of the routine machine says MagicGnomeEypt, the object is named MagicGnomeEgypt: the find gives nothing (docs/12250)",
+    "fix": "ts3fixes SharedCredit.cs: routinegnome (default on, EA bug fix), docs/12250",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim explores with the routine machine, passes all tests and finds a gnome: one time in seven or eight nothing comes of it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115199 up). on: 'verdict: FIXED' (fixed 115200 up). errors 115201 = 0.",
+    "switches": [
+      "routinegnome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routinegnome": false
+        },
+        "mustMatch": "\"routinegnome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sixty rare finds that are always a gnome"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routinegnome": true
+        },
+        "mustMatch": "\"routinegnome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sixty rare finds that are always a gnome"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routinegnome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routinegnome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "routinegnome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"routinegnome force (switch off): sixty gnome finds of the routine machine, some give nothing: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routinegnome force (switch on): sixty gnome finds of the routine machine, some give nothing: False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"routinegnome force (switch off): sixty gnome finds of the routine machine, some give nothing: True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"routinegnome force (switch on): sixty gnome finds of the routine machine, some give nothing: False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"routinegnome force (switch off): sixty gnome finds of the routine machine, some give nothing: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"routinegnome force (switch on): sixty gnome finds of the routine machine, some give nothing: False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"routinegnome\":false": {
+        "match": [
+          "{\"routinegnome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"routinegnome\":true}"
+        ]
+      },
+      "\"routinegnome\":true": {
+        "match": [
+          "{\"routinegnome\":true}"
+        ],
+        "noMatch": [
+          "{\"routinegnome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "routinegnome result (switch off): would 115199=1, fixed 115200=0, errors 115201=0"
+        ],
+        "noMatch": [
+          "routinegnome result (switch on): would 115199=1, fixed 115200=1, errors 115201=0",
+          "routinegnome result (switch off): would 115199=0, fixed 115200=0, errors 115201=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "routinegnome result (switch on): would 115199=1, fixed 115200=1, errors 115201=0"
+        ],
+        "noMatch": [
+          "routinegnome result (switch off): would 115199=1, fixed 115200=0, errors 115201=0",
+          "routinegnome result (switch on): would 115199=1, fixed 115200=1, errors 115201=2",
+          "routinegnome result (switch on): would 115199=1, fixed 115200=0, errors 115201=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boothrefund-force",
+    "bug": "photo booth and love tester take the fee before the partner has joined in and keep it when he does not (docs/12250)",
+    "fix": "ts3fixes SharedCredit.cs: boothrefund (default on, EA bug fix), docs/12250",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim pays at the love tester, the partner is called away in that moment, nothing happens and the money is gone. The repro runs the love tester's part; the photo booth uses the same rule. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115202 up). on: 'verdict: FIXED' (fixed 115203 up). errors 115204 = 0.",
+    "switches": [
+      "boothrefund"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothrefund": false
+        },
+        "mustMatch": "\"boothrefund\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC has paid at a love tester and his partner does not join in"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothrefund": true
+        },
+        "mustMatch": "\"boothrefund\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC has paid at a love tester and his partner does not join in"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothrefund": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boothrefund": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boothrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boothrefund force (switch off): love tester, the partner does not join in: paid for nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boothrefund force (switch on): love tester, the partner does not join in: paid for nothing False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boothrefund force (switch off): love tester, the partner does not join in: paid for nothing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boothrefund force (switch on): love tester, the partner does not join in: paid for nothing False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boothrefund force (switch off): love tester, the partner does not join in: paid for nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boothrefund force (switch on): love tester, the partner does not join in: paid for nothing False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boothrefund\":false": {
+        "match": [
+          "{\"boothrefund\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boothrefund\":true}"
+        ]
+      },
+      "\"boothrefund\":true": {
+        "match": [
+          "{\"boothrefund\":true}"
+        ],
+        "noMatch": [
+          "{\"boothrefund\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boothrefund result (switch off): would 115202=1, fixed 115203=0, errors 115204=0"
+        ],
+        "noMatch": [
+          "boothrefund result (switch on): would 115202=1, fixed 115203=1, errors 115204=0",
+          "boothrefund result (switch off): would 115202=0, fixed 115203=0, errors 115204=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boothrefund result (switch on): would 115202=1, fixed 115203=1, errors 115204=0"
+        ],
+        "noMatch": [
+          "boothrefund result (switch off): would 115202=1, fixed 115203=0, errors 115204=0",
+          "boothrefund result (switch on): would 115202=1, fixed 115203=1, errors 115204=2",
+          "boothrefund result (switch on): would 115202=1, fixed 115203=0, errors 115204=0"
+        ]
+      }
+    }
   }
 ]
