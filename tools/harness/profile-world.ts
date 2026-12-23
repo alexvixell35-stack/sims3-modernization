@@ -79,16 +79,18 @@ import { classify } from './shadow-compare-report.ts';
 import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
 import { loadWorldLive } from './live-wait.ts';
-import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMatchRetry, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
+import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMatchRetry, verdictFail, nativeWindowStep, numericFields, parseRequire, stepTally, valueWindowStep } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
-import { HOLLOW, isSetup, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
+import { fillStep, keepVars } from './walk-target.ts';
+import { HOLLOW, ignoredKeys, stepFailText, isSetup, showKeys, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
 import { loadStory } from './story-fuzzer.ts';
 import { parseRows, summarize as fixedWorkSummary } from './fixedwork-report.ts';
 import { abFixesClash, counterSwitches, nativeExports, nativeModeFields, nativeNames, nativeValues } from './native-switches.ts';
 import { addArmColumns } from './arm-ms.ts';
 import { leadInCut, sliceFrames } from './session-reuse.ts';
 import { reproSave } from './repro-save.ts';
+import { fireWatch } from './fire-watch.ts';
 import { focusGame, giveFocusBack } from './focus-game.ts';
 import { mayBeStuck } from './stuck-rule.ts';
 import { captureHang, clockStep, devicePauseStep, hangDir, stuckRunning, watchGame } from './game-alive.ts';
@@ -113,6 +115,8 @@ const sinceLoad = values['since-load'] === undefined ? null : Number(values['sin
 if (sinceLoad !== null && !(Number.isInteger(sinceLoad) && sinceLoad >= 0)) throw new Error('--since-load must be an integer >= 0');
 const reproSteps: any[] = sinceLoad ? leadInCut(reproEntry.steps ?? []) : reproEntry.steps ?? [];
 if (!reproEntry.steps && !reproEntry.loop) throw new Error(`--repro ${values.repro}: no steps and no loop`);
+const ignoredOnes = ignoredKeys(reproEntry, 'prof'); // a key this runner passes over makes a hollow PASS
+if (ignoredOnes.length) throw new Error(`--repro ${values.repro}: keys profile-world.ts ignores: ${ignoredOnes.join('; ')}`);
 // --loop-rule '{until?, maxMinutes?}' (queue.ts run.profile.loopRule, docs/168 §7): the A/B queue's stop rule over the repro's own
 const reproLoop = reproEntry.loop ? withRule(reproEntry.loop, values['loop-rule'] ? JSON.parse(values['loop-rule']) : undefined) : null;
 // --story CONFIG (JSON or file, docs/171 §7): the story fuzzer drives 8-12 Sims for the window after any --repro steps, into
@@ -267,6 +271,9 @@ rng.simMinutes.start = (await ag('time')).result?.minutes_total ?? null;
 // save step twice and still "passed" with 39-47 stuck Sims. 2 checks 30 s apart without movement = FAIL.
 // Build/Buy/CAS/Edit Town pause the clock by design (game-alive.ts clockStep): there the agent answering is the progress check
 let pauseDeclared = false; // a repro step with "pausesClock": true|false sets it (reproStep)
+// a repro's own set_speed pause declares itself until a later set_speed or the end of the repro's steps (wish-m15-1212 2026-12-12: a
+// reload repro paused for its state calls failed the guard after ~60 s with no "pausesClock"); a pause nobody asked for still fails
+let pauseBySpeed = false;
 const clockGuard = (async () => {
   const st = { last: rng.simMinutes.start as number | null, misses: 0 } as Parameters<typeof clockStep>[0], dev = { misses: 0 };
   for (const end = Date.now() + secs * 1000; !stopped && Date.now() < end;) {
@@ -279,7 +286,7 @@ const clockGuard = (async () => {
     const sub = t && (/^Pause/i.test(t.speed) || t.minutes_total === st.last) ?(await ag('game_state').catch(() => null))?.result?.sub_state : undefined;
     // device pause (bit 4) fails on its own reason, also in a pause by design: only a stopped clock pays for the clock_state call
     const cs0 = t && (/^Pause/i.test(t.speed) || t.minutes_total === st.last) ? (await ag('clock_state').catch(() => null))?.result ?? null : null;
-    const why = devicePauseStep(dev, cs0) || clockStep(st, t, { subState: sub, declared: pauseDeclared });
+    const why = devicePauseStep(dev, cs0) || clockStep(st, t, { subState: sub, declared: pauseDeclared || pauseBySpeed });
     if (!why) continue;
     console.log(`${stamp()} FAIL: ${why} (fail-fast guard)`);
     // pause bits, game dt, speed and window state at the trip (docs/85 §6: minimize pause = bit 2, device pause = bit 4)
@@ -526,33 +533,46 @@ const fwLoop = (async () => {
 })();
 const reproFail = async (why: string) => {
   console.log(`${stamp()} FAIL: ${why}`);
-  for (const c of reproEntry.cleanup ?? []) { const cr = c.cmd === 'native_set' ? await nativeSet(c.args) : await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${cr.ok ? 'ok' : 'ERROR ' + cr.error}`); } // native_set goes to the native port, not the agent
+  for (const c of reproEntry.cleanup ?? []) { const cr = c.cmd === 'native_set' ? await nativeSet(c.args) : await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${cr.ok ? c.max ? JSON.stringify(cr.result).slice(0, c.max) : 'ok' : 'ERROR ' + cr.error}`); if (c.waitS && cr.ok) await sleep(c.waitS * 1000); } // native_set goes to the native port, not the agent
   process.exit(1);
 };
 // the note goes into the log line: worst-hitches.ts labels the step's window by its arm ("fire off #3" -> reflect_call off)
+// check for the mutants: --check "node tools/selftest/reprostep/run.ts"
+// mutant: ["value_mark goes to the agent", "s.cmd === 'value_mark' || s.cmd", "s.cmd"]
+// mutant: ["value_check goes to the agent", " || s.cmd === 'value_check' ?", " ?"]
+// mutant: ["value steps use the native marks", "ag }, valueMarks)", "ag }, nativeMarks)"]
+const valueMarks = new Map<string, number>(); // value_mark / value_check windows (fixes-require.ts valueWindowStep)
 const nativeMarks = new Map<string, any>(); // native_mark / native_check windows (fixes-require.ts nativeWindowStep)
+const keptVars: Record<string, string> = {}; // step "keep" {name: path} -> a later step's {{name}} (walk-target.ts, as repro.ts)
 let reproSeq = 0; // docs/51 §948: the step number in ts3native_reprostep ([Crash] HeapCall lines name it) and in repro.jsonl "seq"
 const reproStep = async (s: any) => {
   const seq = ++reproSeq;
   await get(`nativeexport?name=ts3native_reprostep&value=${seq}`).catch(() => null); // an older asi has no export: null, ignored
   const call = () => s.cmd === 'native_set' ? nativeSet(s.args)
     : s.cmd === 'native_mark' || s.cmd === 'native_check' ? nativeWindowStep(s, () => get('native'), nativeMarks)
+    : s.cmd === 'value_mark' || s.cmd === 'value_check' ? valueWindowStep(s, { log: () => readFileSync(NLOG, 'latin1'), ag }, valueMarks)
+    : s.cmd === 'fire_watch' ? fireWatch(s.args, { ag, sleep, now: Date.now }) // docs/1055: one round's per-Sim watch (fire-watch.ts)
     // spawn_sims builds N Sims in one sim-thread call: 3-6 s at count 10, 8.1 s under load (bp-hhtoo-off 2026-11-16), past the 8 s default
     : ag(s.cmd, s.args, s.timeoutS ? s.timeoutS * 1000 : s.cmd === 'spawn_sims' ? 30000 : undefined);
   if (s.pausesClock !== undefined) pauseDeclared = !!s.pausesClock; // the step pauses the clock on purpose until a later step says false
+  if (s.cmd === 'set_speed') pauseBySpeed = s.args?.speed === 'pause';
   let r = await call();
   if (s.cmd === 'set_speed') r = await untilUnlocked(call, r, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
     dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) });
   const mmr = await mustMatchRetry(s, r, call, sleep); r = mmr.r;  // the `left 0` race: re-read while the fill drains
   // an async_log reply is the record of what the sim thread did (a method touch's outcome, docs/526 section 8): logged whole
-  console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? 200)}`);
+  console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(s.show ? { ...r, result: showKeys(r.result, s.show) } : r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? (s.show ? 1200 : 200))}`);
   appendFileSync(`${pre}-repro.jsonl`, JSON.stringify({ t: stamp(), seq, cmd: s.cmd, args: s.args, note: s.note, r }) + '\n'); // full result: the log line is cut
   stepAnswers.push({ cmd: s.tally ?? s.cmd, r }); // "tally": count this step under its own name in stepsRequire (per-arm visits)
   // fail fast, as repro.ts: a failed setup step means the rest of the run measures nothing (2026-10-19 bp-ab-wildflowertask
   // ended PASS after wildflower_drain failed); "optional": true steps may fail. The queue closes the game after the job.
-  if (!r.ok && !s.optional) await reproFail(`repro step ${s.cmd} failed: ${String(r.error).split('\n')[0].slice(0, 300)}`);
+  if (!r.ok && !s.optional) await reproFail(stepFailText(s.cmd, r.error));
+  if (s.keep && r.ok) try { console.log(`${stamp()}   kept ${keepVars(s.keep, r.result, keptVars)}`); } catch (e: any) { await reproFail(`hollow repro: ${e.message} (step ${s.cmd}: the value to compare against was not there)`); }
   const mm = mmr.fail; // "mustMatch": the answer must show the case happened (an "N/A" answer is not a PASS)
   if (mm) await reproFail(mm);
+  // mutant: ["expected verdict not tested", "if (vf) await reproFail(vf);", ""]
+  const vf = verdictFail(reproEntry.expect, r);
+  if (vf) await reproFail(vf);
   // "expectLog": true | ["<logRequire regex>", ...]: queue.ts checks those logRequire lines now and stops the job if one is missing
   if (s.expectLog) console.log(`${stamp()} repro checkpoint ${s.expectLog === true ? '*' : JSON.stringify(s.expectLog)}`);
   return r;
@@ -560,8 +580,9 @@ const reproStep = async (s: any) => {
 const reproRun = (async () => {
   // fixed waitS or adaptive waitUntil, then until; every wait ends at the window end, then the steps stop at the first until /
   // waitUntil (repro-loop.ts runSteps)
-  const ran = await runSteps(reproSteps, { ag, step: reproStep, sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), log: l => console.log(`${stamp()} ${l}`) })
+  const ran = await runSteps(reproSteps, { ag, step: reproStep, fill: s0 => fillStep(s0, keptVars), sleep, now: Date.now, halted: () => stopped || Date.now() >= at(secs), log: l => console.log(`${stamp()} ${l}`) })
     .catch(async (e: Error) => { await reproFail(HOLLOW.test(e.message) ? e.message : `repro ${e.message}`); return -1; });
+  pauseBySpeed = false; // a pause the steps left behind is no longer declared: the rest of the window must play
   if (story) await story.run({ ag, sleep, halted: () => stopped || Date.now() >= at(secs), pre }).catch(e => reproFail(e.message)); // household creation failed: stop the job
   // queue.ts early logRequire check (CHECKPOINT_RE): every step ran; a loop job's lines come from the loop, so it gets none
   if (!reproLoop && reproSteps.length && ran === reproSteps.length && !stopped) console.log(`${stamp()} repro checkpoint *end`);
@@ -584,6 +605,7 @@ const reproRun = (async () => {
     if (r.why !== 'window') stopWindow(stopLine(r, reproLoop.until), { loop: r, until: reproLoop.until });
     else console.log(`${stamp()} ${stopLine(r, reproLoop.until)}`);
   } catch (e: any) { await reproFail(e.message); }
+  pauseBySpeed = false;
 })();
 // Stuck Sims, as watchdog.ts judges them: same spot and interaction for 6 checks (3 min), or routing without moving for 3.
 // Flagged Sims recently teleported by a shortcut are marked, so every shortcut gets checked for leaving Sims stuck.

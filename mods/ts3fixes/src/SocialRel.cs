@@ -50,6 +50,7 @@ namespace Ts3Fixes
     //    result is EA's tail run from 0 (Social Butterfly and Inner Beauty still lift it).
     public static partial class Fixes
     {
+        static int sSreErrors;  // of v0.3.6, used only by the kept released bodies
         sealed class SreSnap
         {
             public ulong Actor, Target;
@@ -147,6 +148,14 @@ namespace Ts3Fixes
                 try { c = SreLossInput((LongTermRelationship)(object)this, change); } catch (Exception) { SreError(kSreLoss); c = change; }
                 LikingOrig(c);
             }
+
+            // LikingHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LikingHook_v036(float change)
+            {
+                float c = change;
+                try { c = SreLossInput((LongTermRelationship)(object)this, change); } catch (Exception) { sSreErrors++; c = change; }
+                LikingOrig(c);
+            }
             public void LikingOrig(float change) { } // receives LongTermRelationship.UpdateLiking(float)'s original header
         }
 
@@ -187,6 +196,17 @@ namespace Ts3Fixes
                 if (!keep) return;
                 try { SreKissAfter(actor, target, before); } catch (Exception) { SreError(kSreKiss); }
             }
+
+            // MakeupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void MakeupHook_v036(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
+            {
+                float before = 0f;
+                bool keep = false;
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                MakeupOrig(actor, target, interaction, topic, i);
+                if (!keep) return;
+                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
+            }
             public static void MakeupOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnKissMakeup's original header
 
             public static void ReboundHook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
@@ -197,6 +217,17 @@ namespace Ts3Fixes
                 ReboundOrig(actor, target, interaction, topic, i);
                 if (!keep) return;
                 try { SreKissAfter(actor, target, before); } catch (Exception) { SreError(kSreKiss); }
+            }
+
+            // ReboundHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void ReboundHook_v036(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
+            {
+                float before = 0f;
+                bool keep = false;
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                ReboundOrig(actor, target, interaction, topic, i);
+                if (!keep) return;
+                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
             }
             public static void ReboundOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnReboundKiss's original header
         }
@@ -215,6 +246,15 @@ namespace Ts3Fixes
             {
                 bool swap = false;
                 try { swap = SreBffSwap(actor, newBFF, isPetBFF); } catch (Exception) { SreError(kSreBff); swap = false; }
+                if (swap) BffOrig(newBFF, actor, isPetBFF);
+                else BffOrig(actor, newBFF, isPetBFF);
+            }
+
+            // BffHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void BffHook_v036(Sim actor, Sim newBFF, bool isPetBFF)
+            {
+                bool swap = false;
+                try { swap = SreBffSwap(actor, newBFF, isPetBFF); } catch (Exception) { sSreErrors++; swap = false; }
                 if (swap) BffOrig(newBFF, actor, isPetBFF);
                 else BffOrig(actor, newBFF, isPetBFF);
             }
@@ -245,6 +285,19 @@ namespace Ts3Fixes
                 float value = 0f;
                 bool keep = false;
                 try { keep = SreDecayKeep(stc, decayRate, out perceived, out other, out commodity, out value); } catch (Exception) { SreError(kSreDecay); keep = false; }
+                if (keep) stc.Set(perceived, other, commodity, value);  // EA's else branch with the perceived Sim it had
+                else DecayOrig(decayRate);
+            }
+
+            // DecayHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void DecayHook_v036(float decayRate)
+            {
+                ShortTermContext stc = (ShortTermContext)(object)this;
+                SimDescription perceived = null, other = null;
+                CommodityTypes commodity = CommodityTypes.Undefined;
+                float value = 0f;
+                bool keep = false;
+                try { keep = SreDecayKeep(stc, decayRate, out perceived, out other, out commodity, out value); } catch (Exception) { sSreErrors++; keep = false; }
                 if (keep) stc.Set(perceived, other, commodity, value);  // EA's else branch with the perceived Sim it had
                 else DecayOrig(decayRate);
             }
@@ -311,6 +364,13 @@ namespace Ts3Fixes
                 BeforeOrig(sim, targetSim, bestEffect);  // creates the relationship, does not move the context
                 try { SreFunNote(sim, targetSim); } catch (Exception) { SreError(kSreFun); }
             }
+
+            // BeforeHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void BeforeHook_v036(Sim sim, Sim targetSim, SocialRule bestEffect)
+            {
+                BeforeOrig(sim, targetSim, bestEffect);  // creates the relationship, does not move the context
+                try { SreFunNote(sim, targetSim); } catch (Exception) { sSreErrors++; }
+            }
             public void BeforeOrig(Sim sim, Sim targetSim, SocialRule bestEffect) { } // receives Conversation.UpdateSimBeforeInteraction's original header
         }
 
@@ -323,6 +383,16 @@ namespace Ts3Fixes
                 AfterOrig(sim, targetSim, bestEffect);
                 if (s == null) return;
                 try { SreFunApply(sim, targetSim, bestEffect, s); } catch (Exception) { SreError(kSreFun); }
+            }
+
+            // AfterHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void AfterHook_v036(Sim sim, Sim targetSim, SocialRule bestEffect)
+            {
+                SreSnap s = null;
+                try { s = SreFunTake(sim, targetSim); } catch (Exception) { sSreErrors++; s = null; }
+                AfterOrig(sim, targetSim, bestEffect);
+                if (s == null) return;
+                try { SreFunApply(sim, targetSim, bestEffect, s); } catch (Exception) { sSreErrors++; }
             }
             public static void AfterOrig(Sim sim, Sim targetSim, SocialRule bestEffect) { } // receives Conversation.UpdateSimAfterInteraction's original header
         }
@@ -341,6 +411,24 @@ namespace Ts3Fixes
             {
                 bool strip = false;
                 try { strip = SrePetBonusStrip(actor, targetSim); } catch (Exception) { SreError(kSrePet); strip = false; }
+                if (!strip) { AdjOrig(actor, targetSim, action, out currentLiking, out currentLTR, out currentSTC, out targetSimMood); return; }
+                float smallLiking = SocialInteractionA.kGenericPetRejectSmallLikingBonus, bigLiking = SocialInteractionA.kGenericPetRejectBigLikingBonus;
+                int smallMood = SocialInteractionA.kGenericPetRejectSmallMoodBonus, bigMood = SocialInteractionA.kGenericPetRejectBigMoodBonus;
+                SocialInteractionA.kGenericPetRejectSmallLikingBonus = 0f; SocialInteractionA.kGenericPetRejectBigLikingBonus = 0f;
+                SocialInteractionA.kGenericPetRejectSmallMoodBonus = 0; SocialInteractionA.kGenericPetRejectBigMoodBonus = 0;
+                try { AdjOrig(actor, targetSim, action, out currentLiking, out currentLTR, out currentSTC, out targetSimMood); }
+                finally
+                {
+                    SocialInteractionA.kGenericPetRejectSmallLikingBonus = smallLiking; SocialInteractionA.kGenericPetRejectBigLikingBonus = bigLiking;
+                    SocialInteractionA.kGenericPetRejectSmallMoodBonus = smallMood; SocialInteractionA.kGenericPetRejectBigMoodBonus = bigMood;
+                }
+            }
+
+            // AdjHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void AdjHook_v036(Sim actor, Sim targetSim, string action, out float currentLiking, out LongTermRelationshipTypes currentLTR, out ShortTermContextTypes currentSTC, out float targetSimMood)
+            {
+                bool strip = false;
+                try { strip = SrePetBonusStrip(actor, targetSim); } catch (Exception) { sSreErrors++; strip = false; }
                 if (!strip) { AdjOrig(actor, targetSim, action, out currentLiking, out currentLTR, out currentSTC, out targetSimMood); return; }
                 float smallLiking = SocialInteractionA.kGenericPetRejectSmallLikingBonus, bigLiking = SocialInteractionA.kGenericPetRejectBigLikingBonus;
                 int smallMood = SocialInteractionA.kGenericPetRejectSmallMoodBonus, bigMood = SocialInteractionA.kGenericPetRejectBigMoodBonus;
@@ -376,6 +464,13 @@ namespace Ts3Fixes
             {
                 float ea = MultOrig(other, r);
                 try { return SreDislikes((SocialComponent)(object)this, other, r, ea); } catch (Exception) { SreError(kSreDislikes); return ea; }
+            }
+
+            // MultHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public float MultHook_v036(Sim other, Relationship r)
+            {
+                float ea = MultOrig(other, r);
+                try { return SreDislikes((SocialComponent)(object)this, other, r, ea); } catch (Exception) { sSreErrors++; return ea; }
             }
             public float MultOrig(Sim other, Relationship r) { return 0f; } // receives SocialComponent.SocializeWithMultiplier's original header
         }

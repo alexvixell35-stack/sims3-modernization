@@ -60,9 +60,11 @@ namespace Ts3Fixes
         }
 
         // does the immediate-offer rule (AutonomyFailCooldown.cs header, "Immediate offers") take this head? Autonomous and not
-        // Hidden; a household, selected or unknown-scope Sim's always (recorded only with autonomyfailcooldownhh), an NPC's
-        // only with autonomyfailcooldownimm (default off).
-        public static bool ImmGate(bool autonomous, bool hidden, bool household, bool npcOn) { return autonomous && !hidden && (household || npcOn); }
+        // Hidden; any Sim's (household too, docs/1024) only with autonomyfailcooldownimm (default off).
+        // mutant: ["npc ignored","!hidden && npcOn","!hidden"]
+        // mutant: ["hidden ignored","autonomous && !hidden","autonomous"]
+        // mutant: ["autonomous ignored","autonomous && !hidden","!hidden"]
+        public static bool ImmGate(bool autonomous, bool hidden, bool npcOn) { return autonomous && !hidden && npcOn; }
 
         // How the follow-up head of an immediate offer ended. EA's
         // Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds ExitReason.RouteFailed), so "succeeded"
@@ -79,10 +81,6 @@ namespace Ts3Fixes
             return anyExitReason ? kEndNeither : kEndOk;
         }
 
-        // is this route failure recorded on a row? Not on the shared social row (definition type SocialInteractionA.Definition
-        // itself) of a household, selected or unknown-scope Sim (header, "Household socials"). NPC rows are as before.
-        public static bool Records(bool household, bool sharedSocialRow) { return !(household && sharedSocialRow); }
-
         // may the head's own (definition, target) row change? Autonomous only. A Hidden head was pushed by script code, never
         // picked from a scored offer: no Sims3.Gameplay.Autonomy.Autonomy method sets InteractionInstance.Hidden [verified, EA
         // callgraph; simler90 UPDATE242 inferred the same, fail-safe: a missed cooldown], and SwimmingInPool.SwimAroundCallback
@@ -94,12 +92,15 @@ namespace Ts3Fixes
         // Autonomy.GetDefaultSearchFlags gives PieMenuChoices UserDirected, every other search Autonomous)
         public static bool AutonomousOffer(bool autonomousFlag, bool userDirectedFlag) { return autonomousFlag && !userDirectedFlag; }
 
-        // What a cooling row does to an offer. household = household, selected or unknown scope: never refused (2026-12-10: a refusal
-        // is a skip of an autonomous pick, so the household rule applies; autonomyfailcooldownhh no longer lifts it, hhOn is ignored).
+        // What a cooling row does to an offer. household = household, selected or unknown scope: refused as NPCs, counted apart (2026-12-17,
+        // docs/1024: a skip applies to all Sims); hhOn is ignored.
         public const int kRefuse = 0, kWould = 1, kRefuseHh = 2, kWouldHh = 3;
+        // mutant: ["hh not refused","household) return on ? kRefuseHh : kWouldHh;","household) return kWouldHh;"]
+        // mutant: ["hh swapped","return on ? kRefuseHh : kWouldHh;","return on ? kWouldHh : kRefuseHh;"]
+        // mutant: ["npc swapped","return on ? kRefuse : kWould;","return on ? kWould : kRefuse;"]
         public static int Verdict(bool on, bool household, bool hhOn)
         {
-            if (household) return kWouldHh;
+            if (household) return on ? kRefuseHh : kWouldHh;  // counted apart, refused as NPCs (docs/1024)
             return on ? kRefuse : kWould;
         }
         public static bool Refused(int verdict) { return verdict == kRefuse || verdict == kRefuseHh; }
