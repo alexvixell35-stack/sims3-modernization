@@ -270746,7 +270746,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "off arm: he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
+        "note": "off arm: she snuggles the toddler, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
         "timeoutS": 90
       },
       {
@@ -270800,7 +270800,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "on arm: he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
+        "note": "on arm: she snuggles the toddler, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
         "timeoutS": 90
       },
       {
@@ -271161,21 +271161,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "FireplaceCheap",
-          "name": "fireplacecheap",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fireplace on the home lot"
       },
       {
         "cmd": "patches",
@@ -271843,21 +271828,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "FireplaceCheap",
-          "name": "fireplacecheap",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a fireplace on the home lot"
       },
       {
         "cmd": "patches",

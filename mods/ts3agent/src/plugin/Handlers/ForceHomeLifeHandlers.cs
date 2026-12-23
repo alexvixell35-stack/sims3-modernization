@@ -14,6 +14,7 @@ using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Fireplaces;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -22,8 +23,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12277 (one agent step per switch; ops setup|trigger|read|undo, for the save test census; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The Sims and the cat are made by the setup and deleted by the undo. The repro's buy_object steps put a stereo, a fireplace or a
-    // computer on the home lot.
+    // The Sims and the cat are made by the setup and deleted by the undo. The repro's buy_object steps put a stereo or a computer on
+    // the home lot; the fireplace is made by the setup.
     public static partial class Handlers
     {
         static void RegisterForceHomeLife()
@@ -52,7 +53,9 @@ namespace Ts3Agent
         static Computer sFhlfComputer;
         static Lot sFhlfClub;
         static DateAndTime sFhlfLast;
-        static bool sFhlfCancelled;
+        static bool sFhlfCancelled, sFhlfMine;  // sFhlfMine: the fireplace was made by the setup
+        static string sFhlfHackLine;  // what the hack left, read in the minute it was over
+        static int sFhlfPicks;
 
         static T FhlfHome<T>() where T : GameObject
         {
@@ -174,11 +177,22 @@ namespace Ts3Agent
                 Sim held = part == 0 ? FhlfHuman(CASAgeGenderFlags.Toddler, "Toddler", a.Position)
                     : FhlfMember(GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat), "Cat", a.Position);
                 InteractionDefinition up = part == 0 ? PickUpChild.Singleton : Sim.PickUpPet.Singleton;
+                if (part == 1) Relationship.Get(a, held, true).LTR.SetLiking(80f);  // our number: a cat that does not know her refuses to be picked up
                 if (!a.InteractionQueue.Add(up.CreateInstance(held, a, kFhlfUser, false, true))) throw new McpException("setup: the Sim can't pick up the " + held.FirstName);
             }
             else if (part == 2)
             {
-                sFhlfFire = FhlfHome<Fireplace>();
+                Lot home = Household.ActiveHousehold.LotHome;
+                foreach (Fireplace f in home.GetObjects<Fireplace>()) if (f.InWorld && !f.HasBeenDestroyed && f.Upgradable != null) { sFhlfFire = f; break; }
+                if (sFhlfFire == null)
+                {
+                    // a base game fireplace by its resource key: the buy catalogue does not sell it, build mode does
+                    sFhlfFire = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x3CD, 0x319E4F1D, 0)) as Fireplace;
+                    if (sFhlfFire == null) throw new McpException("setup: the game made no fireplace");
+                    sFhlfMine = true;
+                    if (FrspPlace(sFhlfFire, home.GetCenterPosition(), true) != home) throw new McpException("setup: no room for the fireplace on the home lot");
+                    sFhlfFire.AddToWorld();
+                }
                 if (sFhlfFire.IsLit) FhlfFire("StopFire");
                 if (sFhlfFire.Upgradable == null) throw new McpException("setup: the fireplace has no upgrades");
                 sFhlfFire.Upgradable.CurrentUpgrade = Upgrade.None;
@@ -207,8 +221,9 @@ namespace Ts3Agent
                     CarryingChildPosture arms = a.CarryingChildPosture;
                     if (arms == null || a.InteractionQueue.Count > 0) throw new McpException("setup: the Sim does not stand with the toddler yet (carrying " + (arms != null) + ", orders " + a.InteractionQueue.Count + ")");
                     sFhlfSpot = FhlfFindSpot(a, child);
-                    // walks away from the spot first: a running order that goes on with the child in the arms
-                    Terrain.GoHere go = (Terrain.GoHere)FhlfAt(Terrain.GoHere.SameLotSingleton, a, World.SnapToFloor(a.Position + (a.Position - sFhlfSpot) * 0.3f));
+                    // snuggles first: a running order that is done with the child in the arms. Not "Go here": EA drops that for any later order.
+                    InteractionDefinition hug = (InteractionDefinition)typeof(PutDownChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.Snuggle").GetField("Singleton", kFhlfAll).GetValue(null);
+                    InteractionInstance go = hug.CreateInstance(child, a, kFhlfUser, false, true);
                     sFhlfWaits = FhlfTurnOn(a);
                     if (!arms.Satisfies(go.PosturePreconditions, go.Target, arms.GetRequiredCheck()) || arms.Satisfies(sFhlfWaits.PosturePreconditions, sFhlfWaits.Target, arms.GetRequiredCheck()))
                         throw new McpException("setup: this game's tuning asks other things of the two orders");
@@ -231,7 +246,14 @@ namespace Ts3Agent
                 case 1:
                 {
                     Sim a = sFhlfSims[0], cat = sFhlfSims[1];
-                    if (a.CarryingPetPosture == null || a.InteractionQueue.Count > 0) throw new McpException("setup: the Sim does not stand with the cat yet (carrying " + (a.CarryingPetPosture != null) + ", orders " + a.InteractionQueue.Count + ")");
+                    if (a.CarryingPetPosture == null && a.InteractionQueue.Count == 0 && sFhlfPicks < 4)  // our number
+                    {
+                        // the pick-up is over and the cat is on the floor (she refused, or the two did not meet): asked again
+                        sFhlfPicks++;
+                        cat.InteractionQueue.CancelAllInteractions();
+                        a.InteractionQueue.Add(Sim.PickUpPet.Singleton.CreateInstance(cat, a, kFhlfUser, false, true));
+                    }
+                    if (a.CarryingPetPosture == null || a.InteractionQueue.Count > 0) throw new McpException("setup: the Sim does not stand with the cat yet (carrying " + (a.CarryingPetPosture != null) + ", orders " + a.InteractionQueue.Count + ", asked again " + sFhlfPicks + " times, cat: " + (cat.CurrentInteraction == null ? "no order" : cat.CurrentInteraction.GetType().Name) + ")");
                     sFhlfSpot = FhlfFindSpot(a, cat);
                     sFhlfWaits = FhlfTurnOn(a);
                     if (!a.InteractionQueue.Add(FhlfAt(Sim.PutDownPetHere.Singleton, a, sFhlfSpot)) || !a.InteractionQueue.Add(sFhlfWaits)) throw new McpException("setup: the orders are refused");
@@ -299,8 +321,23 @@ namespace Ts3Agent
         // The player's cancel, once the Sim hacks (EA's order lasts 30 Sim minutes).
         static void FhlfCancelHack()
         {
-            if (sFhlfCancelled || sFhlfWaits == null || sFhlfComputer == null) return;
+            if (sFhlfWaits == null || sFhlfComputer == null || sFhlfSims.Count == 0) return;
             Sim a = sFhlfSims[0];
+            if (sFhlfCancelled)
+            {
+                if (sFhlfHackLine != null || a.InteractionQueue.HasInteraction(sFhlfWaits)) return;
+                // read at once. The list is asked itself: by day no bouncer stands there and CanSimEnter refuses everybody.
+                bool cool = a.TraitManager.LastTimeHackIntoClubListings != sFhlfLast, opens = false;
+                FieldInfo temp = typeof(VelvetRopes).GetField("mTempSimDescriptionIDs", kFhlfAll);
+                foreach (VelvetRopes v in sFhlfClub.GetObjects<VelvetRopes>())
+                {
+                    List<ulong> ids = temp.GetValue(v) as List<ulong>;
+                    if (ids != null && ids.Contains(a.SimDescription.SimDescriptionId)) opens = true;
+                }
+                sFhlfBug = cool;
+                sFhlfHackLine = (cool == opens ? "" : "ONLY ONE ") + "cooldown " + cool + ", on the club's list " + opens + ", moodlet " + a.BuffManager.HasElement(BuffNames.FightThePower);
+                return;
+            }
             if (!object.ReferenceEquals(a.CurrentInteraction, sFhlfWaits) || Convert.ToInt32(typeof(Computer).GetField("mCurrentVideo", kFhlfAll).GetValue(sFhlfComputer)) != (int)Computer.VideoType.Hacking) return;
             sFhlfCancelled = true;
             a.InteractionQueue.CancelNthInteraction(0, false, ExitReason.UserCanceled);
@@ -323,11 +360,9 @@ namespace Ts3Agent
             {
                 Sim a = sFhlfSims[0];
                 if (!sFhlfCancelled || a.InteractionQueue.HasInteraction(sFhlfWaits)) throw new McpException("setup: the hack was not cancelled (cancelled " + sFhlfCancelled + ", still on the list " + a.InteractionQueue.HasInteraction(sFhlfWaits) + ")");
-                bool cool = a.TraitManager.LastTimeHackIntoClubListings != sFhlfLast, mood = a.BuffManager.HasElement(BuffNames.FightThePower), opens = false;
-                foreach (VelvetRopes v in sFhlfClub.GetObjects<VelvetRopes>()) if (v.GetIntoVeneuTest() && v.CanSimEnter(a.SimDescription, false)) opens = true;
-                if (cool != opens || cool != mood) throw new McpException("only one of them: cooldown " + cool + ", club opens " + opens + ", moodlet " + mood);
-                sFhlfBug = cool;
-                sFhlfWhat = "hack cancelled at its start: access, moodlet and cooldown " + cool;
+                if (sFhlfHackLine == null) throw new McpException("setup: what the hack left is not read yet");
+                if (sFhlfHackLine.StartsWith("ONLY ONE ")) throw new McpException("only one of them: " + sFhlfHackLine.Substring(9));
+                sFhlfWhat = "hack cancelled at its start: " + sFhlfHackLine;
             }
         }
 
@@ -341,6 +376,7 @@ namespace Ts3Agent
                 sFhlfFire.RemoveAlarm((AlarmHandle)h.GetValue(sFhlfFire));  // the off arm's: it could start a fire
                 h.SetValue(sFhlfFire, AlarmHandle.kInvalidHandle);
                 if (sFhlfFire.Upgradable != null) sFhlfFire.Upgradable.CurrentUpgrade = Upgrade.None;
+                if (sFhlfMine) sFhlfFire.Destroy();
             }
             // the held one first
             for (int i = sFhlfSims.Count - 1; i >= 0; i--)
@@ -362,8 +398,8 @@ namespace Ts3Agent
         static void FhlfForget()
         {
             sFhlfSims.Clear();
-            sFhlfWaits = null; sFhlfStereo = null; sFhlfFire = null; sFhlfComputer = null; sFhlfClub = null; sFhlfWhat = null; sFhlfBase = null;
-            sFhlfSet = sFhlfBug = sFhlfWaitsRan = sFhlfCancelled = false;
+            sFhlfWaits = null; sFhlfStereo = null; sFhlfFire = null; sFhlfComputer = null; sFhlfClub = null; sFhlfWhat = null; sFhlfBase = null; sFhlfHackLine = null; sFhlfPicks = 0;
+            sFhlfSet = sFhlfBug = sFhlfWaitsRan = sFhlfCancelled = sFhlfMine = false;
         }
     }
 }

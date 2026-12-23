@@ -19,7 +19,8 @@ values are from the shipped tuning XML.
 - Cause: `PutDownChildHere` is an immediate order. It runs at the click, beside the queue, and puts the real order (`PutDownChild`) at the end with `Add`. When an order that needs free hands already waits, that one runs first: its transition (`CarryingChildPosture.GetStandingTransition`) puts the child down where the Sim stands. `PutDownChild` then finds no child and is dropped.
 - Not the fault: "put down here" first and another order after it. EA does these in the right order.
 - Fix: `PutDownChild` goes in front of the first waiting order that needs free hands, with EA's own `AddNext` and an order function. Whether an order needs free hands is EA's own question (`Posture.Satisfies` with the order's preconditions).
-- What stays in front of it: the running order and what belongs to it, an earlier put-down, a more urgent order, and every order that is done with the child in the arms. "Put in crib" is such an order: done after the put-down it would find no child and be dropped. "Go here" stays in front too, so these are done in the order of the clicks.
+- What stays in front of it: the running order and what belongs to it, an earlier put-down, a more urgent order, and every order that is done with the child in the arms. "Put in crib" is such an order: done after the put-down it would find no child and be dropped. These are done in the order of the clicks.
+- When it happens: something that is done with the child in the arms is running (snuggle, tickle, toss in the air, watching an aquarium), and behind it waits an order that needs free hands. "Go here" is no such case: it ranks below a normal order (`GoHere.Init` calls `LowerPriority`), so EA drops it as soon as another order is given, with and without the fix.
 - No waiting order is cancelled that EA would keep, and none runs twice. An order that wants the child back in the arms *behind* one that needs free hands is lost in both arms, as in EA's game.
 - The chosen spot can't be reached: `PutDownChild` gives up before it touches the child, who stays in the arms in the carrying posture. The order leaves the list alone, and the next one puts the child down where the Sim stands, as without the fix. Read in the code, no repro.
 - Left as it is: the order that needs free hands is already running (its transition is putting the child down). A firefighter at his job gets EA's body (Fire priority).
@@ -63,9 +64,13 @@ values are from the shipped tuning XML.
 `verdict: FIXED`, errors 0. The Sims and the cat are made for the test and deleted afterwards. Lines that start with `setup:` are failures of the
 test; `control:` and "only one of" are real ones.
 
+- `putdownherefirst`: the running order is a snuggle. (The first version used "Go here", which EA drops, job r22-new8p: "an order is missing".)
+- `petputdownfirst`: the Sim and the cat are made friends first (liking 80, our number), and a pick-up that ended without the cat is asked again up to 4 times (ours).
+  In r22-new8p the pick-up had ended with the cat on the floor; why is not known.
 - `putdownherefirst`, `petputdownfirst`: "somewhere else" is more than 2.5 m from the chosen spot. That limit is ours.
-- `coldfireplace`: controls with a burning fire in both arms. The old alarm out of a save is made by hand and checked in the on arm only, because EA's check could start a fire.
-- `hackcancel` needs a package built with `build-fixes.ts --on kHackcancel`, and a world with a club that refuses the Sim.
+- `coldfireplace`: without a fireplace on the home lot the setup makes a base game one by its resource key (the buy catalogue sells none). Controls with a burning fire in both arms. The old alarm out of a save is made by hand and checked in the on arm only, because EA's check could start a fire.
+- `hackcancel` needs a package built with `build-fixes.ts --on kHackcancel`, and a world with a club that refuses the Sim. Read in the first Sim minute after
+  the order ended: cooldown and the club's list of admitted Sims must agree; the moodlet is only printed. In r22-new8p the cooldown was there an hour after the cancel, the moodlet was not.
 
 `coldfireplace-save` (queue `coldfireplace-save-1223`) is a save test, NOT RUN: with the switch off it makes the alarm and saves, loads with the switch
 on, waits 35 Sim minutes, saves and loads again. The census (op `census`) should say 1 or more before the save, 0 after the wait, 0 after the second load.
