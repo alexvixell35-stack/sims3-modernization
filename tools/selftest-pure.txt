@@ -638,6 +638,7 @@ tools/gen-retired-modules.ts PURE
 .claude/hooks/pr3-news.ts TIMING
 .claude/hooks/agent-procs.ts TIMING
 tools/selftest/icguard/run.ts PURE
+tools/selftest/idlegap/run.ts PURE
 tools/srm3-match.ts PURE
 tools/harness/srm3-scan.ts PURE
 tools/selftest/waitinglocals/run.ts SLOW
