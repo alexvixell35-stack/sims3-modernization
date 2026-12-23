@@ -96,7 +96,8 @@ namespace Ts3Agent
         // The moment in which two can set out: the second order passes its test while the first Sim is not on the list
         static void FrmgJoin()
         {
-            if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait) || !sFrmgThing.IsActorUsingMe(sFrmgTwo)) throw new McpException("setup: the first Sim does not play, he does " + FrmgDoes(sFrmgTwo));
+            if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait) || !sFrmgThing.IsActorUsingMe(sFrmgTwo))
+                throw new McpException("setup: the first Sim does not play " + (sFrmgTwo.InteractionQueue.HasInteraction(sFrmgWait) ? "yet" : "and has dropped the order") + ", he does " + FrmgDoes(sFrmgTwo) + ", exit reason " + sFrmgTwo.ExitReason + FrspWhy(sFrmgWait, sFrmgTwo));
             if ((sFrmgOne.Position - sFrmgThing.Position).Length() < 6f) throw new McpException("setup: the second Sim stands too near to be caught on the walk");
             while (sFrmgThing.IsActorUsingMe(sFrmgTwo)) sFrmgThing.RemoveFromUseList(sFrmgTwo);
             sFrmgOne.InteractionQueue.CancelAllInteractions();
@@ -108,17 +109,17 @@ namespace Ts3Agent
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FrmgFree(s) || !(s.SimDescription.Child || s.SimDescription.Teen) || s.School == null || s.LotCurrent != s.LotHome) continue;
-                foreach (Sim h in s.LotCurrent.GetSims())
-                    if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove && h.Household == s.Household)
+                if (!FrmgFree(s) || !(s.SimDescription.Child || s.SimDescription.Teen) || s.School == null || s.LotHome == null) continue;
+                foreach (Sim h in s.Household.Sims)
+                    if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove)
                     {
-                        sFrmgOne = s; sFrmgTwo = h;
-                        s.InteractionQueue.CancelAllInteractions();
-                        h.InteractionQueue.CancelAllInteractions();
+                        sFrmgOne = s; sFrmgTwo = h;  // wherever they are: both are brought home
+                        FrspStand(s, s.LotHome.EntryPoint());
+                        FrspStand(h, s.LotHome.EntryPoint());
                         return;
                     }
             }
-            throw new McpException("setup: no pupil at home with a grown NPC of his family");
+            throw new McpException("setup: no awake pupil out in the town or at home with a grown NPC of his family");
         }
 
         // The first object of this type among all products of the game, also those that are not in the shop
@@ -133,10 +134,22 @@ namespace Ts3Agent
                 if (o == null) continue;
                 if (!t.IsInstanceOfType(o) || o is KeyBoard) { o.Destroy(); continue; }
                 sFrmgMade.Add(o);
+                if (o is Piano) return o;  // placed by the caller
                 if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(at), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
                 return o;
             }
             throw new McpException("setup: no " + t.Name + " among the game's products");
+        }
+
+        // The trash pile of Oasis Landing by resource key (Into the Future): the game does not list it among its products. The Sim is brought to it.
+        static GameObject FrmgPile(Sim one)
+        {
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DE97UL, 0x319E4F1Du, 0xA0000000u)) as GameObject;
+            if (!(o is FutureTrashPile)) { if (o != null) o.Destroy(); throw new McpException("setup: the game makes no FutureTrashPile (pack missing?)"); }
+            sFrmgMade.Add(o);
+            FrspPlace(o, one.Position, true);
+            FrspStand(one, o.Position);
+            return o;
         }
 
         static InteractionInstance FrmgMake(Type owner, string name, IGameObject target, Sim actor)
@@ -149,7 +162,7 @@ namespace Ts3Agent
 
         static string FrmgDoes(Sim s) { return s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name; }
 
-        static void FrmgAdd(Sim s, InteractionInstance i) { if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken"); }
+        static void FrmgAdd(Sim s, InteractionInstance i) { if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken" + FrspWhy(i, s)); }
 
         static object FrmgRun(Args a, int part)
         {
@@ -201,7 +214,7 @@ namespace Ts3Agent
             }
             else if (part == 1)
             {
-                sFrmgThing = FrmgReal(typeof(FutureTrashPile), "trashpile", one.Position);
+                sFrmgThing = FrmgPile(one);
                 FieldInfo f = FrmgChanceField();
                 sFrmgChance = (int)f.GetValue(null);
                 f.SetValue(null, 100);  // EA's roll hits for certain, so one try is enough
@@ -230,15 +243,19 @@ namespace Ts3Agent
             }
             else if (part == 3)
             {
-                Vector3 p = one.Position;
-                sFrmgThing = FrmgReal(typeof(Piano), "piano", new Vector3(p.x + 15f, p.y, p.z));  // far enough to catch him on the walk
+                sFrmgThing = FrmgReal(typeof(Piano), "piano", one.Position);
+                Lot lot = FrspPlace(sFrmgThing, one.Position, false);
+                FrspStand(sFrmgTwo, sFrmgThing.Position);
+                FrspStand(one, sFrmgThing.Position);
+                // the second one far enough away to be caught on the walk
+                for (int n = 0; n < 40 && (one.Position - sFrmgThing.Position).Length() < 9f; n++) FrspTry(one, lot.GetRandomPosition(false, true), lot, false);
                 one.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 sFrmgTwo.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 FrmgAdd(sFrmgTwo, sFrmgWait = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgTwo));
             }
             else
             {
-                sFrmgThing = FrmgReal(typeof(FutureTrashPile), "trashpile", one.Position);
+                sFrmgThing = FrmgPile(one);
                 foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>()) sFrmgInsects.Add(j);
                 sFrmgJar = Terrarium.Create(NaniteData.UncommonNanites[0]) as NaniteTerrarium;
                 if (sFrmgJar == null) throw new McpException("setup: no nanite terrarium");
@@ -329,6 +346,7 @@ namespace Ts3Agent
                 foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>())  // the nanite EA put where the pile was
                     if (!sFrmgInsects.Contains(j) && (j.Position - sFrmgThing.Position).Length() < 2f) j.Destroy();
             if (sFrmgWork != null && !sFrmgWork.HasBeenDestroyed) sFrmgWork.PercentComplete = sFrmgDone;
+            FrspBack();
             foreach (GameObject o in sFrmgMade)
                 if (o != null && !o.HasBeenDestroyed)
                 {
