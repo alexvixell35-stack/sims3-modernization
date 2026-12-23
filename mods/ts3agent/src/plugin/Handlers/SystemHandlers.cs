@@ -37,6 +37,7 @@ namespace Ts3Agent
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
+            RegisterForceWorkLeadClamp(); // ForceWorkLeadClampHandlers.cs, repro workleadclamp-force (docs/2815)
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterForceOvertimeTone(); // ForceOvertimeToneHandlers.cs, repro overtimetone-force (docs/2814)
             RegisterForcePtoPayEvent(); // ForcePtoPayEventHandlers.cs, repro ptopayevent-force (docs/2812)

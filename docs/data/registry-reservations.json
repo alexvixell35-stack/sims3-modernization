@@ -14341,6 +14341,26 @@
       "what": "ptopayevent 30220-30223 (would / fixed / errors / spare), 30224-30229 spare; part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
       "at": "2026-12-22T06:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2815",
+      "kind": "doc",
+      "from": 2815,
+      "to": 2815,
+      "by": "resorts-work-1222",
+      "what": "workleadclamp: go-to-work push lead capped inside EA's show-up-early window",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30250",
+      "kind": "fixes",
+      "from": 30250,
+      "to": 30259,
+      "by": "resorts-work-1222",
+      "what": "workleadclamp 30250-30259 (would / fixed / errors / spare); part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

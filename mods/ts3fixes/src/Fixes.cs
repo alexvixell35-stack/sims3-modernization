@@ -686,6 +686,7 @@ namespace Ts3Fixes
             ApplyOptionsNoopApply();   // docs/658 §7.3 (OptionsNoopApply.cs), off by default (logs no-op sets)
             ApplyClipWait();           // docs/686 §9 (ClipWait.cs): clipwait / clipwaithh, off by default (counts either way); after ApplyStandWait and ApplyShareLanes
             ApplyHouseboatWait();      // docs/711 (HouseboatWait.cs): houseboatwait / houseboatwaitlog, off by default; hook only when one is on at load
+            ApplyWorkLeadClamp();      // WorkLeadClamp.cs (docs/2815): workleadclamp, ON; swaps Career.get_AverageTimeToReachWork only when on at load
             ApplyPetRelax();           // docs/686 §11 (PetRelax.cs): petrelax / petrelaxhh, off by default (counts either way); after ApplyShareLanes and ApplyClipWait
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
             ApplyOvertimeTone();  // OvertimeTone.cs (docs/2814): overtimetone, ON; swaps Career.RegularWorkDayEndAlarmHandler only when on at load
@@ -2070,6 +2071,7 @@ namespace Ts3Fixes
         // [55060-55071] vampgoinside / vampumbrella / eclipsefog / altarexitwait (VampSun.cs, docs/6603; block 55060-55079): would / fixed / errors each, in that order.
         // [30240-30243] overtimetone (OvertimeTone.cs, docs/2814): would (live tone sum zeroed while at work, runtime switch off) / fixed (sum kept) / errors / spare.
         // [30220-30223] ptopayevent (PtoPayEvent.cs, docs/2812): would (doubled pay event, runtime switch off) / fixed (inner event dropped) / errors / spare.
+        // [30250-30252] workleadclamp (WorkLeadClamp.cs, docs/2815): would (lead above the window, runtime switch off) / fixed / errors; 30253-30259 spare.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3021,6 +3023,7 @@ namespace Ts3Fixes
                 case "skipworkstale": return Instantiator.kSkipWorkStale;  // ON in the v0.3.4 RC Career2.cs (docs/978 section 4): the skipping-work alarm of a left school or part-time job is dropped
                 case "medalarmnull": return Instantiator.kMedAlarmNull;  // ON in the v0.3.4 RC Career2.cs (docs/979): Medical.RemoveLotAlarm with no Sim object clears the handle instead of throwing
                 case "gotoworkstale": return Instantiator.kGoToWorkStale;
+                case "workleadclamp": return Instantiator.kWorkLeadClamp;  // WorkLeadClamp.cs (docs/2815): the go-to-work push lead is capped inside EA's show-up-early window, ON (restores EA intent)
                 case "handsetreset": return Instantiator.kHandsetReset;
                 case "flowersinuse": return Instantiator.kFlowersInUse;
                 case "uselistprune": return Instantiator.kUseListPrune;

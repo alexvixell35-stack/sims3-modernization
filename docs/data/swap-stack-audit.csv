@@ -1830,3 +1830,4 @@ OtHook.EndHook,Career,RegularWorkDayEndAlarmHandler,OvertimeTone.cs,EndOrig,yes,
 PpeHook.PayHook,Occupation,PayOwnerSim,PtoPayEvent.cs,PayOrig,yes,Occupation::PayOwnerSim > EventTracker::SendEvent > .. 8 .. > Simulator::Sleep,PtoPayEvent,"keep, stub remap (SavedStacks.cs)"
 PpeHook.PtoHook,Occupation,PayPto,PtoPayEvent.cs,PtoOrig,yes,Occupation::PayPto > EventTracker::SendEvent > .. 8 .. > Simulator::Sleep,PtoPayEvent,"keep, stub remap (SavedStacks.cs)"
 PpeHook.PensionHook,Occupation,RetirementAlarmCallback,PtoPayEvent.cs,PensionOrig,yes,Occupation::RetirementAlarmCallback > Localization::LocalizeString > .. 8 .. > Simulator::Sleep,PtoPayEvent,"keep, stub remap (SavedStacks.cs)"
+WlcHook.AvgHook,Career,get_AverageTimeToReachWork,WorkLeadClamp.cs,AvgOrig,no,"no path to a yield (property getter, plain arithmetic)",workleadclamp (docs/2815): go-to-work push lead capped inside the show-up-early window; swapped only when on at load,keep
