@@ -114,6 +114,8 @@ namespace Ts3Agent
                 {
                     Urnstone.FinalizeSimDeath(sFkmDead, null, false);
                     bool kin = FkmFor(sFkmSim), friend = FkmFor(sFkmFriend);
+                    // simler90's core lets every blood relative mourn itself, so with it there is no fault to show.
+                    if (kin && ModOn(sw) != true) throw new McpException("the installed Urnstone.FinalizeSimDeathRelationships lets the parent mourn already (simler90's core mod): run this in the load without it");
                     sFkmWhat = "a grown child who lives elsewhere dies: the parent mourns " + kin + ", a friend with liking 90 mourns " + friend;
                     sFkmBug = !kin || friend;
                     break;
