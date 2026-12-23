@@ -129,7 +129,7 @@ namespace Ts3Fixes
                         }
                     }
                 }
-                catch (Exception err) { PatchCounters()[4217]++; ErrText("elevatorlightrig", err); }
+                catch (Exception) { PatchCounters()[4217]++; }
                 ResetOrig();
                 if (riders != null) foreach (Sim s in riders) ElrAfter(pc, s, true, "the elevator's reset");
             }

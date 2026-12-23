@@ -281,7 +281,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception err) { PatchCounters()[kSflErrors]++; ErrText("stairflow", err); }
+                catch (Exception) { PatchCounters()[kSflErrors]++; }
                 return ExitOrig();
             }
             public bool ExitOrig() { return true; }  // receives the property getter's original body

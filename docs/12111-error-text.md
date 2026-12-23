@@ -4,20 +4,21 @@ Status: built from code, NOT RUN in game. No switch and no new counter: nothing 
 Source `mods/ts3fixes/src/ErrText.cs`, rules `ErrTextCore.cs`, self-check `tools/selftest/errtext`.
 
 Many of our fixes catch an exception, add one to a counter and go on with EA's way. The counter says that something threw,
-not what. **For 16 fixes the first error of each kind now also writes one line to ts3native.log**: switch, exception type,
+not what. **For 13 fixes the first error of each kind now also writes one line to ts3native.log**: switch, exception type,
 first stack frame, message.
 
 ## Which fixes
 
 A script listed the `catch (Exception)` blocks on main (v0.3.6) that only count: 1,109 places. 132 of them have a counter
-that the agent reports by name. Of those, the fixes that did any work in nine recorded play sessions of 2026-12-22 were taken:
+that the agent reports by name. Of those, the fixes that did any work in nine recorded play sessions of 2026-12-22 were looked at, 17 of them. Text was added to 13:
 
-`autshadow`, `autunseen`, `deadrefsweep`, `elevatorlightrig`, `icecreamdirect`, `minirelset`, `mooddrift`, `shore`,
-`simresetalarms`, `stairchain`, `stairflow`, `streetparkinglisten`, `unseenboatgenboat`, `unseenlanesnap`,
-`unseenoutfitnospin`, `vhomefadewalk` (68 places, and the autonomy shadow run).
+`autshadow`, `autunseen`, `deadrefsweep`, `elevatorlightrig`,
+`minirelset`, `simresetalarms`, `stairchain`, `stairflow`, `streetparkinglisten`,
+`unseenboatgenboat`, `unseenlanesnap`, `unseenoutfitnospin`, `vhomefadewalk` (49 places, and the autonomy shadow run).
 
-`venueintensity` worked too, but is left out, and so are four places in the reset hook of `simresetalarms`: the text needs one
-more local variable there, and a saved game can hold a running frame of a hook with its old locals (`hookbodies` check).
+Left out (`hookbodies` check): `icecreamdirect`, `mooddrift`, `shore` and `venueintensity`, and the places of the other fixes that
+stand in a hook body itself. A changed hook body makes a Sim who was saved inside it start that action again at load,
+or breaks its saved locals. A log line is not worth that.
 
 Two of them had errors in those sessions:
 

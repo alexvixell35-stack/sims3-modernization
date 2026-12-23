@@ -1235,7 +1235,7 @@ namespace Ts3Fixes
                         if (ek != 0) sEnq[ek] = AutShadowNative.Config(19);
                     }
                 }
-                catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
+                catch (Exception) { PatchCounters()[121]++; }
                 AddOrig(a);
             }
             public static void AddOrig(AutonomyT a) { } // receives AutonomyManager.Add's original header
@@ -1252,11 +1252,11 @@ namespace Ts3Fixes
                 if (hhProbe) HhSearchNote((AutonomyT)(object)this, best, r, hhBusy);
                 if (ShortcutOn("autlastsearch")) LastSearchNote(((AutonomyT)(object)this).Actor, best, r);
                 // Mode 3 only: the hook is in every package since O6, and G8Note walks every Sim each sim-hour
-                try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
+                try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception) { PatchCounters()[121]++; }
                 if (best != null && ReferenceEquals(best, sDirectInst))
                 {
                     sDirectInst = null;
-                    try { if (r) DirectTag(best, ((AutonomyT)(object)this).Actor); } catch (Exception err) { PatchCounters()[kCUnExc]++; ErrText("autunseen", err); }
+                    try { if (r) DirectTag(best, ((AutonomyT)(object)this).Actor); } catch (Exception) { PatchCounters()[kCUnExc]++; }
                 }
                 return r;
             }

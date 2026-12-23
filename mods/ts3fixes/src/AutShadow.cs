@@ -1775,7 +1775,7 @@ namespace Ts3Fixes
                         try { return live > 0 ? LiveMeta(this, a, c) : MetaOrig(c); }
                         finally { if (sc) LedgerClose(); }
                     }
-                    try { TryRequest(a, c, false); } catch (Exception err) { PatchCounters()[121]++; ErrText("autshadow", err); }
+                    try { TryRequest(a, c, false); } catch (Exception) { PatchCounters()[121]++; }
                     mine = sGameAut == a && sPosted;
                 }
                 bool scope = LedgerOpen();

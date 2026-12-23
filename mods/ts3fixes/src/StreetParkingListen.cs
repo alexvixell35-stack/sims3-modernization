@@ -72,7 +72,7 @@ namespace Ts3Fixes
                         }
                         return ListenerAction.Keep;   // EA's answer
                     }
-                    catch (Exception err) { PatchCounters()[4119]++; ErrText("streetparkinglisten", err); }
+                    catch (Exception) { PatchCounters()[4119]++; }
                 }
                 return DelOrig(e);
             }
