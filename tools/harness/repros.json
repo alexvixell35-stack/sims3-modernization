@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "pairjigspot-force",
+    "bug": "Sim+MidasTouchSim, Tutoring, AdjustTraitChips, GiveAwaySimoleons and RobotScan pass a Sim to FindGoodLocationNearby and put a two-Sim jig there (docs/6902)",
+    "fix": "ts3fixes SnPairs.cs: pairjigspot (default on, EA bug fix), docs/6902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The partner slot is never tested, so it can be in a wall or an object; the route to it fails or the Sims overlap. ThrowAtSim and BlowDewBubble pass the jig. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58060 up). on: 'verdict: FIXED' (fixed 58061 up). errors 58062 = 0.",
+    "switches": [
+      "pairjigspot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pairjigspot": false
+        },
+        "mustMatch": "\"pairjigspot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an NPC on a spot where one Sim fits and a pair does not"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairJigSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pairjigspot": true
+        },
+        "mustMatch": "\"pairjigspot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an NPC on a spot where one Sim fits and a pair does not"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairJigSpotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pairjigspot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pairjigspot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pairjigspot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pairjigspot\":false": {
+        "match": [
+          "{\"pairjigspot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pairjigspot\":true}"
+        ]
+      },
+      "\"pairjigspot\":true": {
+        "match": [
+          "{\"pairjigspot\":true}"
+        ],
+        "noMatch": [
+          "{\"pairjigspot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0"
+        ],
+        "noMatch": [
+          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0",
+          "pairjigspot result (switch off): would 58060=0, fixed 58061=0, errors 58062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0"
+        ],
+        "noMatch": [
+          "pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0",
+          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=2",
+          "pairjigspot result (switch on): would 58060=1, fixed 58061=0, errors 58062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonechatend-force",
+    "bug": "ChatWithBonehilda.Run leaves after the wait only for RouteFailed or UserCanceled (docs/6902)",
+    "fix": "ts3fixes SnPairs.cs: bonechatend (default on, EA bug fix), docs/6902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cancelled half ends the wait (HasInteraction is false) without either reason on the player's Sim, so EA plays the chat with her elsewhere. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58063 up). on: 'verdict: FIXED' (fixed 58064 up). errors 58065 = 0.",
+    "switches": [
+      "bonechatend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonechatend": false
+        },
+        "mustMatch": "\"bonechatend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim and an NPC marked as Bonehilda"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: the chat, with her half cancelled while he waits for her"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoneChatEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonechatend": true
+        },
+        "mustMatch": "\"bonechatend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim and an NPC marked as Bonehilda"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: the chat, with her half cancelled while he waits for her"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoneChatEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonechatend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonechatend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonechatend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonechatend\":false": {
+        "match": [
+          "{\"bonechatend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonechatend\":true}"
+        ]
+      },
+      "\"bonechatend\":true": {
+        "match": [
+          "{\"bonechatend\":true}"
+        ],
+        "noMatch": [
+          "{\"bonechatend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0"
+        ],
+        "noMatch": [
+          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0",
+          "bonechatend result (switch off): would 58063=0, fixed 58064=0, errors 58065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0"
+        ],
+        "noMatch": [
+          "bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0",
+          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=2",
+          "bonechatend result (switch on): would 58063=1, fixed 58064=0, errors 58065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "conventionflag-force",
+    "bug": "HoldPsychicConvention and HoldGameConvention set IsHostingConvention before their loop and clear it after it, with no Cleanup (docs/6902)",
+    "fix": "ts3fixes SnPairs.cs: conventionflag (default on, EA bug fix), docs/6902",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: While the saved flag is true IsMissingWork returns false. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 58066 up). on: 'verdict: FIXED' (fixed 58067 up). errors 58068 = 0.",
+    "switches": [
+      "conventionflag"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conventionflag": false
+        },
+        "mustMatch": "\"conventionflag\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test copy of the fortune teller job that says it hosts a convention"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's IsMissingWork while its Sim does something else"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConventionFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conventionflag": true
+        },
+        "mustMatch": "\"conventionflag\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test copy of the fortune teller job that says it hosts a convention"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's IsMissingWork while its Sim does something else"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConventionFlagCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conventionflag": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "conventionflag": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "conventionflag_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"conventionflag\":false": {
+        "match": [
+          "{\"conventionflag\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"conventionflag\":true}"
+        ]
+      },
+      "\"conventionflag\":true": {
+        "match": [
+          "{\"conventionflag\":true}"
+        ],
+        "noMatch": [
+          "{\"conventionflag\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "conventionflag result (switch off): would 58066=1, fixed 58067=0, errors 58068=0"
+        ],
+        "noMatch": [
+          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=0",
+          "conventionflag result (switch off): would 58066=0, fixed 58067=0, errors 58068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=0"
+        ],
+        "noMatch": [
+          "conventionflag result (switch off): would 58066=1, fixed 58067=0, errors 58068=0",
+          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=2",
+          "conventionflag result (switch on): would 58066=1, fixed 58067=0, errors 58068=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "pairjigspot-force",
-    "bug": "Sim+MidasTouchSim, Tutoring, AdjustTraitChips, GiveAwaySimoleons and RobotScan pass a Sim to FindGoodLocationNearby and put a two-Sim jig there (docs/6902)",
-    "fix": "ts3fixes SnPairs.cs: pairjigspot (default on, EA bug fix), docs/6902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The partner slot is never tested, so it can be in a wall or an object; the route to it fails or the Sims overlap. ThrowAtSim and BlowDewBubble pass the jig. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58060 up). on: 'verdict: FIXED' (fixed 58061 up). errors 58062 = 0.",
-    "switches": [
-      "pairjigspot"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pairjigspot": false
-        },
-        "mustMatch": "\"pairjigspot\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an NPC on a spot where one Sim fits and a pair does not"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "off arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PairJigSpotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pairjigspot": true
-        },
-        "mustMatch": "\"pairjigspot\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an NPC on a spot where one Sim fits and a pair does not"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "on arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PairJigSpotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pairjigspot": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pairjigspot": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pairjigspot_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pairjigspot force (switch off): pair place tested true, moved to one that fits true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pairjigspot force (switch on): pair place tested true, moved to one that fits true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pairjigspot\":false": {
-        "match": [
-          "{\"pairjigspot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pairjigspot\":true}"
-        ]
-      },
-      "\"pairjigspot\":true": {
-        "match": [
-          "{\"pairjigspot\":true}"
-        ],
-        "noMatch": [
-          "{\"pairjigspot\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0"
-        ],
-        "noMatch": [
-          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0",
-          "pairjigspot result (switch off): would 58060=0, fixed 58061=0, errors 58062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=0"
-        ],
-        "noMatch": [
-          "pairjigspot result (switch off): would 58060=1, fixed 58061=0, errors 58062=0",
-          "pairjigspot result (switch on): would 58060=1, fixed 58061=1, errors 58062=2",
-          "pairjigspot result (switch on): would 58060=1, fixed 58061=0, errors 58062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bonechatend-force",
-    "bug": "ChatWithBonehilda.Run leaves after the wait only for RouteFailed or UserCanceled (docs/6902)",
-    "fix": "ts3fixes SnPairs.cs: bonechatend (default on, EA bug fix), docs/6902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A cancelled half ends the wait (HasInteraction is false) without either reason on the player's Sim, so EA plays the chat with her elsewhere. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58063 up). on: 'verdict: FIXED' (fixed 58064 up). errors 58065 = 0.",
-    "switches": [
-      "bonechatend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bonechatend": false
-        },
-        "mustMatch": "\"bonechatend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household Sim and an NPC marked as Bonehilda"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "off arm: the chat, with her half cancelled while he waits for her"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoneChatEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bonechatend": true
-        },
-        "mustMatch": "\"bonechatend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household Sim and an NPC marked as Bonehilda"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "on arm: the chat, with her half cancelled while he waits for her"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoneChatEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bonechatend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bonechatend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bonechatend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bonechatend force (switch off): her half cancelled true, chat played without her false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bonechatend force (switch on): her half cancelled true, chat played without her false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bonechatend\":false": {
-        "match": [
-          "{\"bonechatend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bonechatend\":true}"
-        ]
-      },
-      "\"bonechatend\":true": {
-        "match": [
-          "{\"bonechatend\":true}"
-        ],
-        "noMatch": [
-          "{\"bonechatend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0"
-        ],
-        "noMatch": [
-          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0",
-          "bonechatend result (switch off): would 58063=0, fixed 58064=0, errors 58065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=0"
-        ],
-        "noMatch": [
-          "bonechatend result (switch off): would 58063=1, fixed 58064=0, errors 58065=0",
-          "bonechatend result (switch on): would 58063=1, fixed 58064=1, errors 58065=2",
-          "bonechatend result (switch on): would 58063=1, fixed 58064=0, errors 58065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "conventionflag-force",
-    "bug": "HoldPsychicConvention and HoldGameConvention set IsHostingConvention before their loop and clear it after it, with no Cleanup (docs/6902)",
-    "fix": "ts3fixes SnPairs.cs: conventionflag (default on, EA bug fix), docs/6902",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: While the saved flag is true IsMissingWork returns false. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 58066 up). on: 'verdict: FIXED' (fixed 58067 up). errors 58068 = 0.",
-    "switches": [
-      "conventionflag"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "conventionflag": false
-        },
-        "mustMatch": "\"conventionflag\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a test copy of the fortune teller job that says it hosts a convention"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's IsMissingWork while its Sim does something else"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConventionFlagCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "conventionflag": true
-        },
-        "mustMatch": "\"conventionflag\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a test copy of the fortune teller job that says it hosts a convention"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's IsMissingWork while its Sim does something else"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ConventionFlagCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "conventionflag": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "conventionflag": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "conventionflag_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"conventionflag force (switch off): hosting flag after the work test false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"conventionflag force (switch on): hosting flag after the work test false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"conventionflag\":false": {
-        "match": [
-          "{\"conventionflag\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"conventionflag\":true}"
-        ]
-      },
-      "\"conventionflag\":true": {
-        "match": [
-          "{\"conventionflag\":true}"
-        ],
-        "noMatch": [
-          "{\"conventionflag\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "conventionflag result (switch off): would 58066=1, fixed 58067=0, errors 58068=0"
-        ],
-        "noMatch": [
-          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=0",
-          "conventionflag result (switch off): would 58066=0, fixed 58067=0, errors 58068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=0"
-        ],
-        "noMatch": [
-          "conventionflag result (switch off): would 58066=1, fixed 58067=0, errors 58068=0",
-          "conventionflag result (switch on): would 58066=1, fixed 58067=1, errors 58068=2",
-          "conventionflag result (switch on): would 58066=1, fixed 58067=0, errors 58068=0"
-        ]
-      }
-    }
   }
 ]
