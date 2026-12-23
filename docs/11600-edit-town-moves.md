@@ -54,3 +54,15 @@ split, saved, loaded, merged with a household in town, saved and loaded again; e
 inventories, and the worth of the partnerships. It needs no other repro before it. Expected: `verdict: ALL THERE` five times. r22-sv2-2345 (2026-12-23) says
 nothing about the switches: the repro stopped at its first step, because the agent asked for an op `setup` that this repro does not have, and op `make`
 would have cleared that mark again. Both are corrected. NOT RUN since.
+
+r22-sv2b-0100 (2026-12-23), `binsplitpockets` off: pockets 0/0/0 of 0/2/3, would 0, NOBUG. The verdict rule is right: the switch had seen no shifted
+pocket, so the loss cannot be put down to this fault. The setup was wrong: EA's window hands out the Sims last one first, so the Sim with three apples
+moved out and not the one with the empty pocket, and after a full pocket nothing shifts. Where the apples went is not known. The step now moves the
+Sim with the empty pocket by name, stores the family some ticks after it was made, and counts the stored pockets before the split; if they do not hold 0/2/3
+it stops with "setup: ...". Looked at because of the
+zeros: `Bin.UpdateOutOfWorldHousehold` destroys the Sims of the side that stays before `RefreshInventory` stores their pockets again. That order loses nothing:
+`Destroy` only puts the object on a list, `Dispose` (which clears `CreatedSim` and empties the pocket) comes with the next script tick (docs/361, native step of
+`Destroy`; for a Sim [inferred] from the same path), and there is no wait between the two calls. So this is no second fault, and no hook is needed. The zeros of
+the two Sims with apples are therefore not explained by EA's split: either the clipboard held nothing before it (the step stored the family in the same tick it was
+made), or the count of the step reads nothing. The new count before the split tells which: "empty" = not stored, "stored" with 0 = the count is wrong. `mergeproperties` in the
+same run: off BROKEN, on FIXED. The corrected steps have not run yet.
