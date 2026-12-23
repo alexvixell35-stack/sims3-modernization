@@ -95,8 +95,11 @@ namespace Ts3Fixes
                 Patch(typeof(InteriorDesigner.Renovation), "GetKnownTraits", Type.EmptyTypes, typeof(JclTraitHook), "TraitHook", "TraitOrig");
             if (ShortcutOn("renodark") && JclHave("renodark", sJclRooms, "Renovation.mInitialEnvironmentScores") && JclHave("renodark", sJclRoom, "Renovation+RoomScore") && JclHave("renodark", sJclScores, "Renovation.CalculateRoomEnvironmentScores"))
                 Patch(typeof(InteriorDesigner.Renovation), "GenerateReportTns", Type.EmptyTypes, typeof(JclDarkHook), "ReportHook", "ReportOrig");
-            if (ShortcutOn("renoreview") && JclHave("renoreview", sJclVisit, "InteriorDesigner+EvaluateRenovation"))
+            if (ShortcutOn("renoreview") && JclHave("renoreview", sJclVisit, "InteriorDesigner+EvaluateRenovation") && JclHave("renoreview", sJclAlong, "DeliverInteraction.inst"))
+            {
+                ApplyPlayerClick();
                 Patch(typeof(InteriorDesigner).GetNestedType("EvaluateRenovation", kJclAll), "PreExit", Type.EmptyTypes, typeof(JclReviewHook), "ExitHook", "ExitOrig");
+            }
             if (ShortcutOn("selfemployedwish"))
                 Patch(typeof(CityHall.RegisterAsSelfEmployed), "InRabbitHole", Type.EmptyTypes, typeof(JclSelfHook), "InHook", "InOrig");
         }
@@ -356,6 +359,18 @@ namespace Ts3Fixes
 
         // ---- renoreview ------------------------------------------------------------------------------------------------------
 
+        static readonly FieldInfo sJclAlong = typeof(Sims3.Gameplay.Opportunities.DeliverInteraction).GetField("inst", kJclAll);  // the architect's order to go along
+
+        // Did the player break the visit off? Not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs).
+        static bool JclByPlayer(InteractionInstance visit, Sim client, Sim worker)
+        {
+            InteractionInstance watch = sJclAlong.GetValue(visit) as InteractionInstance;
+            if (PlcByPlayer(visit) || PlcByPlayer(watch) || PlcByPlayer(worker.CurrentInteraction)) return true;
+            if (AutonomyRestrictions.IsMetaAutonomyEnabled(worker)) return false;
+            // The architect goes along by EA's own order, so the player ends that too when he switches free will off. In doubt it was him.
+            return client.HasExitReason(ExitReason.UserCanceled) || worker.HasExitReason(ExitReason.UserCanceled) || watch != null && watch.Cancelled && (watch.CancelledReason & ExitReason.UserCanceled) != 0;
+        }
+
         public class JclReviewHook
         {
             public void ExitHook()
@@ -367,7 +382,7 @@ namespace Ts3Fixes
                     Interaction<Sim, Sim> visit = (Interaction<Sim, Sim>)(object)this;
                     client = visit.Actor;
                     worker = visit.Target;
-                    bool off = client.HasExitReason(), player = client.HasExitReason(ExitReason.UserCanceled) || worker.HasExitReason(ExitReason.UserCanceled);
+                    bool off = client.HasExitReason(), player = JclByPlayer(visit, client, worker);
                     if (off && JclTry("renoreview", kJclReview))
                     {
                         count = JclReviewCounts(off, player, worker.LotCurrent == client.LotCurrent);

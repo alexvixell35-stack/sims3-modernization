@@ -28,8 +28,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = JclReviewCounts(true, false, true) && !JclReviewCounts(true, true, true) && !JclReviewCounts(true, false, false) && !JclReviewCounts(false, false, true) && JclHasHome(true, true, true, false) && !JclHasHome(true, true, true, true) && !JclHasHome(true, false, false, false);
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+            bool rows = JclReviewCounts(true, false, true) && !JclReviewCounts(true, true, true) && !JclReviewCounts(true, false, false) && !JclReviewCounts(false, false, true) && JclHasHome(true, true, true, false) && !JclHasHome(true, true, true, true) && !JclHasHome(true, false, false, false) && PlcRows();
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + " " + PlcState() + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
 }

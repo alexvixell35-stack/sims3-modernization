@@ -163,7 +163,7 @@ namespace Ts3Fixes
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
-                case "clienthold": return EpJoin(EpLive(typeof(JclHoldHook), 0), EpLive(typeof(JclOfferHook), 0));
+                case "clienthold": return EpJoin(EpJoin(EpLive(typeof(JclHoldHook), 0), EpLive(typeof(JclOfferHook), 0)), EpLive(typeof(JclReviewHook), 0));
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
@@ -505,7 +505,7 @@ namespace Ts3Fixes
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
-                case "makeoveragain": return EpJoin(EpLive(typeof(JclAgainHook), 0), EpLive(typeof(JclOfferHook), 0));
+                case "makeoveragain": return EpJoin(EpJoin(EpLive(typeof(JclAgainHook), 0), EpLive(typeof(JclOfferHook), 0)), EpLive(typeof(JclReviewHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -716,9 +716,9 @@ namespace Ts3Fixes
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
-                case "renodark": return EpJoin(EpLive(typeof(JclDarkHook), 0), EpLive(typeof(JclOfferHook), 0));
+                case "renodark": return EpJoin(EpJoin(EpLive(typeof(JclDarkHook), 0), EpLive(typeof(JclOfferHook), 0)), EpLive(typeof(JclReviewHook), 0));
                 case "renoreview": return EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclReviewHook), 0));
-                case "renotraits": return EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclTraitHook), 0));
+                case "renotraits": return EpJoin(EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclReviewHook), 0)), EpLive(typeof(JclTraitHook), 0));
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
                 case "repairtimecache": return EpLive(typeof(RtcHook), 1, "sRtcTime", sRtcTime, typeof(float), "sRtcTime", sRtcTime, null);
                 case "replandefer": return EpJoin(EpLive(typeof(PortalReplanHook), 0), EpLive(typeof(ReplanSpreadHook), 1));
@@ -783,7 +783,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
-                case "selfemployedwish": return EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclSelfHook), 0));
+                case "selfemployedwish": return EpJoin(EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclReviewHook), 0)), EpLive(typeof(JclSelfHook), 0));
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);
@@ -901,9 +901,9 @@ namespace Ts3Fixes
                 case "stuckcheckbusy": return EpLive(typeof(StuckCheckBusyHook), 1);
                 case "stuckcheckown": return EpLive(typeof(RouteBackoffHook), 4);
                 case "stuckhbskip": return EpLive(typeof(StuckCheckBusyHook), 1);
-                case "stylistnoparent": return EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclPruneHook), 0));
-                case "stylistoffer": return EpLive(typeof(JclOfferHook), 0);
-                case "stylistsolicit": return EpJoin(EpLive(typeof(JclAskHook), 0), EpLive(typeof(JclOfferHook), 0));
+                case "stylistnoparent": return EpJoin(EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclPruneHook), 0)), EpLive(typeof(JclReviewHook), 0));
+                case "stylistoffer": return EpJoin(EpLive(typeof(JclOfferHook), 0), EpLive(typeof(JclReviewHook), 0));
+                case "stylistsolicit": return EpJoin(EpJoin(EpLive(typeof(JclAskHook), 0), EpLive(typeof(JclOfferHook), 0)), EpLive(typeof(JclReviewHook), 0));
                 case "subroutefail": return EpJoin(EpLive(typeof(SrfPlayHook), 1), EpLive(typeof(SrfTryHook), 1));
                 case "supervampelder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "supervampelderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));

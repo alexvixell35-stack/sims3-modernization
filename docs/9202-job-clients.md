@@ -65,6 +65,7 @@ otherwise.
 - Cause: the report and the pay come only when nothing has interrupted the client, although the score is made before the walk through the house.
 - When: The client has to go to work, or gets hungry, in the middle of the walk: no review, no pay, no word. The job stays open and its 36 hours go on.
 - Fix: when the client was interrupted, but the player did not cancel and the architect is still there, EA's report and pay follow. Otherwise a message says that the renovation must be turned in again (English, for the same reason).
+- Whose cancel it was (corrected 2026-12-23): the first version took the exit reason `UserCanceled` for the player's cancel, but EA's own `CancelAllInteractions` (lightning, a meteor, an answered phone) leaves the same reason. Now `PlayerClick.cs` notes which orders were clicked away in the queue on screen, and the fix asks for the visit, the architect's order to go along, and what the architect does now. In doubt it was the player: also when free will is switched off for the architect, because EA then ends his order to go along (it is one of EA's own) with the same reason.
 
 ## selfemployedwish
 
@@ -87,4 +88,5 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. There is no forced repro for `clienthold`, `renodark`,
+`renoreview` and `selfemployedwish`: their agent steps say so. For `renoreview` nothing but the pure rules and the hooks is checked.

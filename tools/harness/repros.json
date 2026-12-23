@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "stylistoffer-force",
+    "bug": "the tag of a makeover also asks whether the client could come this very minute; EA stores the result of the shift start and end only when this answer changes (docs/9202)",
+    "fix": "ts3fixes JobClients.cs: stylistoffer (default on, EA bug fix), docs/9202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The client is at school, in a towel, pregnant or a werewolf tonight when the shift begins: no message, not then and not later; hours after, a map tag is there without a word. At the end of the shift such an offer is not taken off, and comes back in the evening. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79120 up). on: 'verdict: FIXED' (fixed 79121 up). errors 79122 = 0.",
+    "switches": [
+      "stylistoffer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistoffer": false
+        },
+        "mustMatch": "\"stylistoffer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist with an offer whose client cannot come right now"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the shift end"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistofferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistoffer": true
+        },
+        "mustMatch": "\"stylistoffer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist with an offer whose client cannot come right now"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the shift end"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistofferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistoffer": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistoffer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylistoffer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stylistoffer\":false": {
+        "match": [
+          "{\"stylistoffer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistoffer\":true}"
+        ]
+      },
+      "\"stylistoffer\":true": {
+        "match": [
+          "{\"stylistoffer\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistoffer\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0"
+        ],
+        "noMatch": [
+          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0",
+          "stylistoffer result (switch off): would 79120=0, fixed 79121=0, errors 79122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0"
+        ],
+        "noMatch": [
+          "stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0",
+          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=2",
+          "stylistoffer result (switch on): would 79120=1, fixed 79121=0, errors 79122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stylistnoparent-force",
+    "bug": "an event of a small child notes a job for a parent, also when there is none, and the next look at the list reads this parent (docs/9202)",
+    "fix": "ts3fixes JobClients.cs: stylistnoparent (default on, EA bug fix: no offers any more), docs/9202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A family with a baby but no parent in the family tree moves in: from then on no stylist gets an offer any more. The list is saved. Architects had the same fault (renonoclient, docs/8803). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79123 up). on: 'verdict: FIXED' (fixed 79124 up). errors 79125 = 0.",
+    "switches": [
+      "stylistnoparent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistnoparent": false
+        },
+        "mustMatch": "\"stylistnoparent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a noted makeover for a child without a parent in town"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks through the noted jobs, as every new offer does"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistnoparentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistnoparent": true
+        },
+        "mustMatch": "\"stylistnoparent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a noted makeover for a child without a parent in town"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks through the noted jobs, as every new offer does"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistnoparentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistnoparent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistnoparent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylistnoparent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stylistnoparent\":false": {
+        "match": [
+          "{\"stylistnoparent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistnoparent\":true}"
+        ]
+      },
+      "\"stylistnoparent\":true": {
+        "match": [
+          "{\"stylistnoparent\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistnoparent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0"
+        ],
+        "noMatch": [
+          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0",
+          "stylistnoparent result (switch off): would 79123=0, fixed 79124=0, errors 79125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0"
+        ],
+        "noMatch": [
+          "stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0",
+          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=2",
+          "stylistnoparent result (switch on): would 79123=1, fixed 79124=0, errors 79125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stylistsolicit-force",
+    "bug": "the stylist has a test of his own that leaves out what the base class and the architect ask: does the client have a home that is not the home of the stylist? The step that makes the job after the client has agreed asks it, and gives up in silence (docs/9202)",
+    "fix": "ts3fixes JobClients.cs: stylistsolicit (default on, EA bug fix), docs/9202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Tourists, homeless townies and housemates say \"yes, I would like a makeover\", the message comes, and no job. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79126 up). on: 'verdict: FIXED' (fixed 79127 up). errors 79128 = 0.",
+    "switches": [
+      "stylistsolicit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistsolicit": false
+        },
+        "mustMatch": "\"stylistsolicit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist and somebody without a home"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether this Sim can be asked for a job"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistsolicitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistsolicit": true
+        },
+        "mustMatch": "\"stylistsolicit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist and somebody without a home"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether this Sim can be asked for a job"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistsolicitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistsolicit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistsolicit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylistsolicit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stylistsolicit\":false": {
+        "match": [
+          "{\"stylistsolicit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistsolicit\":true}"
+        ]
+      },
+      "\"stylistsolicit\":true": {
+        "match": [
+          "{\"stylistsolicit\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistsolicit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistsolicit result (switch off): would 79126=1, fixed 79127=0, errors 79128=0"
+        ],
+        "noMatch": [
+          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=0",
+          "stylistsolicit result (switch off): would 79126=0, fixed 79127=0, errors 79128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=0"
+        ],
+        "noMatch": [
+          "stylistsolicit result (switch off): would 79126=1, fixed 79127=0, errors 79128=0",
+          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=2",
+          "stylistsolicit result (switch on): would 79126=1, fixed 79127=0, errors 79128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "makeoveragain-force",
+    "bug": "the client is called to the place once, when the job is set up; after the end of the shift the client goes home, and a job that is set up is never set up again (docs/9202)",
+    "fix": "ts3fixes JobClients.cs: makeoveragain (default on, EA bug fix, also for saves), docs/9202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79129 up). on: 'verdict: FIXED' (fixed 79130 up). errors 79131 = 0.",
+    "switches": [
+      "makeoveragain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoveragain": false
+        },
+        "mustMatch": "\"makeoveragain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist with a makeover that was begun yesterday"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: sends the stylist to the job"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoveragainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoveragain": true
+        },
+        "mustMatch": "\"makeoveragain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist with a makeover that was begun yesterday"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: sends the stylist to the job"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoveragainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoveragain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoveragain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "makeoveragain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"makeoveragain\":false": {
+        "match": [
+          "{\"makeoveragain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"makeoveragain\":true}"
+        ]
+      },
+      "\"makeoveragain\":true": {
+        "match": [
+          "{\"makeoveragain\":true}"
+        ],
+        "noMatch": [
+          "{\"makeoveragain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "makeoveragain result (switch off): would 79129=1, fixed 79130=0, errors 79131=0"
+        ],
+        "noMatch": [
+          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=0",
+          "makeoveragain result (switch off): would 79129=0, fixed 79130=0, errors 79131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=0"
+        ],
+        "noMatch": [
+          "makeoveragain result (switch off): would 79129=1, fixed 79130=0, errors 79131=0",
+          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=2",
+          "makeoveragain result (switch on): would 79129=1, fixed 79130=0, errors 79131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "renotraits-force",
+    "bug": "for the second client the list asks what the client knows about the architect (docs/9202)",
+    "fix": "ts3fixes JobClients.cs: renotraits (default on, EA bug fix), docs/9202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The architect talks to both clients and learns what they like. The panel shows it for the first one only, although both count for the review. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79135 up). on: 'verdict: FIXED' (fixed 79136 up). errors 79137 = 0.",
+    "switches": [
+      "renotraits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renotraits": false
+        },
+        "mustMatch": "\"renotraits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a renovation with two clients, and an architect who knows a trait of the second one"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the list of the panel"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenotraitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renotraits": true
+        },
+        "mustMatch": "\"renotraits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a renovation with two clients, and an architect who knows a trait of the second one"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the list of the panel"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenotraitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renotraits": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renotraits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "renotraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"renotraits\":false": {
+        "match": [
+          "{\"renotraits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renotraits\":true}"
+        ]
+      },
+      "\"renotraits\":true": {
+        "match": [
+          "{\"renotraits\":true}"
+        ],
+        "noMatch": [
+          "{\"renotraits\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renotraits result (switch off): would 79135=1, fixed 79136=0, errors 79137=0"
+        ],
+        "noMatch": [
+          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=0",
+          "renotraits result (switch off): would 79135=0, fixed 79136=0, errors 79137=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=0"
+        ],
+        "noMatch": [
+          "renotraits result (switch off): would 79135=1, fixed 79136=0, errors 79137=0",
+          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=2",
+          "renotraits result (switch on): would 79135=1, fixed 79136=0, errors 79137=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "stylistoffer-force",
-    "bug": "the tag of a makeover also asks whether the client could come this very minute; EA stores the result of the shift start and end only when this answer changes (docs/9202)",
-    "fix": "ts3fixes JobClients.cs: stylistoffer (default on, EA bug fix), docs/9202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The client is at school, in a towel, pregnant or a werewolf tonight when the shift begins: no message, not then and not later; hours after, a map tag is there without a word. At the end of the shift such an offer is not taken off, and comes back in the evening. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79120 up). on: 'verdict: FIXED' (fixed 79121 up). errors 79122 = 0.",
-    "switches": [
-      "stylistoffer"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistoffer": false
-        },
-        "mustMatch": "\"stylistoffer\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC stylist with an offer whose client cannot come right now"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the shift end"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistofferCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistoffer": true
-        },
-        "mustMatch": "\"stylistoffer\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC stylist with an offer whose client cannot come right now"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the shift end"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistofferCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistoffer": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistoffer": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stylistoffer_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistoffer force (switch off): the offer stays on after the shift and can come back at night True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stylistoffer force (switch on): the offer stays on after the shift and can come back at night True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stylistoffer\":false": {
-        "match": [
-          "{\"stylistoffer\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistoffer\":true}"
-        ]
-      },
-      "\"stylistoffer\":true": {
-        "match": [
-          "{\"stylistoffer\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistoffer\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0"
-        ],
-        "noMatch": [
-          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0",
-          "stylistoffer result (switch off): would 79120=0, fixed 79121=0, errors 79122=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0"
-        ],
-        "noMatch": [
-          "stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0",
-          "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=2",
-          "stylistoffer result (switch on): would 79120=1, fixed 79121=0, errors 79122=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stylistnoparent-force",
-    "bug": "an event of a small child notes a job for a parent, also when there is none, and the next look at the list reads this parent (docs/9202)",
-    "fix": "ts3fixes JobClients.cs: stylistnoparent (default on, EA bug fix: no offers any more), docs/9202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A family with a baby but no parent in the family tree moves in: from then on no stylist gets an offer any more. The list is saved. Architects had the same fault (renonoclient, docs/8803). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79123 up). on: 'verdict: FIXED' (fixed 79124 up). errors 79125 = 0.",
-    "switches": [
-      "stylistnoparent"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistnoparent": false
-        },
-        "mustMatch": "\"stylistnoparent\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a noted makeover for a child without a parent in town"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: looks through the noted jobs, as every new offer does"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistnoparentCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistnoparent": true
-        },
-        "mustMatch": "\"stylistnoparent\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a noted makeover for a child without a parent in town"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: looks through the noted jobs, as every new offer does"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistnoparentCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistnoparent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistnoparent": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stylistnoparent_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistnoparent force (switch off): looking through the noted jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stylistnoparent force (switch on): looking through the noted jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stylistnoparent\":false": {
-        "match": [
-          "{\"stylistnoparent\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistnoparent\":true}"
-        ]
-      },
-      "\"stylistnoparent\":true": {
-        "match": [
-          "{\"stylistnoparent\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistnoparent\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0"
-        ],
-        "noMatch": [
-          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0",
-          "stylistnoparent result (switch off): would 79123=0, fixed 79124=0, errors 79125=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=0"
-        ],
-        "noMatch": [
-          "stylistnoparent result (switch off): would 79123=1, fixed 79124=0, errors 79125=0",
-          "stylistnoparent result (switch on): would 79123=1, fixed 79124=1, errors 79125=2",
-          "stylistnoparent result (switch on): would 79123=1, fixed 79124=0, errors 79125=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stylistsolicit-force",
-    "bug": "the stylist has a test of his own that leaves out what the base class and the architect ask: does the client have a home that is not the home of the stylist? The step that makes the job after the client has agreed asks it, and gives up in silence (docs/9202)",
-    "fix": "ts3fixes JobClients.cs: stylistsolicit (default on, EA bug fix), docs/9202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Tourists, homeless townies and housemates say \"yes, I would like a makeover\", the message comes, and no job. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79126 up). on: 'verdict: FIXED' (fixed 79127 up). errors 79128 = 0.",
-    "switches": [
-      "stylistsolicit"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistsolicit": false
-        },
-        "mustMatch": "\"stylistsolicit\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC stylist and somebody without a home"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether this Sim can be asked for a job"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistsolicitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistsolicit": true
-        },
-        "mustMatch": "\"stylistsolicit\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC stylist and somebody without a home"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether this Sim can be asked for a job"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StylistsolicitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistsolicit": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stylistsolicit": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stylistsolicit_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stylistsolicit force (switch off): somebody without a home can be asked for a job True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stylistsolicit force (switch on): somebody without a home can be asked for a job True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stylistsolicit\":false": {
-        "match": [
-          "{\"stylistsolicit\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistsolicit\":true}"
-        ]
-      },
-      "\"stylistsolicit\":true": {
-        "match": [
-          "{\"stylistsolicit\":true}"
-        ],
-        "noMatch": [
-          "{\"stylistsolicit\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stylistsolicit result (switch off): would 79126=1, fixed 79127=0, errors 79128=0"
-        ],
-        "noMatch": [
-          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=0",
-          "stylistsolicit result (switch off): would 79126=0, fixed 79127=0, errors 79128=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=0"
-        ],
-        "noMatch": [
-          "stylistsolicit result (switch off): would 79126=1, fixed 79127=0, errors 79128=0",
-          "stylistsolicit result (switch on): would 79126=1, fixed 79127=1, errors 79128=2",
-          "stylistsolicit result (switch on): would 79126=1, fixed 79127=0, errors 79128=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "makeoveragain-force",
-    "bug": "the client is called to the place once, when the job is set up; after the end of the shift the client goes home, and a job that is set up is never set up again (docs/9202)",
-    "fix": "ts3fixes JobClients.cs: makeoveragain (default on, EA bug fix, also for saves), docs/9202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79129 up). on: 'verdict: FIXED' (fixed 79130 up). errors 79131 = 0.",
-    "switches": [
-      "makeoveragain"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makeoveragain": false
-        },
-        "mustMatch": "\"makeoveragain\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC stylist with a makeover that was begun yesterday"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: sends the stylist to the job"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MakeoveragainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makeoveragain": true
-        },
-        "mustMatch": "\"makeoveragain\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC stylist with a makeover that was begun yesterday"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "on arm: sends the stylist to the job"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MakeoveragainCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "makeoveragain": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "makeoveragain": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "makeoveragain_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"makeoveragain force (switch off): the stylist goes to a client who has not been told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"makeoveragain force (switch on): the stylist goes to a client who has not been told True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"makeoveragain\":false": {
-        "match": [
-          "{\"makeoveragain\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"makeoveragain\":true}"
-        ]
-      },
-      "\"makeoveragain\":true": {
-        "match": [
-          "{\"makeoveragain\":true}"
-        ],
-        "noMatch": [
-          "{\"makeoveragain\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "makeoveragain result (switch off): would 79129=1, fixed 79130=0, errors 79131=0"
-        ],
-        "noMatch": [
-          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=0",
-          "makeoveragain result (switch off): would 79129=0, fixed 79130=0, errors 79131=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=0"
-        ],
-        "noMatch": [
-          "makeoveragain result (switch off): would 79129=1, fixed 79130=0, errors 79131=0",
-          "makeoveragain result (switch on): would 79129=1, fixed 79130=1, errors 79131=2",
-          "makeoveragain result (switch on): would 79129=1, fixed 79130=0, errors 79131=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "renotraits-force",
-    "bug": "for the second client the list asks what the client knows about the architect (docs/9202)",
-    "fix": "ts3fixes JobClients.cs: renotraits (default on, EA bug fix), docs/9202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The architect talks to both clients and learns what they like. The panel shows it for the first one only, although both count for the review. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 79135 up). on: 'verdict: FIXED' (fixed 79136 up). errors 79137 = 0.",
-    "switches": [
-      "renotraits"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renotraits": false
-        },
-        "mustMatch": "\"renotraits\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a renovation with two clients, and an architect who knows a trait of the second one"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: reads the list of the panel"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenotraitsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renotraits": true
-        },
-        "mustMatch": "\"renotraits\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a renovation with two clients, and an architect who knows a trait of the second one"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: reads the list of the panel"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenotraitsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renotraits": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renotraits": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "renotraits_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renotraits force (switch off): a trait the architect has learned is not in the panel True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"renotraits force (switch on): a trait the architect has learned is not in the panel True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"renotraits\":false": {
-        "match": [
-          "{\"renotraits\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renotraits\":true}"
-        ]
-      },
-      "\"renotraits\":true": {
-        "match": [
-          "{\"renotraits\":true}"
-        ],
-        "noMatch": [
-          "{\"renotraits\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renotraits result (switch off): would 79135=1, fixed 79136=0, errors 79137=0"
-        ],
-        "noMatch": [
-          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=0",
-          "renotraits result (switch off): would 79135=0, fixed 79136=0, errors 79137=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=0"
-        ],
-        "noMatch": [
-          "renotraits result (switch off): would 79135=1, fixed 79136=0, errors 79137=0",
-          "renotraits result (switch on): would 79135=1, fixed 79136=1, errors 79137=2",
-          "renotraits result (switch on): would 79135=1, fixed 79136=0, errors 79137=0"
-        ]
-      }
-    }
   }
 ]
