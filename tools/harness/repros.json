@@ -273863,5 +273863,1073 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "electricianshock-force",
+    "bug": "the test for a shock spares pregnant Sims and those with the Electrician reward, but the repair asks for the Singed moodlet first and never gets to that test. The reward text promises that such a Sim is never electrocuted by an electrical object again (docs/12191)",
+    "fix": "ts3fixes HomeRepairs.cs: electricianshock (default on, EA bug fix), docs/12191",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is singed, for example by an upgrade or before the reward was reached, and repairs an electrical object while the moodlet lasts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112900 up). on: 'verdict: FIXED' (fixed 112901 up). errors 112902 = 0.",
+    "switches": [
+      "electricianshock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a TV on the far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "electricianshock": false
+        },
+        "mustMatch": "\"electricianshock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Singed moodlet and a TV"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the NPC starts the repair with EA's own StartRepair, first with no electrical repairs on record, then with as many as the Electrician reward needs"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElectricianshockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "electricianshock": true
+        },
+        "mustMatch": "\"electricianshock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Singed moodlet and a TV"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the NPC starts the repair with EA's own StartRepair, first with no electrical repairs on record, then with as many as the Electrician reward needs"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ElectricianshockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "electricianshock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "electricianshock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "electricianshock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"electricianshock force (switch off): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"electricianshock force (switch on): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"electricianshock force (switch off): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"electricianshock force (switch on): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"electricianshock force (switch off): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"electricianshock force (switch on): a singed Sim starts to repair a TV: shock without the Electrician reward True, with it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"electricianshock\":false": {
+        "match": [
+          "{\"electricianshock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"electricianshock\":true}"
+        ]
+      },
+      "\"electricianshock\":true": {
+        "match": [
+          "{\"electricianshock\":true}"
+        ],
+        "noMatch": [
+          "{\"electricianshock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0"
+        ],
+        "noMatch": [
+          "electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0",
+          "electricianshock result (switch off): would 112900=0, fixed 112901=0, errors 112902=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0"
+        ],
+        "noMatch": [
+          "electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0",
+          "electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=2",
+          "electricianshock result (switch on): would 112900=1, fixed 112901=0, errors 112902=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonerepair-force",
+    "bug": "the repair tests of six objects let only service Sims and charmed Sims start on their own. The other 19 name Bonehilda too, and she is not a service Sim. EA's tuning gives her the motive to repair all six (docs/12191)",
+    "fix": "ts3fixes HomeRepairs.cs: bonerepair (default on, EA bug fix), docs/12191",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Bonehilda's coffin is in the house and one of the six objects breaks: she walks past it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112903 up). on: 'verdict: FIXED' (fixed 112904 up). errors 112905 = 0.",
+    "switches": [
+      "bonerepair"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a TV on the far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonerepair": false
+        },
+        "mustMatch": "\"bonerepair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a TV"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own test of the TV repair is asked for a broken TV: as an order, as the NPC's own choice, and as the own choice of the same NPC marked as Bonehilda"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonerepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonerepair": true
+        },
+        "mustMatch": "\"bonerepair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a TV"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own test of the TV repair is asked for a broken TV: as an order, as the NPC's own choice, and as the own choice of the same NPC marked as Bonehilda"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonerepairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonerepair": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonerepair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bonerepair_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bonerepair force (switch off): own choice to repair a broken TV: another Sim False, Bonehilda False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonerepair force (switch on): own choice to repair a broken TV: another Sim False, Bonehilda False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bonerepair force (switch off): own choice to repair a broken TV: another Sim False, Bonehilda False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bonerepair force (switch on): own choice to repair a broken TV: another Sim False, Bonehilda False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bonerepair force (switch off): own choice to repair a broken TV: another Sim False, Bonehilda False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bonerepair force (switch on): own choice to repair a broken TV: another Sim False, Bonehilda False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bonerepair\":false": {
+        "match": [
+          "{\"bonerepair\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonerepair\":true}"
+        ]
+      },
+      "\"bonerepair\":true": {
+        "match": [
+          "{\"bonerepair\":true}"
+        ],
+        "noMatch": [
+          "{\"bonerepair\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0"
+        ],
+        "noMatch": [
+          "bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0",
+          "bonerepair result (switch off): would 112903=0, fixed 112904=0, errors 112905=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=0"
+        ],
+        "noMatch": [
+          "bonerepair result (switch off): would 112903=1, fixed 112904=0, errors 112905=0",
+          "bonerepair result (switch on): would 112903=1, fixed 112904=1, errors 112905=2",
+          "bonerepair result (switch on): would 112903=1, fixed 112904=0, errors 112905=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "troughleak-force",
+    "bug": "a failed Auto-Fill upgrade starts a leak that only a repair ends, and a trough is never broken, so it cannot be repaired. The leak is saved with the lot and makes a new puddle each time one is mopped or dries (docs/12191)",
+    "fix": "ts3fixes HomeRepairs.cs: troughleak (default on, EA bug fix), docs/12191",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any failed Auto-Fill upgrade of a water trough (Pets). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112906 up). on: 'verdict: FIXED' (fixed 112907 up). errors 112908 = 0.",
+    "switches": [
+      "troughleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WaterTrough",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a water trough on the far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "troughleak": false
+        },
+        "mustMatch": "\"troughleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a leak is started at a water trough, as a failed upgrade does"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the leak makes all its puddles, they are mopped, and the leak's next step is run"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TroughleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "troughleak": true
+        },
+        "mustMatch": "\"troughleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a leak is started at a water trough, as a failed upgrade does"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the leak makes all its puddles, they are mopped, and the leak's next step is run"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TroughleakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "troughleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "troughleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "troughleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"troughleak force (switch off): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"troughleak force (switch on): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"troughleak force (switch off): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"troughleak force (switch on): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"troughleak force (switch off): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"troughleak force (switch on): all 4 puddles of a failed upgrade are made and mopped: the trough still leaks True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"troughleak\":false": {
+        "match": [
+          "{\"troughleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"troughleak\":true}"
+        ]
+      },
+      "\"troughleak\":true": {
+        "match": [
+          "{\"troughleak\":true}"
+        ],
+        "noMatch": [
+          "{\"troughleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "troughleak result (switch off): would 112906=1, fixed 112907=0, errors 112908=0"
+        ],
+        "noMatch": [
+          "troughleak result (switch on): would 112906=1, fixed 112907=1, errors 112908=0",
+          "troughleak result (switch off): would 112906=0, fixed 112907=0, errors 112908=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "troughleak result (switch on): would 112906=1, fixed 112907=1, errors 112908=0"
+        ],
+        "noMatch": [
+          "troughleak result (switch off): would 112906=1, fixed 112907=0, errors 112908=0",
+          "troughleak result (switch on): would 112906=1, fixed 112907=1, errors 112908=2",
+          "troughleak result (switch on): would 112906=1, fixed 112907=0, errors 112908=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botrepaironce-force",
+    "bug": "the repair action of the bots reports the finished repair twice. Each report sends the \"repaired\" event, plays the success sound, and with the Handy trait takes one break off the object's record (docs/12191)",
+    "fix": "ts3fixes HomeRepairs.cs: botrepaironce (default on, EA bug fix), docs/12191",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every repair by a bot with the HandiBot chip (Into the Future). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112909 up). on: 'verdict: FIXED' (fixed 112910 up). errors 112911 = 0.",
+    "switches": [
+      "botrepaironce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a TV on the far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepaironce": false
+        },
+        "mustMatch": "\"botrepaironce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Handy trait and a TV with 5 breaks on record"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's two calls at the end of a bot repair are made in EA's order, with that action at the head of the NPC's queue"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotrepaironceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepaironce": true
+        },
+        "mustMatch": "\"botrepaironce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Handy trait and a TV with 5 breaks on record"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's two calls at the end of a bot repair are made in EA's order, with that action at the head of the NPC's queue"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotrepaironceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepaironce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepaironce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botrepaironce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botrepaironce force (switch off): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botrepaironce force (switch on): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botrepaironce force (switch off): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botrepaironce force (switch on): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botrepaironce force (switch off): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botrepaironce force (switch on): one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> 3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botrepaironce\":false": {
+        "match": [
+          "{\"botrepaironce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botrepaironce\":true}"
+        ]
+      },
+      "\"botrepaironce\":true": {
+        "match": [
+          "{\"botrepaironce\":true}"
+        ],
+        "noMatch": [
+          "{\"botrepaironce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botrepaironce result (switch off): would 112909=1, fixed 112910=0, errors 112911=0"
+        ],
+        "noMatch": [
+          "botrepaironce result (switch on): would 112909=1, fixed 112910=1, errors 112911=0",
+          "botrepaironce result (switch off): would 112909=0, fixed 112910=0, errors 112911=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botrepaironce result (switch on): would 112909=1, fixed 112910=1, errors 112911=0"
+        ],
+        "noMatch": [
+          "botrepaironce result (switch off): would 112909=1, fixed 112910=0, errors 112911=0",
+          "botrepaironce result (switch on): would 112909=1, fixed 112910=1, errors 112911=2",
+          "botrepaironce result (switch on): would 112909=1, fixed 112910=0, errors 112911=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "handyself-force",
+    "bug": "the Handy trait gives the motive to repair and the shipped tuning advertises it on the repair actions, but the test of each action refuses every own choice that is not from a service Sim, a charmed Sim or Bonehilda. The motive can never lead to a repair (docs/12191)",
+    "fix": "ts3fixes HomeRepairs.cs: handyself (default on, EA bug fix), docs/12191",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Handy Sim at home with nothing to do and a broken object. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112912 up). on: 'verdict: FIXED' (fixed 112913 up). errors 112914 = 0.",
+    "switches": [
+      "handyself"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handyself": false
+        },
+        "mustMatch": "\"handyself\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim without the Handy trait who is at home and has a sink"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own test of the sink repair is asked for the broken sink as his own choice, without and with the Handy trait"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandyselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handyself": true
+        },
+        "mustMatch": "\"handyself\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim without the Handy trait who is at home and has a sink"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own test of the sink repair is asked for the broken sink as his own choice, without and with the Handy trait"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandyselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "handyself": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "handyself": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "handyself_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"handyself force (switch off): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"handyself force (switch on): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"handyself force (switch off): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"handyself force (switch on): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"handyself force (switch off): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"handyself force (switch on): own choice to repair the broken sink at home: without the Handy trait False, with it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"handyself\":false": {
+        "match": [
+          "{\"handyself\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"handyself\":true}"
+        ]
+      },
+      "\"handyself\":true": {
+        "match": [
+          "{\"handyself\":true}"
+        ],
+        "noMatch": [
+          "{\"handyself\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0"
+        ],
+        "noMatch": [
+          "handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0",
+          "handyself result (switch off): would 112912=0, fixed 112913=0, errors 112914=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=0"
+        ],
+        "noMatch": [
+          "handyself result (switch off): would 112912=1, fixed 112913=0, errors 112914=0",
+          "handyself result (switch on): would 112912=1, fixed 112913=1, errors 112914=2",
+          "handyself result (switch on): would 112912=1, fixed 112913=0, errors 112914=0"
+        ]
+      }
+    }
   }
 ]

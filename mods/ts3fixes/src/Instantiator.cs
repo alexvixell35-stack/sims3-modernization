@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kElectricianshock = true;  // ON by default (EA bug fix); electricianshock (docs/12191): a singed Sim with the Electrician reward, or a pregnant one, repairs without a second shock
+        [Tunable] public static bool kBonerepair = true;  // ON by default (EA bug fix); bonerepair (docs/12191): Bonehilda repairs the TV, stereo, wall speaker, jukebox, teleporter and research station too
+        [Tunable] public static bool kTroughleak = true;  // ON by default (EA bug fix); troughleak (docs/12191): the leak of a failed water trough upgrade ends with EA's own maximum of puddles
+        [Tunable] public static bool kBotrepaironce = true;  // ON by default (EA bug fix); botrepaironce (docs/12191): a HandiBot's repair counts once
+        [Tunable] public static bool kHandyself = true;  // ON by default (EA bug fix); handyself (docs/12191): Sims with the Handy trait repair broken objects at home by themselves, as EA's tuning says
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

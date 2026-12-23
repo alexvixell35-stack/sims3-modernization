@@ -195,6 +195,8 @@ namespace Ts3Fixes
         }
 
         // Asked for own choices only. True = EA's test runs as for an order, so its other conditions stay.
+        // A computer asks two things more of own choices, only for a laptop in the pocket: not on a lot where the Sim was not let
+        // in, and not at a night club. At his own home neither can be the case, so the Sim himself must be at home too.
         static bool HrpMay(Sim a, GameObject o, bool six)
         {
             int slot = kHrpHandy;
@@ -203,7 +205,7 @@ namespace Ts3Fixes
                 if (a == null || o == null || o.Repairable == null || !o.Repairable.Broken || a.IsPerformingAService) return false;
                 bool bone = a.SimDescription.IsBonehilda;
                 if (bone) slot = kHrpBone;
-                if (bone ? !six : !HrpHandy(a.HasTrait(TraitNames.Handy), a.LotHome != null && o.LotCurrent == a.LotHome, HrpOrdered(a))) return false;
+                if (bone ? !six : !HrpHandy(a.HasTrait(TraitNames.Handy), a.LotHome != null && o.LotCurrent == a.LotHome && a.LotCurrent == a.LotHome, HrpOrdered(a))) return false;
                 if (bone ? !HrpTry("bonerepair", kHrpBone) : !HrpTry("handyself", kHrpHandy)) return false;
                 PatchCounters()[slot + 1]++;
                 return true;
