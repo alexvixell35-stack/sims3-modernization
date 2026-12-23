@@ -474,6 +474,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLunacyWitness value="True" />
     <kMoonDialLight value="True" />
     <kHarvestMoonWish value="True" />
+    <kSkittishDogAnim value="True" />
+    <kSkittishMoonOnly value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

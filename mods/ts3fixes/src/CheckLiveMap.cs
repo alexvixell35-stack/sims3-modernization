@@ -1192,6 +1192,8 @@ namespace Ts3Fixes
                 case "skipwishsplit": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OldsJobHook), 0), EpLive(typeof(OldsKaraokeHook), 0)), EpLive(typeof(OldsSchoolHook), 0)), EpLive(typeof(OldsSphereHook), 0)), EpLive(typeof(OldsWishHook), 0));
                 case "skipworkstale": return EpLive(typeof(SkwHook), 1);
                 case "skivviestest": return EpLive(typeof(SkvHook), 0, "sSkvTrick", sSkvTrick, null);
+                case "skittishdoganim": return EpJoin(EpLive(typeof(MpRunHook), 0), EpLive(typeof(MpTestHook), 0));
+                case "skittishmoononly": return EpLive(typeof(MpTestHook), 0);
                 case "slavewakereason": return EpLive(typeof(SbSyncHook), 1, "sSbMaster", sSbMaster, null);
                 case "snackpaid": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CmfBuyHook), 0), EpLive(typeof(CmfFameHook), 0, "sCmfSim", sCmfSim, typeof(ulong))), EpLive(typeof(CmfFoodHook), 0)), EpLive(typeof(CmfStompHook), 0));
                 case "sneakcaughtlate": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TntCurfewHook), 0), EpLive(typeof(TntLeaveHook), 0)), EpLive(typeof(TntPoliceHook), 1)), EpLive(typeof(TntPostHook), 0)), EpLive(typeof(TntSneakHook), 0));

@@ -468,6 +468,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kLunacyWitness = true;  // ON by default (EA bug fix); lunacywitness (docs/6705): Sims nearby react to a lunacy freak-out
         [Tunable] public static bool kMoonDialLight = true;  // ON by default (EA bug fix); moondiallight (docs/6705): a placed or reset moon dial has tonight's brightness at once
         [Tunable] public static bool kHarvestMoonWish = true;  // ON by default (EA bug fix); harvestmoonwish (docs/6705): the wish Harvest a Plant During a Full Moon is fulfilled by harvesting
+        [Tunable] public static bool kSkittishDogAnim = true;  // ON by default (EA bug fix); skittishdoganim (docs/6703): a frightened dog plays the clip for its own age and size
+        [Tunable] public static bool kSkittishMoonOnly = true;  // ON by default (EA bug fix); skittishmoononly (docs/6703): cats and dogs are skittish about the full moon only on a full-moon night
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

@@ -151,6 +151,7 @@ namespace Ts3Agent
             RegisterForceOppItems(); // ForceOppItemsHandlers.cs, repros oppphotocount-force, oppstaylateagain-force, oppdoubleall-force, oppcheapest-force (docs/12297)
             RegisterForceBonehilda(); // ForceBonehildaHandlers.cs, repros bonehildastayin-force, bonehildadismiss-force, bonehildaorphan-force, bonehildasituation-force (docs/6801)
             RegisterForceMoonSmall(); // ForceMoonSmallHandlers.cs, repros lunacywitness-force, moondiallight-force, harvestmoonwish-force (docs/6705)
+            RegisterForceMoonPets(); // ForceMoonPetsHandlers.cs, repros skittishdoganim-force, skittishmoononly-force (docs/6703)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

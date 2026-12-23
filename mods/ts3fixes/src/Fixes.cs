@@ -851,6 +851,7 @@ namespace Ts3Fixes
             ApplyWoohooEnd();          // WoohooEnd.cs (docs/12299): caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset; always patched, switches read per call
             ApplyBonehilda();          // Bonehilda.cs (docs/6801): bonehildastayin, bonehildadismiss, bonehildaorphan, bonehildasituation; hooks only when on at load
             ApplyMoonSmall();          // MoonSmall.cs (docs/6705): lunacywitness, moondiallight, harvestmoonwish; hooks only when on at load
+            ApplyMoonPets();           // MoonPets.cs (docs/6703): skittishdoganim, skittishmoononly; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2278,6 +2279,7 @@ namespace Ts3Fixes
         // [116493-116502] bedtakenover / woohoosleepowner / partnerbed (BedTakeover.cs, docs/12303; block 116493-116522): would / fixed / errors each; 116496 = of the fixed, at world load
         // [57020-57031] bonehildastayin / bonehildadismiss / bonehildaorphan / bonehildasituation (Bonehilda.cs, docs/6801; block 57020-57039): would / fixed / errors each, in that order.
         // [56100-56108] lunacywitness / moondiallight / harvestmoonwish (MoonSmall.cs, docs/6705; block 56100-56119): would / fixed / errors each, in that order.
+        // [56060-56065] skittishdoganim / skittishmoononly (MoonPets.cs, docs/6703; block 56060-56079): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3474,6 +3476,8 @@ namespace Ts3Fixes
                 case "lunacywitness": return Instantiator.kLunacyWitness;  // MoonSmall.cs (docs/6705): Sims nearby react to a lunacy freak-out, ON (EA bug fix)
                 case "moondiallight": return Instantiator.kMoonDialLight;  // MoonSmall.cs (docs/6705): a placed or reset moon dial has tonight's brightness at once, ON (EA bug fix)
                 case "harvestmoonwish": return Instantiator.kHarvestMoonWish;  // MoonSmall.cs (docs/6705): the wish Harvest a Plant During a Full Moon is fulfilled by harvesting, ON (EA bug fix)
+                case "skittishdoganim": return Instantiator.kSkittishDogAnim;  // MoonPets.cs (docs/6703): a frightened dog plays the clip for its own age and size, ON (EA bug fix)
+                case "skittishmoononly": return Instantiator.kSkittishMoonOnly;  // MoonPets.cs (docs/6703): cats and dogs are skittish about the full moon only on a full-moon night, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
