@@ -270679,6 +270679,165 @@
     ]
   },
   {
+    "id": "foreignvisitdup-force",
+    "bug": "ForeignVisitorsSituation.UnpackForeignVisitors unpacks an invited foreign friend with no test whether a description with that id is already in the world: a duplicate Sim with the same id (docs/2753)",
+    "fix": "ts3fixes ForeignVisitDup.cs: foreignvisitdup (default on), docs/2753",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: UnpackForeignVisitors loops GuestMiniDescriptions and calls UnpackSimAndUpdateRel on each (UnpackSim always builds a new SimDescription with the MiniSim's id); no branch tests SimDescription.Find or Instantiated, so there is no fallback that avoids the second copy. The force step does not wait for a real invite to collide: it builds a MiniSimDescription (EA's private constructor, never registered in the MiniSim table) with the id of an NPC who is in the world, puts it in a throw-away guest MiniSim list and runs the hook's guard step on it. EA's unpack itself is not run (off it would make the duplicate): off must leave the MiniSim in the list EA unpacks, on must take it out and put the NPC's own description in the guest list. Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28840 up; on fixed 28841 up; errors 28842 = 0.",
+    "switches": [
+      "foreignvisitdup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisitdup": false
+        },
+        "mustMatch": "\"foreignvisitdup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: a throw-away guest MiniSim with the id of an NPC who is in the world, then the guard step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisitdup": true
+        },
+        "mustMatch": "\"foreignvisitdup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: a throw-away guest MiniSim with the id of an NPC who is in the world, then the guard step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisitdup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignvisitdup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"foreignvisitdup\":false": {
+        "match": [
+          "{\"foreignvisitdup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisitdup\":true}"
+        ]
+      },
+      "\"foreignvisitdup\":true": {
+        "match": [
+          "{\"foreignvisitdup\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignvisitdup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreignvisitdup result (switch off): would 28840=1, fixed 28841=0, errors 28842=0"
+        ],
+        "noMatch": [
+          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=0",
+          "foreignvisitdup result (switch off): would 28840=0, fixed 28841=0, errors 28842=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=0"
+        ],
+        "noMatch": [
+          "foreignvisitdup result (switch off): would 28840=1, fixed 28841=0, errors 28842=0",
+          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=2",
+          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=0, errors 28842=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,164 +274022,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "foreignvisitdup-force",
-    "bug": "ForeignVisitorsSituation.UnpackForeignVisitors unpacks an invited foreign friend with no test whether a description with that id is already in the world: a duplicate Sim with the same id (docs/2753)",
-    "fix": "ts3fixes ForeignVisitDup.cs: foreignvisitdup (default on), docs/2753",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: UnpackForeignVisitors loops GuestMiniDescriptions and calls UnpackSimAndUpdateRel on each (UnpackSim always builds a new SimDescription with the MiniSim's id); no branch tests SimDescription.Find or Instantiated, so there is no fallback that avoids the second copy. The force step does not wait for a real invite to collide: it builds a MiniSimDescription (EA's private constructor, never registered in the MiniSim table) with the id of an NPC who is in the world, puts it in a throw-away guest MiniSim list and runs the hook's guard step on it. EA's unpack itself is not run (off it would make the duplicate): off must leave the MiniSim in the list EA unpacks, on must take it out and put the NPC's own description in the guest list. Nothing in the world changes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28840 up; on fixed 28841 up; errors 28842 = 0.",
-    "switches": [
-      "foreignvisitdup"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignvisitdup": false
-        },
-        "mustMatch": "\"foreignvisitdup\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 1,
-        "note": "off arm: a throw-away guest MiniSim with the id of an NPC who is in the world, then the guard step"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1,
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignvisitdup": true
-        },
-        "mustMatch": "\"foreignvisitdup\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 1,
-        "note": "on arm: a throw-away guest MiniSim with the id of an NPC who is in the world, then the guard step"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignVisitDupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1,
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignvisitdup": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignvisitdup": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"foreignvisitdup force (switch off): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=True, existing description used=False, list put back=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"result\": \"foreignvisitdup force (switch on): rows=True, guest MiniSim of an NPC already in the world: left for EA's unpack=False, existing description used=True, list put back=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"foreignvisitdup\":false": {
-        "match": [
-          "{\"foreignvisitdup\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"foreignvisitdup\":true}"
-        ]
-      },
-      "\"foreignvisitdup\":true": {
-        "match": [
-          "{\"foreignvisitdup\":true}"
-        ],
-        "noMatch": [
-          "{\"foreignvisitdup\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "foreignvisitdup result (switch off): would 28840=1, fixed 28841=0, errors 28842=0"
-        ],
-        "noMatch": [
-          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=0",
-          "foreignvisitdup result (switch off): would 28840=0, fixed 28841=0, errors 28842=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=0"
-        ],
-        "noMatch": [
-          "foreignvisitdup result (switch off): would 28840=1, fixed 28841=0, errors 28842=0",
-          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=1, errors 28842=2",
-          "foreignvisitdup result (switch on): would 28840=1, fixed 28841=0, errors 28842=0"
-        ]
-      }
-    }
   }
 ]
