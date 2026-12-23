@@ -1920,6 +1920,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBunkMakeBedHousehold value="True" />
     <kWorkPushRetry value="True" />
     <kWorkTripMeasure value="True" />
+    <kBuffPauseLeak value="True" />
     <kBarCloseOrphan value="True" />
     <kAntiTvOrder value="True" />
     <kSprinklerBasement value="True" />

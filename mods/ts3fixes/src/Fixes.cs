@@ -680,6 +680,7 @@ namespace Ts3Fixes
             ApplyWorkPushRetry();      // WorkPushRetry.cs (docs/2816): workpushretry, ON; swaps Occupation.CreateGoToWorkHandle only when on at load
             ApplyWorkTripMeasure();    // WorkTripMeasure.cs (docs/2817): worktripmeasure, ON; swaps Career.get_AverageTimeToReachWork, Occupation.CreateGoToWorkHandle, Career.UpdateHistoryOfTimeTakeToReachWork only when on at load
             ApplyRoleCut();            // docs/12130 (RoleCut.cs): rolecutarrive / rolecutagain, ON; no hook of their own (UnseenFallback's), world-load reset only
+            ApplyBuffPauseLeak();  // BuffPauseLeak.cs (docs/2135): buffpauseleak, ON (restores EA intent); handlers / hooks only when on at load
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
@@ -2219,6 +2220,7 @@ namespace Ts3Fixes
         // [88040-88045] skillreturn / baitremember (SkillReturn.cs, docs/10102; block 88040-88059): would / fixed / errors each, in that order.
         // [116163-116168] babymachineleft / mealguestleft (CalledOff.cs, docs/12285; block 116163-116192): would / fixed / errors each, in that order.
         // [116193-116207] recyclerummagereset / futurerummagecancel / homeworkhelp (second part) / playlistkeep / nanitejarleak (RummageAgain.cs, docs/12286; block 116193-116222): would / fixed / errors each, in that order.
+        // [28860-28863] buffpauseleak (BuffPauseLeak.cs, docs/2135): would (switch off) / unpaused in Cleanup / unpaused at world load / errors.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3430,6 +3432,7 @@ namespace Ts3Fixes
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
                 case "rolecutarrive": return Instantiator.kRoleCutArrive;  // RoleCut.cs (docs/12130): a cut plan of an unseen role Sim is recovered at the workplace lot's arrival places, ON
                 case "rolecutagain": return Instantiator.kRoleCutAgain;  // RoleCut.cs: when that found nothing, the next plan there gets the seen-NPC limit once per 6 sim-hours, ON
+                case "buffpauseleak": return Instantiator.kBuffPauseLeak;  // BuffPauseLeak.cs (docs/2135): MartialArts.Meditate and Sphinx.Plead pause a buff timer (Meditative Focus, Mummy's Curse) and unpause it only at the end of Run; a reset or a load mid-interaction leaves it frozen; Cleanup and a world-load step unpause it, ON (restores EA intent)
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "worktripmeasure": return Instantiator.kWorkTripMeasure;  // WorkTripMeasure.cs (docs/2817): go-to-work push lead = max(EA mean, measured push-to-enter), capped at the show-up-early window - 5 min, ON
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
