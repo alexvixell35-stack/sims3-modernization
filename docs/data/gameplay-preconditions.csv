@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+loungenapsleep_force,ForceNapSleepHandlers,Live,"none: a Sim of the played household takes real naps on a lounge chair and a rocking chair made for the test (whole, cancelled in the queue on screen, reset); needs are set, the chairs are removed (docs/12314 repro and save test)",stress,,handler,none
+rocknapdone_force,ForceNapSleepHandlers,Live,"none: as loungenapsleep_force, one rocking chair nap cancelled after a Sim minute and one whole nap (docs/12314 repro)",stress,,handler,none
