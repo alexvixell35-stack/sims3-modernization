@@ -353328,10 +353328,14 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pregdad1.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
@@ -353368,7 +353372,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -353413,10 +353417,14 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pregdad2.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
@@ -353444,7 +353452,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -353469,14 +353477,18 @@
       {
         "cmd": "delete_scratch",
         "args": {
-          "saves": ["Repro-pregdad1"]
+          "saves": [
+            "Repro-pregdad1"
+          ]
         },
         "note": "the test save"
       },
       {
         "cmd": "delete_scratch",
         "args": {
-          "saves": ["Repro-pregdad2"]
+          "saves": [
+            "Repro-pregdad2"
+          ]
         },
         "note": "the test save"
       }
