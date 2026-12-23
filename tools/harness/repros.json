@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "loftbedgone-force",
+    "bug": "BunkBedContainer hangs itself into Route.AboutToPlanCallback, which every route plan in town runs through, and into the slot checks of its neighbours. Dispose takes none of it back, and RemoveFromWorld even adds it again (docs/8703)",
+    "fix": "ts3fixes LoftBeds.cs: loftbedgone (default on, EA bug fix), docs/8703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sell a loft bed, put it into the family inventory or load another game: until the game is closed, every route of a child or toddler in town asks the bed that is gone. The bed has no lot then, so this can end in a script error and a failed route. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74090 up). on: 'verdict: FIXED' (fixed 74091 up). errors 74092 = 0.",
+    "switches": [
+      "loftbedgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedgone": false
+        },
+        "mustMatch": "\"loftbedgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: a loft bed on the lot of an NPC"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: sells it"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoftbedgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedgone": true
+        },
+        "mustMatch": "\"loftbedgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: a loft bed on the lot of an NPC"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: sells it"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoftbedgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loftbedgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"loftbedgone\":false": {
+        "match": [
+          "{\"loftbedgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loftbedgone\":true}"
+        ]
+      },
+      "\"loftbedgone\":true": {
+        "match": [
+          "{\"loftbedgone\":true}"
+        ],
+        "noMatch": [
+          "{\"loftbedgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loftbedgone result (switch off): would 74090=1, fixed 74091=0, errors 74092=0"
+        ],
+        "noMatch": [
+          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=0",
+          "loftbedgone result (switch off): would 74090=0, fixed 74091=0, errors 74092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=0"
+        ],
+        "noMatch": [
+          "loftbedgone result (switch off): would 74090=1, fixed 74091=0, errors 74092=0",
+          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=2",
+          "loftbedgone result (switch on): would 74090=1, fixed 74091=0, errors 74092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "loftbedslotcheck-force",
+    "bug": "BunkBedContainer.IsSlotUnobstructedCallback ends every slot check with SyncSubObjects, which also takes all callbacks of the bed down and builds them again (docs/8703)",
+    "fix": "ts3fixes LoftBeds.cs: loftbedslotcheck (default on, performance, same answers), docs/8703",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A bedroom with a loft bed: every test whether a desk, a chair or a dresser within 5 m can be reached looks at all objects in 5 m, at every routing slot of each, and rebuilds the static delegate lists. Autonomy asks this for every such object of every Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74093 up). on: 'verdict: FIXED' (fixed 74094 up). errors 74095 = 0.",
+    "switches": [
+      "loftbedslotcheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedslotcheck": false
+        },
+        "mustMatch": "\"loftbedslotcheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: a loft bed on the lot of an NPC"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one slot check next to it"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoftbedslotcheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedslotcheck": true
+        },
+        "mustMatch": "\"loftbedslotcheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: a loft bed on the lot of an NPC"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one slot check next to it"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoftbedslotcheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedslotcheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loftbedslotcheck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loftbedslotcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"loftbedslotcheck\":false": {
+        "match": [
+          "{\"loftbedslotcheck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loftbedslotcheck\":true}"
+        ]
+      },
+      "\"loftbedslotcheck\":true": {
+        "match": [
+          "{\"loftbedslotcheck\":true}"
+        ],
+        "noMatch": [
+          "{\"loftbedslotcheck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loftbedslotcheck result (switch off): would 74093=1, fixed 74094=0, errors 74095=0"
+        ],
+        "noMatch": [
+          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=0",
+          "loftbedslotcheck result (switch off): would 74093=0, fixed 74094=0, errors 74095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=0"
+        ],
+        "noMatch": [
+          "loftbedslotcheck result (switch off): would 74093=1, fixed 74094=0, errors 74095=0",
+          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=2",
+          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=0, errors 74095=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "loftbedgone-force",
-    "bug": "BunkBedContainer hangs itself into Route.AboutToPlanCallback, which every route plan in town runs through, and into the slot checks of its neighbours. Dispose takes none of it back, and RemoveFromWorld even adds it again (docs/8703)",
-    "fix": "ts3fixes LoftBeds.cs: loftbedgone (default on, EA bug fix), docs/8703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Sell a loft bed, put it into the family inventory or load another game: until the game is closed, every route of a child or toddler in town asks the bed that is gone. The bed has no lot then, so this can end in a script error and a failed route. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74090 up). on: 'verdict: FIXED' (fixed 74091 up). errors 74092 = 0.",
-    "switches": [
-      "loftbedgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedgone": false
-        },
-        "mustMatch": "\"loftbedgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "off arm: a loft bed on the lot of an NPC"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "off arm: sells it"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoftbedgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedgone": true
-        },
-        "mustMatch": "\"loftbedgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "on arm: a loft bed on the lot of an NPC"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "on arm: sells it"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoftbedgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "loftbedgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"loftbedgone force (switch off): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"loftbedgone force (switch on): the bed was a loft bed True, the sold bed is still asked at every route plan True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"loftbedgone\":false": {
-        "match": [
-          "{\"loftbedgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"loftbedgone\":true}"
-        ]
-      },
-      "\"loftbedgone\":true": {
-        "match": [
-          "{\"loftbedgone\":true}"
-        ],
-        "noMatch": [
-          "{\"loftbedgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "loftbedgone result (switch off): would 74090=1, fixed 74091=0, errors 74092=0"
-        ],
-        "noMatch": [
-          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=0",
-          "loftbedgone result (switch off): would 74090=0, fixed 74091=0, errors 74092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=0"
-        ],
-        "noMatch": [
-          "loftbedgone result (switch off): would 74090=1, fixed 74091=0, errors 74092=0",
-          "loftbedgone result (switch on): would 74090=1, fixed 74091=1, errors 74092=2",
-          "loftbedgone result (switch on): would 74090=1, fixed 74091=0, errors 74092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "loftbedslotcheck-force",
-    "bug": "BunkBedContainer.IsSlotUnobstructedCallback ends every slot check with SyncSubObjects, which also takes all callbacks of the bed down and builds them again (docs/8703)",
-    "fix": "ts3fixes LoftBeds.cs: loftbedslotcheck (default on, performance, same answers), docs/8703",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A bedroom with a loft bed: every test whether a desk, a chair or a dresser within 5 m can be reached looks at all objects in 5 m, at every routing slot of each, and rebuilds the static delegate lists. Autonomy asks this for every such object of every Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74093 up). on: 'verdict: FIXED' (fixed 74094 up). errors 74095 = 0.",
-    "switches": [
-      "loftbedslotcheck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedslotcheck": false
-        },
-        "mustMatch": "\"loftbedslotcheck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "off arm: a loft bed on the lot of an NPC"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs one slot check next to it"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoftbedslotcheckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedslotcheck": true
-        },
-        "mustMatch": "\"loftbedslotcheck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 6,
-        "note": "on arm: a loft bed on the lot of an NPC"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs one slot check next to it"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoftbedslotcheckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedslotcheck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "loftbedslotcheck": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "loftbedslotcheck_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"loftbedslotcheck force (switch off): one slot check, nothing moved: the list of neighbours is built again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"loftbedslotcheck force (switch on): one slot check, nothing moved: the list of neighbours is built again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"loftbedslotcheck\":false": {
-        "match": [
-          "{\"loftbedslotcheck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"loftbedslotcheck\":true}"
-        ]
-      },
-      "\"loftbedslotcheck\":true": {
-        "match": [
-          "{\"loftbedslotcheck\":true}"
-        ],
-        "noMatch": [
-          "{\"loftbedslotcheck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "loftbedslotcheck result (switch off): would 74093=1, fixed 74094=0, errors 74095=0"
-        ],
-        "noMatch": [
-          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=0",
-          "loftbedslotcheck result (switch off): would 74093=0, fixed 74094=0, errors 74095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=0"
-        ],
-        "noMatch": [
-          "loftbedslotcheck result (switch off): would 74093=1, fixed 74094=0, errors 74095=0",
-          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=1, errors 74095=2",
-          "loftbedslotcheck result (switch on): would 74093=1, fixed 74094=0, errors 74095=0"
-        ]
-      }
-    }
   }
 ]
