@@ -488,7 +488,7 @@ namespace Ts3Agent
 
         // ---- picnictable ---------------------------------------------------------------------------------------------------
 
-        static void SfifInternal(PicnicBasket b, string method) { typeof(PicnicBasket).GetMethod(method, kSfifAll, null, Type.EmptyTypes, null).Invoke(b, null); }
+        static void SfifInternal(PicnicBasket b, string method) { ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), b, typeof(PicnicBasket).GetMethod(method, kSfifAll, null, Type.EmptyTypes, null)))(); }  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
 
         // A served basket as EA's own picnic order makes it; on a table when there is one.
         static PicnicBasket SfifBasket(GameObject at, Vector3 p, PicnicTable table)
