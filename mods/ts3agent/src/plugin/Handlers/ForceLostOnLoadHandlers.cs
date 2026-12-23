@@ -215,13 +215,12 @@ namespace Ts3Agent
                     if (sFloLot == null || sFloLot.IsWorldLot || sFloLot.ResortManager != null) throw new McpException("the active Sim is not on a lot without a resort");
                     foreach (Lot l in LotManager.AllLots) if (l.ResortManager != null && l.GetObjects<IWeddingArch>().Length > 0) throw new McpException("a real resort with an arch is in this world");
                     GameObject arch = null;
-                    foreach (string n in new string[] { "WeddingArch", "weddingArch", "ArchWedding" })
+                    foreach (string n in new string[] { "weddingArchTraditional", "weddingArchModern" })
                     {
-                        GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                        GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, ProductVersion.EP4) as GameObject;
                         if (g is IWeddingArch) { arch = g; break; }
                         if (g != null) g.Destroy();
                     }
-                    if (arch == null) arch = GlobalFunctions.CreateObjectOutOfWorld("WeddingArch", "Sims3.Gameplay.Objects.Decorations.WeddingArch", null) as GameObject;
                     sFloArch = arch;
                     if (!(arch is IWeddingArch)) throw new McpException("no wedding arch");
                     if (!GlobalFunctions.PlaceAtGoodLocation(arch, new World.FindGoodLocationParams(Sim.ActiveActor.Position), false)) throw new McpException("no place for the arch");
