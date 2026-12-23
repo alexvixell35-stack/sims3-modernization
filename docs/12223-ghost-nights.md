@@ -45,5 +45,7 @@ The one number that is ours is the hour between two calls home (`kGntRepeatHours
 
 ## Repros
 
+First run in game: no verdict for any of the three. `protectedcoward-force` took a Sim who could not get the Coward trait; the step now takes out what excludes it, or one trait when all places are taken, and gives it back at the end. In the other two the game stood still for 8.6 and 14.1 s while it answered the switch step, longer than the 8 s the harness waits. The samples of the first 0.6 s show the game's garbage collector, started by a request for a large block, most likely the test agent's own answer; what filled the rest was not sampled; none of this branch's test steps had run. Those steps now wait up to 60 s.
+
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.

@@ -292213,7 +292213,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -292222,7 +292223,8 @@
         },
         "mustMatch": "\"ghosthomeagain\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292246,7 +292248,8 @@
           "speed": "fast"
         },
         "waitS": 90,
-        "note": "more than a game hour: with the switch on the next call comes and he goes home"
+        "note": "more than a game hour: with the switch on the next call comes and he goes home",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -292254,7 +292257,8 @@
           "speed": "normal"
         },
         "waitS": 1,
-        "note": "normal speed again"
+        "note": "normal speed again",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292273,7 +292277,8 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
+        "note": "off arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292290,7 +292295,8 @@
         },
         "mustMatch": "\"ghosthomeagain\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292314,7 +292320,8 @@
           "speed": "fast"
         },
         "waitS": 90,
-        "note": "more than a game hour: with the switch on the next call comes and he goes home"
+        "note": "more than a game hour: with the switch on the next call comes and he goes home",
+        "timeoutS": 60
       },
       {
         "cmd": "set_speed",
@@ -292322,7 +292329,8 @@
           "speed": "normal"
         },
         "waitS": 1,
-        "note": "normal speed again"
+        "note": "normal speed again",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292341,7 +292349,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "note": "on arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "ghosthomeagain_force",
@@ -292356,7 +292365,8 @@
         "args": {
           "ghosthomeagain": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
@@ -292449,7 +292459,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -292458,7 +292469,8 @@
         },
         "mustMatch": "\"protectedcoward\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "protectedcoward_force",
@@ -292493,7 +292505,8 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
+        "note": "off arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "protectedcoward_force",
@@ -292510,7 +292523,8 @@
         },
         "mustMatch": "\"protectedcoward\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "protectedcoward_force",
@@ -292545,7 +292559,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "note": "on arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "protectedcoward_force",
@@ -292560,7 +292575,8 @@
         "args": {
           "protectedcoward": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
@@ -292653,7 +292669,8 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "daytime, Sims instantiated",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -292662,7 +292679,8 @@
         },
         "mustMatch": "\"gnomehauntload\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "gnomehauntload_force",
@@ -292697,7 +292715,8 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
+        "note": "off arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "gnomehauntload_force",
@@ -292714,7 +292733,8 @@
         },
         "mustMatch": "\"gnomehauntload\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "gnomehauntload_force",
@@ -292749,7 +292769,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "note": "on arm counters (also written to ts3native.log)",
+        "timeoutS": 60
       },
       {
         "cmd": "gnomehauntload_force",
@@ -292764,7 +292785,8 @@
         "args": {
           "gnomehauntload": true
         },
-        "note": "switch back to the default"
+        "note": "switch back to the default",
+        "timeoutS": 60
       }
     ],
     "cleanup": [
