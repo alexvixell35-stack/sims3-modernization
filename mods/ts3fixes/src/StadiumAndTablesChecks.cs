@@ -5,17 +5,17 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object CampusgameCheck(string what) { return GstCheck("campusgame", what, kGstGame); }
-        public static object CampussoundCheck(string what) { return GstCheck("campussound", what, kGstSound); }
-        public static object ConcertopenCheck(string what) { return GstCheck("concertopen", what, kGstConcert); }
-        public static object JuicepongwinCheck(string what) { return GstCheck("juicepongwin", what, kGstPong); }
-        public static object ArcadetablefxCheck(string what) { return GstCheck("arcadetablefx", what, kGstFx); }
-        public static object ArcadetabletimeCheck(string what) { return GstCheck("arcadetabletime", what, kGstTime); }
-        public static object PoolblockedCheck(string what) { return GstCheck("poolblocked", what, kGstBall); }
-        public static object PoolrefusedCheck(string what) { return GstCheck("poolrefused", what, kGstRefused); }
+        public static object CampusgameCheck(string what) { return GstqCheck("campusgame", what, kGstqGame); }
+        public static object CampussoundCheck(string what) { return GstqCheck("campussound", what, kGstqSound); }
+        public static object ConcertopenCheck(string what) { return GstqCheck("concertopen", what, kGstqConcert); }
+        public static object JuicepongwinCheck(string what) { return GstqCheck("juicepongwin", what, kGstqPong); }
+        public static object ArcadetablefxCheck(string what) { return GstqCheck("arcadetablefx", what, kGstqFx); }
+        public static object ArcadetabletimeCheck(string what) { return GstqCheck("arcadetabletime", what, kGstqTime); }
+        public static object PoolblockedCheck(string what) { return GstqCheck("poolblocked", what, kGstqBall); }
+        public static object PoolrefusedCheck(string what) { return GstqCheck("poolrefused", what, kGstqRefused); }
 
         // would / fixed / errors are three slots in a row
-        static object GstCheck(string sw, string what, int would)
+        static object GstqCheck(string sw, string what, int would)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn(sw);
@@ -27,7 +27,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = GstOpen(true, false, false, false) && GstOpen(true, true, true, false) && GstOpen(true, true, false, true) && !GstOpen(true, true, false, false) && !GstOpen(false, true, true, true) && !GstNoise(false, false) && GstNoise(true, false) && GstNoise(false, true) && GstGivesUp(true, 3, false) && !GstGivesUp(true, 2, false) && !GstGivesUp(false, 3, false) && !GstGivesUp(true, 3, true);
+            bool rows = GstqOpen(true, false, false, false) && GstqOpen(true, true, true, false) && GstqOpen(true, true, false, true) && !GstqOpen(true, true, false, false) && !GstqOpen(false, true, true, true) && !GstqNoise(false, false) && GstqNoise(true, false) && GstqNoise(false, true) && GstqGivesUp(true, 3, false) && !GstqGivesUp(true, 2, false) && !GstqGivesUp(false, 3, false) && !GstqGivesUp(true, 3, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

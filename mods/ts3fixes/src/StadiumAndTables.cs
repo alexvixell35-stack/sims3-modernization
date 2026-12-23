@@ -29,189 +29,189 @@ namespace Ts3Fixes
     //   poolrefused      [104141-104143] pool: a player who never comes is not waited for
     public static partial class Fixes
     {
-        const int kGstGame = 104120, kGstSound = 104123, kGstConcert = 104126, kGstPong = 104129, kGstFx = 104132, kGstTime = 104135, kGstBall = 104138, kGstRefused = 104141;
-        const BindingFlags kGstAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kGstqGame = 104120, kGstqSound = 104123, kGstqConcert = 104126, kGstqPong = 104129, kGstqFx = 104132, kGstqTime = 104135, kGstqBall = 104138, kGstqRefused = 104141;
+        const BindingFlags kGstqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        // For a change that can fail: counts only "would" (switch off). GstDone counts fixed, or an error when the changed state
+        // For a change that can fail: counts only "would" (switch off). GstqDone counts fixed, or an error when the changed state
         // read back is not there.
-        static bool GstTry(string sw, int would)
+        static bool GstqTry(string sw, int would)
         {
             if (ShortcutOn(sw)) return true;
             PatchCounters()[would]++;
             return false;
         }
 
-        static void GstDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+        static void GstqDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
 
-        static bool GstHave(string sw, object m, string name)
+        static bool GstqHave(string sw, object m, string name)
         {
             if (m != null) return true;
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
 
-        static readonly Type sGstSport = typeof(Stadium).GetNestedType("PlayCollegiateSport", kGstAll), sGstPong = typeof(PingPongTable).GetNestedType("PlayJuicePong", kGstAll),
-            sGstArcade = typeof(CocktailTableArcadeMachine).GetNestedType("PlayGame", kGstAll), sGstPool = typeof(PoolTable).GetNestedType("PlayPool", kGstAll), sGstPoolWith = typeof(PoolTable).GetNestedType("PlayPoolWith", kGstAll);
-        static readonly string[] kGstSame = { "kDaysToPlayGame", "kGameStartTime", "kGameKickoffMinutes", "kGameLength" };  // EA has the four under the same names in both classes
-        static readonly FieldInfo[] sGstPro = GstFields(typeof(ProSports)), sGstCampus = GstFields(sGstSport);
-        static readonly FieldInfo sGstShow = typeof(Stadium).GetField("mShowType", kGstAll), sGstScore = typeof(Stadium).GetField("mGameScoreHandle", kGstAll),
-            sGstSwapped = sGstPong == null ? null : sGstPong.GetField("mSwapped", kGstAll), sGstScoreX = sGstPong == null ? null : sGstPong.GetField("ScoreX", kGstAll), sGstScoreY = sGstPong == null ? null : sGstPong.GetField("ScoreY", kGstAll),
-            sGstMaterials = typeof(CocktailTableArcadeMachine).GetField("kMaterialStates", kGstAll), sGstState = typeof(CocktailTableArcadeMachine).GetField("mCurrentScreenState", kGstAll),
-            sGstPassed = typeof(CocktailTableArcadeMachine).GetField("mGameTimePassed", kGstAll), sGstSeats = typeof(CocktailTableArcadeMachine).GetField("mPlayers", kGstAll),
-            sGstShooter = typeof(PoolTable).GetField("mCurrentShooter", kGstAll), sGstFailed = typeof(PoolTable).GetField("mFailedShots", kGstAll), sGstExpected = typeof(PoolTable).GetField("mExpectedPlayers", kGstAll);
-        static readonly FieldInfo sGstSeatSim = sGstSeats == null ? null : sGstSeats.FieldType.GetElementType().GetField("Player", kGstAll);
-        static readonly MethodInfo sGstEndSound = typeof(Stadium).GetMethod("EndGameSounds", kGstAll), sGstUnregister = typeof(PoolTable).GetMethod("UnregisterSim", kGstAll);
+        static readonly Type sGstqSport = typeof(Stadium).GetNestedType("PlayCollegiateSport", kGstqAll), sGstqPong = typeof(PingPongTable).GetNestedType("PlayJuicePong", kGstqAll),
+            sGstqArcade = typeof(CocktailTableArcadeMachine).GetNestedType("PlayGame", kGstqAll), sGstqPool = typeof(PoolTable).GetNestedType("PlayPool", kGstqAll), sGstqPoolWith = typeof(PoolTable).GetNestedType("PlayPoolWith", kGstqAll);
+        static readonly string[] kGstqSame = { "kDaysToPlayGame", "kGameStartTime", "kGameKickoffMinutes", "kGameLength" };  // EA has the four under the same names in both classes
+        static readonly FieldInfo[] sGstqPro = GstqFields(typeof(ProSports)), sGstqCampus = GstqFields(sGstqSport);
+        static readonly FieldInfo sGstqShow = typeof(Stadium).GetField("mShowType", kGstqAll), sGstqScore = typeof(Stadium).GetField("mGameScoreHandle", kGstqAll),
+            sGstqSwapped = sGstqPong == null ? null : sGstqPong.GetField("mSwapped", kGstqAll), sGstqScoreX = sGstqPong == null ? null : sGstqPong.GetField("ScoreX", kGstqAll), sGstqScoreY = sGstqPong == null ? null : sGstqPong.GetField("ScoreY", kGstqAll),
+            sGstqMaterials = typeof(CocktailTableArcadeMachine).GetField("kMaterialStates", kGstqAll), sGstqState = typeof(CocktailTableArcadeMachine).GetField("mCurrentScreenState", kGstqAll),
+            sGstqPassed = typeof(CocktailTableArcadeMachine).GetField("mGameTimePassed", kGstqAll), sGstqSeats = typeof(CocktailTableArcadeMachine).GetField("mPlayers", kGstqAll),
+            sGstqShooter = typeof(PoolTable).GetField("mCurrentShooter", kGstqAll), sGstqFailed = typeof(PoolTable).GetField("mFailedShots", kGstqAll), sGstqExpected = typeof(PoolTable).GetField("mExpectedPlayers", kGstqAll);
+        static readonly FieldInfo sGstqSeatSim = sGstqSeats == null ? null : sGstqSeats.FieldType.GetElementType().GetField("Player", kGstqAll);
+        static readonly MethodInfo sGstqEndSound = typeof(Stadium).GetMethod("EndGameSounds", kGstqAll), sGstqUnregister = typeof(PoolTable).GetMethod("UnregisterSim", kGstqAll);
 
-        static FieldInfo[] GstFields(Type t)
+        static FieldInfo[] GstqFields(Type t)
         {
-            FieldInfo[] r = new FieldInfo[kGstSame.Length];
-            for (int i = 0; i < r.Length; i++) { r[i] = t == null ? null : t.GetField(kGstSame[i], kGstAll); if (r[i] == null) return null; }
+            FieldInfo[] r = new FieldInfo[kGstqSame.Length];
+            for (int i = 0; i < r.Length; i++) { r[i] = t == null ? null : t.GetField(kGstqSame[i], kGstqAll); if (r[i] == null) return null; }
             return r;
         }
 
         static void ApplyStadiumAndTables()
         {
             Type tip = typeof(GreyedOutTooltipCallback).MakeByRefType();
-            if (ShortcutOn("campusgame") && GstHave("campusgame", sGstPro, "ProSports.kDaysToPlayGame ..") && GstHave("campusgame", sGstCampus, "Stadium.PlayCollegiateSport.kDaysToPlayGame .."))
+            if (ShortcutOn("campusgame") && GstqHave("campusgame", sGstqPro, "ProSports.kDaysToPlayGame ..") && GstqHave("campusgame", sGstqCampus, "Stadium.PlayCollegiateSport.kDaysToPlayGame .."))
             {
-                Patch(typeof(Stadium.AttendGame), "SharedAttendTest", new Type[] { typeof(Sim), typeof(Stadium), typeof(bool), tip }, typeof(GstAttendHook), "TestHook", "TestOrig");
-                Patch(typeof(Stadium.AttendGame), "ConfigureInteraction", Type.EmptyTypes, typeof(GstStageHook), "StageHook", "StageOrig");
-                Patch(typeof(Stadium.AttendGame), "GetInteractionName", Type.EmptyTypes, typeof(GstNameHook), "NameHook", "NameOrig");
-                Patch(typeof(Stadium), "PerformConcertAllowed", new Type[] { tip }, typeof(GstPerformHook), "MayHook", "MayOrig");
-                Patch(typeof(Stadium), "ClassesAllowedNow", new Type[] { typeof(float), tip }, typeof(GstClassHook), "MayHook", "MayOrig");
-                Patch(typeof(Stadium), "IsGameHappening", Type.EmptyTypes, typeof(GstNowHook), "NowHook", "NowOrig");
-                Patch(typeof(Stadium), "OnStartupRabbitHole", Type.EmptyTypes, typeof(GstStartHook), "StartHook", "StartOrig");
+                Patch(typeof(Stadium.AttendGame), "SharedAttendTest", new Type[] { typeof(Sim), typeof(Stadium), typeof(bool), tip }, typeof(GstqAttendHook), "TestHook", "TestOrig");
+                Patch(typeof(Stadium.AttendGame), "ConfigureInteraction", Type.EmptyTypes, typeof(GstqStageHook), "StageHook", "StageOrig");
+                Patch(typeof(Stadium.AttendGame), "GetInteractionName", Type.EmptyTypes, typeof(GstqNameHook), "NameHook", "NameOrig");
+                Patch(typeof(Stadium), "PerformConcertAllowed", new Type[] { tip }, typeof(GstqPerformHook), "MayHook", "MayOrig");
+                Patch(typeof(Stadium), "ClassesAllowedNow", new Type[] { typeof(float), tip }, typeof(GstqClassHook), "MayHook", "MayOrig");
+                Patch(typeof(Stadium), "IsGameHappening", Type.EmptyTypes, typeof(GstqNowHook), "NowHook", "NowOrig");
+                Patch(typeof(Stadium), "OnStartupRabbitHole", Type.EmptyTypes, typeof(GstqStartHook), "StartHook", "StartOrig");
             }
-            if (ShortcutOn("campussound") && GstHave("campussound", sGstSport, "Stadium.PlayCollegiateSport") && GstHave("campussound", sGstEndSound, "Stadium.EndGameSounds") && GstHave("campussound", sGstScore, "Stadium.mGameScoreHandle"))
-                Patch(sGstSport, "InRabbitHole", Type.EmptyTypes, typeof(GstSportHook), "InHook", "InOrig");
-            if ((ShortcutOn("concertopen") || ShortcutOn("campusgame")) && GstHave("concertopen", sGstShow, "Stadium.mShowType"))
-                Patch(typeof(Stadium), "IsOpenAt", new Type[] { typeof(float) }, typeof(GstOpenHook), "OpenHook", "OpenOrig");
-            if (ShortcutOn("juicepongwin") && GstHave("juicepongwin", sGstSwapped, "PlayJuicePong.mSwapped") && GstHave("juicepongwin", sGstScoreX, "PlayJuicePong.ScoreX") && GstHave("juicepongwin", sGstScoreY, "PlayJuicePong.ScoreY"))
-                Patch(typeof(InteractionInstance), "FinishLinkedInteraction", new Type[] { typeof(bool) }, typeof(GstPongHook), "FinishHook", "FinishOrig");
-            if (ShortcutOn("arcadetablefx") && GstHave("arcadetablefx", sGstMaterials, "CocktailTableArcadeMachine.kMaterialStates") && GstHave("arcadetablefx", sGstState, "CocktailTableArcadeMachine.mCurrentScreenState"))
-                Patch(typeof(CocktailTableArcadeMachine), "SetScreenState", new Type[] { typeof(CocktailTableArcadeMachine.ScreenState), typeof(Slot) }, typeof(GstFxHook), "StateHook", "StateOrig");
-            if (ShortcutOn("arcadetabletime") && GstHave("arcadetabletime", sGstArcade, "CocktailTableArcadeMachine.PlayGame") && GstHave("arcadetabletime", sGstPassed, "CocktailTableArcadeMachine.mGameTimePassed") && GstHave("arcadetabletime", sGstSeatSim, "CocktailTableArcadeMachine.PlayerInfo.Player"))
-                Patch(sGstArcade, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GstTimeHook), "LoopHook", "LoopOrig");
-            if (ShortcutOn("poolblocked") && GstHave("poolblocked", sGstShooter, "PoolTable.mCurrentShooter") && GstHave("poolblocked", sGstFailed, "PoolTable.mFailedShots"))
-                Patch(typeof(PoolTable), "DoAction", new Type[] { typeof(Sim), typeof(StateMachineClient) }, typeof(GstBallHook), "ActHook", "ActOrig");
-            if (ShortcutOn("poolrefused") && GstHave("poolrefused", sGstPoolWith, "PoolTable.PlayPoolWith") && GstHave("poolrefused", sGstPool, "PoolTable.PlayPool") && GstHave("poolrefused", sGstExpected, "PoolTable.mExpectedPlayers") && GstHave("poolrefused", sGstUnregister, "PoolTable.UnregisterSim"))
-                Patch(sGstPoolWith, "Run", Type.EmptyTypes, typeof(GstRefusedHook), "RunHook", "RunOrig");
+            if (ShortcutOn("campussound") && GstqHave("campussound", sGstqSport, "Stadium.PlayCollegiateSport") && GstqHave("campussound", sGstqEndSound, "Stadium.EndGameSounds") && GstqHave("campussound", sGstqScore, "Stadium.mGameScoreHandle"))
+                Patch(sGstqSport, "InRabbitHole", Type.EmptyTypes, typeof(GstqSportHook), "InHook", "InOrig");
+            if ((ShortcutOn("concertopen") || ShortcutOn("campusgame")) && GstqHave("concertopen", sGstqShow, "Stadium.mShowType"))
+                Patch(typeof(Stadium), "IsOpenAt", new Type[] { typeof(float) }, typeof(GstqOpenHook), "OpenHook", "OpenOrig");
+            if (ShortcutOn("juicepongwin") && GstqHave("juicepongwin", sGstqSwapped, "PlayJuicePong.mSwapped") && GstqHave("juicepongwin", sGstqScoreX, "PlayJuicePong.ScoreX") && GstqHave("juicepongwin", sGstqScoreY, "PlayJuicePong.ScoreY"))
+                Patch(typeof(InteractionInstance), "FinishLinkedInteraction", new Type[] { typeof(bool) }, typeof(GstqPongHook), "FinishHook", "FinishOrig");
+            if (ShortcutOn("arcadetablefx") && GstqHave("arcadetablefx", sGstqMaterials, "CocktailTableArcadeMachine.kMaterialStates") && GstqHave("arcadetablefx", sGstqState, "CocktailTableArcadeMachine.mCurrentScreenState"))
+                Patch(typeof(CocktailTableArcadeMachine), "SetScreenState", new Type[] { typeof(CocktailTableArcadeMachine.ScreenState), typeof(Slot) }, typeof(GstqFxHook), "StateHook", "StateOrig");
+            if (ShortcutOn("arcadetabletime") && GstqHave("arcadetabletime", sGstqArcade, "CocktailTableArcadeMachine.PlayGame") && GstqHave("arcadetabletime", sGstqPassed, "CocktailTableArcadeMachine.mGameTimePassed") && GstqHave("arcadetabletime", sGstqSeatSim, "CocktailTableArcadeMachine.PlayerInfo.Player"))
+                Patch(sGstqArcade, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GstqTimeHook), "LoopHook", "LoopOrig");
+            if (ShortcutOn("poolblocked") && GstqHave("poolblocked", sGstqShooter, "PoolTable.mCurrentShooter") && GstqHave("poolblocked", sGstqFailed, "PoolTable.mFailedShots"))
+                Patch(typeof(PoolTable), "DoAction", new Type[] { typeof(Sim), typeof(StateMachineClient) }, typeof(GstqBallHook), "ActHook", "ActOrig");
+            if (ShortcutOn("poolrefused") && GstqHave("poolrefused", sGstqPoolWith, "PoolTable.PlayPoolWith") && GstqHave("poolrefused", sGstqPool, "PoolTable.PlayPool") && GstqHave("poolrefused", sGstqExpected, "PoolTable.mExpectedPlayers") && GstqHave("poolrefused", sGstqUnregister, "PoolTable.UnregisterSim"))
+                Patch(sGstqPoolWith, "Run", Type.EmptyTypes, typeof(GstqRefusedHook), "RunHook", "RunOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // Is a stadium that EA calls open really open? concert: it counts as open for the concert of the evening only.
-        internal static bool GstOpen(bool ea, bool concert, bool game, bool evening) { return ea && (!concert || game || evening); }
+        internal static bool GstqOpen(bool ea, bool concert, bool game, bool evening) { return ea && (!concert || game || evening); }
 
         // Does the noise go on after a player has left? score: the game of the day is running. other: another player practises.
-        internal static bool GstNoise(bool score, bool other) { return score || other; }
+        internal static bool GstqNoise(bool score, bool other) { return score || other; }
 
         // Has a pool player tried often enough? EA counts to three and then answers "no", which nobody reads.
-        internal static bool GstGivesUp(bool shooter, int failed, bool answer) { return shooter && failed >= 3 && !answer; }
+        internal static bool GstqGivesUp(bool shooter, int failed, bool answer) { return shooter && failed >= 3 && !answer; }
 
         // ---- campusgame --------------------------------------------------------------------------------------------------
 
-        static bool sGstIn;
-        public static bool sGstTest;  // set by the forced repro only: as if the world were the University
-        static bool GstUniversity() { return sGstTest || GameUtils.IsUniversityWorld(); }
+        static bool sGstqIn;
+        public static bool sGstqTest;  // set by the forced repro only: as if the world were the University
+        static bool GstqUniversity() { return sGstqTest || GameUtils.IsUniversityWorld(); }
 
         // EA's questions about the next game read four values of the professional league. At University, for the length of one
         // question, they are the four values EA has for the campus games. Nothing in between waits.
-        static object[] GstTerm()
+        static object[] GstqTerm()
         {
-            if (sGstIn || !GstUniversity() || !GstTry("campusgame", kGstGame)) return null;
-            object[] was = new object[sGstPro.Length];
-            for (int i = 0; i < was.Length; i++) { was[i] = sGstPro[i].GetValue(null); sGstPro[i].SetValue(null, sGstCampus[i].GetValue(null)); }
-            sGstIn = true;
-            PatchCounters()[kGstGame + 1]++;
+            if (sGstqIn || !GstqUniversity() || !GstqTry("campusgame", kGstqGame)) return null;
+            object[] was = new object[sGstqPro.Length];
+            for (int i = 0; i < was.Length; i++) { was[i] = sGstqPro[i].GetValue(null); sGstqPro[i].SetValue(null, sGstqCampus[i].GetValue(null)); }
+            sGstqIn = true;
+            PatchCounters()[kGstqGame + 1]++;
             return was;
         }
 
-        static void GstTermOver(object[] was)
+        static void GstqTermOver(object[] was)
         {
             if (was == null) return;
-            for (int i = 0; i < was.Length; i++) sGstPro[i].SetValue(null, was[i]);
-            sGstIn = false;
+            for (int i = 0; i < was.Length; i++) sGstqPro[i].SetValue(null, was[i]);
+            sGstqIn = false;
         }
 
-        public class GstAttendHook
+        public class GstqAttendHook
         {
             public static bool TestHook(Sim a, Stadium target, bool hasMoney, ref GreyedOutTooltipCallback tip)
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { return TestOrig(a, target, hasMoney, ref tip); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public static bool TestOrig(Sim a, Stadium target, bool hasMoney, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
-        public class GstStageHook
+        public class GstqStageHook
         {
             public void StageHook()
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { StageOrig(); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public void StageOrig() { }
         }
 
-        public class GstNameHook
+        public class GstqNameHook
         {
             public string NameHook()
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { return NameOrig(); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public string NameOrig() { return null; }
         }
 
-        public class GstPerformHook
+        public class GstqPerformHook
         {
             public bool MayHook(ref GreyedOutTooltipCallback tip)
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { return MayOrig(ref tip); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public bool MayOrig(ref GreyedOutTooltipCallback tip) { return false; }
         }
 
-        public class GstClassHook
+        public class GstqClassHook
         {
             public bool MayHook(float duration, ref GreyedOutTooltipCallback tip)
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { return MayOrig(duration, ref tip); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public bool MayOrig(float duration, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
-        public class GstNowHook
+        public class GstqNowHook
         {
             public bool NowHook()
             {
-                object[] t = GstTerm();
+                object[] t = GstqTerm();
                 try { return NowOrig(); }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public bool NowOrig() { return false; }
         }
 
-        public class GstStartHook
+        public class GstqStartHook
         {
             public void StartHook()
             {
                 StartOrig();
-                if (GstUniversity()) GstOneAd((RabbitHole)(object)this);
+                if (GstqUniversity()) GstqOneAd((RabbitHole)(object)this);
             }
             public void StartOrig() { }
         }
 
         // EA offers "go and watch" twice there, so it weighs double.
-        static void GstOneAd(RabbitHole hole)
+        static void GstqOneAd(RabbitHole hole)
         {
             try
             {
@@ -222,62 +222,62 @@ namespace Ts3Fixes
                     InteractionObjectPair p = ads[i] as InteractionObjectPair;
                     if (p == null || p.InteractionDefinition != Stadium.AutonomouslyAttendGame.Singleton) continue;
                     if (!seen) { seen = true; continue; }
-                    if (!GstTry("campusgame", kGstGame)) return;
+                    if (!GstqTry("campusgame", kGstqGame)) return;
                     ads.RemoveAt(i--);
-                    PatchCounters()[kGstGame + 1]++;
+                    PatchCounters()[kGstqGame + 1]++;
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kGstGame + 2]++; }
+            catch (Exception) { PatchCounters()[kGstqGame + 2]++; }
         }
 
         // ---- concertopen -------------------------------------------------------------------------------------------------
 
-        public class GstOpenHook
+        public class GstqOpenHook
         {
             public bool OpenHook(float hours24)
             {
-                object[] t = sGstPro == null || sGstCampus == null ? null : GstTerm();
+                object[] t = sGstqPro == null || sGstqCampus == null ? null : GstqTerm();
                 try
                 {
-                    bool r = OpenOrig(hours24), concert = (ShowVenue.ShowTypes)sGstShow.GetValue(this) == ShowVenue.ShowTypes.kConcert;
+                    bool r = OpenOrig(hours24), concert = (ShowVenue.ShowTypes)sGstqShow.GetValue(this) == ShowVenue.ShowTypes.kConcert;
                     bool game = ProSports.IsTodayGameDay() && hours24 >= ProSports.GameStartTime && hours24 <= ProSports.GameEndTime;
                     // EA's own hours for "the doors are open"
                     bool evening = SimClock.IsTimeBetweenTimes(hours24, ShowVenue.EveningShowStartHour, ShowVenue.EveningShowStartHour + ShowVenue.EveningShowDurationHours - ShowVenue.AttendInteractionDurationMinutes / 60f);
-                    if (GstOpen(r, concert, game, evening) == r || !GstTry("concertopen", kGstConcert)) return r;
-                    PatchCounters()[kGstConcert + 1]++;
+                    if (GstqOpen(r, concert, game, evening) == r || !GstqTry("concertopen", kGstqConcert)) return r;
+                    PatchCounters()[kGstqConcert + 1]++;
                     return false;
                 }
-                finally { GstTermOver(t); }
+                finally { GstqTermOver(t); }
             }
             public bool OpenOrig(float hours24) { return false; }
         }
 
         // ---- campussound -------------------------------------------------------------------------------------------------
 
-        static void GstQuiet(InteractionInstance i)
+        static void GstqQuiet(InteractionInstance i)
         {
             try
             {
                 Stadium s = i.Target as Stadium;
                 if (s == null || i.InstanceActor == null || !i.InstanceActor.IsSelectable) return;  // EA starts it for these only
                 bool other = false;
-                foreach (Sim x in s.ActorsUsingMe) if (x != null && x != i.InstanceActor && x.IsSelectable && x.CurrentInteraction != null && x.CurrentInteraction.GetType() == sGstSport) other = true;
-                if (GstNoise(!((AlarmHandle)sGstScore.GetValue(s)).Equals(AlarmHandle.kInvalidHandle), other) || !GstTry("campussound", kGstSound)) return;
-                ((GstVoidFn)Bind(typeof(GstVoidFn), s, sGstEndSound))();
-                PatchCounters()[kGstSound + 1]++;
+                foreach (Sim x in s.ActorsUsingMe) if (x != null && x != i.InstanceActor && x.IsSelectable && x.CurrentInteraction != null && x.CurrentInteraction.GetType() == sGstqSport) other = true;
+                if (GstqNoise(!((AlarmHandle)sGstqScore.GetValue(s)).Equals(AlarmHandle.kInvalidHandle), other) || !GstqTry("campussound", kGstqSound)) return;
+                ((GstqVoidFn)Bind(typeof(GstqVoidFn), s, sGstqEndSound))();
+                PatchCounters()[kGstqSound + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kGstSound + 2]++; }
+            catch (Exception) { PatchCounters()[kGstqSound + 2]++; }
         }
-        delegate void GstVoidFn();
+        delegate void GstqVoidFn();
 
-        public class GstSportHook
+        public class GstqSportHook
         {
             public bool InHook()
             {
                 bool r = InOrig();
-                GstQuiet((InteractionInstance)(object)this);
+                GstqQuiet((InteractionInstance)(object)this);
                 return r;
             }
             public bool InOrig() { return false; }
@@ -287,25 +287,25 @@ namespace Ts3Fixes
 
         // Between the last throw and the end EA only picks one of two exits: "x wins" for six points of the guest, "y wins" for
         // six of the host. Host and guest change x and y at each throw, so that is right only after a throw of the host.
-        static void GstWinner(object game)
+        static void GstqWinner(object game)
         {
             try
             {
-                int x = (int)sGstScoreX.GetValue(game), y = (int)sGstScoreY.GetValue(game);
-                if (x < 6 && y < 6 || (bool)sGstSwapped.GetValue(game) || !GstTry("juicepongwin", kGstPong)) return;
-                sGstScoreX.SetValue(game, y);
-                sGstScoreY.SetValue(game, x);
-                PatchCounters()[kGstPong + 1]++;
+                int x = (int)sGstqScoreX.GetValue(game), y = (int)sGstqScoreY.GetValue(game);
+                if (x < 6 && y < 6 || (bool)sGstqSwapped.GetValue(game) || !GstqTry("juicepongwin", kGstqPong)) return;
+                sGstqScoreX.SetValue(game, y);
+                sGstqScoreY.SetValue(game, x);
+                PatchCounters()[kGstqPong + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kGstPong + 2]++; }
+            catch (Exception) { PatchCounters()[kGstqPong + 2]++; }
         }
 
-        public class GstPongHook
+        public class GstqPongHook
         {
             public void FinishHook(bool isMaster)
             {
-                if (isMaster && GetType() == sGstPong) GstWinner(this);
+                if (isMaster && GetType() == sGstqPong) GstqWinner(this);
                 FinishOrig(isMaster);
             }
             public void FinishOrig(bool isMaster) { }
@@ -313,43 +313,43 @@ namespace Ts3Fixes
 
         // ---- arcadetablefx, arcadetabletime ------------------------------------------------------------------------------
 
-        public class GstFxHook
+        public class GstqFxHook
         {
             public void StateHook(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint)
             {
                 bool win = state == CocktailTableArcadeMachine.ScreenState.Win;
-                if (!win && state != CocktailTableArcadeMachine.ScreenState.Lose || !GstTry("arcadetablefx", kGstFx)) { StateOrig(state, fxJoint); return; }
+                if (!win && state != CocktailTableArcadeMachine.ScreenState.Lose || !GstqTry("arcadetablefx", kGstqFx)) { StateOrig(state, fxJoint); return; }
                 // EA's steps with the names the right way round
                 CocktailTableArcadeMachine m = (CocktailTableArcadeMachine)(object)this;
-                sGstState.SetValue(m, state);
-                m.SetMaterial(((string[])sGstMaterials.GetValue(null))[(int)state]);
+                sGstqState.SetValue(m, state);
+                m.SetMaterial(((string[])sGstqMaterials.GetValue(null))[(int)state]);
                 m.StopAndCleanupFX();
                 VisualEffect.FireOneShotEffect(win ? m.WinScreenFXName : m.LoseScreenFXName, m, fxJoint, VisualEffect.TransitionType.SoftTransition);
-                PatchCounters()[kGstFx + 1]++;
+                PatchCounters()[kGstqFx + 1]++;
             }
             public void StateOrig(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint) { }
         }
 
-        static void GstHalf(InteractionInstance i, float minutes)
+        static void GstqHalf(InteractionInstance i, float minutes)
         {
             try
             {
                 CocktailTableArcadeMachine m = i.Target as CocktailTableArcadeMachine;
                 if (m == null) return;
-                foreach (object seat in (Array)sGstSeats.GetValue(m)) if (sGstSeatSim.GetValue(seat) == null) return;  // one player: EA's clock is right
-                if (!GstTry("arcadetabletime", kGstTime)) return;
-                sGstPassed.SetValue(m, (float)sGstPassed.GetValue(m) - minutes / 2f);  // each of the two adds the whole time
-                PatchCounters()[kGstTime + 1]++;
+                foreach (object seat in (Array)sGstqSeats.GetValue(m)) if (sGstqSeatSim.GetValue(seat) == null) return;  // one player: EA's clock is right
+                if (!GstqTry("arcadetabletime", kGstqTime)) return;
+                sGstqPassed.SetValue(m, (float)sGstqPassed.GetValue(m) - minutes / 2f);  // each of the two adds the whole time
+                PatchCounters()[kGstqTime + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kGstTime + 2]++; }
+            catch (Exception) { PatchCounters()[kGstqTime + 2]++; }
         }
 
-        public class GstTimeHook
+        public class GstqTimeHook
         {
             public void LoopHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
-                GstHalf((InteractionInstance)(object)this, loopData.mDeltaTime);
+                GstqHalf((InteractionInstance)(object)this, loopData.mDeltaTime);
                 LoopOrig(smc, loopData);
             }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
@@ -357,51 +357,51 @@ namespace Ts3Fixes
 
         // ---- poolblocked, poolrefused ------------------------------------------------------------------------------------
 
-        public class GstBallHook
+        public class GstqBallHook
         {
             public bool ActHook(Sim sim, StateMachineClient smc)
             {
-                bool shooter = sim != null && ReferenceEquals(sGstShooter.GetValue(this), sim);
-                int failed = shooter ? (int)sGstFailed.GetValue(this) : 0;
+                bool shooter = sim != null && ReferenceEquals(sGstqShooter.GetValue(this), sim);
+                int failed = shooter ? (int)sGstqFailed.GetValue(this) : 0;
                 bool r = ActOrig(sim, smc);
-                if (!GstGivesUp(shooter, failed, r) || !GstTry("poolblocked", kGstBall)) return r;
+                if (!GstqGivesUp(shooter, failed, r) || !GstqTry("poolblocked", kGstqBall)) return r;
                 sim.AddExitReason(ExitReason.Finished);  // EA's loop ends on it, and the others see that the shooter has left
-                GstDone(sim.HasExitReason(ExitReason.Finished), kGstBall);
+                GstqDone(sim.HasExitReason(ExitReason.Finished), kGstqBall);
                 return r;
             }
             public bool ActOrig(Sim sim, StateMachineClient smc) { return false; }
         }
-        delegate void GstLeaveFn(Sim sim, bool userExited, StateMachineClient stateMachine);
+        delegate void GstqLeaveFn(Sim sim, bool userExited, StateMachineClient stateMachine);
 
-        static void GstNotComing(PoolTable table, Sim host)
+        static void GstqNotComing(PoolTable table, Sim host)
         {
             try
             {
-                List<Sim> expected = sGstExpected.GetValue(table) as List<Sim>;
+                List<Sim> expected = sGstqExpected.GetValue(table) as List<Sim>;
                 if (expected == null) return;
                 foreach (Sim s in new List<Sim>(expected))
                 {
                     if (s == null || s == host) continue;
                     bool comes = false;
                     if (!s.HasBeenDestroyed && s.InteractionQueue != null)
-                        foreach (InteractionInstance i in s.InteractionQueue.InteractionList) comes |= i != null && i.Target == table && i.GetType() == sGstPool;
-                    if (comes || !GstTry("poolrefused", kGstRefused)) continue;
-                    ((GstLeaveFn)Bind(typeof(GstLeaveFn), table, sGstUnregister))(s, true, null);  // what EA does when he cancels before he has begun
-                    GstDone(!expected.Contains(s), kGstRefused);
+                        foreach (InteractionInstance i in s.InteractionQueue.InteractionList) comes |= i != null && i.Target == table && i.GetType() == sGstqPool;
+                    if (comes || !GstqTry("poolrefused", kGstqRefused)) continue;
+                    ((GstqLeaveFn)Bind(typeof(GstqLeaveFn), table, sGstqUnregister))(s, true, null);  // what EA does when he cancels before he has begun
+                    GstqDone(!expected.Contains(s), kGstqRefused);
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kGstRefused + 2]++; }
+            catch (Exception) { PatchCounters()[kGstqRefused + 2]++; }
         }
 
-        public class GstRefusedHook
+        public class GstqRefusedHook
         {
             public bool RunHook()
             {
                 bool r = RunOrig();
                 InteractionInstance i = (InteractionInstance)(object)this;
                 PoolTable t = i.Target as PoolTable;
-                if (r && t != null) GstNotComing(t, i.InstanceActor);
+                if (r && t != null) GstqNotComing(t, i.InstanceActor);
                 return r;
             }
             public bool RunOrig() { return false; }
