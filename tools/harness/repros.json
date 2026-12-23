@@ -270679,6 +270679,690 @@
     ]
   },
   {
+    "id": "optionsweatherkeep-force",
+    "bug": "OptionsDialog.ApplySeasonChanges compares tonight's real moon phase with the fixed-phase dropdown and resets the weather queue on any difference (docs/6701)",
+    "fix": "ts3fixes MoonOptions.cs: optionsweatherkeep (default on, EA bug fix), docs/6701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the cycle on, World.GetLunarPhase() differs from the dropdown on most days; that sets flag, and with Seasons installed flag calls ResetWeatherQueue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56020 up). on: 'verdict: FIXED' (fixed 56021 up). errors 56022 = 0.",
+    "switches": [
+      "optionsweatherkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "optionsweatherkeep": false
+        },
+        "mustMatch": "\"optionsweatherkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an Options dialog with nothing changed and the normal moon cycle"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: applies its season page as OK does"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OptionsWeatherKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "optionsweatherkeep": true
+        },
+        "mustMatch": "\"optionsweatherkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an Options dialog with nothing changed and the normal moon cycle"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: applies its season page as OK does"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OptionsWeatherKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "optionsweatherkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "optionsweatherkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "optionsweatherkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"optionsweatherkeep\":false": {
+        "match": [
+          "{\"optionsweatherkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"optionsweatherkeep\":true}"
+        ]
+      },
+      "\"optionsweatherkeep\":true": {
+        "match": [
+          "{\"optionsweatherkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"optionsweatherkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "optionsweatherkeep result (switch off): would 56020=1, fixed 56021=0, errors 56022=0"
+        ],
+        "noMatch": [
+          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=0",
+          "optionsweatherkeep result (switch off): would 56020=0, fixed 56021=0, errors 56022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=0"
+        ],
+        "noMatch": [
+          "optionsweatherkeep result (switch off): would 56020=1, fixed 56021=0, errors 56022=0",
+          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=2",
+          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=0, errors 56022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moonlockapply-force",
+    "bug": "OptionsDialog.ApplySeasonChanges sets the fixed phase only when it differs from the stored value or tonight's phase, after LunarCycle has cleared the native lock (docs/6701)",
+    "fix": "ts3fixes MoonOptions.cs: moonlockapply (default on, EA bug fix), docs/6701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Neither difference is there, so LunarPhase is never set until the next world load (CreateLunarCycle forces it). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56023 up). on: 'verdict: FIXED' (fixed 56024 up). errors 56025 = 0.",
+    "switches": [
+      "moonlockapply"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonlockapply": false
+        },
+        "mustMatch": "\"moonlockapply\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: 5:00, a 2-day cycle, and the fixed phase just switched on at tonight's phase"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: applies the season page as OK does"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6
+        },
+        "waitS": 3,
+        "note": "the clock moves on hour by hour past sunrise + 2 h, where the game changes the phase"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 8
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonLockApplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonlockapply": true
+        },
+        "mustMatch": "\"moonlockapply\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: 5:00, a 2-day cycle, and the fixed phase just switched on at tonight's phase"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: applies the season page as OK does"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6
+        },
+        "waitS": 3,
+        "note": "the clock moves on hour by hour past sunrise + 2 h, where the game changes the phase"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 8
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonLockApplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moonlockapply": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moonlockapply": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moonlockapply_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moonlockapply\":false": {
+        "match": [
+          "{\"moonlockapply\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moonlockapply\":true}"
+        ]
+      },
+      "\"moonlockapply\":true": {
+        "match": [
+          "{\"moonlockapply\":true}"
+        ],
+        "noMatch": [
+          "{\"moonlockapply\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moonlockapply result (switch off): would 56023=1, fixed 56024=0, errors 56025=0"
+        ],
+        "noMatch": [
+          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=0",
+          "moonlockapply result (switch off): would 56023=0, fixed 56024=0, errors 56025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=0"
+        ],
+        "noMatch": [
+          "moonlockapply result (switch off): would 56023=1, fixed 56024=0, errors 56025=0",
+          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=2",
+          "moonlockapply result (switch on): would 56023=1, fixed 56024=0, errors 56025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moontooltip-force",
+    "bug": "SimDisplay.OnLunarCycleUpdate builds the tooltip only when the phase changed (docs/6701)",
+    "fix": "ts3fixes MoonOptions.cs: moontooltip (default on, EA bug fix), docs/6701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HudModel sends the update every morning; in a 10-day cycle both quarter moons last two days, so the second update changes nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56026 up). on: 'verdict: FIXED' (fixed 56027 up). errors 56028 = 0.",
+    "switches": [
+      "moontooltip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moontooltip": false
+        },
+        "mustMatch": "\"moontooltip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the icon with the text of the day before"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends EA's daily moon update with the same phase"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonTooltipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moontooltip": true
+        },
+        "mustMatch": "\"moontooltip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the icon with the text of the day before"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends EA's daily moon update with the same phase"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonTooltipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moontooltip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moontooltip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moontooltip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moontooltip\":false": {
+        "match": [
+          "{\"moontooltip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moontooltip\":true}"
+        ]
+      },
+      "\"moontooltip\":true": {
+        "match": [
+          "{\"moontooltip\":true}"
+        ],
+        "noMatch": [
+          "{\"moontooltip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moontooltip result (switch off): would 56026=1, fixed 56027=0, errors 56028=0"
+        ],
+        "noMatch": [
+          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=0",
+          "moontooltip result (switch off): would 56026=0, fixed 56027=0, errors 56028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=0"
+        ],
+        "noMatch": [
+          "moontooltip result (switch off): would 56026=1, fixed 56027=0, errors 56028=0",
+          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=2",
+          "moontooltip result (switch on): would 56026=1, fixed 56027=0, errors 56028=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,689 +274547,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "optionsweatherkeep-force",
-    "bug": "OptionsDialog.ApplySeasonChanges compares tonight's real moon phase with the fixed-phase dropdown and resets the weather queue on any difference (docs/6701)",
-    "fix": "ts3fixes MoonOptions.cs: optionsweatherkeep (default on, EA bug fix), docs/6701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the cycle on, World.GetLunarPhase() differs from the dropdown on most days; that sets flag, and with Seasons installed flag calls ResetWeatherQueue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56020 up). on: 'verdict: FIXED' (fixed 56021 up). errors 56022 = 0.",
-    "switches": [
-      "optionsweatherkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "optionsweatherkeep": false
-        },
-        "mustMatch": "\"optionsweatherkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an Options dialog with nothing changed and the normal moon cycle"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: applies its season page as OK does"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OptionsWeatherKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "optionsweatherkeep": true
-        },
-        "mustMatch": "\"optionsweatherkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an Options dialog with nothing changed and the normal moon cycle"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: applies its season page as OK does"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OptionsWeatherKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "optionsweatherkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "optionsweatherkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "optionsweatherkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"optionsweatherkeep force (switch off): OK with no change, weather drawn again true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"optionsweatherkeep force (switch on): OK with no change, weather drawn again true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"optionsweatherkeep\":false": {
-        "match": [
-          "{\"optionsweatherkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"optionsweatherkeep\":true}"
-        ]
-      },
-      "\"optionsweatherkeep\":true": {
-        "match": [
-          "{\"optionsweatherkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"optionsweatherkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "optionsweatherkeep result (switch off): would 56020=1, fixed 56021=0, errors 56022=0"
-        ],
-        "noMatch": [
-          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=0",
-          "optionsweatherkeep result (switch off): would 56020=0, fixed 56021=0, errors 56022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=0"
-        ],
-        "noMatch": [
-          "optionsweatherkeep result (switch off): would 56020=1, fixed 56021=0, errors 56022=0",
-          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=1, errors 56022=2",
-          "optionsweatherkeep result (switch on): would 56020=1, fixed 56021=0, errors 56022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "moonlockapply-force",
-    "bug": "OptionsDialog.ApplySeasonChanges sets the fixed phase only when it differs from the stored value or tonight's phase, after LunarCycle has cleared the native lock (docs/6701)",
-    "fix": "ts3fixes MoonOptions.cs: moonlockapply (default on, EA bug fix), docs/6701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Neither difference is there, so LunarPhase is never set until the next world load (CreateLunarCycle forces it). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56023 up). on: 'verdict: FIXED' (fixed 56024 up). errors 56025 = 0.",
-    "switches": [
-      "moonlockapply"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonlockapply": false
-        },
-        "mustMatch": "\"moonlockapply\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: 5:00, a 2-day cycle, and the fixed phase just switched on at tonight's phase"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: applies the season page as OK does"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 6
-        },
-        "waitS": 3,
-        "note": "the clock moves on hour by hour past sunrise + 2 h, where the game changes the phase"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 7
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 8
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 9
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonLockApplyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonlockapply": true
-        },
-        "mustMatch": "\"moonlockapply\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: 5:00, a 2-day cycle, and the fixed phase just switched on at tonight's phase"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: applies the season page as OK does"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 6
-        },
-        "waitS": 3,
-        "note": "the clock moves on hour by hour past sunrise + 2 h, where the game changes the phase"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 7
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 8
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 9
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonLockApplyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moonlockapply": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moonlockapply": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "moonlockapply_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moonlockapply force (switch off): fixed phase chosen 0, phase the next morning 4; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"moonlockapply force (switch on): fixed phase chosen 0, phase the next morning 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"moonlockapply\":false": {
-        "match": [
-          "{\"moonlockapply\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moonlockapply\":true}"
-        ]
-      },
-      "\"moonlockapply\":true": {
-        "match": [
-          "{\"moonlockapply\":true}"
-        ],
-        "noMatch": [
-          "{\"moonlockapply\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moonlockapply result (switch off): would 56023=1, fixed 56024=0, errors 56025=0"
-        ],
-        "noMatch": [
-          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=0",
-          "moonlockapply result (switch off): would 56023=0, fixed 56024=0, errors 56025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=0"
-        ],
-        "noMatch": [
-          "moonlockapply result (switch off): would 56023=1, fixed 56024=0, errors 56025=0",
-          "moonlockapply result (switch on): would 56023=1, fixed 56024=1, errors 56025=2",
-          "moonlockapply result (switch on): would 56023=1, fixed 56024=0, errors 56025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "moontooltip-force",
-    "bug": "SimDisplay.OnLunarCycleUpdate builds the tooltip only when the phase changed (docs/6701)",
-    "fix": "ts3fixes MoonOptions.cs: moontooltip (default on, EA bug fix), docs/6701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HudModel sends the update every morning; in a 10-day cycle both quarter moons last two days, so the second update changes nothing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56026 up). on: 'verdict: FIXED' (fixed 56027 up). errors 56028 = 0.",
-    "switches": [
-      "moontooltip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moontooltip": false
-        },
-        "mustMatch": "\"moontooltip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the icon with the text of the day before"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sends EA's daily moon update with the same phase"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonTooltipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moontooltip": true
-        },
-        "mustMatch": "\"moontooltip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the icon with the text of the day before"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sends EA's daily moon update with the same phase"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonTooltipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moontooltip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moontooltip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "moontooltip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moontooltip force (switch off): tooltip still from the day before true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"moontooltip force (switch on): tooltip still from the day before true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"moontooltip\":false": {
-        "match": [
-          "{\"moontooltip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moontooltip\":true}"
-        ]
-      },
-      "\"moontooltip\":true": {
-        "match": [
-          "{\"moontooltip\":true}"
-        ],
-        "noMatch": [
-          "{\"moontooltip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moontooltip result (switch off): would 56026=1, fixed 56027=0, errors 56028=0"
-        ],
-        "noMatch": [
-          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=0",
-          "moontooltip result (switch off): would 56026=0, fixed 56027=0, errors 56028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=0"
-        ],
-        "noMatch": [
-          "moontooltip result (switch off): would 56026=1, fixed 56027=0, errors 56028=0",
-          "moontooltip result (switch on): would 56026=1, fixed 56027=1, errors 56028=2",
-          "moontooltip result (switch on): would 56026=1, fixed 56027=0, errors 56028=0"
-        ]
-      }
-    }
   }
 ]
