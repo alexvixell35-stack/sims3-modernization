@@ -7,7 +7,7 @@ namespace Ts3Fixes
         public static object LinekeepCheck(string what) { return WcnCheck("linekeep", what, kWcnLinekeep); }
         public static object SleepkeepCheck(string what) { return WcnCheck("sleepkeep", what, kWcnSleepkeep); }
         public static object WfhkeepCheck(string what) { return WcnCheck("wfhkeep", what, kWcnWfhkeep); }
-        public static object RockkeepCheck(string what) { return WcnCheck("rockkeep", what, kWcnRockkeep); }
+        public static object RockmoodkeepCheck(string what) { return WcnCheck("rockmoodkeep", what, kWcnRockmoodkeep); }
         public static object SwingwatchkeepCheck(string what) { return WcnCheck("swingwatchkeep", what, kWcnSwingwatchkeep); }
         public static object DollkeepCheck(string what) { return WcnCheck("dollkeep", what, kWcnDollkeep); }
         public static object FlirtykeepCheck(string what) { return WcnCheck("flirtykeep", what, kWcnFlirtykeep); }

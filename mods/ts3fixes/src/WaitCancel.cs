@@ -29,7 +29,7 @@ namespace Ts3Fixes
     //                  (only while another order of his for the same line is at work; that one gives the place back when it ends)
     //   sleepkeep      [116969-116971] cancelling a waiting sleep or nap order no longer marks a sleeping Sim as awake
     //   wfhkeep        [116972-116974] cancelling a second work-from-home order no longer ends the working-from-home mark of the Sim at work
-    //   rockkeep       [116975-116977] cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
+    //   rockmoodkeep       [116975-116977] cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
     //   swingwatchkeep [116978-116980] cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
     //   dollkeep       [116981-116983] cancelling a waiting dollhouse order no longer ends the shared play of the others
     //   flirtykeep     [116987-116989] cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
@@ -40,7 +40,7 @@ namespace Ts3Fixes
     // and waits again counts as started and keeps EA's Cleanup.
     public static partial class Fixes
     {
-        const int kWcnLinekeep = 116966, kWcnSleepkeep = 116969, kWcnWfhkeep = 116972, kWcnRockkeep = 116975, kWcnSwingwatchkeep = 116978, kWcnDollkeep = 116981, kWcnFlirtykeep = 116987, kWcnQueuekeep = 116990;
+        const int kWcnLinekeep = 116966, kWcnSleepkeep = 116969, kWcnWfhkeep = 116972, kWcnRockmoodkeep = 116975, kWcnSwingwatchkeep = 116978, kWcnDollkeep = 116981, kWcnFlirtykeep = 116987, kWcnQueuekeep = 116990;
         const BindingFlags kWcnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sWcnLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kWcnAll);  // null: an order being prepared is not seen, EA's body runs
         static readonly Type sWcnPetSleep = typeof(PetBed).GetNestedType("SleepPet", kWcnAll);
@@ -141,7 +141,7 @@ namespace Ts3Fixes
             {
                 case "sleepkeep": return a != null && a.IsSleeping;
                 case "wfhkeep": return a != null && a.OccupationAsCareer != null && a.OccupationAsCareer.WorkingFromHome;
-                case "rockkeep": return a != null && a.BuffManager != null && a.BuffManager.HasElement(BuffNames.RockingOut);
+                case "rockmoodkeep": return a != null && a.BuffManager != null && a.BuffManager.HasElement(BuffNames.RockingOut);
                 case "flirtykeep": return i.Target is KissingBooth && ((KissingBooth)i.Target).IsFlirty;
                 default: return true;
             }
@@ -250,12 +250,12 @@ namespace Ts3Fixes
         }
         public class WcnRockHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, typeof(RockingChair.Rock), "rockkeep", kWcnRockkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(RockingChair.Rock), "rockmoodkeep", kWcnRockmoodkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnRockReadHook
         {
-            public void CleanupHook() { if (!WcnSkip(this, typeof(ReadWhileRocking), "rockkeep", kWcnRockkeep)) CleanupOrig(); }
+            public void CleanupHook() { if (!WcnSkip(this, typeof(ReadWhileRocking), "rockmoodkeep", kWcnRockmoodkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnDollHook

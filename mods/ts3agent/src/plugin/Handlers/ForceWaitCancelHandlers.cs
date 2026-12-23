@@ -37,7 +37,7 @@ namespace Ts3Agent
             Dispatcher.Register("linekeep_force", WcfLinekeep);
             Dispatcher.Register("sleepkeep_force", WcfSleepkeep);
             Dispatcher.Register("wfhkeep_force", WcfWfhkeep);
-            Dispatcher.Register("wcnrockkeep_force", WcfRockkeep);
+            Dispatcher.Register("rockmoodkeep_force", WcfRockmoodkeep);
             Dispatcher.Register("swingwatchkeep_force", WcfSwingwatchkeep);
             Dispatcher.Register("dollkeep_force", WcfDollkeep);
             Dispatcher.Register("flirtykeep_force", WcfFlirtykeep);
@@ -48,7 +48,7 @@ namespace Ts3Agent
         static object WcfLinekeep(Args a) { RequireLive(); return WcfOp(a, "linekeep"); }
         static object WcfSleepkeep(Args a) { RequireLive(); return WcfOp(a, "sleepkeep"); }
         static object WcfWfhkeep(Args a) { RequireLive(); return WcfOp(a, "wfhkeep"); }
-        static object WcfRockkeep(Args a) { RequireLive(); return WcfOp(a, "rockkeep"); }
+        static object WcfRockmoodkeep(Args a) { RequireLive(); return WcfOp(a, "rockmoodkeep"); }
         static object WcfSwingwatchkeep(Args a) { RequireLive(); return WcfOp(a, "swingwatchkeep"); }
         static object WcfDollkeep(Args a) { RequireLive(); return WcfOp(a, "dollkeep"); }
         static object WcfFlirtykeep(Args a) { RequireLive(); return WcfOp(a, "flirtykeep"); }
@@ -78,7 +78,7 @@ namespace Ts3Agent
                 case "linekeep": return what == "loaded" ? WcfLineLoaded() : what == "stale" ? WcfStale() : WcfLine(what == "shower", what == "save");
                 case "sleepkeep": return what == "dream" ? WcfDream() : WcfSleep();
                 case "wfhkeep": return WcfWork();
-                case "rockkeep": return WcfRock();
+                case "rockmoodkeep": return WcfRock();
                 case "swingwatchkeep": return WcfSwing();
                 case "dollkeep": return WcfDoll();
                 case "flirtykeep": return WcfFlirt();
@@ -100,7 +100,7 @@ namespace Ts3Agent
         // which: 0 would, 1 fixed, 2 errors
         static int WcfMoved(int which)
         {
-            string[] names = { "linekeep", "sleepkeep", "wfhkeep", "rockkeep", "swingwatchkeep", "dollkeep", "", "flirtykeep", "queuekeep" };  // "": spare slots 116984-116986
+            string[] names = { "linekeep", "sleepkeep", "wfhkeep", "rockmoodkeep", "swingwatchkeep", "dollkeep", "", "flirtykeep", "queuekeep" };  // "": spare slots 116984-116986
             int slot = 116966 + 3 * Array.IndexOf(names, sWcfSwitch) + which;
             return WcfCounters()[slot] - sWcfBase[slot];
         }
@@ -485,7 +485,7 @@ namespace Ts3Agent
             sWcfWhat = "dream pod, awake, first sleep order cancelled: dream left behind " + left + ", would " + sWcfWould + ", fixed " + sWcfFixed;
         }
 
-        // ---- wfhkeep, rockkeep, swingwatchkeep, dollkeep --------------------------------------------------------------------
+        // ---- wfhkeep, rockmoodkeep, swingwatchkeep, dollkeep --------------------------------------------------------------------
 
         static IEnumerable<string> WcfWork()
         {

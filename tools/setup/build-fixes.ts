@@ -30,7 +30,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLinekeep value="True" />
     <kSleepkeep value="True" />
     <kWfhkeep value="True" />
-    <kRockkeep value="True" />
+    <kRockmoodkeep value="True" />
     <kSwingwatchkeep value="True" />
     <kDollkeep value="True" />
     <kFlirtykeep value="True" />

@@ -150,8 +150,8 @@
       }
     },
     {
-      "id": "force-wcnrockkeep",
-      "note": "[est 12 min] rockkeep: a Sim rocks; a second rock order is cancelled; off = BROKEN (would 116975), on = FIXED (116976).",
+      "id": "force-rockmoodkeep",
+      "note": "[est 12 min] rockmoodkeep: a Sim rocks; a second rock order is cancelled; off = BROKEN (would 116975), on = FIXED (116976).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -160,26 +160,26 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "wcnrockkeep-force"
+        "repro": "rockmoodkeep-force"
       },
       "timeoutMin": 35,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kRockkeep(, |$)": 1,
-        "^ts3fixes: rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
-        "^ts3fixes: rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+        "^ts3fixes: settings on: (.*, )?kRockmoodkeep(, |$)": 1,
+        "^ts3fixes: rockmoodkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
+        "^ts3fixes: rockmoodkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
       },
       "logForbid": {
         "^FAIL\\b": 0,
-        "^ts3fixes: rockkeep result .*errors \\d+=[1-9]": 0
+        "^ts3fixes: rockmoodkeep result .*errors \\d+=[1-9]": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kRockkeep(, |$)": {
+        "^ts3fixes: settings on: (.*, )?kRockmoodkeep(, |$)": {
           "match": [
-            "ts3fixes: settings on: kAaa, kRockkeep, kZzz",
-            "ts3fixes: settings on: kRockkeep"
+            "ts3fixes: settings on: kAaa, kRockmoodkeep, kZzz",
+            "ts3fixes: settings on: kRockmoodkeep"
           ],
           "noMatch": [
-            "ts3fixes: settings on: kAaa, kRockkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kRockmoodkeepX, kZzz",
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
@@ -192,32 +192,32 @@
             "SKIP uaf check: x"
           ]
         },
-        "^ts3fixes: rockkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "^ts3fixes: rockmoodkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
           "match": [
-            "ts3fixes: rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0"
+            "ts3fixes: rockmoodkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0"
           ],
           "noMatch": [
-            "ts3fixes: rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
-            "rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0",
-            "ts3fixes: rockkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=2"
+            "ts3fixes: rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
+            "rockmoodkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=0",
+            "ts3fixes: rockmoodkeep result (switch off): would 116975=1, fixed 116976=0, errors 116977=2"
           ]
         },
-        "^ts3fixes: rockkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "^ts3fixes: rockmoodkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
           "match": [
-            "ts3fixes: rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
+            "ts3fixes: rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
           ],
           "noMatch": [
-            "ts3fixes: rockkeep result (switch off): would 116975=1, fixed 116976=1, errors 116977=0",
-            "rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
-            "ts3fixes: rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=2"
+            "ts3fixes: rockmoodkeep result (switch off): would 116975=1, fixed 116976=1, errors 116977=0",
+            "rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0",
+            "ts3fixes: rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=2"
           ]
         },
-        "^ts3fixes: rockkeep result .*errors \\d+=[1-9]": {
+        "^ts3fixes: rockmoodkeep result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=2"
+            "ts3fixes: rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=2"
           ],
           "noMatch": [
-            "ts3fixes: rockkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
+            "ts3fixes: rockmoodkeep result (switch on): would 116975=1, fixed 116976=1, errors 116977=0"
           ]
         }
       }
