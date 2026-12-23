@@ -1,5 +1,5 @@
 {
-  "note": "The other eight waitcancel switches off and on, and the dream pod guard; the baby swing comes last (2026-12-23, docs/12323). Built from code, not yet run in game.",
+  "note": "The other seven waitcancel switches off and on, and the dream pod guard; the baby swing comes last (2026-12-23, docs/12323). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -364,79 +364,6 @@
           ],
           "noMatch": [
             "ts3fixes: flirtykeep result (switch on): would 116987=1, fixed 116988=1, errors 116989=0"
-          ]
-        }
-      }
-    },
-    {
-      "id": "force-doorpetkeep",
-      "note": "[est 12 min] doorpetkeep: a Sim walks to the other side of a door with the pass a pet gets; a second such order is cancelled; off = BROKEN (would 116984), on = FIXED (116985).",
-      "asi": "tested",
-      "noiseCheck": false,
-      "gameArgs": [
-        "-disablestoryprogression"
-      ],
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "doorpetkeep-force"
-      },
-      "timeoutMin": 35,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kDoorpetkeep(, |$)": 1,
-        "^ts3fixes: doorpetkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": 1,
-        "^ts3fixes: doorpetkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
-      },
-      "logForbid": {
-        "^FAIL\\b": 0,
-        "^ts3fixes: doorpetkeep result .*errors \\d+=[1-9]": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kDoorpetkeep(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kDoorpetkeep, kZzz",
-            "ts3fixes: settings on: kDoorpetkeep"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kDoorpetkeepX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL uaf check: ring (err 8)"
-          ],
-          "noMatch": [
-            "FAILED to open x",
-            "SKIP uaf check: x"
-          ]
-        },
-        "^ts3fixes: doorpetkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
-          "match": [
-            "ts3fixes: doorpetkeep result (switch off): would 116984=1, fixed 116985=0, errors 116986=0"
-          ],
-          "noMatch": [
-            "ts3fixes: doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=0",
-            "doorpetkeep result (switch off): would 116984=1, fixed 116985=0, errors 116986=0",
-            "ts3fixes: doorpetkeep result (switch off): would 116984=1, fixed 116985=0, errors 116986=2"
-          ]
-        },
-        "^ts3fixes: doorpetkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
-          "match": [
-            "ts3fixes: doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=0"
-          ],
-          "noMatch": [
-            "ts3fixes: doorpetkeep result (switch off): would 116984=1, fixed 116985=1, errors 116986=0",
-            "doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=0",
-            "ts3fixes: doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=2"
-          ]
-        },
-        "^ts3fixes: doorpetkeep result .*errors \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=2"
-          ],
-          "noMatch": [
-            "ts3fixes: doorpetkeep result (switch on): would 116984=1, fixed 116985=1, errors 116986=0"
           ]
         }
       }

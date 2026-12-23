@@ -23,7 +23,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // An order that never started must not clean up after the one that is running, also when both belong to the same Sim (docs/12323).
-    // All switches ON by default, read at every call. No tuning value changes. [decompiled]. Counters: would / fixed / errors.
+    // All switches ON by default, read at every call. No tuning value changes. [decompiled]. Counters: would / fixed / errors; 116984-116986 spare.
     //
     //   linekeep       [116966-116968] cancelling a waiting order for an object no longer throws the Sim out of the line he is standing in for it
     //                  (only while another order of his for the same line is at work; that one gives the place back when it ends)
@@ -32,22 +32,20 @@ namespace Ts3Fixes
     //   rockkeep       [116975-116977] cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
     //   swingwatchkeep [116978-116980] cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
     //   dollkeep       [116981-116983] cancelling a waiting dollhouse order no longer ends the shared play of the others
-    //   doorpetkeep    [116984-116986] cancelling a waiting order to go through a door no longer takes the pass from the pet or Sim on the way
     //   flirtykeep     [116987-116989] cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
     //   queuekeep      [116990-116992] the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
     //
     // EA runs Cleanup for every order that leaves the queue. The mark for "never started" is InteractionStartedAt: 0 in a new order, set by
-    // StartInteraction before Run, for running orders, transitions and sub-orders alike. It is saved with the order; an order that ran once
+    // StartInteraction before Run, for running orders, transitions and sub-orders alike. It should be saved with the order (not tested); an order that ran once
     // and waits again counts as started and keeps EA's Cleanup.
     public static partial class Fixes
     {
-        const int kWcnLinekeep = 116966, kWcnSleepkeep = 116969, kWcnWfhkeep = 116972, kWcnRockkeep = 116975, kWcnSwingwatchkeep = 116978, kWcnDollkeep = 116981, kWcnDoorpetkeep = 116984, kWcnFlirtykeep = 116987, kWcnQueuekeep = 116990;
+        const int kWcnLinekeep = 116966, kWcnSleepkeep = 116969, kWcnWfhkeep = 116972, kWcnRockkeep = 116975, kWcnSwingwatchkeep = 116978, kWcnDollkeep = 116981, kWcnFlirtykeep = 116987, kWcnQueuekeep = 116990;
         const BindingFlags kWcnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sWcnLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kWcnAll);  // null: an order being prepared is not seen, EA's body runs
         static readonly Type sWcnPetSleep = typeof(PetBed).GetNestedType("SleepPet", kWcnAll);
         static readonly Type sWcnAltarSleep = typeof(Altar).GetNestedType("Sleep", kWcnAll);
         static readonly Type sWcnDoll = typeof(DollHouse).GetNestedType("Play", kWcnAll);
-        static readonly Type sWcnDoorSide = typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kWcnAll);
         static readonly Type sWcnFlirty = typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll);
         static readonly Type sWcnOilPuddle = typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll);
         static readonly Type sWcnScarecrow = typeof(JungleGym).Assembly.GetType("Sims3.Gameplay.Objects.Environment.Scarecrow+Watch");
@@ -73,8 +71,6 @@ namespace Ts3Fixes
             Patch(typeof(RockingChair.Rock), "Cleanup", Type.EmptyTypes, typeof(WcnRockHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(ReadWhileRocking), "Cleanup", Type.EmptyTypes, typeof(WcnRockReadHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(DollHouse).GetNestedType("Play", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnDollHook), "CleanupHook", "CleanupOrig");
-            Patch(typeof(CommonDoor).GetNestedType("GoToSideOfDoor", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnDoorSideHook), "CleanupHook", "CleanupOrig");
-            Patch(typeof(GoOutside), "Cleanup", Type.EmptyTypes, typeof(WcnDoorOutHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(KissingBooth).GetNestedType("BeFlirty", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnFlirtyHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(ServoBotOilPuddle).GetNestedType("CleanUp", kWcnAll), "Cleanup", Type.EmptyTypes, typeof(WcnOilPuddleHook), "CleanupHook", "CleanupOrig");
             Patch(typeof(SnowAngel.DestroySnowAngel), "Cleanup", Type.EmptyTypes, typeof(WcnSnowAngelHook), "CleanupHook", "CleanupOrig");
@@ -120,7 +116,7 @@ namespace Ts3Fixes
         delegate void WcnVoidFn();
 
         // Is another order of this Sim running, in its transition, or being prepared (a computer gives the place in line before the order
-        // starts)? line: only orders for an object with this line count; null: any order.
+        // starts)? Only orders for an object with this line count.
         static bool WcnAtWork(InteractionInstance me, Sim a, SimQueue line)
         {
             InteractionQueue q = a != null ? a.InteractionQueue : null;
@@ -132,7 +128,6 @@ namespace Ts3Fixes
         static bool WcnOther(InteractionInstance i, InteractionInstance me, SimQueue line)
         {
             if (i == null || i == me) return false;
-            if (line == null) return true;
             IGameObject t = i.Target;
             return t != null && t.SimLine == line;
         }
@@ -147,7 +142,6 @@ namespace Ts3Fixes
                 case "sleepkeep": return a != null && a.IsSleeping;
                 case "wfhkeep": return a != null && a.OccupationAsCareer != null && a.OccupationAsCareer.WorkingFromHome;
                 case "rockkeep": return a != null && a.BuffManager != null && a.BuffManager.HasElement(BuffNames.RockingOut);
-                case "doorpetkeep": return WcnAtWork(i, a, null);
                 case "flirtykeep": return i.Target is KissingBooth && ((KissingBooth)i.Target).IsFlirty;
                 default: return true;
             }
@@ -267,16 +261,6 @@ namespace Ts3Fixes
         public class WcnDollHook
         {
             public void CleanupHook() { if (!WcnSkip(this, sWcnDoll, "dollkeep", kWcnDollkeep)) CleanupOrig(); }
-            public void CleanupOrig() { }
-        }
-        public class WcnDoorSideHook
-        {
-            public void CleanupHook() { if (!WcnSkip(this, sWcnDoorSide, "doorpetkeep", kWcnDoorpetkeep)) CleanupOrig(); }
-            public void CleanupOrig() { }
-        }
-        public class WcnDoorOutHook
-        {
-            public void CleanupHook() { if (!WcnSkip(this, typeof(GoOutside), "doorpetkeep", kWcnDoorpetkeep)) CleanupOrig(); }
             public void CleanupOrig() { }
         }
         public class WcnFlirtyHook

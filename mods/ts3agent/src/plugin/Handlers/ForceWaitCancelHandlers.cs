@@ -40,7 +40,6 @@ namespace Ts3Agent
             Dispatcher.Register("rockkeep_force", WcfRockkeep);
             Dispatcher.Register("swingwatchkeep_force", WcfSwingwatchkeep);
             Dispatcher.Register("dollkeep_force", WcfDollkeep);
-            Dispatcher.Register("doorpetkeep_force", WcfDoorpetkeep);
             Dispatcher.Register("flirtykeep_force", WcfFlirtykeep);
             Dispatcher.Register("queuekeep_force", WcfQueuekeep);
         }
@@ -52,7 +51,6 @@ namespace Ts3Agent
         static object WcfRockkeep(Args a) { RequireLive(); return WcfOp(a, "rockkeep"); }
         static object WcfSwingwatchkeep(Args a) { RequireLive(); return WcfOp(a, "swingwatchkeep"); }
         static object WcfDollkeep(Args a) { RequireLive(); return WcfOp(a, "dollkeep"); }
-        static object WcfDoorpetkeep(Args a) { RequireLive(); return WcfOp(a, "doorpetkeep"); }
         static object WcfFlirtykeep(Args a) { RequireLive(); return WcfOp(a, "flirtykeep"); }
         static object WcfQueuekeep(Args a) { RequireLive(); return WcfOp(a, "queuekeep"); }
 
@@ -82,7 +80,6 @@ namespace Ts3Agent
                 case "rockkeep": return WcfRock();
                 case "swingwatchkeep": return WcfSwing();
                 case "dollkeep": return WcfDoll();
-                case "doorpetkeep": return WcfDoor();
                 case "flirtykeep": return WcfFlirt();
                 default: return WcfPuddle();
             }
@@ -102,7 +99,7 @@ namespace Ts3Agent
         // which: 0 would, 1 fixed, 2 errors
         static int WcfMoved(int which)
         {
-            string[] names = { "linekeep", "sleepkeep", "wfhkeep", "rockkeep", "swingwatchkeep", "dollkeep", "doorpetkeep", "flirtykeep", "queuekeep" };
+            string[] names = { "linekeep", "sleepkeep", "wfhkeep", "rockkeep", "swingwatchkeep", "dollkeep", "", "flirtykeep", "queuekeep" };  // "": spare slots 116984-116986
             int slot = 116966 + 3 * Array.IndexOf(names, sWcfSwitch) + which;
             return WcfCounters()[slot] - sWcfBase[slot];
         }
@@ -583,55 +580,7 @@ namespace Ts3Agent
             foreach (string w in WcfKeep("dollhouse", b, second, delegate { return social() && WcfUses(house, a) && WcfUses(house, b); }, c, delegate { return WcfOrder(def, house, c); }, social, delegate { return !social(); }, 60f)) yield return w;
         }
 
-        // ---- doorpetkeep, flirtykeep, queuekeep ------------------------------------------------------------------------------
-
-        static IEnumerable<string> WcfDoor()
-        {
-            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
-            if (home == null) throw new McpException("the played family has no home lot");
-            CommonDoor door = null;
-            CommonDoor.tSide side = CommonDoor.tSide.Front;
-            foreach (CommonDoor d in home.GetObjects<CommonDoor>())
-            {
-                List<Slot> f = d.GetRoutingSlotsOnSide(CommonDoor.tSide.Front), k = d.GetRoutingSlotsOnSide(CommonDoor.tSide.Back);
-                if (f.Count == 0 || k.Count == 0) continue;
-                bool frontOut = d.GetRoomIdOfSlot(f[0], eRoomDefinition.LightBlocking) == 0, backOut = d.GetRoomIdOfSlot(k[0], eRoomDefinition.LightBlocking) == 0;
-                if (frontOut == backOut) continue;
-                door = d;
-                side = frontOut ? CommonDoor.tSide.Back : CommonDoor.tSide.Front;
-                break;
-            }
-            if (door == null) throw new McpException("the home has no door between inside and outside");
-            Sim a = WcfPick();
-            WcfStand(a, door, 15f);
-            a.FlagSet(Sim.SimFlags.IgnoreDoorLocks, false);
-            sWcfBack.Add(delegate { if (!a.HasBeenDestroyed) a.FlagSet(Sim.SimFlags.IgnoreDoorLocks, false); });
-            Type order = WcfInner(typeof(CommonDoor), "GoToSideOfDoor");
-            InteractionDefinition def = (InteractionDefinition)WcfInner(order, "Definition").GetConstructor(new Type[] { typeof(CommonDoor.tSide) }).Invoke(new object[] { side });
-            WcfMakeOrder make = delegate
-            {
-                InteractionInstance i = def.CreateInstance(door, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                order.GetField("IgnoreDoorLocks", kWcfAll).SetValue(i, true);
-                if (!a.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
-                return i;
-            };
-            WcfCond pass = delegate { return a.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks); };
-            InteractionInstance first = make();
-            foreach (string w in WcfUntil("the Sim sets off", 60f, delegate { return first.InteractionStartedAt.Ticks != 0 && pass() && a.IsRouting; })) yield return w;
-            WcfMark();
-            WcfAddCancel(a, make);
-            bool stays = pass();
-            WcfTake();
-            // a walk is short: the control follows at once and not five minutes later
-            WcfMark();
-            if (!WcfQueued(a, first)) throw new McpException("the walk was over too early");
-            a.InteractionQueue.CancelInteraction(first.Id);
-            foreach (string w in WcfUntil("the walk ends", 60f, delegate { return !WcfQueued(a, first); })) yield return w;
-            WcfControl("the running order cancelled", !pass());
-            sWcfBug = !stays;
-            sWcfGood = stays;
-            sWcfWhat = "door: waiting order cancelled, kept " + stays + ", cleared when the first one was cancelled True";
-        }
+        // ---- flirtykeep, queuekeep ------------------------------------------------------------------------------
 
         static IEnumerable<string> WcfFlirt()
         {

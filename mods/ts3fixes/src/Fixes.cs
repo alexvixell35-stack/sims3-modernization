@@ -710,7 +710,7 @@ namespace Ts3Fixes
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
-            ApplyWaitCancel();         // WaitCancel.cs (docs/12323): linekeep, sleepkeep, wfhkeep, rockkeep, swingwatchkeep, dollkeep, doorpetkeep, flirtykeep, queuekeep; ON by default, read at every call
+            ApplyWaitCancel();         // WaitCancel.cs (docs/12323): linekeep, sleepkeep, wfhkeep, rockkeep, swingwatchkeep, dollkeep, flirtykeep, queuekeep; ON by default, read at every call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2780,7 +2780,6 @@ namespace Ts3Fixes
                 case "rockkeep": return Instantiator.kRockkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking, ON (EA bug fix)
                 case "swingwatchkeep": return Instantiator.kSwingwatchkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing, ON (EA bug fix)
                 case "dollkeep": return Instantiator.kDollkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others, ON (EA bug fix)
-                case "doorpetkeep": return Instantiator.kDoorpetkeep;  // WaitCancel.cs (docs/12323): cancelling a waiting order to go through a door no longer takes the pass from the pet or Sim on the way, ON (EA bug fix)
                 case "flirtykeep": return Instantiator.kFlirtykeep;  // WaitCancel.cs (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth, ON (EA bug fix)
                 case "queuekeep": return Instantiator.kQueuekeep;  // WaitCancel.cs (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

@@ -257,7 +257,6 @@ wfhkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a 
 rockkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim rocks; a second rock order is cancelled",stress,,handler,live
 swingwatchkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): posture of the child and running watch order are set by hand; the waiting watch order of another Sim is cancelled",stress,,handler,live
 dollkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): two Sims play together; the order of a third one is cancelled",stress,,handler,live
-doorpetkeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim walks to the other side of a door with the pass a pet gets; a second such order is cancelled",stress,,handler,live
 flirtykeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): the played Sim flirts at a booth; a second order, put in past the test of EA that refuses it while he flirts, is cancelled",stress,,handler,live
 queuekeep_force,ForceWaitCancelHandlers,Live,"none (forced repro, test set-up): a Sim mops one puddle; his waiting order for another puddle is cancelled",stress,,handler,live
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
