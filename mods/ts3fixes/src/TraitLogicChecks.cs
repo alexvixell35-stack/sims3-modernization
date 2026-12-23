@@ -10,7 +10,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         // TraitLogicCheck
-        //   run          pure rows and, for every dictionary pair of visible traits, TlfConflict against EA's clone path (mismatches)
+        //   run          pure rows and, for every dictionary pair of visible traits, TlfqConflict against EA's clone path (mismatches)
         //   force-flag   on an NPC's manager, inside the gift scope EA's roll opens (TrsEnter + TrfGiftEnter, as TrsGiftHook does),
         //                EA's own hooked IsConflictingTrait for each visible trait EA marks CanBeLearnedRandomly false; off = allowed
         //                (would 30701), on = refused (30700). Line "randomtraitflag force (switch on|off): ...; verdict: BROKEN|FIXED"
@@ -26,7 +26,7 @@ namespace Ts3Fixes
                 string sw = flag ? "randomtraitflag" : "traitlookupfast";
                 string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): " + (flag
                     ? "would " + kTrfWould + "=" + c[kTrfWould] + ", fixed " + kTrfRefused + "=" + c[kTrfRefused] + ", errors " + kTrfErrors + "=" + c[kTrfErrors]
-                    : "would " + kTlfWould + "=" + c[kTlfWould] + ", fixed " + kTlfHits + "=" + c[kTlfHits] + ", errors " + kTlfErrors + "=" + (c[kTlfErrors] + c[kTlfMismatch]));
+                    : "would " + kTlfqWould + "=" + c[kTlfqWould] + ", fixed " + kTlfqHits + "=" + c[kTlfqHits] + ", errors " + kTlfqErrors + "=" + (c[kTlfqErrors] + c[kTlfqMismatch]));
                 DiagLine(line);
                 return line;
             }
@@ -44,14 +44,14 @@ namespace Ts3Fixes
         static void TlfCompare(out int pairs, out int mism)
         {
             pairs = 0; mism = 0;
-            Dictionary<ulong, Trait> d = TlfDict();
+            Dictionary<ulong, Trait> d = TlfqDict();
             if (d == null) return;
             List<ulong> keys = new List<ulong>(d.Keys);
             foreach (ulong a in keys)
                 foreach (ulong b in keys)
                 {
                     pairs++;
-                    if (TlfConflict(d, (TraitNames)a, (TraitNames)b) != TlfEaClones((TraitNames)a, (TraitNames)b)) mism++;
+                    if (TlfqConflict(d, (TraitNames)a, (TraitNames)b) != TlfEaClones((TraitNames)a, (TraitNames)b)) mism++;
                 }
         }
 
@@ -76,7 +76,7 @@ namespace Ts3Fixes
             if (npc == null) return "randomtraitflag force (switch " + (on ? "on" : "off") + "): no NPC; verdict: UNEXPECTED";
             TraitManager tm = npc.TraitManager;
             int tried = 0, refused = 0;
-            Dictionary<ulong, Trait> d = TlfDict();
+            Dictionary<ulong, Trait> d = TlfqDict();
             TraitManager prevTm = sTrsTm; bool prevPlayer = sTrsPlayer;
             bool entered = TrsEnter(tm, false, false);
             TraitManager prevGift = TrfGiftEnter(tm);
@@ -102,8 +102,8 @@ namespace Ts3Fixes
         {
             bool on = ShortcutOn("traitlookupfast");
             int[] c = PatchCounters();
-            int w0 = c[kTlfWould], f0 = c[kTlfHits], e0 = c[kTlfErrors] + c[kTlfMismatch];
-            Dictionary<ulong, Trait> d = TlfDict();
+            int w0 = c[kTlfqWould], f0 = c[kTlfqHits], e0 = c[kTlfqErrors] + c[kTlfqMismatch];
+            Dictionary<ulong, Trait> d = TlfqDict();
             int pairs = 0, mism = 0;
             if (d != null)
             {
@@ -116,7 +116,7 @@ namespace Ts3Fixes
                         if (TraitManager.DoTraitsConflict((TraitNames)keys[i], (TraitNames)keys[j]) != ea) mism++; // EA's own method (hooked)
                     }
             }
-            int would = c[kTlfWould] - w0, fixd = c[kTlfHits] - f0, err = c[kTlfErrors] + c[kTlfMismatch] - e0 + mism;
+            int would = c[kTlfqWould] - w0, fixd = c[kTlfqHits] - f0, err = c[kTlfqErrors] + c[kTlfqMismatch] - e0 + mism;
             string verdict = err > 0 || pairs == 0 ? "UNEXPECTED" : !on && would > 0 && fixd == 0 ? "BROKEN" : on && fixd > 0 ? "FIXED" : "UNEXPECTED";
             return "traitlookupfast force (switch " + (on ? "on" : "off") + "): " + pairs + " pairs through EA's DoTraitsConflict, " + mism
                 + " answers differ from EA's clone path; would 30707 +" + would + ", fixed 30703 +" + fixd + ", errors 30706 +" + err + "; verdict: " + verdict;

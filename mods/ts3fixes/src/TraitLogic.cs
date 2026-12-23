@@ -28,7 +28,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kTrfRefused = 30700, kTrfWould = 30701, kTrfErrors = 30702;
-        const int kTlfHits = 30703, kTlfShadow = 30704, kTlfMismatch = 30705, kTlfErrors = 30706, kTlfWould = 30707;
+        const int kTlfqHits = 30703, kTlfqShadow = 30704, kTlfqMismatch = 30705, kTlfqErrors = 30706, kTlfqWould = 30707;
 
         static TraitManager sTrfGiftTm;  // the Sim whose random trait gift EA is rolling now (null: none)
 
@@ -36,19 +36,19 @@ namespace Ts3Fixes
         static TraitManager TrfGiftEnter(TraitManager tm) { TraitManager prev = sTrfGiftTm; sTrfGiftTm = tm; return prev; }
         static void TrfGiftExit(TraitManager prev) { sTrfGiftTm = prev; }
 
-        static Dictionary<ulong, Trait> sTlfDict;
-        static bool sTlfDictTried;
+        static Dictionary<ulong, Trait> sTlfqDict;
+        static bool sTlfqDictTried;
 
         // EA's trait dictionary itself (GenericManager<TraitNames, Trait, Trait>.sDictionary, protected; assigned once at type init).
-        static Dictionary<ulong, Trait> TlfDict()
+        static Dictionary<ulong, Trait> TlfqDict()
         {
-            if (sTlfDict == null && !sTlfDictTried)
+            if (sTlfqDict == null && !sTlfqDictTried)
             {
-                sTlfDictTried = true;
+                sTlfqDictTried = true;
                 FieldInfo f = typeof(GenericManager<TraitNames, Trait, Trait>).GetField("sDictionary", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-                sTlfDict = f == null ? null : f.GetValue(null) as Dictionary<ulong, Trait>;
+                sTlfqDict = f == null ? null : f.GetValue(null) as Dictionary<ulong, Trait>;
             }
-            return sTlfDict;
+            return sTlfqDict;
         }
 
         // Pure rule: a gift roll refuses a trait EA marks as not learnable at random.
@@ -60,7 +60,7 @@ namespace Ts3Fixes
             try
             {
                 if (tm == null || tm != sTrfGiftTm) return false;
-                Dictionary<ulong, Trait> d = TlfDict();
+                Dictionary<ulong, Trait> d = TlfqDict();
                 Trait t;
                 if (d == null || !d.TryGetValue((ulong)traitName, out t) || t == null) return false;
                 if (!TrfRefuses(true, t.CanBeLearnedRandomly)) return false;
@@ -74,12 +74,12 @@ namespace Ts3Fixes
         static void ApplyTraitLogic()
         {
             if (!ShortcutOn("traitlookupfast")) return;
-            if (TlfDict() == null) { AppliedLog().Add("traitlookupfast: GenericManager<TraitNames, Trait, Trait>.sDictionary not found"); return; }
-            Patch(typeof(TraitManager), "DoTraitsConflict", new Type[] { typeof(TraitNames), typeof(TraitNames) }, typeof(TlfHook), "ConflictHook", "ConflictOrig");
+            if (TlfqDict() == null) { AppliedLog().Add("traitlookupfast: GenericManager<TraitNames, Trait, Trait>.sDictionary not found"); return; }
+            Patch(typeof(TraitManager), "DoTraitsConflict", new Type[] { typeof(TraitNames), typeof(TraitNames) }, typeof(TlfqHook), "ConflictHook", "ConflictOrig");
         }
 
         // DoTraitsConflict on the dictionary's own entries: EA's body, without the clones.
-        public static bool TlfConflict(Dictionary<ulong, Trait> d, TraitNames t1, TraitNames t2)
+        public static bool TlfqConflict(Dictionary<ulong, Trait> d, TraitNames t1, TraitNames t2)
         {
             Trait a, b;
             d.TryGetValue((ulong)t1, out a);
@@ -91,24 +91,24 @@ namespace Ts3Fixes
             return false;
         }
 
-        static int sTlfCalls;
+        static int sTlfqCalls;
 
-        public class TlfHook
+        public class TlfqHook
         {
             public static bool ConflictHook(TraitNames t1, TraitNames t2)
             {
-                if (!ShortcutOn("traitlookupfast")) { PatchCounters()[kTlfWould]++; return ConflictOrig(t1, t2); }
+                if (!ShortcutOn("traitlookupfast")) { PatchCounters()[kTlfqWould]++; return ConflictOrig(t1, t2); }
                 int[] c = PatchCounters();
                 bool fast;
-                try { fast = TlfConflict(sTlfDict, t1, t2); }
-                catch (Exception) { c[kTlfErrors]++; return ConflictOrig(t1, t2); }
-                if ((++sTlfCalls & 255) == 0)
+                try { fast = TlfqConflict(sTlfqDict, t1, t2); }
+                catch (Exception) { c[kTlfqErrors]++; return ConflictOrig(t1, t2); }
+                if ((++sTlfqCalls & 255) == 0)
                 {
-                    c[kTlfShadow]++;
+                    c[kTlfqShadow]++;
                     bool ea = ConflictOrig(t1, t2);
-                    if (ea != fast) { c[kTlfMismatch]++; return ea; }
+                    if (ea != fast) { c[kTlfqMismatch]++; return ea; }
                 }
-                c[kTlfHits]++;
+                c[kTlfqHits]++;
                 return fast;
             }
             public static bool ConflictOrig(TraitNames t1, TraitNames t2) { return false; } // receives TraitManager.DoTraitsConflict
