@@ -130,7 +130,7 @@ namespace Ts3Agent
             RegisterForceCareerCarryOn(); // ForceCareerCarryOnHandlers.cs, repros carrychild-force, carrygnome-force, carrybanish-force, carryspirit-force, carrysnoop-force, carrydust-force, carryreport-force (docs/9103)
             RegisterForceJobClients(); // ForceJobClientsHandlers.cs, repros stylistoffer-force, stylistnoparent-force, stylistsolicit-force, makeoveragain-force, renotraits-force (docs/9202)
             RegisterForcePhoneDates(); // ForcePhoneDatesHandlers.cs, repros datenoword-force, datetripcancel-force, datemovingon-force, hostoutsidestuck-force, jamcancelstay-force (docs/12279)
-            RegisterForceGroupTrip(); // ForceGroupTripHandlers.cs, repro grouptrip-force (docs/9300)
+            RegisterForceGroupTrip(); // ForceGroupTripHandlers.cs, repros grouptrip-*-force (docs/9300)
             RegisterForceCarSeats(); // ForceCarSeatsHandlers.cs, repros groupcarseats-force, vehrespecttrip-force (docs/9300)
             RegisterForceSkillReturn(); // ForceSkillReturnHandlers.cs, repros skillreturn-force (docs/10102)
             RegisterForceCalledOff(); // ForceCalledOffHandlers.cs, repros babymachineleft-force, mealguestleft-force (docs/12285)

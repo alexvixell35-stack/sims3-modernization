@@ -75,11 +75,23 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-`grouptrip-force` (agent step `grouptrip_force`, queue `000-grouptrip-1222`) is the whole trip: four household Sims, a sports car and no other vehicle, the order "Visit
-With" on a community lot as a player gives it on the map. The test makes the scene and watches. ts3native.log gets a line per Sim every 3 sim-minutes: vehicle, seat, riding
-unseen, place. Off arm: somebody rides without a seat. On arm: nobody does and all four arrive, with all of them near, with one off the home lot (as far as EA's
-picker allows, kMaxDistanceForGoHereWith, 40 m in the shipped XML), with one in the middle of another order, and with one who is frightened on the way to the car.
-All four start on the ground floor and stand still until the order comes. A trip that ends before anybody got into a vehicle reads `verdict: NO CASE`: nothing of this page was asked.
+The whole trip has one repro per question (agent step `grouptrip_force`, queue `000-grouptrip-1222`): four household Sims, a sports car and no other vehicle, the order "Visit With" on a
+community lot as a player gives it on the map. The test makes the scene and watches. ts3native.log gets a line per Sim every 3 sim-minutes: vehicle, seat, riding unseen, place.
+
+| Repro | Scene | Good |
+|---|---|---|
+| `grouptrip-near-force` | all four at home: the main proof | off BROKEN (somebody rides unseen), on FIXED (nobody does, all four arrive) |
+| `grouptrip-far-force` | the last one off the home lot, as far as EA's picker allows (kMaxDistanceForGoHereWith, 40 m in the shipped XML) | the same |
+| `grouptrip-busy-force` | the last one in the middle of another order | the same |
+| `grouptrip-lost-force` | a fright takes one out of the group on the way to the car | off BROKEN (he stays behind), on FIXED |
+| `grouptrip-eacancel-force` | EA's own CancelAllInteractions ends his orders there | the same |
+| `grouptrip-click-force` | the player clicks the leader's trip away (HudModel.CancelInteraction) when he is there and somebody is not; switches on only | LEFT ALONE: nobody is told to come after |
+| `grouptrip-save-force` | saved with three of them in vehicles, loaded again; switches on only, alone and last | SETTLED: all four in the world, on foot, no order of the trip left |
+
+Both arms take the same four and, while the menu offers it, the same lot ("same four and lot as the arm before" in the line). Whoever is up, at home and on the ground floor waits there for
+the others; nobody has work or school that day. A setup that fails says for each who is missing why. A trip that ends before anybody got into a vehicle reads `verdict: NO CASE`.
+The old order "on arm first" is gone: the on arm that did not leave (r22-gc1) was the spot search of the test, not something the off arm had left behind.
+None of these has run in game in this form. A rider lost before the player's click has no repro.
 
 ## Runs
 
@@ -113,3 +125,6 @@ and lost once each. One far trip read 0 of 4.
   stand-and-wait (docs/686) [inferred: the log did not name the route action]. `standwaitfix` was on and acts only on plans that fail.
 - The off arm had no such meeting in its two trips, so the log does not show the same end with the switches off.
 - The repro now keeps the lift out of it (see Repros), and a Sim who stands on his route for 3 sim-minutes gets a line with EA's route action, the plan and who is near. Not run in game since.
+
+r22-rt3b (2026-12-23, Bridgeport), `grouptrip-onfirst-force`: near three times FIXED with the switches on, no off arm. The setup of "far" then waited 182 s in vain. Each Sim was free to go while the
+others were still being brought, and free will took the leader upstairs and outside in turns, so the four were never ready together [verified in the log for the leader's place]. They wait now.

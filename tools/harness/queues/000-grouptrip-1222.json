@@ -1,11 +1,11 @@
 {
-  "note": "The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
+  "note": "The group trip (docs/9300), one repro per question, so that one that fails does not take the proof of another. near is the main proof and runs first; save runs last and alone. Not run in game in this form.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
-      "id": "grouptrip-onfirst",
-      "note": "[est 25 min] The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
+      "id": "grouptrip-near",
+      "note": "[est 10 min] The main proof by itself: one trip with the switches off, one with them on, all four at home. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -14,17 +14,13 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "grouptrip-onfirst-force"
+        "repro": "grouptrip-near-force"
       },
-      "timeoutMin": 75,
+      "timeoutMin": 30,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
-        "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": 3,
-        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": 3,
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 3,
-        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": 3
+        "^ts3fixes: grouptrip force \\(switch off\\): near,.*verdict: BROKEN": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": 1
       },
       "logForbid": {
         "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
@@ -39,26 +35,6 @@
           "noMatch": [
             "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
             "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
-          ],
-          "noMatch": [
-            "ts3fixes: groupcarsecond result (switch off): would 80003=0, fixed 80004=0, errors 80005=0",
-            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
-            "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
-          ]
-        },
-        "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
-          ],
-          "noMatch": [
-            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=0, errors 80005=0",
-            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0",
-            "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
           ]
         },
         "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
@@ -79,43 +55,27 @@
             "SKIP uaf check: x"
           ]
         },
+        "^ts3fixes: grouptrip force \\(switch off\\): near,.*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        },
         "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
-          ]
-        },
-        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": {
-          "match": [
-            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
-          ],
-          "noMatch": [
-            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
-          ]
-        },
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
-          "match": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
-          ],
-          "noMatch": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
-          ]
-        },
-        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": {
-          "match": [
-            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
-          ],
-          "noMatch": [
-            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
           ]
         }
       }
     },
     {
-      "id": "grouptrip",
-      "note": "[est 25 min] The group trip, first of all jobs (docs/9300): four household Sims, a two-seater, Visit With as a player orders it. On arm first with near, far, busy and lost three times each, then off arm first with each once. Not yet run in game with these rules.",
+      "id": "grouptrip-far",
+      "note": "[est 10 min] As near, but the last one stands off the home lot, as far as EA's picker allows. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -124,16 +84,152 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "grouptrip-force"
+        "repro": "grouptrip-far-force"
       },
-      "timeoutMin": 75,
+      "timeoutMin": 30,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
-        "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": 1,
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 1,
+        "^ts3fixes: grouptrip force \\(switch off\\): far,.*verdict: BROKEN": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecond, kZzz",
+            "ts3fixes: settings on: kGroupcarsecond"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
+            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch off\\): far,.*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: grouptrip force (switch off): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch off): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grouptrip-busy",
+      "note": "[est 10 min] As near, but the last one is in the middle of another order. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grouptrip-busy-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
+        "^ts3fixes: grouptrip force \\(switch off\\): busy,.*verdict: BROKEN": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecond, kZzz",
+            "ts3fixes: settings on: kGroupcarsecond"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
+            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch off\\): busy,.*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: grouptrip force (switch off): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch off): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grouptrip-lost",
+      "note": "[est 10 min] A fright takes one rider out of the group on the way to the car. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grouptrip-lost-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
+        "^ts3fixes: grouptrip force \\(switch off\\): lost,.*verdict: BROKEN": 1,
         "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": 1
       },
       "logForbid": {
@@ -151,24 +247,74 @@
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: groupcarsecond result \\(switch off\\): would \\d+=[1-9]": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2"
           ],
           "noMatch": [
-            "ts3fixes: groupcarsecond result (switch off): would 80003=0, fixed 80004=0, errors 80005=0",
             "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
-            "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
           ]
         },
-        "^ts3fixes: groupcarsecond result \\(switch on\\): .*fixed \\d+=[1-9]": {
+        "^FAIL\\b": {
           "match": [
-            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
+            "FAIL uaf check: ring (err 8)"
           ],
           "noMatch": [
-            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=0, errors 80005=0",
-            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0",
-            "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch off\\): lost,.*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch off): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grouptrip-eacancel",
+      "note": "[est 10 min] EA's own CancelAllInteractions (lightning, a meteor, an answered phone) ends the orders of one rider on the way to the car. It leaves the exit reason of a player's cancel. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grouptrip-eacancel-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
+        "^ts3fixes: grouptrip force \\(switch off\\): eacancel,.*verdict: BROKEN": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): eacancel,.*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecond, kZzz",
+            "ts3fixes: settings on: kGroupcarsecond"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
         "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
@@ -189,36 +335,151 @@
             "SKIP uaf check: x"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): near,.*verdict: FIXED": {
+        "^ts3fixes: grouptrip force \\(switch off\\): eacancel,.*verdict: BROKEN": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+            "ts3fixes: grouptrip force (switch off): eacancel, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+            "ts3fixes: grouptrip force (switch off): eacancel, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): far,.*verdict: FIXED": {
+        "^ts3fixes: grouptrip force \\(switch on\\): eacancel,.*verdict: FIXED": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+            "ts3fixes: grouptrip force (switch on): eacancel, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+            "ts3fixes: grouptrip force (switch on): eacancel, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grouptrip-click",
+      "note": "[est 10 min] Control, switches on only: EA leaves the riders alone as well. The click goes through HudModel.CancelInteraction, as the queue on screen does. NO CASE: everybody was there before a click was possible. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grouptrip-click-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
+        "^ts3fixes: grouptrip force \\(switch on\\): click,.*verdict: LEFT ALONE": 1,
+        "^ts3fixes: carseats: .*: out of the group, .*by the player True": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecond, kZzz",
+            "ts3fixes: settings on: kGroupcarsecond"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): busy,.*verdict: FIXED": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
+            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
           ]
         },
-        "^ts3fixes: grouptrip force \\(switch on\\): lost,.*verdict: FIXED": {
+        "^FAIL\\b": {
           "match": [
-            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 1 (would 0), errors 0; verdict: FIXED"
+            "FAIL uaf check: ring (err 8)"
           ],
           "noMatch": [
-            "ts3fixes: grouptrip force (switch on): lost, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, told to come after 0 (would 0), errors 0; verdict: NOBUG"
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: grouptrip force \\(switch on\\): click,.*verdict: LEFT ALONE": {
+          "match": [
+            "ts3fixes: grouptrip force (switch on): click, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: LEFT ALONE"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip force (switch on): click, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (all there); would 0, fixed 1, errors 0; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: carseats: .*: out of the group, .*by the player True": {
+          "match": [
+            "ts3fixes: carseats: A B: out of the group, exit reason None, by the player True, doing FollowerMeetUpAtPoint, queue 1"
+          ],
+          "noMatch": [
+            "ts3fixes: carseats: A B: out of the group, exit reason None, by the player False, doing FollowerMeetUpAtPoint, queue 1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grouptrip-save",
+      "note": "[est 10 min] Switches on only, alone and last: it loads another save. With three of the four in vehicles the game is paused, saved under a scratch name and loaded again. That EA alone passes this is not known: when it fails, repeat it with the switches off before the fix is blamed. Both arms take the same four Sims, the same kind of car and, while the menu offers it, the same lot; every arm has its own setup. ts3native.log has a line per Sim every 3 sim-minutes and ts3fixes' decisions as 'carseats: ...'. Not run in game in this form.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grouptrip-save-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": 1,
+        "^ts3fixes: grouptrip load .*verdict: SETTLED": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupcarsecond(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecond, kZzz",
+            "ts3fixes: settings on: kGroupcarsecond"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupcarsecondX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupcarsecond result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0",
+            "ts3fixes: groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: grouptrip load .*verdict: SETTLED": {
+          "match": [
+            "ts3fixes: grouptrip load (12 min after the load): in the world 4 of 4; errors 0; verdict: SETTLED"
+          ],
+          "noMatch": [
+            "ts3fixes: grouptrip load (12 min after the load): in the world 4 of 4; errors 0; verdict: NOT SETTLED"
           ]
         }
       }
