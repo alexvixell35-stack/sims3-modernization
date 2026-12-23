@@ -100,7 +100,7 @@ static char __cdecl SstOuter(DWORD p1, DWORD p2, DWORD p3, DWORD p4, DWORD p5, D
             for (int i = 0; i < 3; i++) { g_sst.lastA[i] = a[i]; g_sst.lastB[i] = b[i]; }
             g_sst.lines++;
             if (g_sst.have)
-                Log("stairstack: refused by %s: flight ends (%.1f, %.1f, level %d) and (%.1f, %.1f, level %d), direction %lu",
+                Log("stairstack: refused by %s: flight ends (%.1f, %.1f, level %d) and (%.1f, %.1f, level %d), direction %lu",  // log-path: ok g_sst.dir is the stair direction (a number), no path
                     kSstStage[st], a[0], a[1], *(const int*)&a[2], b[0], b[1], *(const int*)&b[2], g_sst.dir);
             else
                 Log("stairstack: refused by %s", kSstStage[st]);
