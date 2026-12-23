@@ -22,44 +22,44 @@ namespace Ts3Agent
     {
         static void RegisterReproStaleFlag() { Dispatcher.Register("repro_staleflag", ReproStaleFlag); }
 
-        static int sRsfGen, sRsfTicks;
-        static bool sRsfFired;
-        static Sprinkler sRsfTarget;
-        static readonly FieldInfo sRsfFlag = typeof(Sprinkler).GetField("IsBeingUpgraded", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        static int sRsfqGen, sRsfqTicks;
+        static bool sRsfqFired;
+        static Sprinkler sRsfqTarget;
+        static readonly FieldInfo sRsfqFlag = typeof(Sprinkler).GetField("IsBeingUpgraded", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
-        static bool RsfFlag(Sprinkler s) { return s != null && sRsfFlag != null && (bool)sRsfFlag.GetValue(s); }
+        static bool RsfqFlag(Sprinkler s) { return s != null && sRsfqFlag != null && (bool)sRsfqFlag.GetValue(s); }
 
         static object ReproStaleFlag(Args a)
         {
             Dictionary<string, object> r = Util.Obj();
             if (a.Bool("status", false))
             {
-                r["fired"] = sRsfFired;
-                r["flag_now"] = RsfFlag(sRsfTarget);
-                r["ticks"] = sRsfTicks;
-                if (a.Bool("remove", false) && sRsfTarget != null && !sRsfTarget.HasBeenDestroyed) { sRsfTarget.Destroy(); r["removed"] = true; }
+                r["fired"] = sRsfqFired;
+                r["flag_now"] = RsfqFlag(sRsfqTarget);
+                r["ticks"] = sRsfqTicks;
+                if (a.Bool("remove", false) && sRsfqTarget != null && !sRsfqTarget.HasBeenDestroyed) { sRsfqTarget.Destroy(); r["removed"] = true; }
                 return r;
             }
             RequireLive();
-            if (sRsfFlag == null) throw new McpException("repro_staleflag: Sprinkler.IsBeingUpgraded not found");
+            if (sRsfqFlag == null) throw new McpException("repro_staleflag: Sprinkler.IsBeingUpgraded not found");
             Sim me = Util.ActiveSim();
             if (me == null) throw new McpException("repro_staleflag: no active Sim");
             Sprinkler spr = FindTarget(a, "target") as Sprinkler;
             if (spr == null) throw new McpException("repro_staleflag: target is not a Sprinkler (Seasons)");
             r["sprinkler"] = Util.ObjectName(spr);
-            r["flag_before"] = RsfFlag(spr);
+            r["flag_before"] = RsfqFlag(spr);
             InteractionInstance ii = Sprinkler.UpgradeMakeAutoWater.Singleton.CreateInstance(spr, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (ii == null || !me.InteractionQueue.Add(ii)) throw new McpException("repro_staleflag: the game refused to queue the upgrade");
-            int gen = ++sRsfGen, maxTicks = (int)a.Long("maxS", 60) * 30;
-            sRsfFired = false; sRsfTicks = 0; sRsfTarget = spr;
+            int gen = ++sRsfqGen, maxTicks = (int)a.Long("maxS", 60) * 30;
+            sRsfqFired = false; sRsfqTicks = 0; sRsfqTarget = spr;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
-                while (gen == sRsfGen && !sRsfFired && sRsfTicks < maxTicks)
+                while (gen == sRsfqGen && !sRsfqFired && sRsfqTicks < maxTicks)
                 {
-                    sRsfTicks++;
+                    sRsfqTicks++;
                     try
                     {
-                        if (RsfFlag(spr) && (spr.ActorsUsingMe == null || !spr.ActorsUsingMe.Contains(me))) { me.SetObjectToReset(); sRsfFired = true; }
+                        if (RsfqFlag(spr) && (spr.ActorsUsingMe == null || !spr.ActorsUsingMe.Contains(me))) { me.SetObjectToReset(); sRsfqFired = true; }
                     }
                     catch (Exception) { }
                     Simulator.Sleep(0);
