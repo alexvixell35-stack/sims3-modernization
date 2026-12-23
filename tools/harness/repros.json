@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "traveldeathvisible-force",
+    "bug": "DeathFromTravelSickness fades the Sim out and asks for his death; Sim.Kill refuses on the street, for a pregnant Sim and for an NPC with no Sim of the player on the lot, and the result is not looked at (docs/8406)",
+    "fix": "ts3fixes FutureSims.cs: traveldeathvisible (default on, EA bug fix), docs/8406",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The moodlet \"Do I Even Exist?\" runs out while the Sim walks down a street: he lives on and is invisible until something else fades him in. The same step ends families of descendants that EA removes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71190 up). on: 'verdict: FIXED' (fixed 71191 up). errors 71192 = 0.",
+    "switches": [
+      "traveldeathvisible"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traveldeathvisible": false
+        },
+        "mustMatch": "\"traveldeathvisible\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident whom EA would not let die at this place"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: runs the last step of the time paradox on him"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraveldeathvisibleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traveldeathvisible": true
+        },
+        "mustMatch": "\"traveldeathvisible\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident whom EA would not let die at this place"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: runs the last step of the time paradox on him"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraveldeathvisibleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traveldeathvisible": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traveldeathvisible": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "traveldeathvisible_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"traveldeathvisible\":false": {
+        "match": [
+          "{\"traveldeathvisible\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"traveldeathvisible\":true}"
+        ]
+      },
+      "\"traveldeathvisible\":true": {
+        "match": [
+          "{\"traveldeathvisible\":true}"
+        ],
+        "noMatch": [
+          "{\"traveldeathvisible\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0"
+        ],
+        "noMatch": [
+          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0",
+          "traveldeathvisible result (switch off): would 71190=0, fixed 71191=0, errors 71192=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0"
+        ],
+        "noMatch": [
+          "traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0",
+          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=2",
+          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=0, errors 71192=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "chipchallengenotice-force",
+    "bug": "BotBuildingSkill looks for new challenges after a nanite and after a tune-up, but not after a schematic, on which this challenge counts (docs/8406)",
+    "fix": "ts3fixes FutureSims.cs: chipchallengenotice (default on, EA bug fix), docs/8406",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The discount of the challenge works at once, but the notice comes only with the next nanite or tune-up, perhaps days later. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71193 up). on: 'verdict: FIXED' (fixed 71194 up). errors 71195 = 0.",
+    "switches": [
+      "chipchallengenotice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipchallengenotice": false
+        },
+        "mustMatch": "\"chipchallengenotice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: learns schematics on a copy of the skill until the challenge is met"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipchallengenoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipchallengenotice": true
+        },
+        "mustMatch": "\"chipchallengenotice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: learns schematics on a copy of the skill until the challenge is met"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipchallengenoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipchallengenotice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chipchallengenotice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chipchallengenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"chipchallengenotice\":false": {
+        "match": [
+          "{\"chipchallengenotice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chipchallengenotice\":true}"
+        ]
+      },
+      "\"chipchallengenotice\":true": {
+        "match": [
+          "{\"chipchallengenotice\":true}"
+        ],
+        "noMatch": [
+          "{\"chipchallengenotice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0"
+        ],
+        "noMatch": [
+          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0",
+          "chipchallengenotice result (switch off): would 71193=0, fixed 71194=0, errors 71195=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0"
+        ],
+        "noMatch": [
+          "chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0",
+          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=2",
+          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=0, errors 71195=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botbuypay-force",
+    "bug": "the bot joins the household first; the price is taken after a wait of 40 minutes for it, and the event comes after a second wait. When a wait fails, EA returns, and the bot stays (docs/8406)",
+    "fix": "ts3fixes FutureSims.cs: botbuypay (default on, EA bug fix), docs/8406",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The bot is held up or its first action is cancelled: it is free, and the wish and the quest step \"buy a Plumbot\" do not count. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71196 up). on: 'verdict: FIXED' (fixed 71197 up). errors 71198 = 0.",
+    "switches": [
+      "botbuypay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuypay": false
+        },
+        "mustMatch": "\"botbuypay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: another household with funds"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run)"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotbuypayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuypay": true
+        },
+        "mustMatch": "\"botbuypay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: another household with funds"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run)"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotbuypayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuypay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuypay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botbuypay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botbuypay\":false": {
+        "match": [
+          "{\"botbuypay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botbuypay\":true}"
+        ]
+      },
+      "\"botbuypay\":true": {
+        "match": [
+          "{\"botbuypay\":true}"
+        ],
+        "noMatch": [
+          "{\"botbuypay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0"
+        ],
+        "noMatch": [
+          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0",
+          "botbuypay result (switch off): would 71196=0, fixed 71197=0, errors 71198=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0"
+        ],
+        "noMatch": [
+          "botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0",
+          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=2",
+          "botbuypay result (switch on): would 71196=1, fixed 71197=0, errors 71198=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "traveldeathvisible-force",
-    "bug": "DeathFromTravelSickness fades the Sim out and asks for his death; Sim.Kill refuses on the street, for a pregnant Sim and for an NPC with no Sim of the player on the lot, and the result is not looked at (docs/8406)",
-    "fix": "ts3fixes FutureSims.cs: traveldeathvisible (default on, EA bug fix), docs/8406",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The moodlet \"Do I Even Exist?\" runs out while the Sim walks down a street: he lives on and is invisible until something else fades him in. The same step ends families of descendants that EA removes. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71190 up). on: 'verdict: FIXED' (fixed 71191 up). errors 71192 = 0.",
-    "switches": [
-      "traveldeathvisible"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traveldeathvisible": false
-        },
-        "mustMatch": "\"traveldeathvisible\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a resident whom EA would not let die at this place"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "off arm: runs the last step of the time paradox on him"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraveldeathvisibleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traveldeathvisible": true
-        },
-        "mustMatch": "\"traveldeathvisible\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a resident whom EA would not let die at this place"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 60,
-        "note": "on arm: runs the last step of the time paradox on him"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TraveldeathvisibleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "traveldeathvisible": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "traveldeathvisible": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "traveldeathvisible_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"traveldeathvisible force (switch off): after the end of the paradox: the Sim lives on True, brought back into view False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"traveldeathvisible force (switch on): after the end of the paradox: the Sim lives on True, brought back into view False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"traveldeathvisible\":false": {
-        "match": [
-          "{\"traveldeathvisible\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"traveldeathvisible\":true}"
-        ]
-      },
-      "\"traveldeathvisible\":true": {
-        "match": [
-          "{\"traveldeathvisible\":true}"
-        ],
-        "noMatch": [
-          "{\"traveldeathvisible\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0"
-        ],
-        "noMatch": [
-          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0",
-          "traveldeathvisible result (switch off): would 71190=0, fixed 71191=0, errors 71192=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=0"
-        ],
-        "noMatch": [
-          "traveldeathvisible result (switch off): would 71190=1, fixed 71191=0, errors 71192=0",
-          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=1, errors 71192=2",
-          "traveldeathvisible result (switch on): would 71190=1, fixed 71191=0, errors 71192=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "chipchallengenotice-force",
-    "bug": "BotBuildingSkill looks for new challenges after a nanite and after a tune-up, but not after a schematic, on which this challenge counts (docs/8406)",
-    "fix": "ts3fixes FutureSims.cs: chipchallengenotice (default on, EA bug fix), docs/8406",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The discount of the challenge works at once, but the notice comes only with the next nanite or tune-up, perhaps days later. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71193 up). on: 'verdict: FIXED' (fixed 71194 up). errors 71195 = 0.",
-    "switches": [
-      "chipchallengenotice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chipchallengenotice": false
-        },
-        "mustMatch": "\"chipchallengenotice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing to prepare"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: learns schematics on a copy of the skill until the challenge is met"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChipchallengenoticeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chipchallengenotice": true
-        },
-        "mustMatch": "\"chipchallengenotice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing to prepare"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: learns schematics on a copy of the skill until the challenge is met"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ChipchallengenoticeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "chipchallengenotice": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "chipchallengenotice": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "chipchallengenotice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"chipchallengenotice force (switch off): after 21 schematics the challenge is met True, noticed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"chipchallengenotice force (switch on): after 21 schematics the challenge is met True, noticed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"chipchallengenotice\":false": {
-        "match": [
-          "{\"chipchallengenotice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"chipchallengenotice\":true}"
-        ]
-      },
-      "\"chipchallengenotice\":true": {
-        "match": [
-          "{\"chipchallengenotice\":true}"
-        ],
-        "noMatch": [
-          "{\"chipchallengenotice\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0"
-        ],
-        "noMatch": [
-          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0",
-          "chipchallengenotice result (switch off): would 71193=0, fixed 71194=0, errors 71195=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=0"
-        ],
-        "noMatch": [
-          "chipchallengenotice result (switch off): would 71193=1, fixed 71194=0, errors 71195=0",
-          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=1, errors 71195=2",
-          "chipchallengenotice result (switch on): would 71193=1, fixed 71194=0, errors 71195=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "botbuypay-force",
-    "bug": "the bot joins the household first; the price is taken after a wait of 40 minutes for it, and the event comes after a second wait. When a wait fails, EA returns, and the bot stays (docs/8406)",
-    "fix": "ts3fixes FutureSims.cs: botbuypay (default on, EA bug fix), docs/8406",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The bot is held up or its first action is cancelled: it is free, and the wish and the quest step \"buy a Plumbot\" do not count. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71196 up). on: 'verdict: FIXED' (fixed 71197 up). errors 71198 = 0.",
-    "switches": [
-      "botbuypay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botbuypay": false
-        },
-        "mustMatch": "\"botbuypay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: another household with funds"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run)"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BotbuypayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botbuypay": true
-        },
-        "mustMatch": "\"botbuypay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: another household with funds"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: settles a purchase whose bot did not step down in time (the step the hook runs after EA's Run)"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BotbuypayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "botbuypay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "botbuypay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "botbuypay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"botbuypay force (switch off): price of the bot 700, taken from the funds 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"botbuypay force (switch on): price of the bot 700, taken from the funds 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"botbuypay\":false": {
-        "match": [
-          "{\"botbuypay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"botbuypay\":true}"
-        ]
-      },
-      "\"botbuypay\":true": {
-        "match": [
-          "{\"botbuypay\":true}"
-        ],
-        "noMatch": [
-          "{\"botbuypay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0"
-        ],
-        "noMatch": [
-          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0",
-          "botbuypay result (switch off): would 71196=0, fixed 71197=0, errors 71198=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=0"
-        ],
-        "noMatch": [
-          "botbuypay result (switch off): would 71196=1, fixed 71197=0, errors 71198=0",
-          "botbuypay result (switch on): would 71196=1, fixed 71197=1, errors 71198=2",
-          "botbuypay result (switch on): would 71196=1, fixed 71197=0, errors 71198=0"
-        ]
-      }
-    }
   }
 ]
