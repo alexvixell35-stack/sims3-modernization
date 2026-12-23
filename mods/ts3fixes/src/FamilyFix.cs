@@ -41,14 +41,16 @@ namespace Ts3Fixes
     //    only) the walk runs again with PartnerType.Marriage on that link. The two side-uncle methods are hooked by
     //    uncleguard (RelAlarmGuard.cs), which calls FfmInLaw.
     // 4. newbornparentltr: only a home birth makes the mother a Friend of the baby (Pregnancy.HaveBabyHome); the hospital
-    //    birth and every father get nothing. After EA's CreateNewborns both parents go through EA's
-    //    LongTermRelationship.ForceIncreaseState(parent, baby, Friend): raised when below Friend, never lowered.
+    //    birth gets nothing. After EA's CreateNewborns the Sim who gives birth (Pregnancy.Mom, whatever the gender) goes
+    //    through EA's LongTermRelationship.ForceIncreaseState(mom, baby, Friend): raised when below Friend, never lowered.
+    //    The father is never touched (EA sets no father relationship at a human birth).
     // 5. paparazzizeroweight: RolePaparazzi.GetRandomHighCelebrityLevelLot with every lot weight 0 gets the first lot of
     //    LotManager.AllLots from RandomUtil's weighted pick, every 2 hours, for every paparazzo. The weights EA's
     //    CalculateLotCelebrityLevel returns are summed in a hook on it; with a total of 0 the paparazzo keeps its lot, or
     //    goes to a random community lot when it is on none.
     public static partial class Fixes
     {
+        static int sFfmErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sFfmMarriage = typeof(GameplayMovingModel).GetField("mbForMarriage", kInstAll);
         static readonly FieldInfo sFfmForeign = typeof(GameplayMovingModel).GetField("mbSourceForeignHousehold", kInstAll);
         static readonly FieldInfo sFfmNewSource = typeof(GameplayMovingModel).GetField("mNewSourceFunds", kInstAll);
@@ -189,6 +191,28 @@ namespace Ts3Fixes
                 finally { if (swap) mSourceHouseholdFunds = eaBase; }
                 return r;
             }
+
+            // FundsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public int FundsHook_v036(bool isSource)
+            {
+                object self = this;
+                int eaBase = mSourceHouseholdFunds, real = 0, r = 0;
+                bool swap = false;
+                try { swap = isSource && FfmMarryReal(self, mSourceHousehold, mSourceSimList, mSourceHouseholdActive, eaBase, out real); }
+                catch (Exception) { sFfmErrors++; swap = false; }
+                if (swap) mSourceHouseholdFunds = real;
+                try
+                {
+                    r = FundsOrig(isSource);
+                    try { r = FfmShareFix(self, isSource, r, mSourceHousehold, mTargetLot, mSourceSimList, mTargetSimList, mSourceHouseholdFunds, mTargetHouseholdFunds, mSourceHouseholdActive); }
+                    catch (Exception) { sFfmErrors++; }
+                    // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
+                    try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
+                    catch (Exception) { sMvfErrors++; }
+                }
+                finally { if (swap) mSourceHouseholdFunds = eaBase; }
+                return r;
+            }
             public int FundsOrig(bool isSource) { return 0; } // receives GameplayMovingModel.GetHouseholdFunds's original header
         }
 
@@ -261,22 +285,15 @@ namespace Ts3Fixes
         {
             if (p == null || born == null || born.Count == 0) return;
             bool on = ShortcutOn("newbornparentltr");  // read-only detection runs with it off too (would count)
-            Sim mom = p.Mom, dad = p.Dad;
-            SimDescription momDesc = mom == null || mom.HasBeenDestroyed ? null : mom.SimDescription, dadDesc = null;
-            if (dad != null && !dad.HasBeenDestroyed) dadDesc = dad.SimDescription;
-            else
-            {
-                SimDescription d = SimDescription.Find(p.DadDescriptionId);  // a father not in the world; an unpacked MiniSim is gone by now
-                if (d != null && d.IsValidDescription && d.Household != null) dadDesc = d;
-            }
-            bool player = momDesc == null || IsPlayerSim(mom) || (dadDesc != null && IsPlayerDesc(dadDesc));
+            Sim mom = p.Mom;
+            SimDescription momDesc = mom == null || mom.HasBeenDestroyed ? null : mom.SimDescription;
+            bool player = momDesc == null || IsPlayerSim(mom);
             foreach (Sim baby in born) if (IsPlayerSim(baby)) player = true;
             if (on && !FamilyFixCore.Applies(true, ShortcutOn("newbornparentltrhh"), player)) return;
             foreach (Sim baby in born)
             {
                 if (baby == null || baby.HasBeenDestroyed || baby.SimDescription == null) continue;
                 FfmRaise(momDesc, baby.SimDescription, on);
-                FfmRaise(dadDesc, baby.SimDescription, on);
             }
         }
 
@@ -288,6 +305,16 @@ namespace Ts3Fixes
                 try { FfmNewborns((Pregnancy)(object)this, born); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFfmErrors]++; }
+                return born;
+            }
+
+            // BirthHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public List<Sim> BirthHook_v036(float bonusMoodPoints, bool interactive, bool homeBirth)
+            {
+                List<Sim> born = BirthOrig(bonusMoodPoints, interactive, homeBirth);
+                try { FfmNewborns((Pregnancy)(object)this, born); }
+                catch (ResetException) { throw; }
+                catch (Exception) { sFfmErrors++; }
                 return born;
             }
             public List<Sim> BirthOrig(float bonusMoodPoints, bool interactive, bool homeBirth) { return null; } // receives Pregnancy.CreateNewborns's original header
@@ -327,6 +354,18 @@ namespace Ts3Fixes
                 try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFfmErrors]++; return ea; }
+            }
+
+            // PickHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public Lot PickHook_v036()
+            {
+                if (sFfmPapOn || !ShortcutOn("paparazzizeroweight")) return PickOrig();
+                Lot ea = null;
+                float total = 0f;
+                sFfmPapOn = true; sFfmPapSum = 0f;
+                try { ea = PickOrig(); }
+                finally { total = sFfmPapSum; sFfmPapOn = false; }
+                try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); } catch (Exception) { sFfmErrors++; return ea; }
             }
             public Lot PickOrig() { return null; } // receives RolePaparazzi.GetRandomHighCelebrityLevelLot's original header
 

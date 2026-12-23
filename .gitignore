@@ -1,5 +1,8 @@
 # Published on GitHub: keep EA game files, decompiled code, saves and large outputs out of git.
 
+# Orchestrator state file of the main checkout (CLAUDE.md "Status", template docs/STATUS-template.md): local, never committed
+/STATUS.md
+
 # Game binaries and copied EA files (never commit these)
 *.exe
 *.exe.orig
@@ -70,6 +73,7 @@ tools/harness/local-state-asi.json
 __pycache__/
 *.pyc
 .claude/settings.local.json*
+.claude/local/
 .claude/scheduled_tasks.lock
 native/exitdiag/out/
 
@@ -79,3 +83,10 @@ native/exitdiag/out/
 
 # orchestrator guard override (only the user creates it)
 .claude/orchestrator-off
+.claude/log-guard-off
+
+# old blocks moved out of STATUS.md (.claude/mods/auto-clear/status-trim.ts, or by hand)
+/.claude/status-archive-*
+
+# type files Claude Code writes when it loads a mod (about 1 MB)
+.claude-plugin/types/

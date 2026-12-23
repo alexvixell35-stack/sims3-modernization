@@ -49,6 +49,7 @@ namespace Ts3Fixes
     //    household. An empty one is replaced with the household's own description before Apply. The name is left alone.
     public static partial class Fixes
     {
+        static int sMvfErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sMvfPre = typeof(GameplayMovingModel).GetField("mPreselectedHousehold", kInstAll);
         static MvfCtx sMvfCtx;
         const int kMvfHomeWould = 23080, kMvfHome = 23081, kMvfInvWould = 23082, kMvfInv = 23083, kMvfBoardWould = 23084, kMvfBoard = 23085,
@@ -74,7 +75,7 @@ namespace Ts3Fixes
         static void ApplyMoveFix()
         {
             string missing = MvfMissing();
-            if (missing.Length == 0) Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MvfModelHook), "MoveApplyHook", "MoveApplyOrig");
+            if (missing.Length == 0) Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MvfModelHook), "ApplyHook", "MvfApplyOrig");
             else AppliedLog().Add("marrymoveinventory, boardingmovein, automoveinventory, kickoutofflot, movebiokeep: not found:" + missing);
             Patch(typeof(GameplayMovingModel), "TryInstantiateSim", new Type[] { typeof(SimDescription) }, typeof(MvfModelHook), "InstHook", "InstOrig");
             Patch(typeof(Household), "HandleLastSimsDeath", Type.EmptyTypes, typeof(MvfObjHook), "LastHook", "LastOrig");
@@ -259,19 +260,23 @@ namespace Ts3Fixes
         }
 
         // ---- 7. kickoutofflot ------------------------------------------------------------------------------------------
-        static void MvfKickOut(MvfCtx c)
+        // Returns the Sims EA's hand-over is called with (null: nothing to do); never sleeps, so the sleeping call is made by the caller
+        // with no object of ours on its frame (SaveHold, docs/1016 §20: MoveActiveSimsToNPCLot reaches SetState, a possible sleep).
+        static List<Sim> MvfKickPrep(MvfCtx c, out bool toBin)
         {
-            if (!c.KickOut || c.NpcLot) return;
-            if (!ShortcutOn("kickoutofflot")) { PatchCounters()[kMvfKickWould]++; return; }  // runtime switch off: EA starts no situation
-            if (c.Movers == null) return;  // switch turned on during this Apply: MvfBegin collected no movers
-            if (!FamilyFixCore.Applies(true, ShortcutOn("kickoutofflothh"), true)) return;  // the active household's own move
+            toBin = false;
+            if (!c.KickOut || c.NpcLot) return null;
+            if (!ShortcutOn("kickoutofflot")) { PatchCounters()[kMvfKickWould]++; return null; }  // runtime switch off: EA starts no situation
+            if (c.Movers == null) return null;  // switch turned on during this Apply: MvfBegin collected no movers
+            if (!FamilyFixCore.Applies(true, ShortcutOn("kickoutofflothh"), true)) return null;  // the active household's own move
             Household h = null;
             foreach (SimDescription sd in c.Movers) if (sd.Household != null && sd.Household != c.Src) { h = sd.Household; break; }
-            if (h == null) return;
+            if (h == null) return null;
             List<Sim> actors = new List<Sim>(h.AllActors);
-            if (actors.Count == 0) return;
+            if (actors.Count == 0) return null;
             PatchCounters()[kMvfKick]++;
-            MovingSituation.MoveActiveSimsToNPCLot(null, actors, actors, !c.AutoMove);  // EA's call (:1252) with every Sim
+            toBin = !c.AutoMove;
+            return actors;
         }
 
         // ---- 8. movebiokeep --------------------------------------------------------------------------------------------
@@ -284,31 +289,105 @@ namespace Ts3Fixes
             return true;
         }
 
+        // ---- save-safe frame of MvfModelHook.ApplyHook (SaveHold, docs/1016 §20): Apply sleeps, so the frame keeps a token, not the MvfCtx.
+        sealed class MvfSlot { public MvfCtx C, Prev; }
+
+        static long MvfApplyStart(object self, Household src, Dictionary<ISimDescription, bool> srcList, Dictionary<ISimDescription, bool> tgtList, Lot tgtLot,
+            bool autoMove, bool srcActive, bool sell)
+        {
+            MvfSlot k = new MvfSlot();
+            try { k.C = MvfBegin(self, src, srcList, tgtList, tgtLot, autoMove, srcActive, sell); }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; k.C = null; }
+            return SaveHold.Put(k);
+        }
+        static bool MvfApplyHas(long h) { MvfSlot k = SaveHold.Get<MvfSlot>(h); return k != null && k.C != null; }
+        static void MvfApplyEnter(long h)
+        {
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            if (k == null) return;
+            k.Prev = sMvfCtx;
+            if (k.C != null) sMvfCtx = k.C;
+        }
+        // finally path: restores the context (a token lost to a load: the context is gone with the old process state, clear it); a failed Apply drops the token
+        static void MvfApplyLeave(long h, bool ok)
+        {
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            sMvfCtx = k != null ? k.Prev : null;
+            if (!ok) SaveHold.Drop(h);
+        }
+        static List<Sim> MvfKickFromToken(long h, out bool toBin)
+        {
+            toBin = false;
+            MvfSlot k = SaveHold.Get<MvfSlot>(h);
+            return k != null && k.C != null ? MvfKickPrep(k.C, out toBin) : null;
+        }
+        // The token and MvfCtx stay in the helpers above: this frame holds only EA objects while EA's hand-over (it may sleep) runs.
+        static void MvfApplyKick(long h)
+        {
+            List<Sim> actors = null;
+            bool toBin = false;
+            try { actors = MvfKickFromToken(h, out toBin); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; actors = null; }
+            finally { SaveHold.Drop(h); }
+            if (actors == null) return;
+            try { MovingSituation.MoveActiveSimsToNPCLot(null, actors, actors, toBin); }  // EA's call (:1252) with every Sim
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvfErrors]++; }
+        }
+
         // ---- hooks -----------------------------------------------------------------------------------------------------
         // Derives from EA's base class for its protected fields; `this` is the GameplayMovingModel.
         public class MvfModelHook : GameEntryMovingModel
         {
-            public void MoveApplyHook()
+            public void ApplyHook()
             {
                 object self = this;
-                MvfCtx prev = sMvfCtx, c = null;
-                try { c = MvfBegin(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot, mAutoMove, mSourceHouseholdActive, mSellHome && SourceIsActiveHousehold()); }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; c = null; }
-                try { if (c != null && mSellHome && SourceIsActiveHousehold() && MvfKeepBio(mTargetHouseholdDescription, mSourceHouseholdDescription)) mTargetHouseholdDescription = mSourceHouseholdDescription; }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; }
-                if (c != null) sMvfCtx = c;
-                try { MoveApplyOrig(); }
-                finally { sMvfCtx = prev; }
-                try { if (c != null) MvfKickOut(c); }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMvfErrors]++; }
+                long h = MvfApplyStart(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot, mAutoMove, mSourceHouseholdActive, mSellHome && SourceIsActiveHousehold());
+                bool ok = false;
+                try
+                {
+                    try { if (MvfApplyHas(h) && mSellHome && SourceIsActiveHousehold() && MvfKeepBio(mTargetHouseholdDescription, mSourceHouseholdDescription)) mTargetHouseholdDescription = mSourceHouseholdDescription; }
+                    catch (Exception) { PatchCounters()[kMvfErrors]++; }
+                    MvfApplyEnter(h);
+                    MvfApplyOrig();
+                    ok = true;
+                }
+                finally { MvfApplyLeave(h, ok); }
+                MvfApplyKick(h);
             }
-            public void MoveApplyOrig() { } // receives GameplayMovingModel.Apply's original header
+
+            // ApplyHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ApplyHook_v036()
+            {
+                object self = this;
+                long h = MvfApplyStart(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot, mAutoMove, mSourceHouseholdActive, mSellHome && SourceIsActiveHousehold());
+                bool ok = false;
+                try
+                {
+                    try { if (MvfApplyHas(h) && mSellHome && SourceIsActiveHousehold() && MvfKeepBio(mTargetHouseholdDescription, mSourceHouseholdDescription)) mTargetHouseholdDescription = mSourceHouseholdDescription; }
+                    catch (Exception) { sMvfErrors++; }
+                    MvfApplyEnter(h);
+                    MvfApplyOrig();
+                    ok = true;
+                }
+                finally { MvfApplyLeave(h, ok); }
+                MvfApplyKick(h);
+            }
+            public void MvfApplyOrig() { } // receives GameplayMovingModel.Apply's original header
 
             public void InstHook(SimDescription simDesc)
             {
                 bool skip = false;
                 try { skip = MvfPupilStays(simDesc); } catch (Exception) { PatchCounters()[kMvfErrors]++; skip = false; }
+                if (!skip) InstOrig(simDesc);
+            }
+
+            // InstHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void InstHook_v036(SimDescription simDesc)
+            {
+                bool skip = false;
+                try { skip = MvfPupilStays(simDesc); } catch (Exception) { sMvfErrors++; skip = false; }
                 if (!skip) InstOrig(simDesc);
             }
             public void InstOrig(SimDescription simDesc) { } // receives GameplayMovingModel.TryInstantiateSim's original header
@@ -322,12 +401,27 @@ namespace Ts3Fixes
                 try { MvfInventory((Household)(object)this); } catch (Exception) { PatchCounters()[kMvfErrors]++; }
                 LastOrig();
             }
+
+            // LastHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void LastHook_v036()
+            {
+                try { MvfInventory((Household)(object)this); } catch (Exception) { sMvfErrors++; }
+                LastOrig();
+            }
             public void LastOrig() { } // receives Household.HandleLastSimsDeath's original header
 
             public void GiveHook(Sim toGiveTo)
             {
                 bool keep = false;
                 try { keep = MvfKeepInventory((Sim)(object)this, toGiveTo); } catch (Exception) { PatchCounters()[kMvfErrors]++; keep = false; }
+                if (!keep) GiveOrig(toGiveTo);
+            }
+
+            // GiveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void GiveHook_v036(Sim toGiveTo)
+            {
+                bool keep = false;
+                try { keep = MvfKeepInventory((Sim)(object)this, toGiveTo); } catch (Exception) { sMvfErrors++; keep = false; }
                 if (!keep) GiveOrig(toGiveTo);
             }
             public void GiveOrig(Sim toGiveTo) { } // receives Sim.MoveInventoryItemsToSim's original header
@@ -339,6 +433,15 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kMvfErrors]++; }
             }
+
+            // HomeHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void HomeHook_v036(Sim sim, Lot oldLotHome, Lot newLotHome, bool bShowTNS)
+            {
+                HomeOrig(sim, oldLotHome, newLotHome, bShowTNS);
+                try { MvfCarpools(sim); }
+                catch (ResetException) { throw; }
+                catch (Exception) { sMvfErrors++; }
+            }
             public void HomeOrig(Sim sim, Lot oldLotHome, Lot newLotHome, bool bShowTNS) { } // receives RealEstateManager.MoveHomeLot's original header
         }
 
@@ -349,6 +452,16 @@ namespace Ts3Fixes
                 bool keep = false;
                 try { keep = removingSim == null && !showConfirmation && removalReason == BoardingSchool.RemovalReasons.Removed && MvfPupilStays(student); }
                 catch (Exception) { PatchCounters()[kMvfErrors]++; keep = false; }
+                if (keep) return false;  // stays enrolled; Apply (:1061), the only caller that can match, ignores the result
+                return RemoveOrig(removingSim, student, removalReason, showConfirmation);
+            }
+
+            // RemoveHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static bool RemoveHook_v036(Sim removingSim, SimDescription student, BoardingSchool.RemovalReasons removalReason, bool showConfirmation)
+            {
+                bool keep = false;
+                try { keep = removingSim == null && !showConfirmation && removalReason == BoardingSchool.RemovalReasons.Removed && MvfPupilStays(student); }
+                catch (Exception) { sMvfErrors++; keep = false; }
                 if (keep) return false;  // stays enrolled; Apply (:1061), the only caller that can match, ignores the result
                 return RemoveOrig(removingSim, student, removalReason, showConfirmation);
             }
@@ -365,6 +478,21 @@ namespace Ts3Fixes
                 try { if (c != null && c.Kept != null && c.Kept.Count > 0 && (toBin || (lot == null && !MvfAnyLot(movingSims)))) MvfGiveBack(c); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kMvfErrors]++; }
+                LotOrig(lot, movingSims, newSims, toBin);
+            }
+
+            // LotHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void LotHook_v036(Lot targetLot, List<Sim> movingSims, List<Sim> newSims, bool bToBin)
+            {
+                Lot lot = targetLot;
+                bool toBin = bToBin;
+                MvfCtx c = sMvfCtx;
+                if (c != null) c.NpcLot = true;
+                try { if (targetLot == null && !bToBin) MvfPickLot(movingSims, ref lot, ref toBin); }
+                catch (Exception) { sMvfErrors++; lot = targetLot; toBin = bToBin; }
+                try { if (c != null && c.Kept != null && c.Kept.Count > 0 && (toBin || (lot == null && !MvfAnyLot(movingSims)))) MvfGiveBack(c); }
+                catch (ResetException) { throw; }
+                catch (Exception) { sMvfErrors++; }
                 LotOrig(lot, movingSims, newSims, toBin);
             }
             public static void LotOrig(Lot targetLot, List<Sim> movingSims, List<Sim> newSims, bool bToBin) { } // receives MovingSituation.MoveActiveSimsToNPCLot's original header

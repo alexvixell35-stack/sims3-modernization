@@ -429,7 +429,7 @@ namespace Ts3Fixes
             if (!MoveHangCore.GuardExit(returned, m.SituationExited)) return;
             try { m.Exit(); PatchCounters()[kMvhGuardExits]++; }
             catch (ResetException) { throw; }
-            catch (Exception e) { MvhCaught(m, "Exit after the guard", "the move stays exited, not cleaned up; the movefinish watchdog finishes it", e); }
+            catch (Exception e) { MvhCaught(m, "Exit after the guard", "the move stays exited, not cleaned up; the movefinish watchdog finishes it when that switch is on", e); }
         }
 
         const string kMvhExits = "EA's Exit() ends the move";

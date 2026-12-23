@@ -163,7 +163,7 @@ namespace Ts3Fixes
                     : step == PartnerPullCore.kKeepSocial ? "partner in a conversation" : "head busy") + ": " + what);
                 return;
             }
-            if (PartnerPullCore.Exempt(IsPlayerSim(partner), headLinkSim != null && IsPlayerSim(headLinkSim), ShortcutOn("partnerpullhh")))
+            if (PartnerPullCore.Exempt(IsPlayerSim(partner), headLinkSim != null && IsPlayerSim(headLinkSim), true))  // docs/1024: a deadline for every Sim (kKeepPlayer above still keeps a player's order)
             {
                 c[kPpKeptPlayer]++;
                 PpLine("kept, household or selected Sim: " + what);
