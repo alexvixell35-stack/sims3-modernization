@@ -60,6 +60,7 @@ namespace Ts3Agent
         static readonly List<TraitNames> sFgnqOut = new List<TraitNames>();  // traits taken out for Coward, put back by undo
         static int sFgnqThrown;
         static string sFgnqWhat;
+        static bool sFgnqSaved;  // the test gnome went into a save
         // ghostsleep: a second broadcaster like the ghost's own, which only counts
         static ReactionBroadcaster sFgnqEar;
         static int sFgnqAsleep, sFgnqAwake;
@@ -117,11 +118,22 @@ namespace Ts3Agent
             }
             if (what == "saveset")
             {
+                FgnqUndo(); sFgnqSet = true;
+                if (Sims3.Gameplay.Queries.GetObjects<HauntedGnome>().Length != 0) throw new McpException("setup: a haunted gnome is in this world already");
+                sFgnqSaved = true;
                 FgnqGhost(Sim.ActiveActor.Position);
                 AlarmManager.Global.RemoveAlarm(FgnqAlarm(sFgnqStone));  // as after a call home that a reset swallowed
                 FgnqGnome(3f);
                 r["ghost_minutes"] = AlarmManager.Global.GetTimeLeft(FgnqAlarm(sFgnqStone), TimeUnit.Minutes);
                 r["gnome_hours"] = FgnqLeft(sFgnqGnome);
+                return r;
+            }
+            if (what == "saveread")
+            {
+                // The state that goes into the save, read before it.
+                float left = AlarmManager.Global.GetTimeLeft(FgnqAlarm(sFgnqStone), TimeUnit.Hours), wait = FgnqLeft(sFgnqGnome);
+                r["line"] = "ghostnights before the save: the ghost goes home in " + left.ToString("0.0") + " hours (0.0 = never), the gnome's ghost comes in " + wait.ToString("0.0")
+                    + " hours; state " + (sFgnqStone.MyGhost != null && left <= 0f && wait > 0f && wait <= 3.1f ? "ready" : "WRONG");
                 return r;
             }
             if (what == "census")
@@ -362,6 +374,9 @@ namespace Ts3Agent
                 if (!u.HasBeenDestroyed) break;
             }
             if (sFgnqGnome != null && !sFgnqGnome.HasBeenDestroyed) sFgnqGnome.Destroy();
+            // After a load the reference is dead; no other haunted gnome was here before the save.
+            if (sFgnqSaved) foreach (HauntedGnome g in Sims3.Gameplay.Queries.GetObjects<HauntedGnome>()) g.Destroy();
+            sFgnqSaved = false;
             sFgnqOut.Clear();
             sFgnqStone = null; sFgnqSim = null; sFgnqKeeper = null; sFgnqGnome = null; sFgnqTrait = false; sFgnqBug = false; sFgnqThrown = 0; sFgnqWhat = null;
             sFgnqSet = false; sFgnqBase = null;

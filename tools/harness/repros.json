@@ -271409,6 +271409,16 @@
         "note": "the ghost without a call home, the gnome with 3 hours left"
       },
       {
+        "cmd": "ghosthomeagain_force",
+        "args": {
+          "op": "do",
+          "what": "saveread"
+        },
+        "waitS": 0,
+        "mustMatch": "ghostnights before the save: .*state ready",
+        "note": "count before the save: what goes into it"
+      },
+      {
         "cmd": "save_game",
         "args": {
           "name": "Repro-h1223-ghostnights"
@@ -271629,6 +271639,14 @@
       }
     ],
     "regexCases": {
+      "ghostnights before the save: .*state ready": {
+        "match": [
+          "{\"line\": \"ghostnights before the save: the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 3.0 hours; state ready\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnights before the save: the ghost goes home in 4.9 hours (0.0 = never), the gnome's ghost comes in 3.0 hours; state WRONG\"}"
+        ]
+      },
       "census \\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"ghostnights census (switch off): the ghost goes home in 0.0 hours (0.0 = never), the gnome's ghost comes in 24.0 hours; verdict: BROKEN\"}"
