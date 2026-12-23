@@ -35,6 +35,11 @@ static void TestMemExpBench() {
         DWORD* k = cl + c * 0x40;
         k[0xB8 / 4] = (DWORD)(uintptr_t)(k + 0x30), k[0x30] = 0, k[0x31] = (DWORD)(uintptr_t)(k + 0x38), k[0x38] = (DWORD)(uintptr_t)k;
     }
+    // what the census must find: every object of a made class, also a random filler word that hits one of their vtables
+    static DWORD want[NC];
+    memset(want, 0, sizeof(want));
+    const DWORD vt0 = (DWORD)(uintptr_t)(cl + 0x38);
+    u64 wantObjs = 0;
     DWORD rng = 12345;
     auto rnd = [&]() { rng = rng * 1664525u + 1013904223u; return rng; };
     for (DWORD b = 0; b < NB; b++) {
@@ -46,7 +51,9 @@ static void TestMemExpBench() {
         DWORD* o = (DWORD*)(uintptr_t)blk;
         for (int i = 0; i < 1024; i += 8) {
             const DWORD r = rnd();
-            o[i] = r % 10 < 3 ? (rnd() & ~3u) : (DWORD)(uintptr_t)(cl + (r >> 8) % NC * 0x40 + 0x38);
+            o[i] = r % 10 < 3 ? (rnd() & ~3u) : vt0 + (r >> 8) % NC * 0x100;
+            const DWORD at = o[i] - vt0;  // below vt0: wraps, too large
+            if (at < NC * 0x100 && !(at & 0xFF)) want[at >> 8]++, wantObjs++;
             for (int j = 1; j < 8; j++) o[i + j] = j & 1 ? base + (rnd() % (NB * 128)) * 32 : rnd();
         }
     }
@@ -76,7 +83,15 @@ static void TestMemExpBench() {
     }
     printf("mem experiments bench: %llu objects, %d classes, %llu rejects, census %.1f / %.1f / %.1f ms (%ld VirtualQuery), graph %.1f ms\n",
            st->objs, st->nCls, st->rejects, cen[0], cen[1], cen[2], q, gr);
-    assert(st->nCls == (int)NC && st->objs > NB * 128 * 6 / 10 && st->nTg == 8);
+    int found = 0;
+    for (int i = 0; i < st->nCls; i++) {
+        const DWORD at = st->cls[i].klass - (DWORD)(uintptr_t)cl;
+        if (at < NC * 0x100 && !(at & 0xFF)) {
+            assert(st->cls[i].n == want[at >> 8] && st->cls[i].bytes == (u64)want[at >> 8] * 32);
+            found++;
+        } else printf("mem experiments bench: stray class %08lX, %lu objects\n", st->cls[i].klass, st->cls[i].n);
+    }
+    assert(found == (int)NC && st->nCls == (int)NC && st->objs == wantObjs && st->objs > NB * 128 * 6 / 10 && st->nTg == 8);
     assert(q < 5000);         // one query per region, not per page (was ~one per garbage page)
     TIMING_ASSERT("MemExp census < 250 ms", cen[2] < 250.0);  // loose: host noise; the printed figure is the measurement
     g_mx = saved, g_mxs = savedS, g_mxPage = savedP;
@@ -238,6 +253,9 @@ static void TestMemExp() {
     }
     g_mxs = savedS, g_mxPage = savedP, g_mx = saved;
     VirtualFree(st, 0, MEM_RELEASE), VirtualFree(pg, 0, MEM_RELEASE), VirtualFree(heap, 0, MEM_RELEASE);
+    // the bench's filler words are random and the image base changes from run to run: a filler that hit one of the three
+    // vtables above was rightly counted as class 4001. They are no classes any more from here on.
+    vtA[0] = vtB[0] = vtArr[0] = 0;
     TestMemExpBench();
     printf("mem experiments: fake Boehm heap block walk, marked bytes, class census (runtime-info check), Cork ratio rank, points-from holders, square-root limit, collect_or_expand grow / forced / observe ok\n");
 }

@@ -591,10 +591,11 @@ static void TestSatbColdPark() {
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     SatbColdPark(3);
-    assert(SatbUs(t0) < SATB_PARK_US && g_satbParkN == n0 + 1 && g_satbParkGo == go0 + 1 && g_satbParkTmo == tmo0);
+    assert(SatbUs(t0) < SATB_PARK_US && g_satbParkN == n0 + 1 && g_satbParkTmo == tmo0);
     WaitForSingleObject(h, INFINITE);
     CloseHandle(h);
-    assert(g_satbColdPark == 0);
+    // only now: SatbColdLetGo releases the worker first and counts after that, so the worker can be here before the count
+    assert(g_satbParkGo == go0 + 1 && g_satbColdPark == 0);
     // the sim's wait for a parked worker is skipped
     g_satbMode = SATB_ACT, g_satbWTid = GetCurrentThreadId() + 1, g_tspBusy = 1, g_satbColdPark = 1;
     const LONG skip0 = g_satbParkSimSkip, waits0 = ts3native_autshadow.satbWaits;
