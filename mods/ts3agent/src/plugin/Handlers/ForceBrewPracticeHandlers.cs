@@ -14,6 +14,8 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Alchemy;
+using Sims3.Gameplay.Controllers;
+using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
@@ -33,13 +35,14 @@ namespace Ts3Agent
         const BindingFlags kFbpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFbpBase;
         static bool sFbpSet;
-        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled. Not in a room the household has not explored:
+        // EA refuses every order there.
         static Sim FbpPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.SimDescription.IsRobot && (s.OccultManager.CurrentOccultTypes == OccultTypes.None || s.OccultManager.CurrentOccultTypes == OccultTypes.Witch) && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !TombRoomManager.IsObjectInAFoggedRoom(s))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -73,7 +76,9 @@ namespace Ts3Agent
         }
         static Sim sFbpSim;
         static AlchemyStation sFbpStation;
-        static bool sFbpBug;
+        static MagicWand sFbpWand;
+        static AlchemyRecipe sFbpLearned;
+        static bool sFbpWitch, sFbpBug;
         static string sFbpWhat;
         delegate void FbpAfterFn(InteractionInstance i);
 
@@ -83,7 +88,11 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
             if (s.InteractionQueue.Count > 0) throw new McpException("the NPC is still busy, run setup again");
             FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kFbpAll), locked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kFbpAll);
-            if (!s.InteractionQueue.Add(i)) throw new McpException("the action was refused");
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);  // Add answers no without a word: ask EA's test first
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.Add(i))
+                throw new McpException("EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
             object a = active.GetValue(s.InteractionQueue), l = locked.GetValue(s.InteractionQueue);
             try
             {
@@ -147,13 +156,41 @@ namespace Ts3Agent
                     sFbpSim = FbpPick();
                     Skill k = sFbpSim.SkillManager.AddElement(SkillNames.Spellcraft);
                     while (k.SkillLevel < 3) k.ForceSkillLevelUp(k.SkillLevel + 1);
-                    foreach (AlchemyStation a in Sims3.Gameplay.Queries.GetObjects<AlchemyStation>()) if (!a.HasBeenDestroyed && !a.InUse) sFbpStation = a;
+                    // EA offers the station only to Sims who know a recipe
+                    List<AlchemyRecipe> known = ((SpellcraftSkill)k).KnownAlchemyRecipes;
+                    if (known.Count == 0) foreach (AlchemyRecipe a in AlchemyRecipe.AlchemyRecipes) { sFbpLearned = a; known.Add(a); break; }
+                    sFbpSim.Motives.MaxEverything();
+                    AlchemyStation fogged = null;
+                    foreach (AlchemyStation a in Sims3.Gameplay.Queries.GetObjects<AlchemyStation>())
+                    {
+                        if (a.HasBeenDestroyed || a.InUse || !a.InWorld) continue;
+                        if (TombRoomManager.IsObjectInAFoggedRoom(a)) fogged = a; else sFbpStation = a;
+                    }
+                    if (sFbpStation == null && fogged != null)
+                    {
+                        // bought into a room the household has not explored (a neighbour's flat): beside the NPC instead
+                        Vector3 v = sFbpSim.Position, f = Vector3.UnitZ;
+                        if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(fogged, ref v, ref f) || TombRoomManager.IsPointInAFoggedRoom(v)) throw new McpException("brewretry_force: the alchemy station stands in an unexplored room and there is no free spot beside the NPC");
+                        fogged.SetPosition(v); fogged.SetForward(f);
+                        sFbpStation = fogged;
+                    }
                     if (sFbpStation == null) throw new McpException("brewretry_force: no free alchemy station");
                     break;
                 }
                 case "practiceon":
                 {
+                    // EA lets only a witch with a wand practise
                     sFbpSim = FbpPick();
+                    if (sFbpSim.OccultManager.CurrentOccultTypes == OccultTypes.None)
+                    {
+                        sFbpWitch = sFbpSim.OccultManager.AddOccultType(OccultTypes.Witch, false, false, false);
+                        if (!sFbpWitch) throw new McpException("practiceon_force: could not make the NPC a witch for the test");
+                    }
+                    if (!MagicWand.HasWand(sFbpSim))
+                    {
+                        sFbpWand = GlobalFunctions.CreateObjectOutOfWorld("magicWandClassic", ProductVersion.EP7, null, null) as MagicWand;
+                        if (sFbpWand == null || !sFbpSim.Inventory.TryToAdd(sFbpWand)) throw new McpException("practiceon_force: could not give the NPC a wand (Supernatural not installed?)");
+                    }
                     break;
                 }
             }
@@ -214,7 +251,16 @@ namespace Ts3Agent
         static void FbpUndo()
         {
             Sim s = sFbpSim;
-            if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            if (s != null && !s.HasBeenDestroyed)
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                if (sFbpWand != null && s.Inventory.Contains(sFbpWand)) s.Inventory.RemoveByForce(sFbpWand);
+                if (sFbpWitch) s.OccultManager.RemoveOccultType(OccultTypes.Witch);
+                SpellcraftSkill k = s.SkillManager.GetElement(SkillNames.Spellcraft) as SpellcraftSkill;
+                if (sFbpLearned != null && k != null) k.KnownAlchemyRecipes.Remove(sFbpLearned);
+            }
+            if (sFbpWand != null && !sFbpWand.HasBeenDestroyed) sFbpWand.Destroy();
+            sFbpWand = null; sFbpWitch = false; sFbpLearned = null;
             sFbpSim = null; sFbpStation = null; sFbpWhat = null; sFbpBug = false;
             sFbpSet = false; sFbpBase = null;
         }
