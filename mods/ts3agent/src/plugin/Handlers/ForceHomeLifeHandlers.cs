@@ -188,10 +188,16 @@ namespace Ts3Agent
                 {
                     // a base game fireplace by its resource key: the buy catalogue does not sell it, build mode does
                     sFhlfFire = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x3CD, 0x319E4F1D, 0)) as Fireplace;
-                    if (sFhlfFire == null) throw new McpException("setup: the game made no fireplace");
-                    sFhlfMine = true;
-                    if (FrspPlace(sFhlfFire, home.GetCenterPosition(), true) != home) throw new McpException("setup: no room for the fireplace on the home lot");
-                    sFhlfFire.AddToWorld();
+                    if (sFhlfFire != null)
+                    {
+                        sFhlfMine = true;
+                        if (FrspPlace(sFhlfFire, home.GetCenterPosition(), true) != home) throw new McpException("setup: no room for the fireplace on the home lot");
+                        sFhlfFire.AddToWorld();
+                    }
+                    else  // one that stands somewhere in town, cold and without an upgrade; undo leaves it so
+                        foreach (Fireplace f in Sims3.Gameplay.Queries.GetObjects<Fireplace>())
+                            if (f.InWorld && !f.HasBeenDestroyed && !f.InUse && !f.IsLit && f.Upgradable != null && f.Upgradable.CurrentUpgrade == Upgrade.None) { sFhlfFire = f; break; }
+                    if (sFhlfFire == null) throw new McpException("setup: the game made no fireplace, and no lot in town has a cold one without an upgrade");
                 }
                 if (sFhlfFire.IsLit) FhlfFire("StopFire");
                 if (sFhlfFire.Upgradable == null) throw new McpException("setup: the fireplace has no upgrades");
@@ -227,7 +233,8 @@ namespace Ts3Agent
                     sFhlfWaits = FhlfTurnOn(a);
                     if (!arms.Satisfies(go.PosturePreconditions, go.Target, arms.GetRequiredCheck()) || arms.Satisfies(sFhlfWaits.PosturePreconditions, sFhlfWaits.Target, arms.GetRequiredCheck()))
                         throw new McpException("setup: this game's tuning asks other things of the two orders");
-                    if (!a.InteractionQueue.Add(go) || !a.InteractionQueue.Add(sFhlfWaits)) throw new McpException("setup: the orders are refused");
+                    if (!a.InteractionQueue.Add(go)) throw new McpException("setup: the order to snuggle is refused" + FrspWhy(go, a));
+                    if (!a.InteractionQueue.Add(sFhlfWaits)) throw new McpException("setup: the order to turn on the stereo is refused" + FrspWhy(sFhlfWaits, a));
                     InteractionDefinition here = (InteractionDefinition)typeof(PutDownChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.PutDownChildHere").GetField("Singleton", kFhlfAll).GetValue(null);
                     InteractionInstance click = FhlfAt(here, a, sFhlfSpot);
                     if (!click.Test()) throw new McpException("setup: \"put down here\" is refused at that spot");
