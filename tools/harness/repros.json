@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "nectarmixtrip-force",
+    "bug": "NectarSkill.ImportContent reads the mixes into values2 and then tests values, the Sims served (docs/7502)",
+    "fix": "ts3fixes NectarFixes.cs: nectarmixtrip (default on, EA bug fix), docs/7502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With no Sim served the list is set empty; MergeTravelData then copies the empty list home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64080 up). on: 'verdict: FIXED' (fixed 64081 up). errors 64082 = 0.",
+    "switches": [
+      "nectarmixtrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixtrip": false
+        },
+        "mustMatch": "\"nectarmixtrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: writes a nectar skill with five mixes to travel data and reads it back"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMixTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixtrip": true
+        },
+        "mustMatch": "\"nectarmixtrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: writes a nectar skill with five mixes to travel data and reads it back"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMixTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixtrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixtrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarmixtrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nectarmixtrip\":false": {
+        "match": [
+          "{\"nectarmixtrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmixtrip\":true}"
+        ]
+      },
+      "\"nectarmixtrip\":true": {
+        "match": [
+          "{\"nectarmixtrip\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmixtrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarmixtrip result (switch off): would 64080=1, fixed 64081=0, errors 64082=0"
+        ],
+        "noMatch": [
+          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=0",
+          "nectarmixtrip result (switch off): would 64080=0, fixed 64081=0, errors 64082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=0"
+        ],
+        "noMatch": [
+          "nectarmixtrip result (switch off): would 64080=1, fixed 64081=0, errors 64082=0",
+          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=2",
+          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=0, errors 64082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectarpredict-force",
+    "bug": "NectarMaker.PredictComboEffectiveness uses the first random draw on a straight line, the nectar maker the mean of three around the median (docs/7502)",
+    "fix": "ts3fixes NectarFixes.cs: nectarpredict (default on, EA bug fix), docs/7502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both use the same hash of the sorted fruit, so the first draw is known, but it is only a third of the real result. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64083 up). on: 'verdict: FIXED' (fixed 64084 up). errors 64085 = 0.",
+    "switches": [
+      "nectarpredict"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarpredict": false
+        },
+        "mustMatch": "\"nectarpredict\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC who is a Mix Master"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: sends the Mix Master to a nectar maker whose mix EA's formula judges wrongly"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarPredictCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarpredict": true
+        },
+        "mustMatch": "\"nectarpredict\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC who is a Mix Master"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: sends the Mix Master to a nectar maker whose mix EA's formula judges wrongly"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarPredictCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarpredict": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarpredict": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarpredict_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nectarpredict\":false": {
+        "match": [
+          "{\"nectarpredict\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarpredict\":true}"
+        ]
+      },
+      "\"nectarpredict\":true": {
+        "match": [
+          "{\"nectarpredict\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarpredict\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarpredict result (switch off): would 64083=1, fixed 64084=0, errors 64085=0"
+        ],
+        "noMatch": [
+          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=0",
+          "nectarpredict result (switch off): would 64083=0, fixed 64084=0, errors 64085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=0"
+        ],
+        "noMatch": [
+          "nectarpredict result (switch off): would 64083=1, fixed 64084=0, errors 64085=0",
+          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=2",
+          "nectarpredict result (switch on): would 64083=1, fixed 64084=0, errors 64085=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectarmixbadge-force",
+    "bug": "NectarSkill.MixMaster.IsNew reads and writes mNectarMasterIsNew (docs/7502)",
+    "fix": "ts3fixes NectarFixes.cs: nectarmixbadge (default on, EA bug fix), docs/7502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mMixMasterIsNew is saved and merged, and nothing reads it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64086 up). on: 'verdict: FIXED' (fixed 64087 up). errors 64088 = 0.",
+    "switches": [
+      "nectarmixbadge"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixbadge": false
+        },
+        "mustMatch": "\"nectarmixbadge\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: clears the badge of Mix Master"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMixBadgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixbadge": true
+        },
+        "mustMatch": "\"nectarmixbadge\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: clears the badge of Mix Master"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMixBadgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixbadge": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmixbadge": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarmixbadge_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nectarmixbadge\":false": {
+        "match": [
+          "{\"nectarmixbadge\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmixbadge\":true}"
+        ]
+      },
+      "\"nectarmixbadge\":true": {
+        "match": [
+          "{\"nectarmixbadge\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmixbadge\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0"
+        ],
+        "noMatch": [
+          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0",
+          "nectarmixbadge result (switch off): would 64086=0, fixed 64087=0, errors 64088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0"
+        ],
+        "noMatch": [
+          "nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0",
+          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=2",
+          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=0, errors 64088=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nectarmenufast-force",
+    "bug": "NectarMaker.PlaceGrapesFor.Definition.Test builds a list from the whole inventory for every ingredient (docs/7502)",
+    "fix": "ts3fixes NectarFixes.cs: nectarmenufast (default on, exact speedup), docs/7502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Up to three recipes with several ingredients each, every time the menu opens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64092 up). on: 'verdict: FIXED' (fixed 64093 up). errors 64094 = 0.",
+    "switches": [
+      "nectarmenufast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmenufast": false
+        },
+        "mustMatch": "\"nectarmenufast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC with six pieces of fruit and a nectar maker"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: tests three recipes a hundred times each"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMenuFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmenufast": true
+        },
+        "mustMatch": "\"nectarmenufast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC with six pieces of fruit and a nectar maker"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: tests three recipes a hundred times each"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NectarMenuFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmenufast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nectarmenufast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nectarmenufast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nectarmenufast\":false": {
+        "match": [
+          "{\"nectarmenufast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmenufast\":true}"
+        ]
+      },
+      "\"nectarmenufast\":true": {
+        "match": [
+          "{\"nectarmenufast\":true}"
+        ],
+        "noMatch": [
+          "{\"nectarmenufast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nectarmenufast result (switch off): would 64092=1, fixed 64093=0, errors 64094=0"
+        ],
+        "noMatch": [
+          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=0",
+          "nectarmenufast result (switch off): would 64092=0, fixed 64093=0, errors 64094=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=0"
+        ],
+        "noMatch": [
+          "nectarmenufast result (switch off): would 64092=1, fixed 64093=0, errors 64094=0",
+          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=2",
+          "nectarmenufast result (switch on): would 64092=1, fixed 64093=0, errors 64094=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visarandom-force",
+    "bug": "RewardsManager.ParseVisaPointsInfo rolls the country once, when the data is loaded (docs/7502)",
+    "fix": "ts3fixes NectarFixes.cs: visarandom (default on, EA bug fix), docs/7502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GiveRewards uses the stored number for every reward until the game is started again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64098 up). on: 'verdict: FIXED' (fixed 64099 up). errors 64100 = 0.",
+    "switches": [
+      "visarandom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visarandom": false
+        },
+        "mustMatch": "\"visarandom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives thirty rewards of 0 points for a random country"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisaRandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visarandom": true
+        },
+        "mustMatch": "\"visarandom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives thirty rewards of 0 points for a random country"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisaRandomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visarandom": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visarandom": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "visarandom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"visarandom\":false": {
+        "match": [
+          "{\"visarandom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"visarandom\":true}"
+        ]
+      },
+      "\"visarandom\":true": {
+        "match": [
+          "{\"visarandom\":true}"
+        ],
+        "noMatch": [
+          "{\"visarandom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visarandom result (switch off): would 64098=1, fixed 64099=0, errors 64100=0"
+        ],
+        "noMatch": [
+          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=0",
+          "visarandom result (switch off): would 64098=0, fixed 64099=0, errors 64100=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=0"
+        ],
+        "noMatch": [
+          "visarandom result (switch off): would 64098=1, fixed 64099=0, errors 64100=0",
+          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=2",
+          "visarandom result (switch on): would 64098=1, fixed 64099=0, errors 64100=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "nectarmixtrip-force",
-    "bug": "NectarSkill.ImportContent reads the mixes into values2 and then tests values, the Sims served (docs/7502)",
-    "fix": "ts3fixes NectarFixes.cs: nectarmixtrip (default on, EA bug fix), docs/7502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With no Sim served the list is set empty; MergeTravelData then copies the empty list home. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64080 up). on: 'verdict: FIXED' (fixed 64081 up). errors 64082 = 0.",
-    "switches": [
-      "nectarmixtrip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixtrip": false
-        },
-        "mustMatch": "\"nectarmixtrip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: writes a nectar skill with five mixes to travel data and reads it back"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMixTripCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixtrip": true
-        },
-        "mustMatch": "\"nectarmixtrip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: writes a nectar skill with five mixes to travel data and reads it back"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMixTripCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixtrip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixtrip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nectarmixtrip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmixtrip force (switch off): mixes before the trip 5, after 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nectarmixtrip force (switch on): mixes before the trip 5, after 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nectarmixtrip\":false": {
-        "match": [
-          "{\"nectarmixtrip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmixtrip\":true}"
-        ]
-      },
-      "\"nectarmixtrip\":true": {
-        "match": [
-          "{\"nectarmixtrip\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmixtrip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nectarmixtrip result (switch off): would 64080=1, fixed 64081=0, errors 64082=0"
-        ],
-        "noMatch": [
-          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=0",
-          "nectarmixtrip result (switch off): would 64080=0, fixed 64081=0, errors 64082=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=0"
-        ],
-        "noMatch": [
-          "nectarmixtrip result (switch off): would 64080=1, fixed 64081=0, errors 64082=0",
-          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=1, errors 64082=2",
-          "nectarmixtrip result (switch on): would 64080=1, fixed 64081=0, errors 64082=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "nectarpredict-force",
-    "bug": "NectarMaker.PredictComboEffectiveness uses the first random draw on a straight line, the nectar maker the mean of three around the median (docs/7502)",
-    "fix": "ts3fixes NectarFixes.cs: nectarpredict (default on, EA bug fix), docs/7502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Both use the same hash of the sorted fruit, so the first draw is known, but it is only a third of the real result. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64083 up). on: 'verdict: FIXED' (fixed 64084 up). errors 64085 = 0.",
-    "switches": [
-      "nectarpredict"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarpredict": false
-        },
-        "mustMatch": "\"nectarpredict\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC who is a Mix Master"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "off arm: sends the Mix Master to a nectar maker whose mix EA's formula judges wrongly"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarPredictCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarpredict": true
-        },
-        "mustMatch": "\"nectarpredict\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC who is a Mix Master"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 45,
-        "note": "on arm: sends the Mix Master to a nectar maker whose mix EA's formula judges wrongly"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarPredictCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarpredict": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarpredict": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nectarpredict_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarpredict force (switch off): prediction by EA's formula 3.10, real multiplier 1.02; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nectarpredict force (switch on): prediction by EA's formula 3.10, real multiplier 1.02; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nectarpredict\":false": {
-        "match": [
-          "{\"nectarpredict\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarpredict\":true}"
-        ]
-      },
-      "\"nectarpredict\":true": {
-        "match": [
-          "{\"nectarpredict\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarpredict\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nectarpredict result (switch off): would 64083=1, fixed 64084=0, errors 64085=0"
-        ],
-        "noMatch": [
-          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=0",
-          "nectarpredict result (switch off): would 64083=0, fixed 64084=0, errors 64085=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=0"
-        ],
-        "noMatch": [
-          "nectarpredict result (switch off): would 64083=1, fixed 64084=0, errors 64085=0",
-          "nectarpredict result (switch on): would 64083=1, fixed 64084=1, errors 64085=2",
-          "nectarpredict result (switch on): would 64083=1, fixed 64084=0, errors 64085=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "nectarmixbadge-force",
-    "bug": "NectarSkill.MixMaster.IsNew reads and writes mNectarMasterIsNew (docs/7502)",
-    "fix": "ts3fixes NectarFixes.cs: nectarmixbadge (default on, EA bug fix), docs/7502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: mMixMasterIsNew is saved and merged, and nothing reads it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64086 up). on: 'verdict: FIXED' (fixed 64087 up). errors 64088 = 0.",
-    "switches": [
-      "nectarmixbadge"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixbadge": false
-        },
-        "mustMatch": "\"nectarmixbadge\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: clears the badge of Mix Master"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMixBadgeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixbadge": true
-        },
-        "mustMatch": "\"nectarmixbadge\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: clears the badge of Mix Master"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMixBadgeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixbadge": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmixbadge": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nectarmixbadge_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmixbadge force (switch off): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nectarmixbadge force (switch on): looked at Mix Master: Nectar Master still new False, Mix Master still new False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nectarmixbadge\":false": {
-        "match": [
-          "{\"nectarmixbadge\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmixbadge\":true}"
-        ]
-      },
-      "\"nectarmixbadge\":true": {
-        "match": [
-          "{\"nectarmixbadge\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmixbadge\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0"
-        ],
-        "noMatch": [
-          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0",
-          "nectarmixbadge result (switch off): would 64086=0, fixed 64087=0, errors 64088=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=0"
-        ],
-        "noMatch": [
-          "nectarmixbadge result (switch off): would 64086=1, fixed 64087=0, errors 64088=0",
-          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=1, errors 64088=2",
-          "nectarmixbadge result (switch on): would 64086=1, fixed 64087=0, errors 64088=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "nectarmenufast-force",
-    "bug": "NectarMaker.PlaceGrapesFor.Definition.Test builds a list from the whole inventory for every ingredient (docs/7502)",
-    "fix": "ts3fixes NectarFixes.cs: nectarmenufast (default on, exact speedup), docs/7502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Up to three recipes with several ingredients each, every time the menu opens. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64092 up). on: 'verdict: FIXED' (fixed 64093 up). errors 64094 = 0.",
-    "switches": [
-      "nectarmenufast"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmenufast": false
-        },
-        "mustMatch": "\"nectarmenufast\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC with six pieces of fruit and a nectar maker"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: tests three recipes a hundred times each"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMenuFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmenufast": true
-        },
-        "mustMatch": "\"nectarmenufast\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC with six pieces of fruit and a nectar maker"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: tests three recipes a hundred times each"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NectarMenuFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmenufast": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nectarmenufast": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nectarmenufast_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nectarmenufast force (switch off): three recipes, 300 tests: EA yes short short 90 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nectarmenufast force (switch on): three recipes, 300 tests: EA yes short short 90 ms; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nectarmenufast\":false": {
-        "match": [
-          "{\"nectarmenufast\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmenufast\":true}"
-        ]
-      },
-      "\"nectarmenufast\":true": {
-        "match": [
-          "{\"nectarmenufast\":true}"
-        ],
-        "noMatch": [
-          "{\"nectarmenufast\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nectarmenufast result (switch off): would 64092=1, fixed 64093=0, errors 64094=0"
-        ],
-        "noMatch": [
-          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=0",
-          "nectarmenufast result (switch off): would 64092=0, fixed 64093=0, errors 64094=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=0"
-        ],
-        "noMatch": [
-          "nectarmenufast result (switch off): would 64092=1, fixed 64093=0, errors 64094=0",
-          "nectarmenufast result (switch on): would 64092=1, fixed 64093=1, errors 64094=2",
-          "nectarmenufast result (switch on): would 64092=1, fixed 64093=0, errors 64094=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "visarandom-force",
-    "bug": "RewardsManager.ParseVisaPointsInfo rolls the country once, when the data is loaded (docs/7502)",
-    "fix": "ts3fixes NectarFixes.cs: visarandom (default on, EA bug fix), docs/7502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GiveRewards uses the stored number for every reward until the game is started again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64098 up). on: 'verdict: FIXED' (fixed 64099 up). errors 64100 = 0.",
-    "switches": [
-      "visarandom"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visarandom": false
-        },
-        "mustMatch": "\"visarandom\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives thirty rewards of 0 points for a random country"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VisaRandomCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visarandom": true
-        },
-        "mustMatch": "\"visarandom\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives thirty rewards of 0 points for a random country"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VisaRandomCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visarandom": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "visarandom": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "visarandom_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"visarandom force (switch off): 30 rewards: China 30, Egypt 0, France 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"visarandom force (switch on): 30 rewards: China 30, Egypt 0, France 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"visarandom\":false": {
-        "match": [
-          "{\"visarandom\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"visarandom\":true}"
-        ]
-      },
-      "\"visarandom\":true": {
-        "match": [
-          "{\"visarandom\":true}"
-        ],
-        "noMatch": [
-          "{\"visarandom\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "visarandom result (switch off): would 64098=1, fixed 64099=0, errors 64100=0"
-        ],
-        "noMatch": [
-          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=0",
-          "visarandom result (switch off): would 64098=0, fixed 64099=0, errors 64100=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=0"
-        ],
-        "noMatch": [
-          "visarandom result (switch off): would 64098=1, fixed 64099=0, errors 64100=0",
-          "visarandom result (switch on): would 64098=1, fixed 64099=1, errors 64100=2",
-          "visarandom result (switch on): would 64098=1, fixed 64099=0, errors 64100=0"
-        ]
-      }
-    }
   }
 ]
