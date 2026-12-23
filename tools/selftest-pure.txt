@@ -445,6 +445,7 @@ tools/selftest-lock.ts TIMING
 tools/selftest/autlive/run.ts TIMING
 tools/selftest/farsim/run.ts TIMING
 tools/selftest/kitbench/run.ts TIMING
+tools/selftest/proposebothhalves/run.ts TIMING
 tools/selftest/queuewake/run.ts TIMING
 tools/selftest/recloud/run.ts TIMING
 tools/selftest/reftable/run.ts TIMING
