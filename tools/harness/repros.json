@@ -270679,6 +270679,1842 @@
     ]
   },
   {
+    "id": "photocollections-force",
+    "bug": "Photography.HasCompletedCollection asks for the hidden subjects Maid and RepairMan, which the camera and the picker both refuse (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photocollections (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AvailableForSkill and the best match both skip Hidden, so the two can never get a record. Five names in the data match no key or class. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64040 up). on: 'verdict: FIXED' (fixed 64041 up). errors 64042 = 0.",
+    "switches": [
+      "photocollections"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photocollections": false
+        },
+        "mustMatch": "\"photocollections\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks every visible everyday moment as photographed and asks whether the collection is complete"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoCollectionsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photocollections": true
+        },
+        "mustMatch": "\"photocollections\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks every visible everyday moment as photographed and asks whether the collection is complete"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoCollectionsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photocollections": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photocollections": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photocollections_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photocollections\":false": {
+        "match": [
+          "{\"photocollections\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photocollections\":true}"
+        ]
+      },
+      "\"photocollections\":true": {
+        "match": [
+          "{\"photocollections\":true}"
+        ],
+        "noMatch": [
+          "{\"photocollections\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photocollections result (switch off): would 64040=1, fixed 64041=0, errors 64042=0"
+        ],
+        "noMatch": [
+          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=0",
+          "photocollections result (switch off): would 64040=0, fixed 64041=0, errors 64042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=0"
+        ],
+        "noMatch": [
+          "photocollections result (switch off): would 64040=1, fixed 64041=0, errors 64042=0",
+          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=2",
+          "photocollections result (switch on): would 64040=1, fixed 64041=0, errors 64042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phototripcount-force",
+    "bug": "Photography.MergeTravelData copies the records but not mCollectionsCompleted, which is counted only while it is uint.MaxValue (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: phototripcount (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CheckForCompletedOpportunities recounts only from uint.MaxValue; the home copy has a number. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64043 up). on: 'verdict: FIXED' (fixed 64044 up). errors 64045 = 0.",
+    "switches": [
+      "phototripcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototripcount": false
+        },
+        "mustMatch": "\"phototripcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: brings a skill home with one more finished collection"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoTripCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototripcount": true
+        },
+        "mustMatch": "\"phototripcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: brings a skill home with one more finished collection"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoTripCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototripcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phototripcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "phototripcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"phototripcount\":false": {
+        "match": [
+          "{\"phototripcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"phototripcount\":true}"
+        ]
+      },
+      "\"phototripcount\":true": {
+        "match": [
+          "{\"phototripcount\":true}"
+        ],
+        "noMatch": [
+          "{\"phototripcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0"
+        ],
+        "noMatch": [
+          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0",
+          "phototripcount result (switch off): would 64043=0, fixed 64044=0, errors 64045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0"
+        ],
+        "noMatch": [
+          "phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0",
+          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=2",
+          "phototripcount result (switch on): would 64043=1, fixed 64044=0, errors 64045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoworldname-force",
+    "bug": "Photograph.GameUtilsGetLocalizedWorldName ignores its world argument and names the loaded world (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photoworldname (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OnCreation never fills the string, so the first look decides; that is usually at home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64046 up). on: 'verdict: FIXED' (fixed 64047 up). errors 64048 = 0.",
+    "switches": [
+      "photoworldname"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoworldname": false
+        },
+        "mustMatch": "\"photoworldname\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the place of a photo from China in the home world"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoWorldNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoworldname": true
+        },
+        "mustMatch": "\"photoworldname\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the place of a photo from China in the home world"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoWorldNameCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoworldname": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoworldname": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoworldname_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoworldname\":false": {
+        "match": [
+          "{\"photoworldname\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoworldname\":true}"
+        ]
+      },
+      "\"photoworldname\":true": {
+        "match": [
+          "{\"photoworldname\":true}"
+        ],
+        "noMatch": [
+          "{\"photoworldname\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoworldname result (switch off): would 64046=1, fixed 64047=0, errors 64048=0"
+        ],
+        "noMatch": [
+          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=0",
+          "photoworldname result (switch off): would 64046=0, fixed 64047=0, errors 64048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=0"
+        ],
+        "noMatch": [
+          "photoworldname result (switch off): would 64046=1, fixed 64047=0, errors 64048=0",
+          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=2",
+          "photoworldname result (switch on): would 64046=1, fixed 64047=0, errors 64048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photosubjectgone-force",
+    "bug": "Photograph.GetSubjectSims adds SimDescription.Find without a null test (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photosubjectgone (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SculptureComponent and ImageObject test for null. The reader is InteriorDesigner.ScoreSpecialItemHomemade. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64049 up). on: 'verdict: FIXED' (fixed 64050 up). errors 64051 = 0.",
+    "switches": [
+      "photosubjectgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosubjectgone": false
+        },
+        "mustMatch": "\"photosubjectgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the Sims of a photo of one Sim and one who is gone"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoSubjectGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosubjectgone": true
+        },
+        "mustMatch": "\"photosubjectgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the Sims of a photo of one Sim and one who is gone"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoSubjectGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photosubjectgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photosubjectgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photosubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photosubjectgone\":false": {
+        "match": [
+          "{\"photosubjectgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photosubjectgone\":true}"
+        ]
+      },
+      "\"photosubjectgone\":true": {
+        "match": [
+          "{\"photosubjectgone\":true}"
+        ],
+        "noMatch": [
+          "{\"photosubjectgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photosubjectgone result (switch off): would 64049=1, fixed 64050=0, errors 64051=0"
+        ],
+        "noMatch": [
+          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=0",
+          "photosubjectgone result (switch off): would 64049=0, fixed 64050=0, errors 64051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=0"
+        ],
+        "noMatch": [
+          "photosubjectgone result (switch off): would 64049=1, fixed 64050=0, errors 64051=0",
+          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=2",
+          "photosubjectgone result (switch on): would 64049=1, fixed 64050=0, errors 64051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoscorestuck-force",
+    "bug": "PhotographySubjects.sScoreHelper is cleared only at the end of a run without an exception; ScoreScreenGrab waits for it without a limit (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photoscorestuck (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An exception in Run, or the end of the world during it, leaves the marker. ScreenGrabHelper.sData stays the same way when the camera is missing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64052 up). on: 'verdict: FIXED' (fixed 64053 up). errors 64054 = 0.",
+    "switches": [
+      "photoscorestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoscorestuck": false
+        },
+        "mustMatch": "\"photoscorestuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a rating fail"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoScoreStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoscorestuck": true
+        },
+        "mustMatch": "\"photoscorestuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a rating fail"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoScoreStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoscorestuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoscorestuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoscorestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoscorestuck\":false": {
+        "match": [
+          "{\"photoscorestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoscorestuck\":true}"
+        ]
+      },
+      "\"photoscorestuck\":true": {
+        "match": [
+          "{\"photoscorestuck\":true}"
+        ],
+        "noMatch": [
+          "{\"photoscorestuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoscorestuck result (switch off): would 64052=1, fixed 64053=0, errors 64054=0"
+        ],
+        "noMatch": [
+          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=0",
+          "photoscorestuck result (switch off): would 64052=0, fixed 64053=0, errors 64054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=0"
+        ],
+        "noMatch": [
+          "photoscorestuck result (switch off): would 64052=1, fixed 64053=0, errors 64054=0",
+          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=2",
+          "photoscorestuck result (switch on): would 64052=1, fixed 64053=0, errors 64054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photorawscore-force",
+    "bug": "ScoreScreenGrabHelper.Run multiplies the cached result object in place (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photorawscore (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Op_And, Op_All and Op_AtLeastOne read the same cached objects later in the same pass; KeyObjectCount shares one too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64055 up). on: 'verdict: FIXED' (fixed 64056 up). errors 64057 = 0.",
+    "switches": [
+      "photorawscore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photorawscore": false
+        },
+        "mustMatch": "\"photorawscore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: rates a subject, adds the camera's bonus and asks again"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoRawScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photorawscore": true
+        },
+        "mustMatch": "\"photorawscore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: rates a subject, adds the camera's bonus and asks again"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoRawScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photorawscore": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photorawscore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photorawscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photorawscore\":false": {
+        "match": [
+          "{\"photorawscore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photorawscore\":true}"
+        ]
+      },
+      "\"photorawscore\":true": {
+        "match": [
+          "{\"photorawscore\":true}"
+        ],
+        "noMatch": [
+          "{\"photorawscore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photorawscore result (switch off): would 64055=1, fixed 64056=0, errors 64057=0"
+        ],
+        "noMatch": [
+          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=0",
+          "photorawscore result (switch off): would 64055=0, fixed 64056=0, errors 64057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=0"
+        ],
+        "noMatch": [
+          "photorawscore result (switch off): would 64055=1, fixed 64056=0, errors 64057=0",
+          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=2",
+          "photorawscore result (switch on): would 64055=1, fixed 64056=0, errors 64057=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phototellnow-force",
+    "bug": "Photography.OnPhotoTakenPreInstantiate asks for new challenges before CheckForCompletedOpportunities sets their flags (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: phototellnow (default on, EA bug fix), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The flags are set at the end of the method; the next question comes with the next new subject or Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64058 up). on: 'verdict: FIXED' (fixed 64059 up). errors 64060 = 0.",
+    "switches": [
+      "phototellnow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototellnow": false
+        },
+        "mustMatch": "\"phototellnow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: takes the photo that finishes the first challenge"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoTellNowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototellnow": true
+        },
+        "mustMatch": "\"phototellnow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: takes the photo that finishes the first challenge"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoTellNowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phototellnow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phototellnow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "phototellnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"phototellnow\":false": {
+        "match": [
+          "{\"phototellnow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"phototellnow\":true}"
+        ]
+      },
+      "\"phototellnow\":true": {
+        "match": [
+          "{\"phototellnow\":true}"
+        ],
+        "noMatch": [
+          "{\"phototellnow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0"
+        ],
+        "noMatch": [
+          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0",
+          "phototellnow result (switch off): would 64058=0, fixed 64059=0, errors 64060=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0"
+        ],
+        "noMatch": [
+          "phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0",
+          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=2",
+          "phototellnow result (switch on): would 64058=1, fixed 64059=0, errors 64060=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoand-force",
+    "bug": "SubjectScoringFunctions.Op_And builds the overlap but gives up at the first object that only the second part has (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photoand (default on, better logic), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the parts in the other order the same picture passes. InteractionNamed adds the object in use, so MaidAtWork and MummyHavingASnack fail whenever it is in view. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64061 up). on: 'verdict: FIXED' (fixed 64062 up). errors 64063 = 0.",
+    "switches": [
+      "photoand"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoand": false
+        },
+        "mustMatch": "\"photoand\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: rates A and B with one more B in the picture, in both orders"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoAndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoand": true
+        },
+        "mustMatch": "\"photoand\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: rates A and B with one more B in the picture, in both orders"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoAndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoand": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoand": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoand_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoand\":false": {
+        "match": [
+          "{\"photoand\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoand\":true}"
+        ]
+      },
+      "\"photoand\":true": {
+        "match": [
+          "{\"photoand\":true}"
+        ],
+        "noMatch": [
+          "{\"photoand\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0"
+        ],
+        "noMatch": [
+          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0",
+          "photoand result (switch off): would 64061=0, fixed 64062=0, errors 64063=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0"
+        ],
+        "noMatch": [
+          "photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0",
+          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=2",
+          "photoand result (switch on): would 64061=1, fixed 64062=0, errors 64063=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photofastscore-force",
+    "bug": "The camera rates every subject all the time through MethodInfo.Invoke, and about 130 rows search a text in the name of every visible object (docs/7501)",
+    "fix": "ts3fixes PhotoFixes.cs: photofastscore (default on, exact speedup), docs/7501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: UpdateCameraParameters runs every tick and queues a new pass as soon as the last one ends. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64064 up). on: 'verdict: FIXED' (fixed 64065 up). errors 64066 = 0.",
+    "switches": [
+      "photofastscore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photofastscore": false
+        },
+        "mustMatch": "\"photofastscore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: rates every subject on the objects around the Sim"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoFastScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photofastscore": true
+        },
+        "mustMatch": "\"photofastscore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: rates every subject on the objects around the Sim"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoFastScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photofastscore": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photofastscore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photofastscore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photofastscore\":false": {
+        "match": [
+          "{\"photofastscore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photofastscore\":true}"
+        ]
+      },
+      "\"photofastscore\":true": {
+        "match": [
+          "{\"photofastscore\":true}"
+        ],
+        "noMatch": [
+          "{\"photofastscore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photofastscore result (switch off): would 64064=1, fixed 64065=0, errors 64066=0"
+        ],
+        "noMatch": [
+          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=0",
+          "photofastscore result (switch off): would 64064=0, fixed 64065=0, errors 64066=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=0"
+        ],
+        "noMatch": [
+          "photofastscore result (switch off): would 64064=1, fixed 64065=0, errors 64066=0",
+          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=2",
+          "photofastscore result (switch on): would 64064=1, fixed 64065=0, errors 64066=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1841 +275699,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "photocollections-force",
-    "bug": "Photography.HasCompletedCollection asks for the hidden subjects Maid and RepairMan, which the camera and the picker both refuse (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photocollections (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: AvailableForSkill and the best match both skip Hidden, so the two can never get a record. Five names in the data match no key or class. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64040 up). on: 'verdict: FIXED' (fixed 64041 up). errors 64042 = 0.",
-    "switches": [
-      "photocollections"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photocollections": false
-        },
-        "mustMatch": "\"photocollections\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: marks every visible everyday moment as photographed and asks whether the collection is complete"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoCollectionsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photocollections": true
-        },
-        "mustMatch": "\"photocollections\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: marks every visible everyday moment as photographed and asks whether the collection is complete"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoCollectionsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photocollections": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photocollections": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photocollections_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photocollections force (switch off): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photocollections force (switch on): every visible everyday moment photographed, collection open True, DropaStones1 asks for DropaaStoneC; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photocollections\":false": {
-        "match": [
-          "{\"photocollections\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photocollections\":true}"
-        ]
-      },
-      "\"photocollections\":true": {
-        "match": [
-          "{\"photocollections\":true}"
-        ],
-        "noMatch": [
-          "{\"photocollections\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photocollections result (switch off): would 64040=1, fixed 64041=0, errors 64042=0"
-        ],
-        "noMatch": [
-          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=0",
-          "photocollections result (switch off): would 64040=0, fixed 64041=0, errors 64042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=0"
-        ],
-        "noMatch": [
-          "photocollections result (switch off): would 64040=1, fixed 64041=0, errors 64042=0",
-          "photocollections result (switch on): would 64040=1, fixed 64041=1, errors 64042=2",
-          "photocollections result (switch on): would 64040=1, fixed 64041=0, errors 64042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "phototripcount-force",
-    "bug": "Photography.MergeTravelData copies the records but not mCollectionsCompleted, which is counted only while it is uint.MaxValue (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: phototripcount (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: CheckForCompletedOpportunities recounts only from uint.MaxValue; the home copy has a number. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64043 up). on: 'verdict: FIXED' (fixed 64044 up). errors 64045 = 0.",
-    "switches": [
-      "phototripcount"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototripcount": false
-        },
-        "mustMatch": "\"phototripcount\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: brings a skill home with one more finished collection"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoTripCountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototripcount": true
-        },
-        "mustMatch": "\"phototripcount\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: brings a skill home with one more finished collection"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoTripCountCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototripcount": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "phototripcount": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "phototripcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"phototripcount force (switch off): collections counted after the trip: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"phototripcount force (switch on): collections counted after the trip: 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"phototripcount\":false": {
-        "match": [
-          "{\"phototripcount\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"phototripcount\":true}"
-        ]
-      },
-      "\"phototripcount\":true": {
-        "match": [
-          "{\"phototripcount\":true}"
-        ],
-        "noMatch": [
-          "{\"phototripcount\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0"
-        ],
-        "noMatch": [
-          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0",
-          "phototripcount result (switch off): would 64043=0, fixed 64044=0, errors 64045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=0"
-        ],
-        "noMatch": [
-          "phototripcount result (switch off): would 64043=1, fixed 64044=0, errors 64045=0",
-          "phototripcount result (switch on): would 64043=1, fixed 64044=1, errors 64045=2",
-          "phototripcount result (switch on): would 64043=1, fixed 64044=0, errors 64045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photoworldname-force",
-    "bug": "Photograph.GameUtilsGetLocalizedWorldName ignores its world argument and names the loaded world (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photoworldname (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnCreation never fills the string, so the first look decides; that is usually at home. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64046 up). on: 'verdict: FIXED' (fixed 64047 up). errors 64048 = 0.",
-    "switches": [
-      "photoworldname"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoworldname": false
-        },
-        "mustMatch": "\"photoworldname\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: reads the place of a photo from China in the home world"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoWorldNameCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoworldname": true
-        },
-        "mustMatch": "\"photoworldname\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: reads the place of a photo from China in the home world"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoWorldNameCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoworldname": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photoworldname": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photoworldname_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoworldname force (switch off): a photo from China says it is from Bridgeport; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photoworldname force (switch on): a photo from China says it is from Bridgeport; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photoworldname\":false": {
-        "match": [
-          "{\"photoworldname\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photoworldname\":true}"
-        ]
-      },
-      "\"photoworldname\":true": {
-        "match": [
-          "{\"photoworldname\":true}"
-        ],
-        "noMatch": [
-          "{\"photoworldname\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photoworldname result (switch off): would 64046=1, fixed 64047=0, errors 64048=0"
-        ],
-        "noMatch": [
-          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=0",
-          "photoworldname result (switch off): would 64046=0, fixed 64047=0, errors 64048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=0"
-        ],
-        "noMatch": [
-          "photoworldname result (switch off): would 64046=1, fixed 64047=0, errors 64048=0",
-          "photoworldname result (switch on): would 64046=1, fixed 64047=1, errors 64048=2",
-          "photoworldname result (switch on): would 64046=1, fixed 64047=0, errors 64048=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photosubjectgone-force",
-    "bug": "Photograph.GetSubjectSims adds SimDescription.Find without a null test (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photosubjectgone (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: SculptureComponent and ImageObject test for null. The reader is InteriorDesigner.ScoreSpecialItemHomemade. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64049 up). on: 'verdict: FIXED' (fixed 64050 up). errors 64051 = 0.",
-    "switches": [
-      "photosubjectgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosubjectgone": false
-        },
-        "mustMatch": "\"photosubjectgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the Sims of a photo of one Sim and one who is gone"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoSubjectGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosubjectgone": true
-        },
-        "mustMatch": "\"photosubjectgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the Sims of a photo of one Sim and one who is gone"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoSubjectGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photosubjectgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photosubjectgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photosubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photosubjectgone force (switch off): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photosubjectgone force (switch on): sims of a photo of one Sim and one who is gone: 2 entries, an empty one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photosubjectgone\":false": {
-        "match": [
-          "{\"photosubjectgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photosubjectgone\":true}"
-        ]
-      },
-      "\"photosubjectgone\":true": {
-        "match": [
-          "{\"photosubjectgone\":true}"
-        ],
-        "noMatch": [
-          "{\"photosubjectgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photosubjectgone result (switch off): would 64049=1, fixed 64050=0, errors 64051=0"
-        ],
-        "noMatch": [
-          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=0",
-          "photosubjectgone result (switch off): would 64049=0, fixed 64050=0, errors 64051=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=0"
-        ],
-        "noMatch": [
-          "photosubjectgone result (switch off): would 64049=1, fixed 64050=0, errors 64051=0",
-          "photosubjectgone result (switch on): would 64049=1, fixed 64050=1, errors 64051=2",
-          "photosubjectgone result (switch on): would 64049=1, fixed 64050=0, errors 64051=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photoscorestuck-force",
-    "bug": "PhotographySubjects.sScoreHelper is cleared only at the end of a run without an exception; ScoreScreenGrab waits for it without a limit (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photoscorestuck (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: An exception in Run, or the end of the world during it, leaves the marker. ScreenGrabHelper.sData stays the same way when the camera is missing. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64052 up). on: 'verdict: FIXED' (fixed 64053 up). errors 64054 = 0.",
-    "switches": [
-      "photoscorestuck"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoscorestuck": false
-        },
-        "mustMatch": "\"photoscorestuck\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a rating fail"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoScoreStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoscorestuck": true
-        },
-        "mustMatch": "\"photoscorestuck\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a rating fail"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoScoreStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoscorestuck": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photoscorestuck": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photoscorestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoscorestuck force (switch off): marker left after a failed rating True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photoscorestuck force (switch on): marker left after a failed rating True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photoscorestuck\":false": {
-        "match": [
-          "{\"photoscorestuck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photoscorestuck\":true}"
-        ]
-      },
-      "\"photoscorestuck\":true": {
-        "match": [
-          "{\"photoscorestuck\":true}"
-        ],
-        "noMatch": [
-          "{\"photoscorestuck\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photoscorestuck result (switch off): would 64052=1, fixed 64053=0, errors 64054=0"
-        ],
-        "noMatch": [
-          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=0",
-          "photoscorestuck result (switch off): would 64052=0, fixed 64053=0, errors 64054=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=0"
-        ],
-        "noMatch": [
-          "photoscorestuck result (switch off): would 64052=1, fixed 64053=0, errors 64054=0",
-          "photoscorestuck result (switch on): would 64052=1, fixed 64053=1, errors 64054=2",
-          "photoscorestuck result (switch on): would 64052=1, fixed 64053=0, errors 64054=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photorawscore-force",
-    "bug": "ScoreScreenGrabHelper.Run multiplies the cached result object in place (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photorawscore (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Op_And, Op_All and Op_AtLeastOne read the same cached objects later in the same pass; KeyObjectCount shares one too. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64055 up). on: 'verdict: FIXED' (fixed 64056 up). errors 64057 = 0.",
-    "switches": [
-      "photorawscore"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photorawscore": false
-        },
-        "mustMatch": "\"photorawscore\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: rates a subject, adds the camera's bonus and asks again"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoRawScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photorawscore": true
-        },
-        "mustMatch": "\"photorawscore\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: rates a subject, adds the camera's bonus and asks again"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoRawScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photorawscore": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photorawscore": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photorawscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photorawscore force (switch off): score of a part before 0.050, after the camera's bonus 1.000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photorawscore force (switch on): score of a part before 0.050, after the camera's bonus 1.000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photorawscore\":false": {
-        "match": [
-          "{\"photorawscore\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photorawscore\":true}"
-        ]
-      },
-      "\"photorawscore\":true": {
-        "match": [
-          "{\"photorawscore\":true}"
-        ],
-        "noMatch": [
-          "{\"photorawscore\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photorawscore result (switch off): would 64055=1, fixed 64056=0, errors 64057=0"
-        ],
-        "noMatch": [
-          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=0",
-          "photorawscore result (switch off): would 64055=0, fixed 64056=0, errors 64057=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=0"
-        ],
-        "noMatch": [
-          "photorawscore result (switch off): would 64055=1, fixed 64056=0, errors 64057=0",
-          "photorawscore result (switch on): would 64055=1, fixed 64056=1, errors 64057=2",
-          "photorawscore result (switch on): would 64055=1, fixed 64056=0, errors 64057=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "phototellnow-force",
-    "bug": "Photography.OnPhotoTakenPreInstantiate asks for new challenges before CheckForCompletedOpportunities sets their flags (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: phototellnow (default on, EA bug fix), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The flags are set at the end of the method; the next question comes with the next new subject or Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64058 up). on: 'verdict: FIXED' (fixed 64059 up). errors 64060 = 0.",
-    "switches": [
-      "phototellnow"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototellnow": false
-        },
-        "mustMatch": "\"phototellnow\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: takes the photo that finishes the first challenge"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoTellNowCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototellnow": true
-        },
-        "mustMatch": "\"phototellnow\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: takes the photo that finishes the first challenge"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoTellNowCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phototellnow": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "phototellnow": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "phototellnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"phototellnow force (switch off): challenge finished by this photo and not announced True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"phototellnow force (switch on): challenge finished by this photo and not announced True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"phototellnow\":false": {
-        "match": [
-          "{\"phototellnow\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"phototellnow\":true}"
-        ]
-      },
-      "\"phototellnow\":true": {
-        "match": [
-          "{\"phototellnow\":true}"
-        ],
-        "noMatch": [
-          "{\"phototellnow\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0"
-        ],
-        "noMatch": [
-          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0",
-          "phototellnow result (switch off): would 64058=0, fixed 64059=0, errors 64060=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=0"
-        ],
-        "noMatch": [
-          "phototellnow result (switch off): would 64058=1, fixed 64059=0, errors 64060=0",
-          "phototellnow result (switch on): would 64058=1, fixed 64059=1, errors 64060=2",
-          "phototellnow result (switch on): would 64058=1, fixed 64059=0, errors 64060=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photoand-force",
-    "bug": "SubjectScoringFunctions.Op_And builds the overlap but gives up at the first object that only the second part has (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photoand (default on, better logic), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the parts in the other order the same picture passes. InteractionNamed adds the object in use, so MaidAtWork and MummyHavingASnack fail whenever it is in view. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64061 up). on: 'verdict: FIXED' (fixed 64062 up). errors 64063 = 0.",
-    "switches": [
-      "photoand"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoand": false
-        },
-        "mustMatch": "\"photoand\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two idle NPCs"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: rates A and B with one more B in the picture, in both orders"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoAndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoand": true
-        },
-        "mustMatch": "\"photoand\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two idle NPCs"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: rates A and B with one more B in the picture, in both orders"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoAndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photoand": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photoand": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photoand_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photoand force (switch off): A and B with a second B: score 0.00, B and A: 1.60; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photoand force (switch on): A and B with a second B: score 0.00, B and A: 1.60; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photoand\":false": {
-        "match": [
-          "{\"photoand\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photoand\":true}"
-        ]
-      },
-      "\"photoand\":true": {
-        "match": [
-          "{\"photoand\":true}"
-        ],
-        "noMatch": [
-          "{\"photoand\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0"
-        ],
-        "noMatch": [
-          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0",
-          "photoand result (switch off): would 64061=0, fixed 64062=0, errors 64063=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0"
-        ],
-        "noMatch": [
-          "photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0",
-          "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=2",
-          "photoand result (switch on): would 64061=1, fixed 64062=0, errors 64063=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "photofastscore-force",
-    "bug": "The camera rates every subject all the time through MethodInfo.Invoke, and about 130 rows search a text in the name of every visible object (docs/7501)",
-    "fix": "ts3fixes PhotoFixes.cs: photofastscore (default on, exact speedup), docs/7501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: UpdateCameraParameters runs every tick and queues a new pass as soon as the last one ends. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64064 up). on: 'verdict: FIXED' (fixed 64065 up). errors 64066 = 0.",
-    "switches": [
-      "photofastscore"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photofastscore": false
-        },
-        "mustMatch": "\"photofastscore\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: rates every subject on the objects around the Sim"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoFastScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photofastscore": true
-        },
-        "mustMatch": "\"photofastscore\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: rates every subject on the objects around the Sim"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhotoFastScoreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "photofastscore": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "photofastscore": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "photofastscore_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"photofastscore force (switch off): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"photofastscore force (switch on): 468 subjects, 60 objects, 22 found, five passes: EA 900 ms; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"photofastscore\":false": {
-        "match": [
-          "{\"photofastscore\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"photofastscore\":true}"
-        ]
-      },
-      "\"photofastscore\":true": {
-        "match": [
-          "{\"photofastscore\":true}"
-        ],
-        "noMatch": [
-          "{\"photofastscore\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "photofastscore result (switch off): would 64064=1, fixed 64065=0, errors 64066=0"
-        ],
-        "noMatch": [
-          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=0",
-          "photofastscore result (switch off): would 64064=0, fixed 64065=0, errors 64066=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=0"
-        ],
-        "noMatch": [
-          "photofastscore result (switch off): would 64064=1, fixed 64065=0, errors 64066=0",
-          "photofastscore result (switch on): would 64064=1, fixed 64065=1, errors 64066=2",
-          "photofastscore result (switch on): would 64064=1, fixed 64065=0, errors 64066=0"
-        ]
-      }
-    }
   }
 ]
