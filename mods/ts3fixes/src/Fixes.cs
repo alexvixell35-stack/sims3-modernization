@@ -876,6 +876,7 @@ namespace Ts3Fixes
             ApplyPhotoFixes();         // PhotoFixes.cs (docs/7501): photocollections, phototripcount, photoworldname, photosubjectgone, photoscorestuck, photorawscore, phototellnow, photoand, photofastscore; hooks only when on at load
             ApplyShowFest();           // ShowFest.cs (docs/8605): proprietorjuice, grouptickets, simfestcrowd, performerjobs; hooks only when on at load
             ApplyStageState();         // StageState.cs (docs/8604): stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights; hooks only when on at load
+            ApplyShowCrowd();          // ShowCrowd.cs (docs/8603): crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2324,6 +2325,7 @@ namespace Ts3Fixes
         // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
         // [73150-73161] proprietorjuice / grouptickets / simfestcrowd / performerjobs (ShowFest.cs, docs/8605; block 73150-73179): would / fixed / errors each, in that order.
         // [73120-73140] stageabort / djshowmusic / stagelightrandom / stagelayoutedit / stageindoorroute / stagepropsback / houselights (StageState.cs, docs/8604; block 73120-73149): would / fixed / errors each, in that order.
+        // [73090-73113] crowdsong / crowdmime / levitatemeter / heckleonce / singerguitar / singagramkids / tipsjig / showidle (ShowCrowd.cs, docs/8603; block 73090-73119): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3597,6 +3599,14 @@ namespace Ts3Fixes
                 case "stageindoorroute": return Instantiator.kStageindoorroute;  // StageState.cs (docs/8604): Sims find a way off an indoor stage when the first route fails, ON (EA bug fix)
                 case "stagepropsback": return Instantiator.kStagepropsback;  // StageState.cs (docs/8604): a stage gets its own props and chairs back after the show, also where no venue closes, ON (EA bug fix)
                 case "houselights": return Instantiator.kHouselights;  // StageState.cs (docs/8604): lamps the player had switched keep their state after a show, ON (EA bug fix)
+                case "crowdsong": return Instantiator.kCrowdsong;  // ShowCrowd.cs (docs/8603): the crowd is happy when a singer sings the song it asked for, ON (EA bug fix)
+                case "crowdmime": return Instantiator.kCrowdmime;  // ShowCrowd.cs (docs/8603): the mime's human statue counts as that, not as the magician's box trick, ON (EA bug fix)
+                case "levitatemeter": return Instantiator.kLevitatemeter;  // ShowCrowd.cs (docs/8603): levitating a volunteer counts for the crowd like every other trick, ON (restores EA's intent)
+                case "heckleonce": return Instantiator.kHeckleonce;  // ShowCrowd.cs (docs/8603): a heckle stops counting when it is over, not at the end of the career, ON (EA bug fix)
+                case "singerguitar": return Instantiator.kSingerguitar;  // ShowCrowd.cs (docs/8603): a singer who is cut off gets the guitar back and leaves the stage kit, ON (EA bug fix)
+                case "singagramkids": return Instantiator.kSingagramkids;  // ShowCrowd.cs (docs/8603): children get the sing-a-gram gifts that are meant for children, ON (restores EA's intent)
+                case "tipsjig": return Instantiator.kTipsjig;  // ShowCrowd.cs (docs/8603): a performance that did not find its place leaves no invisible blocker, ON (EA bug fix)
+                case "showidle": return Instantiator.kShowidle;  // ShowCrowd.cs (docs/8603): a performer for whom no act was found is asked again, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

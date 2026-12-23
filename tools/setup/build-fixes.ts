@@ -552,6 +552,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStageindoorroute value="True" />
     <kStagepropsback value="True" />
     <kHouselights value="True" />
+    <kCrowdsong value="True" />
+    <kCrowdmime value="True" />
+    <kLevitatemeter value="True" />
+    <kHeckleonce value="True" />
+    <kSingerguitar value="True" />
+    <kSingagramkids value="True" />
+    <kTipsjig value="True" />
+    <kShowidle value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

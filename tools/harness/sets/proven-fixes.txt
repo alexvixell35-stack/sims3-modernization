@@ -248,6 +248,7 @@ reachmemofirehh
 # photocollections, phototripcount, photoworldname, photosubjectgone, photoscorestuck, photorawscore, phototellnow, photoand, photofastscore (docs/7501), built 2026-12-22: default ON, so not listed.
 # proprietorjuice, grouptickets, simfestcrowd, performerjobs (docs/8605), built 2026-12-22: default ON, so not listed.
 # stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights (docs/8604), built 2026-12-22: default ON, so not listed.
+# crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle (docs/8603), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

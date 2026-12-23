@@ -167,6 +167,7 @@ namespace Ts3Agent
             RegisterForcePhoto(); // ForcePhotoHandlers.cs, repros photocollections-force, phototripcount-force, photoworldname-force, photosubjectgone-force, photoscorestuck-force, photorawscore-force, phototellnow-force, photoand-force, photofastscore-force (docs/7501)
             RegisterForceShowFest(); // ForceShowFestHandlers.cs, repros grouptickets-force, simfestcrowd-force, performerjobs-force (docs/8605)
             RegisterForceStageState(); // ForceStageStateHandlers.cs, repros stageabort-force, djshowmusic-force, stagelightrandom-force, stagelayoutedit-force, stagepropsback-force, houselights-force (docs/8604)
+            RegisterForceShowCrowd(); // ForceShowCrowdHandlers.cs, repros crowdsong-force, crowdmime-force, levitatemeter-force, heckleonce-force, singerguitar-force, singagramkids-force, tipsjig-force, showidle-force (docs/8603)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

@@ -545,6 +545,14 @@ namespace Ts3Fixes
         [Tunable] public static bool kStageindoorroute = true;  // ON by default (EA bug fix); stageindoorroute (docs/8604): Sims find a way off an indoor stage when the first route fails
         [Tunable] public static bool kStagepropsback = true;  // ON by default (EA bug fix); stagepropsback (docs/8604): a stage gets its own props and chairs back after the show, also where no venue closes
         [Tunable] public static bool kHouselights = true;  // ON by default (EA bug fix); houselights (docs/8604): lamps the player had switched keep their state after a show
+        [Tunable] public static bool kCrowdsong = true;  // ON by default (EA bug fix); crowdsong (docs/8603): the crowd is happy when a singer sings the song it asked for
+        [Tunable] public static bool kCrowdmime = true;  // ON by default (EA bug fix); crowdmime (docs/8603): the mime's human statue counts as that, not as the magician's box trick
+        [Tunable] public static bool kLevitatemeter = true;  // ON by default (restores EA's intent); levitatemeter (docs/8603): levitating a volunteer counts for the crowd like every other trick
+        [Tunable] public static bool kHeckleonce = true;  // ON by default (EA bug fix); heckleonce (docs/8603): a heckle stops counting when it is over, not at the end of the career
+        [Tunable] public static bool kSingerguitar = true;  // ON by default (EA bug fix); singerguitar (docs/8603): a singer who is cut off gets the guitar back and leaves the stage kit
+        [Tunable] public static bool kSingagramkids = true;  // ON by default (restores EA's intent); singagramkids (docs/8603): children get the sing-a-gram gifts that are meant for children
+        [Tunable] public static bool kTipsjig = true;  // ON by default (EA bug fix); tipsjig (docs/8603): a performance that did not find its place leaves no invisible blocker
+        [Tunable] public static bool kShowidle = true;  // ON by default (EA bug fix); showidle (docs/8603): a performer for whom no act was found is asked again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
