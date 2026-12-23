@@ -27,6 +27,8 @@ namespace Ts3Agent
     // borrowhorse {case: pregnant|control}: the selected Sim's order "Ask Permission to Ride" on the test family's mare. The pregnancy
     //   is EA's own, for the length of that one call. The part about swimmers has no repro.
     // lureempty {case: nobody|someone}: the cat goes into the kitty bag by EA's order; nobody: the adult is then put on another lot.
+    // guardhouseroute {case: broken|free|cancel}: a dog gets the order far from the door. broken, cancel: the test ends EA's walk
+    //   as a failed route, on the way. cancel: then the click on the queue on screen, for which the dog counts as the selected Sim.
     public static partial class Handlers
     {
         static void RegisterForcePetOrders()
@@ -34,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("guardasleep_force", delegate (Args a) { return FporRun(a, 0); });
             Dispatcher.Register("borrowhorse_force", delegate (Args a) { return FporRun(a, 1); });
             Dispatcher.Register("lureempty_force", delegate (Args a) { return FporRun(a, 2); });
+            Dispatcher.Register("guardhouseroute_force", delegate (Args a) { return FporRun(a, 3); });
         }
 
         static readonly string[] kFporSwitch = { "guardasleep", "borrowhorse", "lureempty", "guardhouseroute" };
@@ -114,6 +117,21 @@ namespace Ts3Agent
                 case 2:
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporBuyBag();
                     return FporCatInBag;
+                case 3:
+                {
+                    Sim dog = FporPet(CASAgeGenderFlags.Dog, "One");
+                    Vector3 door = sFporLot.FindOutsideDoor(sFporLot.EntryPoint()).Position, fwd = Vector3.UnitZ;
+                    float far = 0f;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 p = sFporLot.Corners[i];
+                        if (!GlobalFunctions.FindGoodLocationNearby(dog, ref p, ref fwd) || (p - door).Length() <= far) continue;
+                        far = (p - door).Length();
+                        dog.SetPosition(p);
+                    }
+                    if (far < 8f) throw new McpException("setup: no place far enough from the door");
+                    return FporWaitHome;
+                }
                 default:
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporPet(CASAgeGenderFlags.Cat, "Two"); FporBuyBag();
                     return FporWaitHome;
@@ -126,6 +144,7 @@ namespace Ts3Agent
             {
                 case 1: return FporTrigBorrow;
                 case 2: return FporTrigLure;
+                case 3: return FporTrigDoor;
                 default: return FporTrigGuards;
             }
         }
@@ -312,6 +331,50 @@ namespace Ts3Agent
             sFporBad = people == 0 && offered == 2;
             sFporGood = offered == (people == 0 ? 0 : 2);
             sFporLine = "cat in the bag, people of the family at home " + people + ", lure orders offered " + offered + " of 2";
+        }
+
+        // ---- guardhouseroute
+        static bool FporGuarding(InteractionInstance i) { return sFporPets[0].InteractionQueue.GetCurrentInteraction() == i; }
+
+        static void FporTrigDoor()
+        {
+            Sim dog = sFporPets[0];
+            bool brk = sFporCase != "free", on = ModOn("guardhouseroute") == true;
+            int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
+            InteractionInstance i = PetGuardSitutation.GuardTheHouse.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!dog.InteractionQueue.Add(i)) throw new McpException("the order to guard was refused");
+            FporUntil(delegate { return FporGuarding(i) && dog.IsRouting; }, 20f, "the dog did not start to walk");
+            int broken = 0;
+            if (brk)
+                FporUntil(delegate  // EA may plan the walk again: then that one is ended too
+                {
+                    if (c[116795] != sFporBase[116795] || c[116796] != sFporBase[116796]) return true;
+                    if (i.StandardEntryCalled) throw new McpException("the dog got to the door");
+                    if (dog.IsRouting && !dog.HasExitReason(ExitReason.RouteFailed))
+                    {
+                        // the second reason makes EA end the walk as failed; it is no reason for the guard loop to stop, and goes at once
+                        dog.AddExitReason(ExitReason.RouteFailed | ExitReason.MidRoutePushRequested);
+                        dog.RemoveExitReason(ExitReason.MidRoutePushRequested);
+                        broken++;
+                    }
+                    return false;
+                }, 30f, "the broken walk left no mark");
+            else FporUntil(delegate { return i.StandardEntryCalled || !FporGuarding(i); }, 60f, "the dog did not get to the door");
+            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
+            while (FporGuarding(i) && SimClock.ElapsedTime(TimeUnit.Minutes) - t0 < 5f) Simulator.Sleep(1u);  // our number: EA guards 60 minutes or more
+            bool guards = FporGuarding(i), ended = false;
+            if (sFporCase == "cancel" && on && guards)
+            {
+                FieldInfo sel = typeof(PlumbBob).GetField("mSelectedActor", kFporAll);
+                object bob = typeof(PlumbBob).GetField("sSingleton", kFporAll).GetValue(null), was = sel.GetValue(bob);
+                try { sel.SetValue(bob, dog); Sims3.UI.Responder.Instance.HudModel.CancelInteraction(i.Id); }
+                finally { sel.SetValue(bob, was); }
+                FporUntil(delegate { return !FporGuarding(i); }, 30f, "the cancelled order does not end");
+                ended = true;
+            }
+            sFporBad = brk && !guards;
+            sFporGood = guards && (sFporCase != "cancel" || ended);
+            sFporLine = "walks ended by the test " + broken + ", still guarding after 5 sim minutes " + (guards ? "yes" : "no") + ", ended by the player's cancel " + (ended ? "yes" : "no");
         }
 
         // ---- undo
