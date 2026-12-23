@@ -270687,6 +270687,14 @@
     "expect": "OFF: simalarmstale_would >= 1 with EA's behaviour; ON: simalarmstale_hh >= 1; simalarmstale_errors 0; 0 script errors",
     "fixesRequire": "simalarmstale_would>=1,simalarmstale_hh>=1,simalarmstale_errors<1",
     "regexCases": {
+        "startup: called": {
+          "match": [
+            "\"simalarmstale startup: called; simalarmstale: reset 12900=0\""
+          ],
+          "noMatch": [
+            "\"simalarmstale startup: no active Sim with a HealthManager\""
+          ]
+        },
       "\"simalarmstale\":false": {
         "match": [
           "{\"applied\":\"ok\",\"simalarmstale\":false}"
@@ -270762,9 +270770,12 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "@sim.SimDescription.HealthManager.Startup",
-          "args": []
+          "path": "Ts3Fixes.Fixes.SimAlarmStaleCheck",
+          "args": [
+            "startup"
+          ]
         },
+        "mustMatch": "startup: called",
         "waitS": 1,
         "note": "EA's Startup: the periodic sick-check alarm is armed (no-op when it already is)"
       },
@@ -270782,9 +270793,12 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "@sim.SimDescription.HealthManager.Startup",
-          "args": []
+          "path": "Ts3Fixes.Fixes.SimAlarmStaleCheck",
+          "args": [
+            "startup"
+          ]
         },
+        "mustMatch": "startup: called",
         "waitS": 1,
         "note": "EA's Startup again (the next Instantiate): the hook sees the stale handle"
       },
@@ -270808,9 +270822,12 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "@sim.SimDescription.HealthManager.Startup",
-          "args": []
+          "path": "Ts3Fixes.Fixes.SimAlarmStaleCheck",
+          "args": [
+            "startup"
+          ]
         },
+        "mustMatch": "startup: called",
         "waitS": 1,
         "note": "EA's Startup again (the next Instantiate): the hook sees the stale handle"
       },

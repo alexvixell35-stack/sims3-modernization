@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // simalarmstale harness check (docs/2410). Read-only: nothing in the world changes.
+    // simalarmstale harness check (docs/2410). Read-only, except "startup", which runs EA's HealthManager.Startup of the active Sim once.
     public static partial class Fixes
     {
         // SimAlarmStaleCheck run: a saved HealthManager / ActiveFireFighter / InventingSkill alarm handle whose alarm died with the Sim object is reset
@@ -16,7 +16,14 @@ namespace Ts3Fixes
             string counters = "simalarmstale: reset 12900=" + c[12900] + ", reset hh 12901=" + c[12901] + ", hh left to EA 12902=" + c[12902]
                 + ", seen off 12903=" + c[12903] + ", errors 12904=" + c[12904];
             if (what == "result") return counters;
-            if (what != "run") return "simalarmstale <run|result>";
+            if (what == "startup")  // for the forced repro: EA's Startup, called directly because a hooked method can't be called by reflection
+            {
+                Sims3.Gameplay.Actors.Sim a = Sims3.Gameplay.Actors.Sim.ActiveActor;
+                if (a == null || a.SimDescription == null || a.SimDescription.HealthManager == null) return "simalarmstale startup: no active Sim with a HealthManager";
+                a.SimDescription.HealthManager.Startup();
+                return "simalarmstale startup: called; " + counters;
+            }
+            if (what != "run") return "simalarmstale <run|result|startup>";
             bool on = ShortcutOn("simalarmstale"), onHh = ShortcutOn("simalarmstalehh");
             bool npc = SasDecide(on, onHh, false, true) == 1;
             bool hh = SasDecide(on, onHh, true, true) == 1;
