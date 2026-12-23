@@ -10,6 +10,7 @@ using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI;
+using Sims3.UI.CAS;
 
 namespace Ts3Fixes
 {

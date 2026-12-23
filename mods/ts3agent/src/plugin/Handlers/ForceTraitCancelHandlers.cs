@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
@@ -73,7 +74,7 @@ namespace Ts3Agent
                 break;
             }
             if (sFtcGuest == null) throw new McpException("no guest: no Sim in the world that the active Sim can still get to like better");
-            if (!a.HasTrait(TraitNames.LegendaryHost)) { a.TraitManager.AddHiddenElement(TraitNames.LegendaryHost); sFtcTrait = true; }
+            if (!a.HasTrait(TraitNames.LegendaryHost)) { sFtcTrait = a.TraitManager.AddElement(TraitNames.LegendaryHost); }
             if (!a.HasTrait(TraitNames.LegendaryHost)) throw new McpException("the trait Legendary Host was not taken");
         }
 
@@ -83,8 +84,8 @@ namespace Ts3Agent
             FieldInfo open = typeof(TraitsPickerDialog).GetField("sDialog", kFtcAll);
             if (open.GetValue(null) != null) throw new McpException("a trait dialog is open already");
             SimDescription d = sFtcSim.SimDescription;
-            Simulator.AddObject(new OneShotFunctionTask(delegate { AgingManager.ChooseTraits(d, AgingManager.GetValidTraits(d, true, true, true)); }));
-            Simulator.AddObject(new OneShotFunctionTask(delegate
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { AgingManager.ChooseTraits(d, AgingManager.GetValidTraits(d, true, true, true)); }));
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 try { FtcPress(open); }
                 catch (ResetException) { throw; }

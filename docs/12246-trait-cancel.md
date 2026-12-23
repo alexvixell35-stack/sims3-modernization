@@ -23,6 +23,13 @@ stays empty for life. The dialog of a newborn (`Genetics`) goes the same way: th
 picks as they were. "Continue" closes it as cancel always did: without a trait. Dialogs that change traits a Sim already has, Create a Sim and
 the online dating profile keep EA's way: there cancel loses nothing.
 
+**Keys in EA's question.** Enter is "Go Back", Escape is "Continue" (`TwoButtonDialog`: `OkayID` 2, `CancelID` 3). So Escape twice still closes
+without a trait, but only after the question was asked. That is EA's rule for the question after OK as well and is left alone.
+
+**No free slot.** The dialog of a birthday always offers one trait more than the Sim has; EA does not look whether the age allows it. A Sim who already
+has all traits of the new age (only by cheat or mod, as each of these ages adds a slot) gets the question on Escape as he does on OK. With every
+slot of the dialog filled by picks, Escape asks too: the picks are not confirmed yet, and "Continue" drops them. OK then closes without a question.
+
 **Not changed.** Gaps from earlier birthdays are not filled again. A second trait dialog asked for while one is open still gets nothing (`Show` returns null);
 whether twins can get there was not shown.
 
