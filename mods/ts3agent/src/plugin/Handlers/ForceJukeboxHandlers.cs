@@ -43,7 +43,7 @@ namespace Ts3Agent
         static int[] sFjbBase;
         static bool sFjbSet, sFjbShown;
         static Jukebox sFjbBox;
-        static Stereo sFjbStereo;
+        static Stereo sFjbStereo, sFjbOwn;  // sFjbOwn: bought by the test
         static DJTurntable sFjbDj;
         static List<ISongData> sFjbOld;
         static readonly List<Sim> sFjbHeld = new List<Sim>();
@@ -60,6 +60,25 @@ namespace Ts3Agent
         {
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse) return t;
             throw new McpException("no free " + typeof(T).Name + " on the home lot (the repro's buy_object step buys one)");
+        }
+
+        // A stereo that sends music itself: the radio of a beach towel is a Stereo too, and EA gives it no broadcast.
+        static Stereo FjbRealStereo()
+        {
+            foreach (Stereo s in Sims3.Gameplay.Queries.GetObjects<Stereo>(Household.ActiveHousehold.LotHome))
+                if (s.InWorld && !s.InUse && !s.IsCheapVariant && !s.IsCommunityVariant && !s.Repairable.Broken) return s;
+            foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
+            {
+                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("stereo") < 0) continue;
+                GameObject g = null;
+                try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                Stereo s = g as Stereo;
+                if (s == null || s.IsCheapVariant || s.IsCommunityVariant) { if (g != null) g.Destroy(); continue; }
+                sFjbOwn = s;
+                FjbTo(s, sFjbBox.Position);
+                return s;
+            }
+            throw new McpException("setup: no ordinary stereo in the catalogue");
         }
 
         static void FjbTo(GameObject s, Vector3 near)
@@ -160,14 +179,14 @@ namespace Ts3Agent
                 case 3:
                     Sim x = FjbMember(), y = FjbNpc();
                     FjbTo(x, sFjbBox.Position); FjbTo(y, sFjbBox.Position);
-                    foreach (Sim s in sFjbHeld) s.Motives.MaxEverything();
+                    foreach (Sim s in sFjbHeld) { s.Motives.MaxEverything(); s.Motives.SetValue(Sims3.Gameplay.Autonomy.CommodityKind.Fun, -40f); }  // with full fun a dance can end by itself
                     sFjbBox.TurnOn(false);
                     if (!sFjbBox.IsTurnedOn()) throw new McpException("the jukebox does not turn on");
                     if (!x.InteractionQueue.Add(new Stereo.DanceTogetherA.Definition(sFjbBox).CreateInstance(y, x, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)))
                         throw new McpException("the dance was not put on the list");
                     break;
                 case 4:
-                    sFjbStereo = FjbHome<Stereo>();
+                    sFjbStereo = FjbRealStereo();
                     if (sFjbStereo.IsTurnedOn()) sFjbStereo.TurnOff();
                     break;
             }
@@ -248,14 +267,16 @@ namespace Ts3Agent
                     break;
                 }
                 case 3:
-                    sFjbBug = sFjbHeld[0].CurrentInteraction is Stereo.DanceTogetherA;
+                    // off: the dance goes on and nobody has told him to stop; on: he was told to
+                    sFjbBug = sFjbHeld[0].CurrentInteraction is Stereo.DanceTogetherA && !sFjbHeld[0].HasExitReason(ExitReason.Default);
+                    if (!sFjbBug && ModOn("jukecouples") != true) throw new McpException("setup: the dance ended by itself, no verdict");
                     sFjbWhat = "with the jukebox off the couple still dances " + sFjbBug;
                     break;
                 case 4:
                 {
                     if (j.IsTurnedOn() || sFjbStereo.IsTurnedOn()) throw new McpException("setup: one of the two is on");
                     bool box = j.SoundBroadcaster != null, st = sFjbStereo.SoundBroadcaster != null;
-                    if (box != st) throw new McpException("only one of the two: jukebox off sends music " + box + ", stereo off sends music " + st);
+                    if (box != st) throw new McpException("only one of the two: jukebox off sends music " + box + ", stereo off (" + sFjbStereo.GetType().Name + ") sends music " + st);
                     sFjbBug = box;
                     sFjbWhat = "a jukebox and a stereo that are off count as music " + sFjbBug;
                     break;
@@ -323,6 +344,8 @@ namespace Ts3Agent
                 if (sFjbLot != null) FjbTo(s, sFjbBack);
             }
             sFjbHeld.Clear();
+            if (sFjbOwn != null && !sFjbOwn.HasBeenDestroyed) sFjbOwn.Destroy();
+            sFjbOwn = null;
             sFjbBox = null; sFjbStereo = null; sFjbDj = null; sFjbOld = null; sFjbLot = null; sFjbWhat = null;
             sFjbBug = sFjbSet = false; sFjbBase = null;
         }
