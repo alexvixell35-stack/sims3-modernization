@@ -75,7 +75,7 @@ namespace Ts3Agent
                 try
                 {
                     // bind-ok: EA's concrete Occupation.RegularWorkDayEndAlarmHandler (hooked: Invoke threw TargetException in the 12-22 load)
-                    ((PdfEndFn)Delegate.CreateDelegate(typeof(PdfEndFn), ac, end))();
+                    ((PdfEndFn)Delegate.CreateDelegate(typeof(PdfEndFn), ac, end))();  // bind-ok: see above
                 }
                 finally
                 {
