@@ -270679,6 +270679,652 @@
     ]
   },
   {
+    "id": "combouselist-force",
+    "bug": "a Sim who enters is put on the list of the building, and many methods ask the list of the part. In a combined building the part's list is always empty (docs/11602)",
+    "fix": "ts3fixes RabbitErrands.cs: combouselist (default on, EA bug fix), docs/11602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Worlds with combined buildings (Appaloosa Plains and others). The player's athlete counts as missing in every game (shipped chance to win 0.05 instead of 0.4 and more), a vampire who raids the hospital or an alien who steals space rocks is never arrested, nobody runs out during a raid, the audience stays when a player's concert is over, and nobody gets to know each other over drinks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103060 up). on: 'verdict: FIXED' (fixed 103061 up). errors 103062 = 0.",
+    "switches": [
+      "combouselist"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "combouselist": false
+        },
+        "mustMatch": "\"combouselist\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a venue a part of another building for a moment, with the NPC inside for the show, and ends the concert"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CombouselistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "combouselist": true
+        },
+        "mustMatch": "\"combouselist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a venue a part of another building for a moment, with the NPC inside for the show, and ends the concert"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CombouselistCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "combouselist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "combouselist": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "combouselist_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"combouselist\":false": {
+        "match": [
+          "{\"combouselist\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"combouselist\":true}"
+        ]
+      },
+      "\"combouselist\":true": {
+        "match": [
+          "{\"combouselist\":true}"
+        ],
+        "noMatch": [
+          "{\"combouselist\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "combouselist result (switch off): would 103060=1, fixed 103061=0, errors 103062=0"
+        ],
+        "noMatch": [
+          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=0",
+          "combouselist result (switch off): would 103060=0, fixed 103061=0, errors 103062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=0"
+        ],
+        "noMatch": [
+          "combouselist result (switch off): would 103060=1, fixed 103061=0, errors 103062=0",
+          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=2",
+          "combouselist result (switch on): would 103060=1, fixed 103061=0, errors 103062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sellscienceguard-force",
+    "bug": "the loop asks for the owner of a pocket without asking whether there is a pocket, and destroys each thing as it goes. The money comes after the loop (docs/11602)",
+    "fix": "ts3fixes RabbitErrands.cs: sellscienceguard (default on, EA bug fix), docs/11602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player chooses ten insects and puts one on a table while the Sim walks: a script error, the ones before it are gone and nothing is paid. The donation record of insects also counts those that were not there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103063 up). on: 'verdict: FIXED' (fixed 103064 up). errors 103065 = 0.",
+    "switches": [
+      "sellscienceguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellscienceguard": false
+        },
+        "mustMatch": "\"sellscienceguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sells three jars, the second one is in no pocket"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellscienceguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellscienceguard": true
+        },
+        "mustMatch": "\"sellscienceguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sells three jars, the second one is in no pocket"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SellscienceguardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sellscienceguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sellscienceguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sellscienceguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sellscienceguard\":false": {
+        "match": [
+          "{\"sellscienceguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sellscienceguard\":true}"
+        ]
+      },
+      "\"sellscienceguard\":true": {
+        "match": [
+          "{\"sellscienceguard\":true}"
+        ],
+        "noMatch": [
+          "{\"sellscienceguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sellscienceguard result (switch off): would 103063=1, fixed 103064=0, errors 103065=0"
+        ],
+        "noMatch": [
+          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=0",
+          "sellscienceguard result (switch off): would 103063=0, fixed 103064=0, errors 103065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=0"
+        ],
+        "noMatch": [
+          "sellscienceguard result (switch off): would 103063=1, fixed 103064=0, errors 103065=0",
+          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=2",
+          "sellscienceguard result (switch on): would 103063=1, fixed 103064=0, errors 103065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "divingworknone-force",
+    "bug": "without a fitting job the action ends as a success and says nothing (docs/11602)",
+    "fix": "ts3fixes RabbitErrands.cs: divingworknone (default on, EA bug fix), docs/11602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Island Paradise: the Sim goes in, comes out, and the player does not know why. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 103066 up). on: 'verdict: FIXED' (fixed 103067 up). errors 103068 = 0.",
+    "switches": [
+      "divingworknone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divingworknone": false
+        },
+        "mustMatch": "\"divingworknone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the played Sim"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for diving work with an empty list of jobs"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivingworknoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divingworknone": true
+        },
+        "mustMatch": "\"divingworknone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the played Sim"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for diving work with an empty list of jobs"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivingworknoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divingworknone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "divingworknone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "divingworknone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"divingworknone\":false": {
+        "match": [
+          "{\"divingworknone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"divingworknone\":true}"
+        ]
+      },
+      "\"divingworknone\":true": {
+        "match": [
+          "{\"divingworknone\":true}"
+        ],
+        "noMatch": [
+          "{\"divingworknone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "divingworknone result (switch off): would 103066=1, fixed 103067=0, errors 103068=0"
+        ],
+        "noMatch": [
+          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=0",
+          "divingworknone result (switch off): would 103066=0, fixed 103067=0, errors 103068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=0"
+        ],
+        "noMatch": [
+          "divingworknone result (switch off): would 103066=1, fixed 103067=0, errors 103068=0",
+          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=2",
+          "divingworknone result (switch on): would 103066=1, fixed 103067=0, errors 103068=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,651 +274509,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "combouselist-force",
-    "bug": "a Sim who enters is put on the list of the building, and many methods ask the list of the part. In a combined building the part's list is always empty (docs/11602)",
-    "fix": "ts3fixes RabbitErrands.cs: combouselist (default on, EA bug fix), docs/11602",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Worlds with combined buildings (Appaloosa Plains and others). The player's athlete counts as missing in every game (shipped chance to win 0.05 instead of 0.4 and more), a vampire who raids the hospital or an alien who steals space rocks is never arrested, nobody runs out during a raid, the audience stays when a player's concert is over, and nobody gets to know each other over drinks. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 103060 up). on: 'verdict: FIXED' (fixed 103061 up). errors 103062 = 0.",
-    "switches": [
-      "combouselist"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "combouselist": false
-        },
-        "mustMatch": "\"combouselist\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes a venue a part of another building for a moment, with the NPC inside for the show, and ends the concert"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CombouselistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "combouselist": true
-        },
-        "mustMatch": "\"combouselist\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes a venue a part of another building for a moment, with the NPC inside for the show, and ends the concert"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CombouselistCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "combouselist": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "combouselist": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "combouselist_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"combouselist force (switch off): the concert in a combined building is over; the visitor was not sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"combouselist force (switch on): the concert in a combined building is over; the visitor was not sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"combouselist\":false": {
-        "match": [
-          "{\"combouselist\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"combouselist\":true}"
-        ]
-      },
-      "\"combouselist\":true": {
-        "match": [
-          "{\"combouselist\":true}"
-        ],
-        "noMatch": [
-          "{\"combouselist\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "combouselist result (switch off): would 103060=1, fixed 103061=0, errors 103062=0"
-        ],
-        "noMatch": [
-          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=0",
-          "combouselist result (switch off): would 103060=0, fixed 103061=0, errors 103062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=0"
-        ],
-        "noMatch": [
-          "combouselist result (switch off): would 103060=1, fixed 103061=0, errors 103062=0",
-          "combouselist result (switch on): would 103060=1, fixed 103061=1, errors 103062=2",
-          "combouselist result (switch on): would 103060=1, fixed 103061=0, errors 103062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sellscienceguard-force",
-    "bug": "the loop asks for the owner of a pocket without asking whether there is a pocket, and destroys each thing as it goes. The money comes after the loop (docs/11602)",
-    "fix": "ts3fixes RabbitErrands.cs: sellscienceguard (default on, EA bug fix), docs/11602",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player chooses ten insects and puts one on a table while the Sim walks: a script error, the ones before it are gone and nothing is paid. The donation record of insects also counts those that were not there. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 103063 up). on: 'verdict: FIXED' (fixed 103064 up). errors 103065 = 0.",
-    "switches": [
-      "sellscienceguard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": false
-        },
-        "optional": true,
-        "setup": true,
-        "note": "nobody else answers dialogs"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellscienceguard": false
-        },
-        "mustMatch": "\"sellscienceguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the played Sim"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sells three jars, the second one is in no pocket"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellscienceguardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellscienceguard": true
-        },
-        "mustMatch": "\"sellscienceguard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the played Sim"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sells three jars, the second one is in no pocket"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SellscienceguardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sellscienceguard": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sellscienceguard": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sellscienceguard_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sellscienceguard force (switch off): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sellscienceguard force (switch on): three jars chosen, one is no longer in the pocket; paid False, a jar is still in the pocket True; jars gone without money True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sellscienceguard\":false": {
-        "match": [
-          "{\"sellscienceguard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sellscienceguard\":true}"
-        ]
-      },
-      "\"sellscienceguard\":true": {
-        "match": [
-          "{\"sellscienceguard\":true}"
-        ],
-        "noMatch": [
-          "{\"sellscienceguard\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sellscienceguard result (switch off): would 103063=1, fixed 103064=0, errors 103065=0"
-        ],
-        "noMatch": [
-          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=0",
-          "sellscienceguard result (switch off): would 103063=0, fixed 103064=0, errors 103065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=0"
-        ],
-        "noMatch": [
-          "sellscienceguard result (switch off): would 103063=1, fixed 103064=0, errors 103065=0",
-          "sellscienceguard result (switch on): would 103063=1, fixed 103064=1, errors 103065=2",
-          "sellscienceguard result (switch on): would 103063=1, fixed 103064=0, errors 103065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "divingworknone-force",
-    "bug": "without a fitting job the action ends as a success and says nothing (docs/11602)",
-    "fix": "ts3fixes RabbitErrands.cs: divingworknone (default on, EA bug fix), docs/11602",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Island Paradise: the Sim goes in, comes out, and the player does not know why. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 103066 up). on: 'verdict: FIXED' (fixed 103067 up). errors 103068 = 0.",
-    "switches": [
-      "divingworknone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": false
-        },
-        "optional": true,
-        "setup": true,
-        "note": "nobody else answers dialogs"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divingworknone": false
-        },
-        "mustMatch": "\"divingworknone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the played Sim"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for diving work with an empty list of jobs"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DivingworknoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divingworknone": true
-        },
-        "mustMatch": "\"divingworknone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the played Sim"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for diving work with an empty list of jobs"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DivingworknoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "divingworknone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "divingworknone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "divingworknone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"divingworknone force (switch off): no diving work; no word about it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"divingworknone force (switch on): no diving work; no word about it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"divingworknone\":false": {
-        "match": [
-          "{\"divingworknone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"divingworknone\":true}"
-        ]
-      },
-      "\"divingworknone\":true": {
-        "match": [
-          "{\"divingworknone\":true}"
-        ],
-        "noMatch": [
-          "{\"divingworknone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "divingworknone result (switch off): would 103066=1, fixed 103067=0, errors 103068=0"
-        ],
-        "noMatch": [
-          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=0",
-          "divingworknone result (switch off): would 103066=0, fixed 103067=0, errors 103068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=0"
-        ],
-        "noMatch": [
-          "divingworknone result (switch off): would 103066=1, fixed 103067=0, errors 103068=0",
-          "divingworknone result (switch on): would 103066=1, fixed 103067=1, errors 103068=2",
-          "divingworknone result (switch on): would 103066=1, fixed 103067=0, errors 103068=0"
-        ]
-      }
-    }
   }
 ]
