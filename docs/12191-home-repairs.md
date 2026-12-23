@@ -67,3 +67,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+First run in game (2026-12-23): the test Sims of `botrepaironce-force` and `handyself-force` refused the Handy trait. The repros now make room for it (traits that exclude it go, then one more when all places are taken), name the reason if it is refused all the same, and put the traits back. In `handyself` the room is made before the control. Neither has a result with the switch on yet.
