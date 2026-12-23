@@ -270679,6 +270679,658 @@
     ]
   },
   {
+    "id": "chatmoodstay-force",
+    "bug": "after a rude goodbye, dismissal or scolding between good friends, Upset stands still on both Sims until their next chat ends (docs/12347)",
+    "fix": "ts3fixes MoodClocks.cs: chatmoodstay (default on, EA bug fix), docs/12347",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two residents, made good friends for the test, part with one \"Goodbye Rude\" (EA's order). Controls: an insult inside a chat gives Upset with a stopped clock, and EA starts it when they leave the chat (no counter); a moodlet whose clock somebody else holds (Disgusted, stopped by the test) stays stopped. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117891 up). on: 'verdict: FIXED' (117892 up).",
+    "switches": [
+      "chatmoodstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chatmoodstay": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"chatmoodstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "chatmoodstay_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: one rude goodbye between good friends"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "chatmoodstay force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "chatmoodstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chatmoodstay": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"chatmoodstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "chatmoodstay_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: one rude goodbye between good friends"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "chatmoodstay force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "chatmoodstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chatmoodstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "chatmoodstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "moodclocks check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "moodclocks check: hooks missing: MdckChatHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"chatmoodstay\":false": {
+        "match": [
+          "{\"chatmoodstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"chatmoodstay\":true}"
+        ]
+      },
+      "\"chatmoodstay\":true": {
+        "match": [
+          "{\"chatmoodstay\":true}"
+        ],
+        "noMatch": [
+          "{\"chatmoodstay\":false}"
+        ]
+      },
+      "chatmoodstay force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chatmoodstay force (switch off): after one rude goodbye between good friends: Upset stands still True and True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chatmoodstay force (switch off): after one rude goodbye between good friends: Upset stands still True and True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"chatmoodstay force (switch on): after one rude goodbye between good friends: Upset stands still False and False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "chatmoodstay force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chatmoodstay force (switch on): after one rude goodbye between good friends: Upset stands still False and False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chatmoodstay force (switch on): after one rude goodbye between good friends: Upset stands still True and True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"chatmoodstay force (switch off): after one rude goodbye between good friends: Upset stands still True and True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "chatmoodstay result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"chatmoodstay result (switch off): would 117891=1, fixed 117892=0, errors 117893=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"chatmoodstay result (switch off): would 117891=0, fixed 117892=0, errors 117893=0\"}",
+          "{\"result\": \"chatmoodstay result (switch on): would 117891=1, fixed 117892=0, errors 117893=0\"}"
+        ]
+      },
+      "chatmoodstay result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"chatmoodstay result (switch on): would 117891=0, fixed 117892=1, errors 117893=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"chatmoodstay result (switch on): would 117891=0, fixed 117892=0, errors 117893=0\"}",
+          "{\"result\": \"chatmoodstay result (switch off): would 117891=0, fixed 117892=1, errors 117893=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hoverbedreset-force",
+    "bug": "a Sim reset while asleep on the hover bed keeps Gently Floating (+10) for good (docs/12347)",
+    "fix": "ts3fixes MoodClocks.cs: hoverbedreset (default on, EA bug fix), docs/12347",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: needs Into the Future. A resident sleeps on a new hover bed by EA's orders and is reset. Controls: the same Sim reset while lying awake loses the moodlet through EA's own code (no counter); asleep and not reset he keeps it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117894 up). on: 'verdict: FIXED' (117895 up).",
+    "switches": [
+      "hoverbedreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverbedreset": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hoverbedreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hoverbedreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Sim asleep on the hover bed is reset"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hoverbedreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hoverbedreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverbedreset": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hoverbedreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hoverbedreset_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Sim asleep on the hover bed is reset"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "hoverbedreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodClocksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hoverbedreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hoverbedreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hoverbedreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "moodclocks check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "moodclocks check: hooks missing: MdckChatHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"hoverbedreset\":false": {
+        "match": [
+          "{\"hoverbedreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hoverbedreset\":true}"
+        ]
+      },
+      "\"hoverbedreset\":true": {
+        "match": [
+          "{\"hoverbedreset\":true}"
+        ],
+        "noMatch": [
+          "{\"hoverbedreset\":false}"
+        ]
+      },
+      "hoverbedreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "hoverbedreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "hoverbedreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"hoverbedreset result (switch off): would 117894=1, fixed 117895=0, errors 117896=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hoverbedreset result (switch off): would 117894=0, fixed 117895=0, errors 117896=0\"}",
+          "{\"result\": \"hoverbedreset result (switch on): would 117894=1, fixed 117895=0, errors 117896=0\"}"
+        ]
+      },
+      "hoverbedreset result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"hoverbedreset result (switch on): would 117894=0, fixed 117895=1, errors 117896=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"hoverbedreset result (switch on): would 117894=0, fixed 117895=0, errors 117896=0\"}",
+          "{\"result\": \"hoverbedreset result (switch off): would 117894=0, fixed 117895=1, errors 117896=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodclocks-saveload",
+    "bug": "saved leftovers: Upset that stands still (docs/12347)",
+    "fix": "ts3fixes MoodClocks.cs: chatmoodstay (default on, EA bug fix), docs/12347",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: a Sim without orders whose Upset stands still, as EA leaves it, is saved; after the load the clock runs, and another moodlet stopped by the test still stands still. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "after the load: verdict HEALED.",
+    "switches": [
+      "chatmoodstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chatmoodstay": true
+        },
+        "mustMatch": "\"chatmoodstay\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "moodclocks_saved",
+        "args": {
+          "op": "setup"
+        },
+        "timeoutS": 60,
+        "mustMatch": "before the save: Upset and one other moodlet stand still",
+        "waitS": 2,
+        "note": "a Sim whose Upset stands still",
+        "until": {
+          "cmd": "moodclocks_saved",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-mck1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mck1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-mck1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mck1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "moodclocks_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "timeoutS": 60,
+        "mustMatch": "after the load: .*verdict: HEALED",
+        "note": "the clock of Upset runs, the other one does not"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mck1223"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chatmoodstay": true
+        },
+        "note": "switch on"
+      }
+    ],
+    "regexCases": {
+      "before the save: Upset and one other moodlet stand still": {
+        "match": [
+          "before the save: Upset and one other moodlet stand still"
+        ],
+        "noMatch": [
+          "setup: the moodlets were not added"
+        ]
+      },
+      "after the load: .*verdict: HEALED": {
+        "match": [
+          "after the load: Upset runs, the other stands still; verdict: HEALED"
+        ],
+        "noMatch": [
+          "after the load: Upset stands still, the other stands still; verdict: NOT HEALED"
+        ]
+      },
+      "\"chatmoodstay\":true": {
+        "match": [
+          "{\"chatmoodstay\":true}"
+        ],
+        "noMatch": [
+          "{\"chatmoodstay\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
